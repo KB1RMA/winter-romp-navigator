@@ -11,6 +11,9 @@ node_modules/
 /apps/mobile/src/data/trails.generated.json
 worker-configuration.d.ts
 
+# Registration exports hold names and addresses.
+*.csv
+
 # Push credentials
 google-services.json
 *service-account*.json

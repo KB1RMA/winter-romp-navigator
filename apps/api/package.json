@@ -3,9 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler d1 migrations apply DB --local && wrangler dev",
+    "dev": "wrangler d1 migrations apply DB --local && wrangler dev --var LOG_EMAILS:true",
     "deploy": "wrangler deploy --env=\"\"",
     "deploy:test": "wrangler d1 migrations apply DB --env test --remote && wrangler deploy --env test --secrets-file .dev.vars.test",
+    "registrations": "node scripts/import-registrations.ts",
     "test": "vitest run",
     "type:check": "wrangler types && tsc --noEmit"
   },

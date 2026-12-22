@@ -76,3 +76,7 @@ A position has a `source` (`app`, `aprs` or `mesh`). Only `app` is used today. A
 3. **History** (`history.mjs`): each year is compared with the one before by where trails run, not by name.
 
 Aerial photos are public domain, from the USGS National Map.
+
+## Accounts
+
+Signing in is optional and matches people to their registration by email address. Access is open to everyone for now. See [accounts.md](accounts.md).

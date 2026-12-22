@@ -14,6 +14,7 @@ import type {
   PublishedGroup,
   PushDevice,
 } from '@romp/shared';
+import { getAccountState } from '@/storage/accountState';
 import {
   getState,
   type SavedJoinRequest,
@@ -34,7 +35,7 @@ export class ApiError extends Error {
   }
 }
 
-const request = async <T>(
+export const request = async <T>(
   method: string,
   path: string,
   {
@@ -44,6 +45,7 @@ const request = async <T>(
   }: { body?: unknown; token?: string; eventCode?: string } = {},
 ): Promise<T> => {
   const controller = new AbortController();
+  const { token: account } = getAccountState();
   const timer = setTimeout(() => {
     controller.abort();
   }, TIMEOUT_MS);
@@ -55,6 +57,8 @@ const request = async <T>(
       headers: {
         'Content-Type': 'application/json',
         'X-Event-Code': eventCode ?? getState().eventCode,
+        // Lets registered attendees in once access is limited.
+        ...(account ? { 'X-Session': account } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),

@@ -1,5 +1,8 @@
 import type { Announcement, PushDevice } from '@romp/shared';
 
+/** An announcement, or a notice for administrators, which has no id of its own. */
+export type PushMessage = Announcement & { topic?: 'access-request' };
+
 export type Outcome =
   | { status: 'sent' }
   /** The app was removed, or the token was replaced. */
@@ -13,7 +16,7 @@ export type Send = (device: PushDevice) => Promise<Outcome>;
 /** Gets credentials ready once, then sends to any number of devices. */
 export type PrepareSend = (
   env: Env,
-  announcement: Announcement,
+  announcement: PushMessage,
 ) => Promise<Send>;
 
 /** An announcement is old news after this long, so stop trying to deliver it. */
@@ -22,4 +25,9 @@ export const EXPIRES_AFTER_SECONDS = 4 * 60 * 60;
 export const SEND_TIMEOUT_MS = 10_000;
 
 /** A copy with the same name replaces the first, so a repeated send shows once. */
-export const collapseId = ({ id }: Announcement) => `announcement-${id}`;
+export const collapseId = ({ id, topic }: PushMessage) =>
+  topic ?? `announcement-${id}`;
+
+/** Tells the app what was tapped. */
+export const payload = ({ id, topic }: PushMessage) =>
+  topic ? { topic } : { announcementId: id };
