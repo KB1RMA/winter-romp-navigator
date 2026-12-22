@@ -14,7 +14,8 @@ scripts          Turns GPX and older maps into the bundled map data
 | Worker (`index.ts`)        | Checks access and validates input, then routes                             |
 | `GroupRoom` Durable Object | One per group: members, positions and their WebSockets                     |
 | `EventHub` Durable Object  | One per event: which groups are published or open nearby, and truck counts |
-| D1                         | Announcements and device tokens                                            |
+| D1                         | Announcements, device tokens, accounts and trail reports                   |
+| R2                         | Photos in trail reports. Optional                                          |
 | Queue                      | Sends push notifications, a few devices at a time                          |
 
 Access has three levels: an event code for attendees, a token per group member, and one organizer key. Tokens are stored as hashes, and requests are rate-limited to slow down guessing.
@@ -131,6 +132,10 @@ Simulated groups come from `GET /event/groups` like real ones.
 - **Nothing runs in the background.** Positions are worked out from the start time when someone asks. An alarm deletes the record when time is up.
 
 The server has no trail map, so the app sends a few routes when a simulation starts, and they are deleted with it. Routes use only trails with a settled direction. On a trail that is one-way because of its arrows, the route follows the arrows, because the line may be drawn against them. At the end of a one-way route the trucks wait, then start over from the beginning.
+
+## Trail reports
+
+People say what an obstacle is like, with an optional note and photo. See [reports.md](reports.md).
 
 ## Accounts
 
