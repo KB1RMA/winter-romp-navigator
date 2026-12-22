@@ -2,10 +2,11 @@
 
 A companion app for the Winter Romp: the trail map with one-way directions, where your group is, and announcements from the organizers. It works next to onX and Gaia rather than replacing them.
 
-- **Map**: trails, places and an aerial photo, all stored on the device, so it works with no signal.
+- **Map**: trails, places, lidar terrain, contours, water and an aerial photo, all stored on the device, so it works with no signal.
 - **Groups**: join with a code, link or QR code and see each other live. A group can also publish itself to everyone at the event.
 - **News**: announcements, sent as push notifications. Organizers also see how many trucks are on the trails.
 - **Scout**: record a trail, mark its direction and difficulty, and export it as GPX.
+- **Driving view**: for a phone or tablet on the windshield. Shows the trail you are on, the next junction and one-way warnings. A practice drive lets you try it from home.
 - **History**: each year's map, with new, rerouted, renamed and dropped trails.
 
 Phones and tablets, upright and sideways. On a tablet the controls sit beside or below the map, and the screen stays on.

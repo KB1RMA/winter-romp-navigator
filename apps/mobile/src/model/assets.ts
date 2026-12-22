@@ -2,6 +2,7 @@
 export const aerialPhoto = require('../../assets/map/aerial.jpg') as number;
 export const aerialPhotoWide =
   require('../../assets/map/aerial-wide.jpg') as number;
+export const relief = require('../../assets/map/relief.jpg') as number;
 export const oneWayArrow = require('../../assets/map/one-way.png') as number;
 
 /** Map label glyphs, by the Unicode range each file covers. */

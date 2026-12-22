@@ -262,7 +262,7 @@ const decide = (
   const belief = (id: string) => beliefs[id] ?? 0;
   const reaches = (id: string) =>
     (places[id]?.distance ?? Infinity) <= OFF_SPREADS * spread;
-  const ranked = Object.keys(places).toSorted((a, b) => belief(b) - belief(a));
+  const ranked = Object.keys(places).sort((a, b) => belief(b) - belief(a));
   const [top] = ranked;
   const current = previous.status === 'on' ? previous.trailId : null;
   const share = (id: string) =>
@@ -278,7 +278,7 @@ const decide = (
 
   if (top !== undefined && reaches(top) && share(top) >= NAME_IT) {
     // A hill has its own name on a longer trail. The longer one is where the truck is going.
-    const [first = top, ...rest] = sharingGround(top, places, trails).toSorted(
+    const [first = top, ...rest] = sharingGround(top, places, trails).sort(
       (a, b) => (trails.get(b)?.length ?? 0) - (trails.get(a)?.length ?? 0),
     );
 

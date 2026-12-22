@@ -6,10 +6,13 @@ import {
 } from '@maplibre/maplibre-react-native';
 import type { Member, PublishedGroup } from '@romp/shared';
 import type { Feature, FeatureCollection } from 'geojson';
-import { type Ref, useMemo } from 'react';
-import { BaseMap } from '@/components/BaseMap';
+import { type ReactNode, type Ref, useMemo } from 'react';
+import { BaseMap, visible } from '@/components/BaseMap';
+import { useAppState } from '@/hooks/useAppState';
+import { useLayout } from '@/hooks/useLayout';
 import { formatAge } from '@/model/geo';
 import { arrows, places, type TrailProperties, trails } from '@/model/trailMap';
+import { settledArrows, settledTrailIds } from '@/model/trailNetwork';
 import type { SavedTrack } from '@/model/scoutTrack';
 
 /** Matches the font bundled in assets/glyphs. */
@@ -33,6 +36,14 @@ type Props = {
   following: boolean;
   onStopFollowing: () => void;
   now: number;
+  movable?: boolean;
+  /**
+   * For the driving view: bigger names that stay upright, and arrows only where
+   * the whole trail runs one way, to match what the cards say.
+   */
+  driving?: boolean;
+  /** Drawn on top of everything else. */
+  children?: ReactNode;
 };
 
 export const TrailMap = ({
@@ -46,7 +57,14 @@ export const TrailMap = ({
   following,
   onStopFollowing,
   now,
+  movable = true,
+  driving = false,
+  children,
 }: Props) => {
+  const { layers } = useAppState();
+  const { tablet } = useLayout();
+  const shown = visible(layers.trails);
+  const nameSize = driving ? (tablet ? 22 : 17) : 12;
   const memberFeatures = useMemo(
     () =>
       collection(
@@ -109,6 +127,7 @@ export const TrailMap = ({
   return (
     <BaseMap
       cameraRef={cameraRef}
+      movable={movable}
       onPress={() => {
         onSelectTrail(null);
       }}
@@ -133,7 +152,7 @@ export const TrailMap = ({
             <Layer
               id="trail-casing"
               type="line"
-              layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+              layout={{ ...shown, 'line-cap': 'round', 'line-join': 'round' }}
               paint={{
                 'line-color': [
                   'case',
@@ -155,7 +174,7 @@ export const TrailMap = ({
             <Layer
               id="trail-line"
               type="line"
-              layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+              layout={{ ...shown, 'line-cap': 'round', 'line-join': 'round' }}
               paint={{
                 'line-color': [
                   'case',
@@ -189,8 +208,17 @@ export const TrailMap = ({
               id="trail-one-way"
               type="symbol"
               minzoom={14}
-              filter={['==', ['get', 'oneWay'], true]}
+              filter={
+                driving
+                  ? [
+                      'all',
+                      ['==', ['get', 'oneWay'], true],
+                      ['in', ['get', 'id'], ['literal', settledTrailIds]],
+                    ]
+                  : ['==', ['get', 'oneWay'], true]
+              }
               layout={{
+                ...shown,
                 'symbol-placement': 'line',
                 'symbol-spacing': 70,
                 'icon-image': 'one-way',
@@ -205,12 +233,29 @@ export const TrailMap = ({
                 id="trail-names"
                 type="symbol"
                 minzoom={14.5}
+                // The driving view names the current trail on a card instead.
+                filter={[
+                  '!=',
+                  ['get', 'id'],
+                  (driving && selectedTrailId) || '',
+                ]}
                 layout={{
-                  'symbol-placement': 'line-center',
+                  ...shown,
                   'text-field': ['get', 'name'],
                   'text-font': FONT,
-                  'text-size': 12,
-                  'text-offset': [0, -1],
+                  'text-size': nameSize,
+                  ...(driving
+                    ? {
+                        'symbol-placement': 'line' as const,
+                        'symbol-spacing': 450,
+                        // Text laid along a tilted, winding trail cannot be read.
+                        'text-rotation-alignment': 'viewport' as const,
+                        'text-pitch-alignment': 'viewport' as const,
+                      }
+                    : {
+                        'symbol-placement': 'line-center' as const,
+                        'text-offset': [0, -1] as [number, number],
+                      }),
                 }}
                 paint={{
                   'text-color': '#FFFFFF',
@@ -221,12 +266,13 @@ export const TrailMap = ({
             ) : null}
           </GeoJSONSource>
 
-          <GeoJSONSource id="arrows" data={arrows}>
+          <GeoJSONSource id="arrows" data={driving ? settledArrows : arrows}>
             <Layer
               id="arrows"
               type="symbol"
               minzoom={13.5}
               layout={{
+                ...shown,
                 'icon-image': 'one-way',
                 'icon-size': [
                   'interpolate',
@@ -277,7 +323,7 @@ export const TrailMap = ({
                 layout={{
                   'text-field': ['get', 'name'],
                   'text-font': FONT,
-                  'text-size': 12,
+                  'text-size': nameSize,
                   'text-anchor': 'left',
                   'text-offset': [0.8, 0],
                   'text-optional': true,
@@ -375,6 +421,7 @@ export const TrailMap = ({
           </GeoJSONSource>
 
           {showUser ? <UserLocation accuracy heading /> : null}
+          {children}
         </>
       )}
     </BaseMap>

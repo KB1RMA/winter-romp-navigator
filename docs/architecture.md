@@ -60,9 +60,21 @@ Pure functions in `apps/mobile/src/model`, tested with made-up drives in `naviga
 | `trailMatch.ts` | Which trail is this truck on, and which way is it going?        |
 | `lookAhead.ts`  | What is the next junction, grade and water crossing?            |
 | `network.ts`    | Is this way allowed, against a one-way direction, or not known? |
+| `practice.ts`   | Where would a made-up truck be now?                             |
 
 - `matchFix` takes one position at a time and keeps a belief for every trail. Evidence counts by distance driven, so a parked truck learns nothing from GPS drift.
 - A trail is named only when it clearly beats the others. Otherwise the answer is `off`, `unsure` or `old`, and there is nothing ahead to show.
 - Many names share the same ground. The longest is the current trail, and the rest are `alsoNamed`.
 - Only a settled direction can be `allowed` or `against`. If any name on the same ground is disputed, the answer is `unconfirmed`.
 - The warning comes after 25 m the wrong way, because turning around and crossing a trail look the same at first. A turn onto a one-way trail is marked before the junction.
+
+## Driving view
+
+`/drive` is a full screen outside the tabs. `useDrive` feeds positions through the logic above once a second, and `DriveMap` moves the camera to match.
+
+- MapLibre Native has no 3D terrain, so the view is a tilted map over lidar shading, not real hills.
+- Arrows are drawn only on trails that run one way for their whole length, so the map never disagrees with the cards.
+- Hidden layers stay mounted. One added again later would cover the trails.
+- iOS fits an area to the current tilt, so the map is flattened before it shows the whole event.
+
+`/drive?practice=<trail id>` drives a made-up truck, for trying the view away from the event. It replaces GPS inside `useDrive` only, so its positions cannot reach sharing or recording. A purple bar marks it the whole time. It never picks a one-way trail the wrong way, but "Turn around" does, to show the warning.

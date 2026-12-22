@@ -21,6 +21,12 @@ export default function RootLayout() {
           options={{ headerShown: false, presentation: 'fullScreenModal' }}
         />
         <Stack.Screen
+          name="drive"
+          // Not a modal: iOS leaves its safe area as it was when the screen turns.
+          // No swipe back either, since a stray glove would close the view.
+          options={{ headerShown: false, gestureEnabled: false }}
+        />
+        <Stack.Screen
           name="join/[code]"
           options={{ title: 'Join a group', presentation: 'modal' }}
         />

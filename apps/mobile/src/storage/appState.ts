@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { MemberDetails, Position } from '@romp/shared';
+import { defaultLayers, type MapLayers } from '@/model/mapLayers';
 
 export type Session = { code: string; memberId: string; token: string };
 
@@ -12,6 +13,7 @@ export type AppState = {
   /** Id of the track being recorded, if any. */
   recordingId: string | null;
   lastSent: Position | null;
+  layers: MapLayers;
 };
 
 const KEY = 'romp-state';
@@ -22,6 +24,7 @@ const initial: AppState = {
   sharingUntil: null,
   recordingId: null,
   lastSent: null,
+  layers: defaultLayers,
 };
 
 let state = initial;

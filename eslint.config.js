@@ -78,6 +78,21 @@ export default [
   { linterOptions: { reportUnusedDisableDirectives: 'error' } },
   prettierConfig,
   {
+    // Hermes, the phone's JavaScript engine, lacks these. Node has them, so tests
+    // pass and the app crashes.
+    files: ['apps/mobile/src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.ts'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        ...['toSorted', 'toReversed', 'toSpliced'].map((property) => ({
+          property,
+          message: 'Hermes does not have this. Copy the array, then change it.',
+        })),
+      ],
+    },
+  },
+  {
     files: ['**/*.{js,mjs}'],
     plugins: { prettier: prettierPlugin },
     rules: {

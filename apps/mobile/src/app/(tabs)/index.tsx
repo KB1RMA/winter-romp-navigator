@@ -12,6 +12,7 @@ import {
 } from '@/actions/locationActions';
 import { showAllTrails, useMapPadding } from '@/components/BaseMap';
 import { KeepScreenOn } from '@/components/KeepScreenOn';
+import { LayerPicker } from '@/components/LayerPicker';
 import { MapFrame } from '@/components/MapFrame';
 import { RoundButton } from '@/components/RoundButton';
 import { TrailMap } from '@/components/TrailMap';
@@ -38,6 +39,7 @@ export default function MapScreen() {
   const now = useNow();
   const [permission] = Location.useForegroundPermissions();
   const [located, setLocated] = useState(false);
+  const [showLayers, setShowLayers] = useState(false);
   const [following, setFollowing] = useState(false);
   const [trail, setTrail] = useState<TrailProperties | null>(null);
 
@@ -117,6 +119,21 @@ export default function MapScreen() {
         tools={
           <>
             <RoundButton
+              icon="car-sport"
+              label="Driving view"
+              onPress={() => {
+                router.push('/drive');
+              }}
+            />
+            <RoundButton
+              icon="layers"
+              label="Map layers"
+              selected={showLayers}
+              onPress={() => {
+                setShowLayers(!showLayers);
+              }}
+            />
+            <RoundButton
               icon="time-outline"
               label="Trail history by year"
               onPress={() => {
@@ -141,7 +158,22 @@ export default function MapScreen() {
         }
         panel={
           <>
-            {trail ? <TrailSheet trail={trail} /> : null}
+            {showLayers ? <LayerPicker /> : null}
+            {trail ? (
+              <>
+                <TrailSheet trail={trail} />
+                <Button
+                  label="Practice driving this trail"
+                  kind="secondary"
+                  onPress={() => {
+                    router.push({
+                      pathname: '/drive',
+                      params: { practice: trail.id },
+                    });
+                  }}
+                />
+              </>
+            ) : null}
             {controls !== 'overlay' && !trail ? (
               <Body muted>Tap a trail for its name, length and direction.</Body>
             ) : null}

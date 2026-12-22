@@ -155,6 +155,45 @@ export const findMe = async (): Promise<LngLat> => {
   return [coords.longitude, coords.latitude];
 };
 
+/**
+ * Reports this device's position about once a second while the app is open. Returns a function that stops it.
+ *
+ * Nothing is sent or saved.
+ */
+export const watchPosition = (
+  onPosition: (position: Position) => void,
+  onProblem: (error: Error) => void,
+) => {
+  let stopped = false;
+  const watching = requestLocation().then(() =>
+    Location.watchPositionAsync(
+      {
+        accuracy: Location.Accuracy.BestForNavigation,
+        timeInterval: 1_000,
+        distanceInterval: 0,
+      },
+      (location) => {
+        if (!stopped) onPosition(toPosition(location));
+      },
+    ),
+  );
+  watching.catch((error: unknown) => {
+    if (!stopped)
+      onProblem(error instanceof Error ? error : new Error('No location'));
+  });
+
+  return () => {
+    stopped = true;
+    // A failure to start was already reported.
+    void watching.then(
+      (subscription) => {
+        subscription.remove();
+      },
+      () => undefined,
+    );
+  };
+};
+
 export const startSharing = async () => {
   await requestLocation();
   await setState({

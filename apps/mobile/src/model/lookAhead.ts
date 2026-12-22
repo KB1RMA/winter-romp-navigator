@@ -128,7 +128,7 @@ const turnsAt = (
             );
           })
           .filter(present)
-          .toSorted(
+          .sort(
             (a, b) =>
               Number(b.trail === trail) - Number(a.trail === trail) ||
               b.trail.length - a.trail.length,
@@ -142,7 +142,7 @@ const turnsAt = (
           direction: checkDirection(leaving),
         };
       })
-      .toSorted((a, b) => a.angle - b.angle),
+      .sort((a, b) => a.angle - b.angle),
   );
 };
 
@@ -164,7 +164,7 @@ const junctionsAhead = (
         })),
     )
     .filter(({ distance }) => distance > PASSED_M)
-    .toSorted((a, b) => a.distance - b.distance)
+    .sort((a, b) => a.distance - b.distance)
     .map(({ junction, visit, distance }) => ({
       id: junction.id,
       distance,
@@ -265,7 +265,7 @@ export const lookAhead = (
       distance: way === 'forward' ? spot - at : at - spot,
     }))
     .filter(({ distance }) => distance > 0 && distance <= CROSSING_RANGE_M)
-    .toSorted((a, b) => a.distance - b.distance);
+    .sort((a, b) => a.distance - b.distance);
 
   return {
     ...about,
