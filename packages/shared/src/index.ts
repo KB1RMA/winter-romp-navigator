@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+/** Six letters or digits. No 0/O, 1/I/L or U: codes get read aloud over the radio. */
+export const CODE_PATTERN = /^[2-9A-HJKMNP-TV-Z]{6}$/;
+
 /** Where a position came from. Radio gateways can report on a member's behalf later. */
 export const PositionSource = z.enum(['app', 'aprs', 'mesh']);
 
@@ -37,6 +40,39 @@ export const CreateGroup = z.object({
   member: MemberDetails,
 });
 
+/**
+ * Where a phone is, to find groups close by. Fixes too rough to mean "nearby" are refused,
+ * such as those from a phone that shares only its approximate location.
+ */
+export const NearbyFix = Position.pick({ lat: true, lon: true }).extend({
+  accuracy: z.number().nonnegative().max(100).nullable().default(null),
+});
+export type NearbyFix = z.output<typeof NearbyFix>;
+
+export const AskToJoin = z.object({
+  member: MemberDetails,
+  position: NearbyFix,
+});
+
+/** All that people nearby see of a group that lets them ask to join. */
+export type NearbyGroup = { id: string; name: string; tag: string };
+
+/** The token is the asker's alone, and opens nothing until a member admits them. */
+export type JoinTicket = { token: string; expiresAt: number };
+
+export type JoinStatus =
+  | { status: 'pending'; expiresAt: number }
+  | { status: 'declined' }
+  | { status: 'admitted'; membership: Membership };
+
+/** Someone nearby waiting to be admitted, as members see them. */
+export type JoinRequest = {
+  id: string;
+  name: string;
+  truck: string;
+  expiresAt: number;
+};
+
 export type Member = {
   id: string;
   name: string;
@@ -53,6 +89,9 @@ export type GroupState = {
   tag: string;
   /** Whether every attendee can see where this group is. */
   published: boolean;
+  /** Set while people nearby can ask to join. */
+  nearby: { closesAt: number } | null;
+  requests: JoinRequest[];
   members: Member[];
 };
 

@@ -1,8 +1,11 @@
 import {
   type Announcement,
+  AskToJoin,
+  CODE_PATTERN,
   CreateGroup,
   GroupUpdate,
   MemberDetails,
+  NearbyFix,
   NewAnnouncement,
   Position,
   PushDevice,
@@ -11,15 +14,17 @@ import { type Context, Hono } from 'hono';
 import { defineMiddleware } from 'hono/handler';
 import { HTTPException } from 'hono/http-exception';
 import { deliver, type PushJob, queueAnnouncement, saveDevice } from './push';
-import { CODE_PATTERN, randomCode, secretsMatch } from './security';
+import { randomCode, secretsMatch } from './security';
 
 export { EventHub } from './event-hub';
 export { GroupRoom } from './group-room';
 
 type App = { Bindings: Env; Variables: { memberId: string } };
 
-const fail = (status: 400 | 401 | 403 | 404 | 429 | 503, message: string) =>
-  new HTTPException(status, { message });
+const fail = (
+  status: 400 | 401 | 403 | 404 | 409 | 429 | 503,
+  message: string,
+) => new HTTPException(status, { message });
 
 const parseBody = async <T>(
   c: Context<App>,
@@ -43,6 +48,14 @@ const room = (c: Context<App>) => {
   if (!CODE_PATTERN.test(code)) throw fail(404, 'Group not found');
 
   return c.env.GROUP_ROOM.getByName(code);
+};
+
+/** For people outside a group, who know its public id but not its code. */
+const nearbyRoom = async (c: Context<App>) => {
+  const roomId = await hub(c).roomOf(c.req.param('id') ?? '');
+  if (!roomId) throw fail(404, 'Group not found');
+
+  return c.env.GROUP_ROOM.get(c.env.GROUP_ROOM.idFromString(roomId));
 };
 
 const hub = (c: Context<App>) => c.env.EVENT_HUB.getByName('event');
@@ -76,6 +89,15 @@ const attendee = defineMiddleware<App>(async (c, next) => {
 
 const organizer = defineMiddleware<App>(async (c, next) => {
   await requireSecret(c, bearer(c), c.env.ADMIN_TOKEN, 'Wrong organizer key');
+  await next();
+});
+
+/** Slows down looking for groups from many made-up places, and flooding them with requests. */
+const nearbyLimit = defineMiddleware<App>(async (c, next) => {
+  const { success } = await c.env.GUESS_LIMIT.limit({
+    key: `nearby:${c.req.header('CF-Connecting-IP') ?? 'local'}`,
+  });
+  if (!success) throw fail(429, 'Too many attempts, wait a minute');
   await next();
 });
 
@@ -176,6 +198,62 @@ app.delete('/groups/:code/position', member, async (c) => {
 
 app.delete('/groups/:code/members/me', member, async (c) => {
   await room(c).leave(c.var.memberId);
+
+  return c.body(null, 204);
+});
+
+// Joining nearby: a member opens a window, someone close by asks, and any member admits them.
+app.put('/groups/:code/nearby', member, async (c) =>
+  c.json(
+    await room(c).openNearby(c.var.memberId, await parseBody(c, NearbyFix)),
+  ),
+);
+
+app.delete('/groups/:code/nearby', member, async (c) => {
+  await room(c).closeNearby();
+
+  return c.body(null, 204);
+});
+
+app.post('/groups/:code/requests/:requestId/admit', member, async (c) => {
+  const result = await room(c).admit(c.req.param('requestId'));
+  if (result === 'gone') throw fail(404, 'They are no longer waiting');
+  if (result === 'full') throw fail(409, 'This group is full');
+
+  return c.body(null, 204);
+});
+
+app.delete('/groups/:code/requests/:requestId', member, async (c) => {
+  await room(c).decline(c.req.param('requestId'));
+
+  return c.body(null, 204);
+});
+
+// A POST, so that positions stay out of URLs and logs.
+app.post('/nearby', attendee, nearbyLimit, async (c) =>
+  c.json(await hub(c).nearbyGroups(await parseBody(c, NearbyFix))),
+);
+
+app.post('/nearby/:id/requests', attendee, nearbyLimit, async (c) => {
+  const { member: details, position } = await parseBody(c, AskToJoin);
+  const ticket = await (await nearbyRoom(c)).ask(details, position);
+  // Being too far away looks the same, so this gives away nothing about where they are.
+  if (ticket === 'closed') throw fail(404, 'Group not found');
+  if (ticket === 'busy')
+    throw fail(409, 'This group cannot take more requests right now');
+
+  return c.json(ticket, 201);
+});
+
+app.get('/nearby/:id/requests/me', attendee, async (c) => {
+  const status = await (await nearbyRoom(c)).joinStatus(bearer(c));
+  if (!status) throw fail(404, 'Request not found or expired');
+
+  return c.json(status);
+});
+
+app.delete('/nearby/:id/requests/me', attendee, async (c) => {
+  await (await nearbyRoom(c)).cancelRequest(bearer(c));
 
   return c.body(null, 204);
 });
