@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseInvite } from './invite.ts';
+import { parseGroupCode, parseInvite } from './invite.ts';
 
 test('reads the group and event codes from an invite', () => {
   assert.deepEqual(parseInvite('romp://join/ABC234?event=CODE'), {
@@ -37,4 +37,9 @@ test('rejects every other QR code', () => {
     others.filter((scanned) => parseInvite(scanned)),
     [],
   );
+});
+
+test('reads typed group codes and explains bad ones', () => {
+  assert.equal(parseGroupCode(' abc234 '), 'ABC234');
+  assert.throws(() => parseGroupCode('ABC10L'), /never 0, O, 1/);
 });

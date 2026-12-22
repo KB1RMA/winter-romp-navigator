@@ -23,6 +23,10 @@ Members get updates over a WebSocket. Published groups and announcements are pol
 
 Positions are deleted after 12 hours and groups after 5 days. A truck counts as on the trails if its last position is under 15 minutes old and inside `TRAIL_BOUNDS`. The count covers only people sharing their location, so it is a minimum and not a safety check that everyone is out.
 
+## Radio
+
+A group can set a GMRS/FRS channel or a 2 m or 70 cm ham simplex frequency. Only its members see it. Channel 20 is the event's emergency channel, so the shared schema refuses it as a group's own.
+
 ## Joining nearby
 
 People standing together can join without a code. It works through the API and each phone's location, so iPhones and Android phones can find each other.

@@ -31,7 +31,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Shows where you are on the trail map, shares your position with your group while you have sharing turned on, and records tracks you start.",
+          "locationWhenInUsePermission": "Shows where you are on the trail map, shares your position with your group while you have sharing turned on, finds groups close by when you ask, and records tracks you start.",
           "isIosBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true
         }

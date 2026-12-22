@@ -1,4 +1,5 @@
 import type {
+  GroupDetails,
   GroupState,
   GroupUpdate,
   JoinRequest,
@@ -9,6 +10,7 @@ import type {
   Membership,
   NearbyFix,
   Position,
+  Radio,
 } from '@romp/shared';
 import { DurableObject } from 'cloudflare:workers';
 import {
@@ -34,7 +36,9 @@ type Settings = {
   tag: string;
   published: boolean;
   expiresAt: number;
-  /** Lets people close by ask to join. Missing from groups made before this existed. */
+  /** This and `nearby` are missing from groups made before they existed. */
+  radio?: Radio | null;
+  /** Lets people close by ask to join. */
   nearby?: (NearbyWindow & { openedBy: string }) | null;
 };
 type MemberRow = {
@@ -58,7 +62,7 @@ export class GroupRoom extends DurableObject<Env> {
   /** Returns null when the code is already in use. */
   async create(
     code: string,
-    group: { name: string; tag: string },
+    group: GroupDetails,
     member: MemberDetails,
   ): Promise<Membership | null> {
     if (this.settings()) return null;
@@ -102,7 +106,7 @@ export class GroupRoom extends DurableObject<Env> {
   state(): GroupState | null {
     const settings = this.settings();
     if (!settings) return null;
-    const { id, code, name, tag, published } = settings;
+    const { id, code, name, tag, published, radio = null } = settings;
     const window = this.openWindow();
 
     return {
@@ -111,6 +115,7 @@ export class GroupRoom extends DurableObject<Env> {
       name,
       tag,
       published,
+      radio,
       nearby: window && { closesAt: window.closesAt },
       requests: this.requests(),
       members: this.members(),
@@ -264,6 +269,9 @@ export class GroupRoom extends DurableObject<Env> {
       name: changes.name ?? settings.name,
       tag: changes.tag ?? settings.tag,
       published: changes.published ?? settings.published,
+      // Null means they stopped using one, so it isn't the same as leaving it out.
+      radio:
+        changes.radio === undefined ? (settings.radio ?? null) : changes.radio,
     });
     await this.changed();
 

@@ -1,14 +1,32 @@
-import type { GroupUpdate, Membership } from '@romp/shared';
+import type {
+  GroupDetails,
+  GroupUpdate,
+  Membership,
+  NearbyGroup,
+} from '@romp/shared';
 import { ApiError, api } from '@/services/api';
-import { forgetGroup } from '@/services/location';
+import { findNearbyFix, forgetGroup } from '@/services/location';
 import { getState, setState } from '@/storage/appState';
 
 const enter = ({ group, memberId, token }: Membership) =>
   setState({
     session: { code: group.code, memberId, token },
+    joinRequest: null,
     sharingUntil: null,
     lastSent: null,
   });
+
+/** Nobody can be in two groups, and joining would lose the way back into the first. */
+const requireNoGroup = () => {
+  if (getState().session) throw new Error('Leave your current group first');
+};
+
+/** Members stop seeing the request. If this fails, it runs out by itself. */
+const withdrawRequest = async () => {
+  const { joinRequest } = getState();
+  if (joinRequest?.status !== 'pending') return;
+  await api.cancelRequest(joinRequest).catch(console.warn);
+};
 
 const currentSession = () => {
   const { session } = getState();
@@ -26,12 +44,63 @@ export const groupActions = {
     await api.checkEventCode(eventCode);
     await setState({ eventCode });
   },
-  createGroup: async (name: string, tag: string) => {
-    await enter(await api.createGroup({ name, tag }, getState().profile));
+  createGroup: async (details: GroupDetails) => {
+    requireNoGroup();
+    const membership = await api.createGroup(details, getState().profile);
+    await withdrawRequest();
+    await enter(membership);
   },
-  joinGroup: async (code: string) => {
-    await enter(await api.joinGroup(code, getState().profile));
+  /** An invite carries its own event code, which is kept once it has worked. */
+  joinGroup: async (code: string, invitedWith?: string) => {
+    requireNoGroup();
+    const eventCode = invitedWith ?? getState().eventCode;
+    const membership = await api.joinGroup(code, getState().profile, eventCode);
+    await withdrawRequest();
+    await setState({ eventCode });
+    await enter(membership);
   },
+
+  askToJoin: async ({ id, name }: Pick<NearbyGroup, 'id' | 'name'>) => {
+    requireNoGroup();
+    const position = await findNearbyFix();
+    await withdrawRequest();
+    const { token } = await api.askToJoin(id, getState().profile, position);
+    await setState({
+      joinRequest: { groupId: id, groupName: name, token, status: 'pending' },
+    });
+  },
+  /** Looks whether a member has answered, and enters the group if they said yes. */
+  checkRequest: async () => {
+    const { joinRequest } = getState();
+    if (joinRequest?.status !== 'pending') return;
+    const answer = await api.joinStatus(joinRequest).catch((error: unknown) => {
+      if (error instanceof ApiError && error.status === 404)
+        return { status: 'expired' } as const;
+      throw error;
+    });
+    // They may have given up, or asked another group, while this was on its way.
+    if (getState().joinRequest?.token !== joinRequest.token) return;
+    if (answer.status === 'admitted') await enter(answer.membership);
+    else if (answer.status !== 'pending')
+      await setState({
+        joinRequest: { ...joinRequest, status: answer.status },
+      });
+  },
+  /** Gives up waiting, or puts away an answer. */
+  clearRequest: async () => {
+    const withdrawn = withdrawRequest();
+    await setState({ joinRequest: null });
+    await withdrawn;
+  },
+
+  openNearby: async () => {
+    const session = currentSession();
+    await api.openNearby(session, await findNearbyFix());
+  },
+  closeNearby: () => api.closeNearby(currentSession()),
+  admit: (requestId: string) => api.admit(currentSession(), requestId),
+  decline: (requestId: string) => api.decline(currentSession(), requestId),
+
   updateGroup: (changes: GroupUpdate) =>
     api.updateGroup(currentSession(), changes),
   leaveGroup: async () => {

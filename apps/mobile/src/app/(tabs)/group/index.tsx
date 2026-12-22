@@ -1,219 +1,144 @@
-import { RNHostView } from '@expo/ui';
 import { groupActions } from '@/actions/groupActions';
-import type { GroupState } from '@romp/shared';
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Share, StyleSheet, Text, View } from 'react-native';
-import QRCode from 'react-native-qrcode-svg';
 import { EventGate } from '@/components/EventGate';
 import {
   ActionRow,
   Form,
-  InfoRow,
   Paragraph,
   PrimaryButton,
   Section,
-  SwitchRow,
   TextRow,
 } from '@/components/form';
-import { JoinForm } from '@/components/JoinForm';
-import { colors, showError } from '@/components/ui';
+import { MyGroup } from '@/components/MyGroup';
 import { useLive } from '@/hooks/liveContext';
 import { useAppState } from '@/hooks/useAppState';
-import { useNow } from '@/hooks/useNow';
-import { formatAge } from '@/model/geo';
+import { parseGroupCode } from '@/model/invite';
 
-const LeaderSettings = ({ group }: { group: GroupState }) => {
-  const [name, setName] = useState(group.name);
-  const [tag, setTag] = useState(group.tag);
+const JoinRequest = () => {
+  const { joinRequest } = useAppState();
+  if (!joinRequest) return null;
+  const { groupName, status } = joinRequest;
 
-  return (
-    <Section title="Group settings">
-      <TextRow
-        label="Group name"
-        autoCorrect={false}
-        defaultValue={group.name}
-        onChangeText={setName}
-        maxLength={40}
-      />
-      <TextRow
-        label="Tag"
-        placeholder="Optional"
-        autoCorrect={false}
-        defaultValue={group.tag}
-        onChangeText={setTag}
-        maxLength={40}
-      />
+  return status === 'pending' ? (
+    <Section
+      title={`Waiting for ${groupName}`}
+      footer="A request lasts 5 minutes."
+    >
+      <Paragraph>
+        Ask someone in the group to open their Group tab and let you in.
+      </Paragraph>
       <ActionRow
-        label="Save"
-        disabled={!name.trim() || (name === group.name && tag === group.tag)}
-        onPress={() => groupActions.updateGroup({ name, tag })}
+        label="Cancel request"
+        danger
+        onPress={groupActions.clearRequest}
       />
+    </Section>
+  ) : (
+    <Section
+      title={
+        status === 'declined'
+          ? `${groupName} declined`
+          : `No answer from ${groupName}`
+      }
+    >
+      <Paragraph>
+        {status === 'declined'
+          ? 'If that was a mistake, ask them for their QR code.'
+          : 'Your request ran out. You can ask again, or scan their QR code.'}
+      </Paragraph>
+      <ActionRow label="OK" onPress={groupActions.clearRequest} />
     </Section>
   );
 };
 
-const Visibility = ({
-  group,
-  leader,
-}: {
-  group: GroupState;
-  leader: boolean;
-}) => (
-  <Section
-    footer={[
-      group.published
-        ? "Everyone at the event can see this group's name, tag, number of trucks and center point. Names stay private."
-        : 'Only this group can see where it is.',
-      leader ? '' : 'The group leader controls this.',
-      'Organizers see how many trucks are out in each group, but not who is driving.',
-    ]
-      .filter(Boolean)
-      .join(' ')}
-  >
-    <SwitchRow
-      label="Visible to all attendees"
-      value={group.published}
-      disabled={!leader}
-      onChange={(published) => groupActions.updateGroup({ published })}
-    />
-  </Section>
-);
-
-const Invite = ({ group }: { group: GroupState }) => {
-  const { eventCode } = useAppState();
-  const link = `romp://join/${group.code}?event=${encodeURIComponent(eventCode)}`;
+const WaysToJoin = () => {
+  const [code, setCode] = useState('');
 
   return (
     <>
-      <Section title={group.tag ? `${group.name} · ${group.tag}` : group.name}>
-        <RNHostView matchContents={{ vertical: true }}>
-          <View style={styles.invite}>
-            <QRCode value={link} size={170} />
-            <Text
-              style={styles.code}
-              accessibilityLabel={`Group code ${group.code.split('').join(' ')}`}
-            >
-              {group.code}
-            </Text>
-          </View>
-        </RNHostView>
+      <Section footer="In the group, the QR code is on the Group tab.">
+        <PrimaryButton
+          label="Scan QR code"
+          onPress={() => {
+            router.push('/scan');
+          }}
+        />
+      </Section>
+      <Section title="Or enter a group code">
+        <TextRow
+          label="Group code"
+          placeholder="6 characters"
+          autoCorrect={false}
+          autoCapitalize="characters"
+          onChangeText={setCode}
+          maxLength={6}
+        />
+        <ActionRow
+          label="Continue"
+          disabled={code.trim().length !== 6}
+          onPress={() => {
+            router.push({
+              pathname: '/join/[code]',
+              params: { code: parseGroupCode(code) },
+            });
+          }}
+        />
       </Section>
       <Section>
-        <PrimaryButton
-          label="Invite people"
-          onPress={() =>
-            Share.share({
-              message: `Join "${group.name}" in Romp Navigator with code ${group.code}\n${link}`,
-            })
-          }
+        <ActionRow
+          label="Find a group nearby"
+          detail="When you are standing next to them"
+          opens
+          onPress={() => {
+            router.push('/group/nearby');
+          }}
+        />
+      </Section>
+      <Section>
+        <ActionRow
+          label="Start a new group"
+          opens
+          onPress={() => {
+            router.push('/group/start');
+          }}
         />
       </Section>
     </>
   );
 };
 
-const MyGroup = ({
-  group,
-  memberId,
-}: {
-  group: GroupState;
-  memberId: string;
-}) => {
-  const now = useNow();
-  const me = group.members.find(({ id }) => id === memberId);
+const CurrentGroup = ({ memberId }: { memberId: string }) => {
+  const { group } = useLive();
+  if (group) return <MyGroup group={group} memberId={memberId} />;
 
   return (
     <Form>
-      <Invite group={group} />
-      <Section title={`Members (${group.members.length})`}>
-        {group.members.map(({ id, name, truck, leader, position }) => (
-          <InfoRow
-            key={id}
-            title={[
-              id === memberId ? `${name} (you)` : name,
-              leader ? 'leader' : '',
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-            detail={truck}
-            value={position ? formatAge(position.at, now) : 'Not sharing'}
-          />
-        ))}
-      </Section>
-      <Visibility group={group} leader={me?.leader ?? false} />
-      {me?.leader ? <LeaderSettings group={group} /> : null}
-      <Section>
+      <Section title="Connecting to your group">
+        <Paragraph muted>
+          This needs a signal. The map keeps working without one.
+        </Paragraph>
         <ActionRow
-          label="Leave group"
+          label="Forget this group"
           danger
-          onPress={() => {
-            Alert.alert(
-              'Leave this group?',
-              'Your location is removed for everyone in it.',
-              [
-                { text: 'Stay', style: 'cancel' },
-                {
-                  text: 'Leave',
-                  style: 'destructive',
-                  onPress: () => {
-                    groupActions.leaveGroup().catch(showError);
-                  },
-                },
-              ],
-            );
-          }}
+          onPress={groupActions.forgetGroup}
         />
       </Section>
     </Form>
   );
 };
 
-const GroupContent = () => {
-  const { session } = useAppState();
-  const { group } = useLive();
-
-  if (!session) {
-    return (
-      <Form>
-        <JoinForm />
-      </Form>
-    );
-  }
-
-  if (!group) {
-    return (
-      <Form>
-        <Section title="Connecting to your group">
-          <Paragraph muted>
-            This needs a signal. The map keeps working without one.
-          </Paragraph>
-          <ActionRow
-            label="Forget this group"
-            danger
-            onPress={groupActions.forgetGroup}
-          />
-        </Section>
-      </Form>
-    );
-  }
-
-  return <MyGroup group={group} memberId={session.memberId} />;
-};
-
 export default function GroupScreen() {
-  return (
+  const { session, joinRequest } = useAppState();
+
+  return session ? (
     <EventGate>
-      <GroupContent />
+      <CurrentGroup memberId={session.memberId} />
     </EventGate>
+  ) : (
+    <Form>
+      <JoinRequest />
+      {joinRequest?.status === 'pending' ? null : <WaysToJoin />}
+    </Form>
   );
 }
-
-const styles = StyleSheet.create({
-  invite: { alignItems: 'center', gap: 10, paddingVertical: 12 },
-  code: {
-    fontSize: 34,
-    fontWeight: '800',
-    letterSpacing: 6,
-    color: colors.text,
-  },
-});

@@ -22,13 +22,52 @@ export type Position = z.output<typeof Position>;
 const name = z.string().trim().min(1).max(40);
 const shortText = z.string().trim().max(40);
 
+/** The event keeps this GMRS/FRS channel for emergencies, so no group may use it. */
+export const EMERGENCY_CHANNEL = 20;
+export const LAST_CHANNEL = 22;
+
+/** US amateur bands, in MHz. */
+export const HAM_BANDS = {
+  '2m': { from: 144, to: 148 },
+  '70cm': { from: 420, to: 450 },
+} as const;
+export type HamBand = keyof typeof HAM_BANDS;
+
+export const inBand = (mhz: number, band: HamBand) =>
+  mhz >= HAM_BANDS[band].from && mhz <= HAM_BANDS[band].to;
+
+/** What a group talks on. Ham is simplex: everyone on one frequency. */
+export const Radio = z.discriminatedUnion('service', [
+  z.object({
+    service: z.literal('gmrs'),
+    channel: z
+      .number()
+      .int()
+      .min(1)
+      .max(LAST_CHANNEL)
+      .refine((channel) => channel !== EMERGENCY_CHANNEL),
+  }),
+  z.object({
+    service: z.literal('ham'),
+    mhz: z.number().refine((mhz) => inBand(mhz, '2m') || inBand(mhz, '70cm')),
+  }),
+]);
+export type Radio = z.output<typeof Radio>;
+
 export const GroupDetails = z.object({
   name,
   /** How the group describes itself, e.g. "Series trucks" or "Beginners". */
   tag: shortText.default(''),
+  radio: Radio.nullable().default(null),
 });
+export type GroupDetails = z.output<typeof GroupDetails>;
 export const GroupUpdate = z
-  .object({ name, tag: shortText, published: z.boolean() })
+  .object({
+    name,
+    tag: shortText,
+    published: z.boolean(),
+    radio: Radio.nullable(),
+  })
   .partial();
 export type GroupUpdate = z.output<typeof GroupUpdate>;
 
@@ -89,6 +128,8 @@ export type GroupState = {
   tag: string;
   /** Whether every attendee can see where this group is. */
   published: boolean;
+  /** Only members see this. */
+  radio: Radio | null;
   /** Set while people nearby can ask to join. */
   nearby: { closesAt: number } | null;
   requests: JoinRequest[];

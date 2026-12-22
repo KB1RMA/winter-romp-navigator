@@ -23,3 +23,14 @@ export const parseInvite = (scanned: string): Invite | null => {
     ? { code, eventCode }
     : null;
 };
+
+/** Reads a code someone typed in, or says what is wrong with it. */
+export const parseGroupCode = (typed: string): string => {
+  const code = typed.trim().toUpperCase();
+  if (!CODE_PATTERN.test(code))
+    throw new Error(
+      'Check the code: it has 6 characters, and never 0, O, 1, I, L or U.',
+    );
+
+  return code;
+};

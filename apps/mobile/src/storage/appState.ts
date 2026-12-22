@@ -3,10 +3,20 @@ import type { MemberDetails, Position } from '@romp/shared';
 
 export type Session = { code: string; memberId: string; token: string };
 
+/** A request to join a group nearby, until a member answers it. */
+export type SavedJoinRequest = {
+  groupId: string;
+  groupName: string;
+  /** Becomes the membership token once a member lets this person in. */
+  token: string;
+  status: 'pending' | 'declined' | 'expired';
+};
+
 export type AppState = {
   eventCode: string;
   profile: MemberDetails;
   session: Session | null;
+  joinRequest: SavedJoinRequest | null;
   /** When location sharing switches itself off, or null while it is off. */
   sharingUntil: number | null;
   /** Id of the track being recorded, if any. */
@@ -19,6 +29,7 @@ const initial: AppState = {
   eventCode: '',
   profile: { name: '', truck: '' },
   session: null,
+  joinRequest: null,
   sharingUntil: null,
   recordingId: null,
   lastSent: null,

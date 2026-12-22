@@ -1,7 +1,11 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 import { colors } from '@/components/ui';
+import { useLive } from '@/hooks/liveContext';
 
 export default function TabLayout() {
+  const { group } = useLive();
+  const waiting = group?.requests.length ?? 0;
+
   return (
     <NativeTabs tintColor={colors.forest} minimizeBehavior="never">
       <NativeTabs.Trigger name="index">
@@ -17,6 +21,9 @@ export default function TabLayout() {
           sf={{ default: 'person.2', selected: 'person.2.fill' }}
           md="group"
         />
+        {waiting > 0 ? (
+          <NativeTabs.Trigger.Badge>{String(waiting)}</NativeTabs.Trigger.Badge>
+        ) : null}
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="news">
         <NativeTabs.Trigger.Label>News</NativeTabs.Trigger.Label>

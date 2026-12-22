@@ -179,6 +179,48 @@ describe('groups', () => {
     expect(await room.state()).toBeNull();
   });
 
+  it('tells members, and nobody else, which radio channel the group uses', async () => {
+    const start = (radio: unknown) =>
+      call('POST', '/groups', {
+        body: {
+          group: { name: 'On Air', radio },
+          member: { name: 'Chris' },
+        },
+      });
+    const response = await start({ service: 'gmrs', channel: 7 });
+    const leader = await response.json<Membership>();
+    const friend = await join(leader.group.code);
+    expect((await state(friend)).radio).toEqual({
+      service: 'gmrs',
+      channel: 7,
+    });
+
+    const change = (token: string, body: unknown) =>
+      call('PATCH', `/groups/${leader.group.code}`, { token, body });
+    const ham = { service: 'ham', mhz: 146.52 };
+    expect((await change(friend.token, { radio: ham })).status).toBe(403);
+    await change(leader.token, { radio: ham });
+    await change(leader.token, { published: true });
+    await report(leader, ON_TRAILS);
+    expect((await state(friend)).radio).toEqual(ham);
+    const listed = (await published()).find(({ name }) => name === 'On Air');
+    expect(listed).toBeDefined();
+    expect(listed).not.toHaveProperty('radio');
+    await change(leader.token, { radio: null });
+    expect((await state(friend)).radio).toBeNull();
+
+    const refused = [
+      // The event's emergency channel.
+      { service: 'gmrs', channel: 20 },
+      { service: 'gmrs', channel: 23 },
+      { service: 'gmrs', channel: 1.5 },
+      { service: 'ham', mhz: 150 },
+      { service: 'ham', mhz: 462.55 },
+    ];
+    const answers = await Promise.all(refused.map(start));
+    expect(answers.map(({ status }) => status)).toEqual(refused.map(() => 400));
+  });
+
   it('streams changes over a WebSocket', async () => {
     const leader = await createGroup();
     const connect = (token: string) =>
