@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  describeAfter,
+  describeNext,
   describePlace,
   describeTrail,
   describeTurn,
+  labelPlace,
   formatAhead,
 } from './driveText.ts';
 import type { Ahead, Turn } from './lookAhead.ts';
@@ -21,7 +24,6 @@ const trail = (name: string, extra: Partial<NetworkTrail> = {}) => ({
   line: [],
   length: 500,
   profile: null,
-  crossings: [],
   ...extra,
 });
 const network: Network = {
@@ -33,11 +35,12 @@ const ahead = (extra: Partial<Ahead>): Ahead => ({
   trail: trail('Ridge'),
   alsoNamed: [],
   direction: 'unmarked',
+  way: 'forward',
   frozenOnly: false,
   junctions: [],
   end: null,
-  grade: null,
-  crossing: null,
+  hill: null,
+  heights: null,
   ...extra,
 });
 const turn = (extra: Partial<Turn>): Turn => ({
@@ -85,23 +88,22 @@ test('puts the direction first, and never calls a doubtful one settled', () => {
   assert.equal(first('one-way')?.tone, 'caution');
 });
 
-test('mentions water, steep ground and ice only when they matter', () => {
+test('mentions steep ground and ice only when they matter', () => {
   const texts = describeTrail(
     ahead({
       frozenOnly: true,
-      grade: { percent: -12, distance: 100 },
-      crossing: { distance: 60, mapped: false, name: null },
+      hill: { percent: -12, distance: 100, length: 60 },
     }),
   ).map(({ text }) => text);
   assert.deepEqual(texts, [
     'Direction not marked',
     'Cross only when frozen',
-    'Possible water in 200 ft',
-    'Descent about 12% in 350 ft',
+    'Steep descent in 350 ft, up to about 12% for 200 ft',
   ]);
   assert.equal(
-    describeTrail(ahead({ grade: { percent: 5, distance: 0 } })).length,
-    1,
+    describeTrail(ahead({ hill: { percent: 16, distance: 0, length: 30 } }))[1]
+      ?.text,
+    'Very steep climb now, up to about 16% for 100 ft',
   );
 });
 
@@ -116,4 +118,43 @@ test('warns about a turn against a one-way trail before anything else', () => {
     'Only when frozen',
   );
   assert.equal(describeTurn(turn({})).warning, null);
+});
+
+test('labels the place, and says when nothing is ahead', () => {
+  assert.equal(labelPlace({ status: 'off' }), 'Your position');
+  assert.equal(
+    describeNext(ahead({ end: 90 }), undefined),
+    'Trail ends in 300 ft',
+  );
+  assert.equal(
+    describeNext(ahead({ way: null }), undefined),
+    'Drive on to see what is ahead',
+  );
+  assert.equal(
+    describeNext(ahead({}), undefined),
+    'No junction ahead on this trail',
+  );
+});
+
+test('gives the junction after next only to a truck that may stay on', () => {
+  const stay = turn({ side: 'ahead', trails: [trail('Ridge')], stays: true });
+  const at = (distance: number, turns: Turn[]) => ({
+    id: String(distance),
+    distance,
+    turns,
+  });
+  const after = at(300, [
+    stay,
+    turn({}),
+    turn({ side: 'right', trails: [trail('Hill')], direction: 'against' }),
+  ]);
+  assert.equal(
+    describeAfter([at(100, [stay]), after]),
+    'Stay on, then in 1000 ft: Left Bog',
+  );
+  assert.equal(
+    describeAfter([at(100, [{ ...stay, direction: 'against' }]), after]),
+    null,
+  );
+  assert.equal(describeAfter([at(100, [stay])]), null);
 });

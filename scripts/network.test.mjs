@@ -148,36 +148,15 @@ test('a trail drawn out and back over itself has no settled direction', () => {
   assert.equal(trails[0].oneWay, null);
 });
 
-test('reads heights and water crossings along a trail', () => {
-  const stream = (y, source, name) => ({
-    properties: { source, name },
-    geometry: {
-      type: 'LineString',
-      coordinates: [
-        [-50, y],
-        [50, y],
-      ].map(at),
-    },
-  });
+test('reads heights along a trail', () => {
   const { trails } = buildNetwork(
     map([trail('main', MAIN)]),
-    {
-      features: [
-        stream(100, 'lidar', null),
-        stream(110, 'usgs', 'Mill Brook'),
-        stream(300, 'lidar', null),
-      ],
-    },
     // Climbs one meter in ten.
     ([, lat]) => (lat - 44.6) * LAT_M * 0.1,
   );
-  const [{ profile, crossings }] = trails;
+  const [{ profile }] = trails;
   assert.equal(profile.length, 41);
   assert.ok(Math.abs(profile[20] - 20 * 3.28084) < 0.1);
-  assert.deepEqual(crossings, [
-    { at: 100, mapped: true, name: 'Mill Brook' },
-    { at: 300, mapped: false, name: null },
-  ]);
 });
 
 test('has no heights where the ground was not surveyed', () => {

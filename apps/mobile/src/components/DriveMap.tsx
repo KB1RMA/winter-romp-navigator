@@ -4,29 +4,41 @@ import {
   Layer,
 } from '@maplibre/maplibre-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type ViewProps } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { showAllTrails, useMapPadding } from '@/components/BaseMap';
+import {
+  type MapGestures,
+  showAllTrails,
+  useMapPadding,
+} from '@/components/BaseMap';
 import { TrailMap } from '@/components/TrailMap';
 import { useLive } from '@/hooks/liveContext';
 import { useAppState } from '@/hooks/useAppState';
 import { useLayout } from '@/hooks/useLayout';
+import { angleOnScreen, type DriveView, type MapUp } from '@/model/driveView';
 import type { Fix } from '@/model/trailMatch';
 
-const PITCH = 55;
-const ZOOM = { phone: 17, tablet: 17.4 };
 /** Positions arrive about once a second, so the map glides from each to the next. */
 const GLIDE_MS = 1_000;
-/** Where the truck sits, from the top of the map. Low, to leave room for what is ahead. */
-const TRUCK_Y = 0.74;
+/** Where the truck sits, from the top of the map. Low, to leave room for what is ahead. North up, that can be any way. */
+const TRUCK_Y = { heading: 0.74, north: 0.54 };
 
 const TRUCK_COLOR = '#D9480F';
 const OLD_COLOR = '#868E96';
 const PUCK = 76;
 
 type Props = {
-  /** Whether to follow the truck, or show the whole event area. */
-  following: boolean;
+  mode: DriveView['mode'];
+  zoom: number;
+  up: MapUp;
+  pitch: number;
+  /** Whether someone moved the whole-area view, so it must stay as it is. */
+  adjusted: boolean;
+  /** Whether the camera follows the truck right now. Not while someone is touching the map. */
+  steering: boolean;
+  /** Tells `useDriveView` about fingers on the map. */
+  touches: ViewProps;
+  onSight: NonNullable<MapGestures['onRegionIsChanging']>;
   fix: Fix | null;
   course: number | null;
   /** False once the position is too old or inaccurate to call current. */
@@ -68,9 +80,16 @@ const Puck = ({
   </Svg>
 );
 
-/** The map as seen from the driver's seat: tilted, turned the way the truck is going. */
+/** The map as seen from the driver's seat, turned the way the truck is going unless north is up. */
 export const DriveMap = ({
-  following,
+  mode,
+  zoom,
+  up,
+  pitch,
+  adjusted,
+  steering,
+  touches,
+  onSight,
   fix,
   course,
   current,
@@ -79,23 +98,28 @@ export const DriveMap = ({
   practiceTrucks,
 }: Props) => {
   const cameraRef = useRef<CameraRef>(null);
-  const { tablet, landscape } = useLayout();
+  const { landscape } = useLayout();
   const padding = useMapPadding();
   const { session } = useAppState();
   const { group, publishedGroups } = useLive();
   const [height, setHeight] = useState(0);
   const { lon, lat } = fix ?? {};
-  const steering = following && lon !== undefined && lat !== undefined;
+  const area = mode === 'area';
+  const truckY = TRUCK_Y[up];
+  const bearing = up === 'north' ? 0 : course;
+  // An old course could be wrong by any amount.
+  const pointing = course !== null && current;
 
   useEffect(() => {
-    if (!steering || height === 0) return;
+    if (!steering || lon === undefined || lat === undefined || height === 0)
+      return;
     cameraRef.current?.easeTo({
       center: [lon, lat],
-      zoom: tablet ? ZOOM.tablet : ZOOM.phone,
-      pitch: PITCH,
-      ...(course === null ? {} : { bearing: course }),
+      zoom,
+      pitch,
+      ...(bearing === null ? {} : { bearing }),
       padding: {
-        top: height * (2 * TRUCK_Y - 1),
+        top: height * (2 * truckY - 1),
         right: 0,
         bottom: 0,
         left: 0,
@@ -103,10 +127,10 @@ export const DriveMap = ({
       duration: GLIDE_MS,
       easing: 'linear',
     });
-  }, [steering, lon, lat, course, height, tablet]);
+  }, [steering, lon, lat, bearing, height, zoom, pitch, truckY]);
 
   useEffect(() => {
-    if (following || height === 0) return;
+    if (!area || adjusted || height === 0) return;
     // Flat and north up first: iOS fits the area to the tilt it starts from.
     if (lon !== undefined && lat !== undefined)
       cameraRef.current?.jumpTo({ center: [lon, lat], pitch: 0, bearing: 0 });
@@ -114,7 +138,7 @@ export const DriveMap = ({
     // Only when the driver asks for it or the screen turns, so it never undoes
     // their own panning.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [following, landscape, height]);
+  }, [area, landscape, height]);
 
   const truck = useMemo(
     () => ({
@@ -135,6 +159,7 @@ export const DriveMap = ({
 
   return (
     <View
+      {...touches}
       style={{ flex: 1 }}
       onLayout={({ nativeEvent }) => {
         setHeight(nativeEvent.layout.height);
@@ -142,8 +167,14 @@ export const DriveMap = ({
     >
       <TrailMap
         cameraRef={cameraRef}
-        movable={!steering}
         driving
+        gestures={{
+          // The driving view has its own.
+          compass: false,
+          // It would fight the camera, which is back on the truck by the second tap.
+          doubleTapZoom: mode !== 'following',
+          onRegionIsChanging: onSight,
+        }}
         members={
           practiceTrucks?.map(({ number, lon, lat }) => ({
             id: `practice-${String(number)}`,
@@ -194,9 +225,23 @@ export const DriveMap = ({
       {steering ? (
         <View
           pointerEvents="none"
-          style={[styles.puck, { top: height * TRUCK_Y - PUCK / 2 }]}
+          style={[
+            styles.puck,
+            {
+              top: height * truckY - PUCK / 2,
+              transform: [
+                {
+                  rotate: `${String(
+                    up === 'north' && pointing
+                      ? angleOnScreen(course, { bearing: 0, pitch })
+                      : 0,
+                  )}deg`,
+                },
+              ],
+            },
+          ]}
         >
-          <Puck current={current} pointing={course !== null} />
+          <Puck current={current} pointing={pointing} />
         </View>
       ) : null}
     </View>

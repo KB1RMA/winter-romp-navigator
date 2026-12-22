@@ -1,4 +1,5 @@
 /** Short words for the driving view, read at a glance from arm's length. */
+import { steepness } from './hills.ts';
 import type { Ahead, NextJunction, Turn } from './lookAhead';
 import type { Network } from './network';
 import type { Whereabouts } from './trailMatch';
@@ -7,7 +8,6 @@ export type Tone = 'normal' | 'good' | 'caution' | 'danger';
 export type Line = { text: string; tone: Tone };
 
 const FEET = 3.28084;
-const STEEP_PERCENT = 8;
 
 /** Rounded to what GPS can support: "80 ft", "450 ft", "0.4 mi". */
 export const formatAhead = (meters: number) => {
@@ -28,6 +28,10 @@ const nameList = (names: string[]) =>
   names.length > 2
     ? `${names.slice(0, -1).join(', ')} or ${names.at(-1) ?? ''}`
     : names.join(' or ');
+
+/** Says what the big words under it mean. */
+export const labelPlace = ({ status }: Whereabouts) =>
+  status === 'on' ? "You're on" : 'Your position';
 
 /** Where the truck is, or plainly why that is not known. */
 export const describePlace = (
@@ -86,13 +90,24 @@ const directionLine = (direction: Ahead['direction']): Line => {
   }
 };
 
+/** "Steep descent in 300 ft, up to about 12% for 200 ft" */
+const describeHill = ({
+  percent,
+  distance,
+  length,
+}: NonNullable<Ahead['hill']>): Line => ({
+  text: `${steepness(percent) === 2 ? 'Very steep' : 'Steep'} ${
+    percent > 0 ? 'climb' : 'descent'
+  } ${distance < 15 ? 'now' : `in ${formatAhead(distance)}`}, up to about ${Math.abs(percent)}% for ${formatAhead(length)}`,
+  tone: 'caution',
+});
+
 /** What to know about the current trail, most important first. */
 export const describeTrail = ({
   trail,
   direction,
   frozenOnly,
-  grade,
-  crossing,
+  hill,
 }: Ahead): Line[] => [
   directionLine(direction),
   ...(frozenOnly
@@ -101,24 +116,7 @@ export const describeTrail = ({
   ...(trail.unconfirmed
     ? [{ text: 'Only on an older map', tone: 'caution' as const }]
     : []),
-  ...(crossing
-    ? [
-        {
-          text: `${crossing.mapped ? 'Water' : 'Possible water'} in ${formatAhead(crossing.distance)}`,
-          tone: 'normal' as const,
-        },
-      ]
-    : []),
-  ...(grade && Math.abs(grade.percent) >= STEEP_PERCENT
-    ? [
-        {
-          text: `${grade.percent > 0 ? 'Climb' : 'Descent'} about ${Math.abs(grade.percent)}% ${
-            grade.distance < 15 ? 'now' : `in ${formatAhead(grade.distance)}`
-          }`,
-          tone: 'normal' as const,
-        },
-      ]
-    : []),
+  ...(hill ? [describeHill(hill)] : []),
 ];
 
 export const sideLabels: Record<Turn['side'], string> = {
@@ -160,5 +158,24 @@ export const describeNext = (
   if (next) return null;
   if (ahead.end !== null) return `Trail ends in ${formatAhead(ahead.end)}`;
 
-  return 'Drive on to see what is ahead';
+  return ahead.way === null
+    ? 'Drive on to see what is ahead'
+    : 'No junction ahead on this trail';
+};
+
+/** The junction after next, for a truck that stays on its trail. Null when it cannot, or nothing can be entered there. */
+export const describeAfter = ([next, after]: NextJunction[]): string | null => {
+  if (
+    !next?.turns.some(
+      ({ stays, direction }) => stays && direction !== 'against',
+    )
+  )
+    return null;
+  const ways = (after?.turns ?? [])
+    .filter(({ stays, direction }) => !stays && direction !== 'against')
+    .map((turn) => `${sideLabels[turn.side]} ${describeTurn(turn).name}`);
+
+  return after && ways.length > 0
+    ? `Stay on, then in ${formatAhead(after.distance)}: ${ways.join(', ')}`
+    : null;
 };

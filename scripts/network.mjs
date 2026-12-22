@@ -1,6 +1,6 @@
 /**
- * Works out how the trails connect, for the driving view: where they meet, which ways lead out of each junction, how
- * steep they are and where they cross water.
+ * Works out how the trails connect, for the driving view: where they meet, which ways lead out of each junction, and
+ * how steep they are.
  *
  * Many names share the same ground, such as a hill on a longer trail. Ways out that run together count as one.
  */
@@ -19,7 +19,6 @@ const PROBE_M = 30;
 /** Shorter than this, what is left of a trail past a junction is just its drawn end. */
 const STUB_M = 15;
 const PROFILE_STEP_M = 10;
-const SAME_CROSSING_M = 30;
 const FEET = 3.28084;
 
 const gap = ([ax, ay], [bx, by]) => Math.hypot(ax - bx, ay - by);
@@ -298,23 +297,6 @@ const profileOf = (track, elevationAt) => {
   );
 };
 
-const crossingsOf = (track, streams) => {
-  const found = streams
-    .flatMap(({ track: stream, properties }) =>
-      intersections(track, stream).map(({ at }) => ({ at, ...properties })),
-    )
-    .toSorted((a, b) => a.at - b.at);
-
-  return runsOf(found, (last, next) => next.at - last.at > SAME_CROSSING_M).map(
-    (run) => ({
-      at: Math.round(run[0].at),
-      // On the USGS map, rather than worked out from the shape of the ground.
-      mapped: run.some(({ source }) => source === 'usgs'),
-      name: run.find(({ name }) => name)?.name ?? null,
-    }),
-  );
-};
-
 const angleBetween = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
 
 /** Drawn out and back over the same ground, so both ways along the line are the same drive. */
@@ -356,21 +338,12 @@ const oneWayOf = ({ id, properties }, track, arrows) => {
 
 /**
  * @param {{ trails: { features: any[] }, arrows: { features: any[] } }} map
- * @param {{ features: any[] }} streams
  * @param {(point: [number, number]) => number | null} elevationAt
  */
-export const buildNetwork = (
-  { trails, arrows },
-  streams = { features: [] },
-  elevationAt = () => null,
-) => {
+export const buildNetwork = ({ trails, arrows }, elevationAt = () => null) => {
   const tracks = trails.features.map(({ id, geometry }) => ({
     id,
     track: measure(geometry.coordinates),
-  }));
-  const water = streams.features.map(({ geometry, properties }) => ({
-    track: measure(geometry.coordinates),
-    properties,
   }));
 
   return {
@@ -391,7 +364,6 @@ export const buildNetwork = (
         line: track.line,
         length: Math.round(track.length),
         profile: profileOf(track, elevationAt),
-        crossings: crossingsOf(track, water),
       };
     }),
     profileStep: PROFILE_STEP_M,

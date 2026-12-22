@@ -46,3 +46,15 @@ Newer state photos (2015-2022) and sharper town photos do not cover this area. S
 - `lidar` channels are where water should collect. They can be dry, and a culvert can throw them off. Show them as likely, not certain.
 - Nothing here knows about ice or snow.
 - Grades follow the drawn trail line, which can sit a few meters off the real bed. Treat them as rough.
+
+## Hill warnings
+
+Heights are taken every 10 m along a trail and smoothed, and each grade is measured over 30 m. A short, sharp pitch is steeper in real life than the number shown, and nothing says how much a trail leans sideways or whether a truck can make it.
+
+| Level      | Grade       | On the event trails (21 km)      |
+| ---------- | ----------- | -------------------------------- |
+| No warning | Under 10%   | About 95 of every 100 m          |
+| Steep      | 10% to 14%  | About one stretch per kilometer  |
+| Very steep | 15% or more | Four stretches, the steepest 17% |
+
+The levels are low because the ground is mostly gentle: half of it is under about 2%. At the usual road-sign level of about 8%, warnings would come too often to mean anything. The driving view warns up to 300 m ahead. Where there is no height data, it says so instead of showing flat ground.

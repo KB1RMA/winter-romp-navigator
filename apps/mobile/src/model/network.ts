@@ -16,8 +16,6 @@ export type NetworkTrail = {
   length: number;
   /** Feet above sea level at every `profileStep`, or null where there is no survey. */
   profile: number[] | null;
-  /** `mapped` is false for channels worked out from the shape of the ground. */
-  crossings: { at: number; mapped: boolean; name: string | null }[];
 };
 
 /** `forward` follows the order of the points in a trail's line. */
