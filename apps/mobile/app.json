@@ -41,6 +41,14 @@
         {
           "color": "#1F3D2B"
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Scans a group's QR code so you can join it.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
       ]
     ],
     "experiments": {

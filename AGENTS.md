@@ -37,6 +37,7 @@ In `apps/mobile/src`, each layer imports only from the ones above it. ESLint enf
 - TypeScript is strict, and lint warnings fail the build. If a rule must be disabled, do it for one line and say why.
 - The React Compiler is on. Add `useMemo` only where a native view needs a stable value, such as map sources.
 - Prefer `map`, `filter` and `reduce`, `const`, and new values over mutation.
+- Build forms and lists from `components/form.tsx`, which draws SwiftUI and Material controls. Use `components/ui.tsx` only for panels over the map.
 - Check layouts on a phone and a tablet, upright and sideways. Use `useLayout`. Touch targets are at least 48 points: people wear gloves.
 - D1 migrations run before the new Worker is live, so each must also work with the previous version.
 

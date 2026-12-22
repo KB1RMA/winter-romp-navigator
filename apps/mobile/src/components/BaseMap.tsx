@@ -9,14 +9,28 @@ import {
   type StyleSpecification,
 } from '@maplibre/maplibre-react-native';
 import { type ReactNode, type Ref, useMemo } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGlyphs } from '@/hooks/useGlyphs';
 import { aerialPhoto, aerialPhotoWide, oneWayArrow } from '@/model/assets';
 import { aerialCorners, trailBounds } from '@/model/trailMap';
 
-const PADDING = { top: 90, right: 30, bottom: 110, left: 30 };
+/** Keeps the trails clear of the tab bar, notch and anything else over the map. */
+export const useMapPadding = (covered = 0) => {
+  const { top, bottom } = useSafeAreaInsets();
 
-export const showAllTrails = (camera: CameraRef | null) =>
-  camera?.fitBounds(trailBounds, { padding: PADDING, duration: 600 });
+  return {
+    // Leaves room for the group status under the notch.
+    top: top + 52,
+    right: 30,
+    bottom: Math.max(bottom, covered) + 24,
+    left: 30,
+  };
+};
+
+export const showAllTrails = (
+  camera: CameraRef | null,
+  padding: ReturnType<typeof useMapPadding>,
+) => camera?.fitBounds(trailBounds, { padding, duration: 600 });
 
 type Props = Pick<
   CameraProps,
@@ -34,11 +48,12 @@ type Props = Pick<
 export const BaseMap = ({
   cameraRef,
   onPress,
-  covered = PADDING.bottom,
+  covered = 0,
   children,
   ...camera
 }: Props) => {
   const glyphs = useGlyphs();
+  const padding = useMapPadding(covered);
 
   const mapStyle = useMemo<StyleSpecification>(
     () => ({
@@ -74,7 +89,7 @@ export const BaseMap = ({
         {...(cameraRef ? { ref: cameraRef } : {})}
         initialViewState={{
           bounds: trailBounds,
-          padding: { ...PADDING, bottom: covered },
+          padding,
         }}
         minZoom={11}
         maxZoom={19}
