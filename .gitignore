@@ -1,0 +1,16 @@
+node_modules/
+.DS_Store
+.wrangler/
+.dev.vars
+*.log
+
+# The official Romp map is private until the organizer approves publishing it.
+# When approved, delete these lines and commit the files.
+/data/romp*
+/apps/mobile/src/data/trails.generated.json
+worker-configuration.d.ts
+
+# Push credentials
+google-services.json
+*service-account*.json
+*.p8

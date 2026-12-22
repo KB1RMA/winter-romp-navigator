@@ -1,0 +1,35 @@
+{
+  "name": "winter-romp-navigator",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "trails": "node scripts/build-trails.mjs",
+    "postinstall": "node scripts/build-trails.mjs",
+    "lint": "eslint . --max-warnings 0",
+    "lint:fix": "eslint . --fix --max-warnings 0",
+    "type:check": "npm run type:check --workspaces --if-present",
+    "test": "node --test scripts/*.test.mjs && npm test --workspaces --if-present"
+  },
+  "devDependencies": {
+    "@eslint-react/eslint-plugin": "^5.30.9",
+    "@vitest/eslint-plugin": "^1.6.28",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-prettier": "^5.5.7",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "fast-xml-parser": "^5.12.1",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "overrides": {
+    "react": "19.3.0"
+  }
+}

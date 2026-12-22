@@ -1,0 +1,97 @@
+# Romp Navigator
+
+A companion app for the Winter Romp: the trail map with one-way directions, where your group is, and announcements from the organizers. It works next to onX and Gaia rather than replacing them.
+
+- **Map**: trails, places and an aerial photo, all stored on the device, so it works with no signal.
+- **Groups**: join with a code, link or QR code and see each other live. A group can also publish itself to everyone at the event.
+- **News**: announcements, sent as push notifications. Organizers also see how many trucks are on the trails.
+- **Scout**: record a trail, mark its direction and difficulty, and export it as GPX.
+- **History**: each year's map, with new, rerouted, renamed and dropped trails.
+
+Phones and tablets, upright and sideways. On a tablet the controls sit beside or below the map, and the screen stays on.
+
+## Run it
+
+Needs Node 24, plus Xcode or Android Studio.
+
+```bash
+npm install
+cp apps/api/.dev.vars.example apps/api/.dev.vars
+npm run dev -w apps/api
+npm run ios -w apps/mobile
+```
+
+Use `npm run android -w apps/mobile` for Android. On a real device, set `EXPO_PUBLIC_API_URL` to your computer's address (see `apps/mobile/.env.example`). The local event code is `romp`; the organizer key is in `.dev.vars`.
+
+Before opening a pull request, run `npm run lint`, `npm run type:check` and `npm test`.
+
+## Update the trail map
+
+The official map is private until the organizer approves publishing it, so everything matching `data/romp*` is ignored by git. Without it the app builds with a made-up sample.
+
+| File                                               | What it is                                                |
+| -------------------------------------------------- | --------------------------------------------------------- |
+| `data/romp.gpx`                                    | The current map. Decides where trails run and their names |
+| `data/romp-2021.geojson`                           | Older map with arrows, difficulty colors and warnings     |
+| `data/romp-2022.geojson`, `data/romp-2023.geojson` | Maps in between, for the history view                     |
+| `data/romp-drives.geojson`                         | Recorded drives, used to check the arrows                 |
+
+To update it, edit the map in Gaia, export it over `data/romp.gpx`, then run:
+
+```bash
+npm run trails -- --report
+```
+
+Words in a track's notes set its details, and always win over the 2021 map:
+
+| In the notes               | Result                                        |
+| -------------------------- | --------------------------------------------- |
+| `one-way`                  | One-way, in the direction the track was drawn |
+| `one-way reverse`          | One-way, against the direction it was drawn   |
+| `easy`, `moderate`, `hard` | Difficulty                                    |
+
+For a new year, first add the outgoing map to the list in `scripts/build-trails.mjs` and update `CURRENT_YEAR`.
+
+When a 2021 arrow disagrees with a recorded drive, the trail shows "Direction unconfirmed" and no arrow. Add `one-way` to its notes to settle it.
+
+## Deploying
+
+### API (Cloudflare)
+
+Once, from `apps/api`:
+
+1. `npx wrangler d1 create winter-romp`, then put the id it prints in `wrangler.jsonc`.
+2. `npx wrangler queues create winter-romp-push`, `npx wrangler d1 migrations apply DB --remote`, then `npx wrangler deploy`.
+3. `npx wrangler secret put EVENT_CODE` and `npx wrangler secret put ADMIN_TOKEN` (a long random value).
+4. In GitHub, add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and the variable `DEPLOY_API` set to `true`.
+
+After that, merging to `main` deploys changes to the API. The Cloudflare token needs edit access to Workers, D1 and Queues.
+
+### Push notifications
+
+The Worker sends straight to Apple and Google. Each is optional; without its secrets, those devices are skipped. Set the secrets from `apps/api`.
+
+**iPhone and iPad** need a paid Apple Developer account:
+
+1. Create a key for the Apple Push Notifications service, for both sandbox and production, and download the `.p8` file.
+2. `npx wrangler secret put APNS_KEY < AuthKey_XXXXXXXXXX.p8`
+3. `npx wrangler secret put APNS_KEY_ID` (the key's 10 characters) and `npx wrangler secret put APNS_TEAM_ID`.
+
+**Android** needs a free Firebase project, used only for delivery:
+
+1. Add an Android app named `me.winterromp.navigator` and download `google-services.json` to `apps/mobile`. Git ignores it.
+2. In `app.json`, add `"googleServicesFile": "./google-services.json"` under `android`.
+3. Create a service account key, then `npx wrangler secret put FCM_SERVICE_ACCOUNT < service-account.json`.
+
+Never commit the `.p8` or service account files. Cloudflare's local runtime can't reach Apple, so test real iPhone notifications from a deployed Worker.
+
+### Apps (Expo EAS)
+
+Run builds from a computer that has the private map; preview and production builds stop if it is missing.
+
+```bash
+npx eas-cli@latest init
+npx eas-cli@latest build --profile preview
+```
+
+Set `EXPO_PUBLIC_API_URL` as an EAS environment variable first.

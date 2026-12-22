@@ -1,0 +1,44 @@
+name: Validate
+run-name: Validate
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_call:
+
+concurrency:
+  group: validate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Lint
+            script: lint
+          - name: Type check
+            script: type:check
+          - name: Tests
+            script: test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      # Builds the sample map: the real one is not in the repository.
+      - run: npm ci
+      # Lint and the type check both need the Worker's generated types.
+      - run: npx wrangler types
+        working-directory: apps/api
+      - run: npm run ${{ matrix.script }}

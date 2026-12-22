@@ -1,0 +1,45 @@
+# Agent instructions
+
+For any AI agent or person changing this repository. `apps/mobile/AGENTS.md` adds Expo specifics, and `docs/architecture.md` explains the design.
+
+## Safety and privacy
+
+People drive by this map and share where they are.
+
+- Never guess a direction. Draw an arrow only when the source is settled; show anything else as unconfirmed.
+- Never show an old position as current. Every position carries its age.
+- Sharing is off until someone turns it on, and turns itself off.
+- Outside a group, only its name, tag, truck count and center are visible, and only once it is published. Never expose member names or group codes.
+- Never commit `data/romp*`, `trails.generated.json` or `.dev.vars`. This repository is public.
+
+## Data flow
+
+In `apps/mobile/src`, each layer imports only from the ones above it. ESLint enforces this.
+
+| Layer         | Holds                                                            |
+| ------------- | ---------------------------------------------------------------- |
+| `model/`      | Types and pure functions. No React, no I/O                       |
+| `storage/`    | What this device remembers. The only code that writes to it      |
+| `services/`   | The outside world: API, location, push, files. Never React       |
+| `actions/`    | Everything a view can do                                         |
+| `hooks/`      | Everything a view can read                                       |
+| `components/` | Views used by more than one screen, or big enough to stand alone |
+| `app/`        | Screens. A file here is a route                                  |
+
+- Views read through `hooks/` and change things through `actions/`.
+- Server data lives in `LiveProvider`. Do not copy it into component state.
+- Compute what can be derived; do not store it.
+- Use an effect only to sync with something outside React.
+- Request and response types come from `packages/shared`. The API validates every input with those schemas.
+
+## Code
+
+- TypeScript is strict, and lint warnings fail the build. If a rule must be disabled, do it for one line and say why.
+- The React Compiler is on. Add `useMemo` only where a native view needs a stable value, such as map sources.
+- Prefer `map`, `filter` and `reduce`, `const`, and new values over mutation.
+- Check layouts on a phone and a tablet, upright and sideways. Use `useLayout`. Touch targets are at least 48 points: people wear gloves.
+- D1 migrations run before the new Worker is live, so each must also work with the previous version.
+
+## Commits
+
+Pull requests are squash-merged. Use conventional commit titles under 72 characters.

@@ -1,0 +1,203 @@
+import type { CameraRef } from '@maplibre/maplibre-react-native';
+import * as Location from 'expo-location';
+import { router } from 'expo-router';
+import { useRef, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  findMe,
+  startSharing,
+  stopRecording,
+  stopSharing,
+} from '@/actions/locationActions';
+import { showAllTrails } from '@/components/BaseMap';
+import { KeepScreenOn } from '@/components/KeepScreenOn';
+import { MapFrame } from '@/components/MapFrame';
+import { RoundButton } from '@/components/RoundButton';
+import { TrailMap } from '@/components/TrailMap';
+import { TrailSheet } from '@/components/TrailSheet';
+import { Body, Button, Card, colors } from '@/components/ui';
+import { useLive } from '@/hooks/liveContext';
+import { useAppState } from '@/hooks/useAppState';
+import { useLayout } from '@/hooks/useLayout';
+import { useNow } from '@/hooks/useNow';
+import { useTracks } from '@/hooks/useTracks';
+import { formatAge } from '@/model/geo';
+import type { TrailProperties } from '@/model/trailMap';
+
+const ZOOM_MS = 500;
+
+export default function MapScreen() {
+  const insets = useSafeAreaInsets();
+  const { tablet, controls } = useLayout();
+  const cameraRef = useRef<CameraRef>(null);
+  const { session, sharingUntil, recordingId } = useAppState();
+  const { group, connected, publishedGroups } = useLive();
+  const tracks = useTracks();
+  const now = useNow();
+  const [permission] = Location.useForegroundPermissions();
+  const [located, setLocated] = useState(false);
+  const [following, setFollowing] = useState(false);
+  const [trail, setTrail] = useState<TrailProperties | null>(null);
+
+  const others = (group?.members ?? []).filter(
+    ({ id }) => id !== session?.memberId,
+  );
+  const sharing = others.flatMap(({ id, name, position }) =>
+    position ? [{ id, name, position }] : [],
+  );
+
+  const follow = async () => {
+    if (following) {
+      setFollowing(false);
+
+      return;
+    }
+
+    const center = await findMe();
+    setLocated(true);
+    cameraRef.current?.easeTo({ center, zoom: 16.5, duration: ZOOM_MS });
+    // Following takes over the camera, so it would cut the zoom short.
+    await new Promise((resolve) => {
+      setTimeout(resolve, ZOOM_MS + 100);
+    });
+    setFollowing(true);
+  };
+
+  const flyTo = (center: [number, number]) => {
+    setFollowing(false);
+    cameraRef.current?.easeTo({ center, zoom: 16 });
+  };
+
+  return (
+    <>
+      {tablet || sharingUntil || recordingId ? <KeepScreenOn /> : null}
+      <MapFrame
+        map={
+          <>
+            <TrailMap
+              // A fresh map fits the trails to the new shape after rotating.
+              key={controls}
+              cameraRef={cameraRef}
+              members={others}
+              // Its members are already on the map one by one.
+              publishedGroups={publishedGroups.filter(
+                ({ id }) => id !== group?.id,
+              )}
+              tracks={tracks}
+              selectedTrailId={trail?.id ?? null}
+              onSelectTrail={setTrail}
+              showUser={located || Boolean(permission?.granted)}
+              following={following}
+              onStopFollowing={() => {
+                setFollowing(false);
+              }}
+              now={now}
+            />
+            {group ? (
+              <View
+                style={[styles.status, { top: insets.top + 8 }]}
+                pointerEvents="none"
+              >
+                <View
+                  style={[
+                    styles.dot,
+                    { backgroundColor: connected ? '#2B8A3E' : '#E67700' },
+                  ]}
+                />
+                <Text style={styles.statusText}>
+                  {group.name} ·{' '}
+                  {connected ? `${sharing.length} sharing` : 'reconnecting'}
+                </Text>
+              </View>
+            ) : null}
+          </>
+        }
+        tools={
+          <>
+            <RoundButton
+              icon="time-outline"
+              label="Trail history by year"
+              onPress={() => {
+                router.push('/history');
+              }}
+            />
+            <RoundButton
+              icon="scan"
+              label="Show all trails"
+              onPress={() => {
+                setFollowing(false);
+                showAllTrails(cameraRef.current);
+              }}
+            />
+            <RoundButton
+              icon="navigate"
+              label="Follow my location"
+              selected={following}
+              onPress={follow}
+            />
+          </>
+        }
+        panel={
+          <>
+            {trail ? <TrailSheet trail={trail} /> : null}
+            {controls !== 'overlay' && !trail ? (
+              <Body muted>Tap a trail for its name, length and direction.</Body>
+            ) : null}
+            {controls !== 'overlay' && sharing.length > 0 ? (
+              <Card title="Your group">
+                {sharing.map(({ id, name, position }) => (
+                  <Button
+                    key={id}
+                    label={`${name} · ${formatAge(position.at, now)}`}
+                    kind="secondary"
+                    onPress={() => {
+                      flyTo([position.lon, position.lat]);
+                    }}
+                  />
+                ))}
+              </Card>
+            ) : null}
+            {recordingId ? (
+              <Button
+                label="Stop recording track"
+                onPress={stopRecording}
+                kind="danger"
+              />
+            ) : null}
+            {session ? (
+              sharingUntil ? (
+                <Button
+                  label="Stop sharing my location"
+                  onPress={stopSharing}
+                  kind="danger"
+                />
+              ) : (
+                <Button
+                  label="Share my location with my group"
+                  onPress={startSharing}
+                />
+              )
+            ) : null}
+          </>
+        }
+      />
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  status: {
+    position: 'absolute',
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: colors.card,
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  statusText: { fontSize: 15, fontWeight: '600', color: colors.text },
+  dot: { width: 10, height: 10, borderRadius: 5 },
+});

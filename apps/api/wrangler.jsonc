@@ -1,0 +1,52 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "winter-romp-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "vars": {
+    // west,south,east,north: trucks inside this box count as "on the trails".
+    "TRAIL_BOUNDS": "-69.4730,44.6010,-69.4560,44.6210",
+    // The app's bundle identifier, which Apple calls the topic.
+    "APNS_TOPIC": "me.winterromp.navigator",
+  },
+  // Set with `wrangler secret put`, or in .dev.vars locally. Push needs more, all optional: see src/push/env.d.ts.
+  "secrets": { "required": ["EVENT_CODE", "ADMIN_TOKEN"] },
+  "durable_objects": {
+    "bindings": [
+      { "name": "GROUP_ROOM", "class_name": "GroupRoom" },
+      { "name": "EVENT_HUB", "class_name": "EventHub" },
+    ],
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["GroupRoom", "EventHub"] },
+  ],
+  "d1_databases": [
+    // The real id is filled in by `wrangler d1 create winter-romp`.
+    {
+      "binding": "DB",
+      "database_name": "winter-romp",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+    },
+  ],
+  "queues": {
+    "producers": [{ "binding": "PUSH_QUEUE", "queue": "winter-romp-push" }],
+    "consumers": [
+      {
+        "queue": "winter-romp-push",
+        // One job per run, to stay under the limit on requests per run.
+        "max_batch_size": 1,
+        "max_retries": 3,
+        "retry_delay": 60,
+      },
+    ],
+  },
+  "ratelimits": [
+    // Slows down guessing of group codes, event codes and the organizer key.
+    {
+      "name": "GUESS_LIMIT",
+      "namespace_id": "1001",
+      "simple": { "limit": 60, "period": 60 },
+    },
+  ],
+}

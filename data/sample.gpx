@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="sample">
+  <wpt lat="44.6100" lon="-69.4700"><name>Sample Staging</name></wpt>
+  <trk><name>Sample Loop</name><desc>one-way, moderate</desc><trkseg>
+    <trkpt lat="44.6100" lon="-69.4700"/><trkpt lat="44.6120" lon="-69.4690"/><trkpt lat="44.6130" lon="-69.4660"/>
+  </trkseg></trk>
+  <trk><name>Sample Connector</name><desc>easy</desc><trkseg>
+    <trkpt lat="44.6130" lon="-69.4660"/><trkpt lat="44.6100" lon="-69.4650"/>
+  </trkseg></trk>
+</gpx>

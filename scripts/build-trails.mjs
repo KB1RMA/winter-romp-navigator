@@ -1,0 +1,107 @@
+// Turns the Romp maps into the data bundled in the app.
+//   data/romp.gpx           the current map; decides where trails run
+//   data/romp-2021.geojson  older map with directions, difficulty and warnings
+//   data/romp-2022.geojson, romp-2023.geojson  maps in between, for the trail history
+//   data/romp-drives.geojson  recorded drives, used to check those directions
+// Without them it uses a made-up sample (for CI and new contributors).
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { lastSeen, trailHistory } from './history.mjs';
+import { mergeMaps } from './merge.mjs';
+import { gpxToMap } from './trails.mjs';
+
+/** The Romp that data/romp.gpx was last used for. */
+const CURRENT_YEAR = 2025;
+
+const path = (relative) => fileURLToPath(new URL(relative, import.meta.url));
+const read = (file) => readFileSync(file, 'utf8');
+const official = path('../data/romp.gpx');
+const useOfficial = existsSync(official);
+// Set for store builds, so the made-up sample can never ship.
+if (process.env.ROMP_MAP_REQUIRED && !useOfficial)
+  throw new Error(
+    'data/romp.gpx is missing, and this build needs the real map',
+  );
+
+const current = gpxToMap(
+  read(useOfficial ? official : path('../data/sample.gpx')),
+);
+
+const optional = (name) => {
+  const file = path(`../data/${name}`);
+
+  return useOfficial && existsSync(file)
+    ? JSON.parse(read(file))
+    : { features: [] };
+};
+
+const older = optional('romp-2021.geojson');
+const { unplacedArrows, ...map } = mergeMaps(
+  current,
+  older,
+  optional('romp-drives.geojson'),
+);
+const maps = [
+  { year: 2021, trails: older.features },
+  { year: 2022, trails: optional('romp-2022.geojson').features },
+  { year: 2023, trails: optional('romp-2023.geojson').features },
+  { year: CURRENT_YEAR, trails: current.trails.features },
+]
+  .map(({ year, trails }) => ({
+    year,
+    trails: trails.filter(({ geometry }) => geometry.type === 'LineString'),
+  }))
+  .filter(({ trails }) => trails.length > 0);
+const history = trailHistory(maps);
+writeFileSync(
+  path('../apps/mobile/src/data/trails.generated.json'),
+  JSON.stringify({
+    ...map,
+    trails: {
+      ...map.trails,
+      features: map.trails.features.map((trail) =>
+        trail.properties.unconfirmed
+          ? {
+              ...trail,
+              properties: {
+                ...trail.properties,
+                lastSeen: lastSeen(trail, maps),
+              },
+            }
+          : trail,
+      ),
+    },
+    history,
+  }),
+);
+
+const trails = map.trails.features.map(({ properties }) => properties);
+const count = (test) => trails.filter(test).length;
+console.log(
+  `${useOfficial ? 'Romp map' : 'Sample map'}: ${trails.length} trails, ` +
+    `${count(({ direction }) => direction === 'one-way')} one-way, ` +
+    `${count(({ direction }) => direction === 'disputed')} with disputed direction, ` +
+    `${count(({ unconfirmed }) => unconfirmed)} only on the older map, ` +
+    `${map.arrows.features.length} arrows (${unplacedArrows.length} not on any trail)`,
+);
+
+if (process.argv.includes('--report')) {
+  console.table(
+    trails.map(({ name, difficulty, direction, frozenOnly, unconfirmed }) => ({
+      name,
+      difficulty,
+      direction,
+      frozenOnly,
+      unconfirmed,
+    })),
+  );
+  history.forEach(({ year, trails: { features } }) => {
+    console.log(year);
+    console.table(
+      features
+        .map(({ properties: { name, change, was } }) => ({ name, change, was }))
+        .filter(({ change }) => change !== 'same'),
+    );
+  });
+  console.log('Arrows not on any trail:', unplacedArrows);
+}

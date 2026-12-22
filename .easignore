@@ -1,0 +1,19 @@
+# EAS uses this instead of .gitignore. The private map in data/ must be uploaded,
+# so unlike .gitignore this file does not list it.
+node_modules/
+.DS_Store
+.git/
+.wrangler/
+.dev.vars
+.expo/
+dist/
+*.log
+*.jks
+*.p8
+*service-account*.json
+*.p12
+*.key
+*.mobileprovision
+.env*.local
+apps/mobile/ios/
+apps/mobile/android/

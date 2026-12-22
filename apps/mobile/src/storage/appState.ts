@@ -1,0 +1,63 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { MemberDetails, Position } from '@romp/shared';
+
+export type Session = { code: string; memberId: string; token: string };
+
+export type AppState = {
+  eventCode: string;
+  profile: MemberDetails;
+  session: Session | null;
+  /** When location sharing switches itself off, or null while it is off. */
+  sharingUntil: number | null;
+  /** Id of the track being recorded, if any. */
+  recordingId: string | null;
+  lastSent: Position | null;
+};
+
+const KEY = 'romp-state';
+const initial: AppState = {
+  eventCode: '',
+  profile: { name: '', truck: '' },
+  session: null,
+  sharingUntil: null,
+  recordingId: null,
+  lastSent: null,
+};
+
+let state = initial;
+const listeners = new Set<() => void>();
+
+const notify = () => {
+  listeners.forEach((listener) => {
+    listener();
+  });
+};
+
+/** Resolves once saved state is loaded. The background task may start without any screen open. */
+export const ready: Promise<void> = AsyncStorage.getItem(KEY)
+  .then((saved) => {
+    state = {
+      ...initial,
+      ...(saved ? (JSON.parse(saved) as Partial<AppState>) : {}),
+    };
+    notify();
+  })
+  .catch((error: unknown) => {
+    console.warn('Could not load saved state', error);
+  });
+
+export const getState = () => state;
+
+export const setState = async (changes: Partial<AppState>) => {
+  state = { ...state, ...changes };
+  notify();
+  await AsyncStorage.setItem(KEY, JSON.stringify(state));
+};
+
+export const subscribeToState = (listener: () => void) => {
+  listeners.add(listener);
+
+  return () => {
+    listeners.delete(listener);
+  };
+};

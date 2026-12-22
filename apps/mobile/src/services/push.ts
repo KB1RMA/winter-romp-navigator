@@ -1,0 +1,62 @@
+import type { PushDevice } from '@romp/shared';
+import * as Application from 'expo-application';
+import Constants from 'expo-constants';
+import * as Device from 'expo-device';
+import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
+import { api } from './api';
+
+Notifications.setNotificationHandler({
+  handleNotification: () =>
+    Promise.resolve({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+    }),
+});
+
+/** Needs a real device, and on Android the Firebase file named in app.json. */
+export const pushAvailable =
+  Device.isDevice &&
+  (Platform.OS === 'ios' ||
+    Boolean(Constants.expoConfig?.android?.googleServicesFile));
+
+const thisDevice = async (): Promise<PushDevice> => {
+  const issued = await Notifications.getDevicePushTokenAsync();
+  // Only web tokens are anything but text.
+  const token = issued.data as string;
+  if (Platform.OS !== 'ios') return { platform: 'android', token };
+  const environment =
+    await Application.getIosPushNotificationServiceEnvironmentAsync();
+
+  return { platform: 'ios', token, sandbox: environment === 'development' };
+};
+
+const register = async () => {
+  await api.registerDevice(await thisDevice());
+};
+
+export const notificationsAllowed = async () =>
+  (await Notifications.getPermissionsAsync()).granted;
+
+export const enableNotifications = async () => {
+  if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync('announcements', {
+      name: 'Event announcements',
+      importance: Notifications.AndroidImportance.HIGH,
+    });
+  }
+
+  const { granted } = await Notifications.requestPermissionsAsync();
+  if (!granted)
+    throw new Error(
+      "Turn on notifications for Romp Navigator in this device's settings.",
+    );
+  await register();
+};
+
+/** Tokens can change, so re-register on launch if notifications are already allowed. */
+export const refreshPushToken = async () => {
+  if (pushAvailable && (await notificationsAllowed())) await register();
+};

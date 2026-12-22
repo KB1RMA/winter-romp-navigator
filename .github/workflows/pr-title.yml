@@ -1,0 +1,27 @@
+name: PR title
+run-name: PR title
+
+# PRs are squash-merged, so the title becomes the commit message on main.
+
+permissions: {}
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+jobs:
+  conventional-commit:
+    name: Conventional commit title
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check the title
+        # Passed through the environment, so a crafted title cannot inject shell commands.
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          types='feat|fix|perf|revert|docs|style|chore|refactor|test|build|ci'
+          pattern="^(${types})(\([a-z0-9._/-]+\))?!?: [^[:space:]].*[^.[:space:]]$"
+          if [[ "$TITLE" =~ $pattern && ${#TITLE} -lt 72 ]]; then exit 0; fi
+          echo "::error title=PR title::Use '<type>[(<scope>)]: <description>', under 72 characters, where <type> is one of: ${types//|/, }"
+          exit 1

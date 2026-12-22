@@ -1,0 +1,220 @@
+import type { Position } from '@romp/shared';
+import * as Crypto from 'expo-crypto';
+import * as Location from 'expo-location';
+import * as TaskManager from 'expo-task-manager';
+import { ApiError, api } from './api';
+import { distanceMeters, type LngLat } from '@/model/geo';
+import type { TrackPoint } from '@/model/gpx';
+import { getState, ready, setState } from '@/storage/appState';
+import { appendPoints, saveTrack } from '@/storage/trackStore';
+
+const TASK = 'romp-location';
+const SHARING_LIMIT_MS = 10 * 3_600_000;
+
+// Moving trucks report often. Parked ones check in once a minute so they still count as present.
+const MOVING_INTERVAL_MS = 8_000;
+const PARKED_INTERVAL_MS = 60_000;
+const MOVED_METERS = 10;
+
+const MIN_POINT_SPACING_METERS = 3;
+const MAX_POINT_ERROR_METERS = 30;
+
+const orNull = (value: number | null | undefined) =>
+  value === null || value === undefined || value < 0 ? null : value;
+
+const toPosition = ({
+  coords,
+  timestamp,
+}: Location.LocationObject): Position => ({
+  lat: coords.latitude,
+  lon: coords.longitude,
+  accuracy: orNull(coords.accuracy),
+  heading: orNull(coords.heading),
+  speed: orNull(coords.speed),
+  at: Math.round(timestamp),
+  source: 'app',
+});
+
+const isDue = (position: Position, last: Position | null) => {
+  if (!last) return true;
+  const elapsed = position.at - last.at;
+  const moved =
+    distanceMeters([last.lon, last.lat], [position.lon, position.lat]) >
+    MOVED_METERS;
+
+  return (
+    elapsed >= PARKED_INTERVAL_MS || (moved && elapsed >= MOVING_INTERVAL_MS)
+  );
+};
+
+const share = async (location: Location.LocationObject) => {
+  const { session, sharingUntil, lastSent } = getState();
+  if (!session || !sharingUntil) return;
+  if (Date.now() > sharingUntil) return stopSharing();
+  const position = toPosition(location);
+  if (!isDue(position, lastSent)) return;
+
+  try {
+    await api.sendPosition(session, position);
+    await setState({ lastSent: position });
+  } catch (error) {
+    // Lost signal: the next fix tries again. A 401 means the group has ended.
+    if (error instanceof ApiError && error.status === 401) await forgetGroup();
+  }
+};
+
+let lastPoint: TrackPoint | null = null;
+
+const record = async (locations: Location.LocationObject[]) => {
+  const { recordingId } = getState();
+  if (!recordingId) return;
+  const points = locations
+    .filter(({ coords }) => (coords.accuracy ?? 0) <= MAX_POINT_ERROR_METERS)
+    .map(({ coords, timestamp }) => ({
+      lon: coords.longitude,
+      lat: coords.latitude,
+      ele: coords.altitude,
+      at: Math.round(timestamp),
+    }))
+    .reduce<TrackPoint[]>((kept, point) => {
+      const previous = kept.at(-1) ?? lastPoint;
+      const isNew =
+        !previous ||
+        distanceMeters([previous.lon, previous.lat], [point.lon, point.lat]) >=
+          MIN_POINT_SPACING_METERS;
+
+      return isNew ? [...kept, point] : kept;
+    }, []);
+  lastPoint = points.at(-1) ?? lastPoint;
+  await appendPoints(recordingId, points);
+};
+
+TaskManager.defineTask<{ locations: Location.LocationObject[] }>(
+  TASK,
+  async ({ data, error }) => {
+    if (error) {
+      console.warn('Location update failed', error.message);
+
+      return;
+    }
+
+    await ready;
+    const latest = data.locations.at(-1);
+    await Promise.all([record(data.locations), latest && share(latest)]);
+  },
+);
+
+/** Starts, retunes or stops location updates to match what is switched on. */
+const syncUpdates = async () => {
+  const { sharingUntil, recordingId } = getState();
+
+  if (!sharingUntil && !recordingId) {
+    if (await Location.hasStartedLocationUpdatesAsync(TASK))
+      await Location.stopLocationUpdatesAsync(TASK);
+
+    return;
+  }
+
+  await Location.startLocationUpdatesAsync(TASK, {
+    accuracy: recordingId
+      ? Location.Accuracy.BestForNavigation
+      : Location.Accuracy.High,
+    timeInterval: recordingId ? 1_000 : 5_000,
+    distanceInterval: 0,
+    activityType: Location.ActivityType.OtherNavigation,
+    pausesUpdatesAutomatically: false,
+    showsBackgroundLocationIndicator: true,
+    foregroundService: {
+      notificationTitle: recordingId
+        ? 'Recording your track'
+        : 'Sharing your location',
+      notificationBody: recordingId
+        ? 'Open Romp Navigator to stop recording.'
+        : 'Your group can see your truck. Open Romp Navigator to stop.',
+      notificationColor: '#1F3D2B',
+    },
+  });
+};
+
+/** "While using" is enough: updates continue in the background because the driver started them. */
+export const requestLocation = async () => {
+  const { granted } = await Location.requestForegroundPermissionsAsync();
+  if (!granted)
+    throw new Error(
+      "Allow location access for Romp Navigator in your phone's settings.",
+    );
+};
+
+/** Where this phone is right now, as [longitude, latitude]. */
+export const findMe = async (): Promise<LngLat> => {
+  await requestLocation();
+  const { coords } = await Location.getCurrentPositionAsync({
+    accuracy: Location.Accuracy.High,
+  });
+
+  return [coords.longitude, coords.latitude];
+};
+
+export const startSharing = async () => {
+  await requestLocation();
+  await setState({
+    sharingUntil: Date.now() + SHARING_LIMIT_MS,
+    lastSent: null,
+  });
+
+  try {
+    await syncUpdates();
+  } catch (error) {
+    await setState({ sharingUntil: null });
+    throw error;
+  }
+};
+
+/** Stops on the phone first, so a lost connection can never keep sharing switched on. */
+export const stopSharing = async () => {
+  const { session } = getState();
+  await setState({ sharingUntil: null, lastSent: null });
+  await syncUpdates();
+  if (session) await api.clearPosition(session);
+};
+
+export const forgetGroup = async () => {
+  await setState({ session: null, sharingUntil: null, lastSent: null });
+  await syncUpdates();
+};
+
+export const startRecording = async () => {
+  await requestLocation();
+  const id = Crypto.randomUUID();
+  const startedAt = Date.now();
+  lastPoint = null;
+  await saveTrack({
+    id,
+    name: `Track ${new Date(startedAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}`,
+    oneWay: false,
+    difficulty: null,
+    notes: '',
+    startedAt,
+  });
+  await setState({ recordingId: id });
+
+  try {
+    await syncUpdates();
+  } catch (error) {
+    await setState({ recordingId: null });
+    throw error;
+  }
+};
+
+export const stopRecording = async () => {
+  await setState({ recordingId: null });
+  await syncUpdates();
+};
+
+/** After a restart, picks up whatever was running before. */
+export const resumeLocation = async () => {
+  await ready;
+  const { sharingUntil } = getState();
+  if (sharingUntil && Date.now() > sharingUntil) await stopSharing();
+  else await syncUpdates();
+};
