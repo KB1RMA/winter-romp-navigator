@@ -159,16 +159,25 @@ export class GroupRoom extends DurableObject<Env> {
       ?.split(',')[1]
       ?.trim();
     const memberId = token ? await this.authenticate(token) : null;
-    if (!memberId) return new Response('Unauthorized', { status: 401 });
     const { 0: client, 1: server } = new WebSocketPair();
-    this.ctx.acceptWebSocket(server, [memberId]);
-    server.send(JSON.stringify(this.state()));
-
-    return new Response(null, {
+    const accepted = {
       status: 101,
       webSocket: client,
       headers: { 'Sec-WebSocket-Protocol': 'romp' },
-    });
+    };
+
+    if (!memberId) {
+      // Apps can't see why a connection was refused, so open it and say why.
+      server.accept();
+      server.close(4001, 'not a member');
+
+      return new Response(null, accepted);
+    }
+
+    this.ctx.acceptWebSocket(server, [memberId]);
+    server.send(JSON.stringify(this.state()));
+
+    return new Response(null, accepted);
   }
 
   override async alarm() {

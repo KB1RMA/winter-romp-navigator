@@ -6,7 +6,8 @@ import {
   useMemo,
   useState,
 } from 'react';
-import { api } from '@/services/api';
+import { groupActions } from '@/actions/groupActions';
+import { ApiError, api } from '@/services/api';
 import { connectToGroup } from '@/services/groupSocket';
 import { forgetGroup } from '@/services/location';
 import { LiveContext } from './liveContext';
@@ -53,9 +54,13 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (!eventCode || !foreground) return undefined;
 
-    // Offline is normal out here: keep showing the last known data.
     const poll = () => {
-      refresh().catch(() => undefined);
+      refresh().catch((error: unknown) => {
+        // The organizers changed the code, so ask for the new one.
+        if (error instanceof ApiError && error.status === 401)
+          groupActions.setEventCode('').catch(console.warn);
+        // Anything else is likely no signal: keep showing the last known data.
+      });
     };
 
     poll();

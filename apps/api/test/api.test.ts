@@ -181,7 +181,18 @@ describe('groups', () => {
           },
         }),
       );
-    expect((await connect('wrong')).status).toBe(401);
+    // Strangers get told to go away, and nothing about the group.
+    const refused = (await connect('wrong')).webSocket!;
+    const leaked = vi.fn();
+    refused.addEventListener('message', leaked);
+    const closed = new Promise<number>((resolve) => {
+      refused.addEventListener('close', ({ code }) => {
+        resolve(code);
+      });
+    });
+    refused.accept();
+    expect(await closed).toBe(4001);
+    expect(leaked).not.toHaveBeenCalled();
     const socket = (await connect(leader.token)).webSocket!;
     const messages: GroupState[] = [];
     socket.addEventListener('message', ({ data }) =>
