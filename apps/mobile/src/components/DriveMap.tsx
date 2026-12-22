@@ -4,17 +4,21 @@ import {
   Layer,
 } from '@maplibre/maplibre-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type ViewProps } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { showAllTrails, useMapPadding } from '@/components/BaseMap';
+import {
+  type MapGestures,
+  showAllTrails,
+  useMapPadding,
+} from '@/components/BaseMap';
 import { TrailMap } from '@/components/TrailMap';
 import { useLive } from '@/hooks/liveContext';
 import { useAppState } from '@/hooks/useAppState';
 import { useLayout } from '@/hooks/useLayout';
+import type { DriveView } from '@/model/driveView';
 import type { Fix } from '@/model/trailMatch';
 
 const PITCH = 55;
-const ZOOM = { phone: 17, tablet: 17.4 };
 /** Positions arrive about once a second, so the map glides from each to the next. */
 const GLIDE_MS = 1_000;
 /** Where the truck sits, from the top of the map. Low, to leave room for what is ahead. */
@@ -25,8 +29,13 @@ const OLD_COLOR = '#868E96';
 const PUCK = 76;
 
 type Props = {
-  /** Whether to follow the truck, or show the whole event area. */
-  following: boolean;
+  mode: DriveView['mode'];
+  zoom: number;
+  /** Whether the camera follows the truck right now. Not while someone is touching the map. */
+  steering: boolean;
+  /** Tells `useDriveView` about fingers on the map. */
+  touches: ViewProps;
+  onSight: NonNullable<MapGestures['onRegionIsChanging']>;
   fix: Fix | null;
   course: number | null;
   /** False once the position is too old or inaccurate to call current. */
@@ -70,7 +79,11 @@ const Puck = ({
 
 /** The map as seen from the driver's seat: tilted, turned the way the truck is going. */
 export const DriveMap = ({
-  following,
+  mode,
+  zoom,
+  steering,
+  touches,
+  onSight,
   fix,
   course,
   current,
@@ -79,19 +92,20 @@ export const DriveMap = ({
   practiceTrucks,
 }: Props) => {
   const cameraRef = useRef<CameraRef>(null);
-  const { tablet, landscape } = useLayout();
+  const { landscape } = useLayout();
   const padding = useMapPadding();
   const { session } = useAppState();
   const { group, publishedGroups } = useLive();
   const [height, setHeight] = useState(0);
   const { lon, lat } = fix ?? {};
-  const steering = following && lon !== undefined && lat !== undefined;
+  const area = mode === 'area';
 
   useEffect(() => {
-    if (!steering || height === 0) return;
+    if (!steering || lon === undefined || lat === undefined || height === 0)
+      return;
     cameraRef.current?.easeTo({
       center: [lon, lat],
-      zoom: tablet ? ZOOM.tablet : ZOOM.phone,
+      zoom,
       pitch: PITCH,
       ...(course === null ? {} : { bearing: course }),
       padding: {
@@ -103,10 +117,10 @@ export const DriveMap = ({
       duration: GLIDE_MS,
       easing: 'linear',
     });
-  }, [steering, lon, lat, course, height, tablet]);
+  }, [steering, lon, lat, course, height, zoom]);
 
   useEffect(() => {
-    if (following || height === 0) return;
+    if (!area || height === 0) return;
     // Flat and north up first: iOS fits the area to the tilt it starts from.
     if (lon !== undefined && lat !== undefined)
       cameraRef.current?.jumpTo({ center: [lon, lat], pitch: 0, bearing: 0 });
@@ -114,7 +128,7 @@ export const DriveMap = ({
     // Only when the driver asks for it or the screen turns, so it never undoes
     // their own panning.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [following, landscape, height]);
+  }, [area, landscape, height]);
 
   const truck = useMemo(
     () => ({
@@ -135,6 +149,7 @@ export const DriveMap = ({
 
   return (
     <View
+      {...touches}
       style={{ flex: 1 }}
       onLayout={({ nativeEvent }) => {
         setHeight(nativeEvent.layout.height);
@@ -142,8 +157,12 @@ export const DriveMap = ({
     >
       <TrailMap
         cameraRef={cameraRef}
-        movable={!steering}
         driving
+        gestures={{
+          // It would fight the camera, which is back on the truck by the second tap.
+          doubleTapZoom: mode !== 'following',
+          onRegionIsChanging: onSight,
+        }}
         members={
           practiceTrucks?.map(({ number, lon, lat }) => ({
             id: `practice-${String(number)}`,

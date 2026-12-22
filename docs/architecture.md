@@ -105,8 +105,10 @@ Pure functions in `apps/mobile/src/model`, tested with made-up drives in `naviga
 - Hidden layers stay mounted. One added again later would cover the trails. The terrain and photo share one layer and swap its picture, since each takes up to 64 MB of memory unpacked.
 - `course` is the way the truck last moved, and `facing` the way it points. The view follows `facing`, so sliding back down a hill does not spin the map.
 - iOS fits an area to the current tilt, so the map is flattened before it shows the whole event.
+- `driveView.ts` decides what fingers do. Pinching changes the zoom and keeps following. Dragging, turning or tilting stops following until "Back to my truck", or until the map has been left alone for 10 seconds and the truck has driven on 15 m. A stopped truck never pulls the map back.
+- Gestures are judged by how the map moved, not by counting fingers: over the map, iOS tells React Native about only one of them.
 
-`/drive?practice=<trail id>` drives a made-up truck, for trying the view away from the event. It replaces GPS inside `useDrive` only, so its positions cannot reach sharing or recording. A purple bar marks it the whole time.
+`/drive?practice=<trail id>` drives a made-up truck, for trying the view away from the event. It replaces GPS inside `useDrive` only, so its positions cannot reach sharing or recording. A purple bar marks it the whole time; tapping it hides its buttons, but not the word PRACTICE.
 
 - It plays the event as it is: 3 to 5 trucks close together at walking pace, slower on slopes. At the foot of a steep hill or on rough ground a truck may stop, slide back and try again, and everyone behind waits.
 - `practice.ts` moves every truck one second at a time. The same trail always plays the same way, so a drive can be repeated and tested.

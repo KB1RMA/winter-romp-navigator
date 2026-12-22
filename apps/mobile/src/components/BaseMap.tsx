@@ -7,6 +7,7 @@ import {
   GeoJSONSource,
   Layer,
   Map,
+  type MapProps,
   type StyleSpecification,
 } from '@maplibre/maplibre-react-native';
 import { type ReactNode, type Ref, useMemo } from 'react';
@@ -19,6 +20,7 @@ import {
   oneWayArrow,
   relief,
 } from '@/model/assets';
+import { MAX_ZOOM, MIN_ZOOM } from '@/model/driveView';
 import { contours, streams } from '@/model/terrain';
 import { aerialCorners, trailBounds } from '@/model/trailMap';
 
@@ -45,13 +47,17 @@ export const visible = (shown: boolean) => ({
   visibility: shown ? ('visible' as const) : ('none' as const),
 });
 
+export type MapGestures = Pick<
+  MapProps,
+  'doubleTapZoom' | 'onRegionIsChanging'
+>;
+
 type Props = Pick<
   CameraProps,
   'trackUserLocation' | 'onTrackUserLocationChange'
 > & {
+  gestures?: MapGestures;
   cameraRef?: Ref<CameraRef>;
-  /** False while something else steers, so a stray glove cannot move the map. */
-  movable?: boolean;
   onPress?: () => void;
   /** Height of anything covering the bottom of the map. */
   covered?: number;
@@ -62,7 +68,7 @@ type Props = Pick<
 /** The ground and camera every map screen shares. Works with no signal. */
 export const BaseMap = ({
   cameraRef,
-  movable = true,
+  gestures,
   onPress,
   covered = 0,
   children,
@@ -93,16 +99,11 @@ export const BaseMap = ({
 
   return (
     <Map
+      {...gestures}
       style={{ flex: 1 }}
       mapStyle={mapStyle}
       logo={false}
       attribution={false}
-      dragPan={movable}
-      touchZoom={movable}
-      doubleTapZoom={movable}
-      doubleTapHoldZoom={movable}
-      touchRotate={movable}
-      touchPitch={movable}
       compassPosition={{ top: 60, right: 12 }}
       onPress={() => {
         onPress?.();
@@ -115,8 +116,8 @@ export const BaseMap = ({
           bounds: trailBounds,
           padding,
         }}
-        minZoom={11}
-        maxZoom={19}
+        minZoom={MIN_ZOOM}
+        maxZoom={MAX_ZOOM}
       />
       <Images images={{ 'one-way': oneWayArrow }} />
       <ImageSource

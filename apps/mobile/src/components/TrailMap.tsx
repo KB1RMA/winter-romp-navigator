@@ -7,7 +7,7 @@ import {
 import type { Member, PublishedGroup } from '@romp/shared';
 import type { Feature, FeatureCollection } from 'geojson';
 import { type ReactNode, type Ref, useMemo } from 'react';
-import { BaseMap, visible } from '@/components/BaseMap';
+import { BaseMap, type MapGestures, visible } from '@/components/BaseMap';
 import { SIMULATED_COLOR } from '@/components/ui';
 import { useAppState } from '@/hooks/useAppState';
 import { useLayout } from '@/hooks/useLayout';
@@ -47,7 +47,7 @@ type Props = {
   following: boolean;
   onStopFollowing: () => void;
   now: number;
-  movable?: boolean;
+  gestures?: MapGestures;
   /**
    * For the driving view: bigger names that stay upright, and arrows only where
    * the whole trail runs one way, to match what the cards say.
@@ -68,7 +68,7 @@ export const TrailMap = ({
   following,
   onStopFollowing,
   now,
-  movable = true,
+  gestures,
   driving = false,
   children,
 }: Props) => {
@@ -142,7 +142,7 @@ export const TrailMap = ({
   return (
     <BaseMap
       cameraRef={cameraRef}
-      movable={movable}
+      {...(gestures ? { gestures } : {})}
       onPress={() => {
         onSelectTrail(null);
       }}
