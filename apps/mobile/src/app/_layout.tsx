@@ -4,6 +4,7 @@ import { LockedScreen } from '@/components/LockedScreen';
 import { colors } from '@/components/ui';
 import { LiveProvider } from '@/hooks/LiveProvider';
 import { useAccountSync, useLocked } from '@/hooks/useAccount';
+import { useReportSync } from '@/hooks/useReports';
 import { useStartup } from '@/hooks/useStartup';
 import { isHidden } from '@/model/access';
 
@@ -14,6 +15,7 @@ export default function RootLayout() {
   const loaded = useStartup();
   const locked = useLocked();
   useAccountSync();
+  useReportSync();
   if (!loaded) return null;
 
   return (
@@ -26,7 +28,11 @@ export default function RootLayout() {
           isHidden(route.name, locked) ? <LockedScreen /> : <>{children}</>
         }
       >
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="(tabs)"
+          // The title is what the back button says on the screens above.
+          options={{ headerShown: false, title: 'Back' }}
+        />
         <Stack.Screen
           name="history"
           options={{ headerShown: false, presentation: 'fullScreenModal' }}
@@ -41,6 +47,9 @@ export default function RootLayout() {
           name="join/[code]"
           options={{ title: 'Join a group', presentation: 'modal' }}
         />
+        <Stack.Screen name="report/new" options={{ title: 'New report' }} />
+        <Stack.Screen name="report/[id]" options={{ title: 'Your report' }} />
+        <Stack.Screen name="obstacle/[id]" options={{ title: 'Reports' }} />
         <Stack.Screen
           name="account"
           options={{ headerShown: false, presentation: 'modal' }}

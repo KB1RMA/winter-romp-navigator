@@ -7,6 +7,7 @@ A companion app for the Winter Romp: the trail map with one-way directions, wher
 - **News**: announcements, sent as push notifications. Organizers also see how many trucks are on the trails.
 - **Scout**: record a trail, mark its direction and difficulty, and export it as GPX.
 - **Driving view**: for a phone or tablet on the windshield. Shows the trail you are on, the next junction and one-way warnings. A practice drive lets you try it from home.
+- **Reports**: what an obstacle is like right now, with a note or photo. Works without signal and sends later.
 - **History**: each year's map, with new, rerouted, renamed and dropped trails.
 
 Phones and tablets, upright and sideways. On a tablet the controls sit beside or below the map, and the screen stays on.
@@ -62,11 +63,11 @@ When a 2021 arrow disagrees with a recorded drive, the trail shows "Direction un
 Once, from `apps/api`:
 
 1. `npx wrangler d1 create winter-romp`, then put the id it prints in `wrangler.jsonc`.
-2. `npx wrangler queues create winter-romp-push`, `npx wrangler d1 migrations apply DB --env="" --remote`, then `npm run deploy`.
+2. `npx wrangler r2 bucket create winter-romp-photos` (see [Setting up photos](docs/reports.md#setting-up-photos)), `npx wrangler queues create winter-romp-push`, `npx wrangler d1 migrations apply DB --env="" --remote`, then `npm run deploy`.
 3. `npx wrangler secret put EVENT_CODE` and `npx wrangler secret put ADMIN_TOKEN` (a long random value).
 4. In GitHub, add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and the variable `DEPLOY_API` set to `true`.
 
-After that, merging to `main` deploys changes to the API. The Cloudflare token needs edit access to Workers, D1 and Queues.
+After that, merging to `main` deploys changes to the API. The Cloudflare token needs edit access to Workers, D1, Queues and R2.
 
 ### Test backend
 

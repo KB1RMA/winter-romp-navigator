@@ -14,15 +14,19 @@ import { showAllTrails, useMapPadding } from '@/components/BaseMap';
 import { KeepScreenOn } from '@/components/KeepScreenOn';
 import { LayerPicker } from '@/components/LayerPicker';
 import { MapFrame } from '@/components/MapFrame';
+import { ObstacleLayer } from '@/components/ObstacleLayer';
+import { ObstacleSheet } from '@/components/ObstacleSheet';
 import { RoundButton } from '@/components/RoundButton';
 import { SimulationBanner } from '@/components/SimulationBanner';
 import { TrailMap } from '@/components/TrailMap';
 import { TrailSheet } from '@/components/TrailSheet';
+import { UnfinishedReport } from '@/components/UnfinishedReport';
 import { Body, Button, Card, colors } from '@/components/ui';
 import { useLive } from '@/hooks/liveContext';
 import { useAppState } from '@/hooks/useAppState';
 import { useLayout } from '@/hooks/useLayout';
 import { useNow } from '@/hooks/useNow';
+import { useReports } from '@/hooks/useReports';
 import { useTracks } from '@/hooks/useTracks';
 import { formatAge } from '@/model/geo';
 import type { TrailProperties } from '@/model/trailMap';
@@ -43,6 +47,10 @@ export default function MapScreen() {
   const [showLayers, setShowLayers] = useState(false);
   const [following, setFollowing] = useState(false);
   const [trail, setTrail] = useState<TrailProperties | null>(null);
+
+  const { obstacles, find } = useReports();
+  const [obstacleId, setObstacleId] = useState<string | null>(null);
+  const obstacle = obstacleId ? find(obstacleId) : null;
 
   const others = (group?.members ?? []).filter(
     ({ id }) => id !== session?.memberId,
@@ -94,14 +102,26 @@ export default function MapScreen() {
               )}
               tracks={tracks}
               selectedTrailId={trail?.id ?? null}
-              onSelectTrail={setTrail}
+              onSelectTrail={(selected) => {
+                setTrail(selected);
+                setObstacleId(null);
+              }}
               showUser={located || Boolean(permission?.granted)}
               following={following}
               onStopFollowing={() => {
                 setFollowing(false);
               }}
               now={now}
-            />
+            >
+              <ObstacleLayer
+                obstacles={obstacles}
+                now={now}
+                onSelect={(id) => {
+                  setObstacleId(id);
+                  setTrail(null);
+                }}
+              />
+            </TrailMap>
             {group ? (
               <View
                 style={[styles.status, { top: insets.top + 8 }]}
@@ -129,6 +149,13 @@ export default function MapScreen() {
               label="Driving view"
               onPress={() => {
                 router.push('/drive');
+              }}
+            />
+            <RoundButton
+              icon="flag"
+              label="Report what the trail is like here"
+              onPress={() => {
+                router.push('/report/new');
               }}
             />
             <RoundButton
@@ -165,6 +192,8 @@ export default function MapScreen() {
         panel={
           <>
             {showLayers ? <LayerPicker /> : null}
+            {obstacle || trail ? null : <UnfinishedReport now={now} />}
+            {obstacle ? <ObstacleSheet obstacle={obstacle} now={now} /> : null}
             {trail ? (
               <>
                 <TrailSheet trail={trail} />
@@ -180,8 +209,11 @@ export default function MapScreen() {
                 />
               </>
             ) : null}
-            {controls !== 'overlay' && !trail ? (
-              <Body muted>Tap a trail for its name, length and direction.</Body>
+            {controls !== 'overlay' && !trail && !obstacle ? (
+              <Body muted>
+                Tap a trail for its name, length and direction, or a place for
+                what people reported there.
+              </Body>
             ) : null}
             {controls !== 'overlay' && sharing.length > 0 ? (
               <Card title="Your group">

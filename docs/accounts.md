@@ -221,7 +221,7 @@ People linked to a registration see its name, vehicle and party size, but not it
 
 **Deleting an account** happens in the app and takes effect at once, as [Apple](https://developer.apple.com/support/offering-account-deletion-in-your-app) and [Google](https://support.google.com/googleplay/android-developer/answer/13327111) require. It removes the user, sessions, links, request, codes and any administrator role. The organizer's registration entry stays until July 1, and the app must say so. Google also requires a web page where people can ask for deletion.
 
-Accounts are not connected to groups or positions, so signing in does not let anyone see where a person has been.
+Accounts are not connected to groups, positions or [trail reports](reports.md), so signing in does not let anyone see where a person has been.
 
 ## Endpoints
 
