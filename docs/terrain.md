@@ -10,17 +10,18 @@ uv run scripts/terrain.py
 npm run trails
 ```
 
-The script asks only for the box in `aerial-bounds.json`. It never reads or sends trail data.
+The script asks only for the boxes in `aerial-bounds.json`. It never reads or sends trail data.
 
 ## What it makes
 
-| File                                 | Holds                                                            | In the app | In git |
-| ------------------------------------ | ---------------------------------------------------------------- | ---------- | ------ |
-| `apps/mobile/assets/map/relief.jpg`  | Shaded relief, about 1 m per pixel, placed by the `detail` box   | 1.5 MB     | yes    |
-| `apps/mobile/src/data/contours.json` | 10 ft contours; `index` marks every 50 ft                        | 0.2 MB     | yes    |
-| `apps/mobile/src/data/streams.json`  | Mapped streams, and channels worked out from the lidar           | 0.1 MB     | yes    |
-| `data/elevation.bin`, `.json`        | 2 m elevation grid, for the grades `npm run trails` works out    | no         | yes    |
-| `data/leafoff-2013.jpg`              | Spring photo with no leaves on the trees, same box as the relief | not yet    | no     |
+| File                                     | Holds                                                            | In the app | In git |
+| ---------------------------------------- | ---------------------------------------------------------------- | ---------- | ------ |
+| `apps/mobile/assets/map/relief.jpg`      | Shaded relief, about 1 m per pixel, placed by the `detail` box   | 1.5 MB     | yes    |
+| `apps/mobile/assets/map/aerial-wide.jpg` | Summer photo of the wider area, placed by the `wide` box         | 2.8 MB     | yes    |
+| `apps/mobile/src/data/contours.json`     | 10 ft contours; `index` marks every 50 ft                        | 0.2 MB     | yes    |
+| `apps/mobile/src/data/streams.json`      | Mapped streams, and channels worked out from the lidar           | 0.1 MB     | yes    |
+| `data/elevation.bin`, `.json`            | 2 m elevation grid, for the grades `npm run trails` works out    | no         | yes    |
+| `data/leafoff-2013.jpg`                  | Spring photo with no leaves on the trees, same box as the relief | not yet    | no     |
 
 ## Sources, checked December 2026
 
@@ -29,7 +30,10 @@ The script asks only for the box in `aerial-bounds.json`. It never reads or send
 | USGS lidar, `ME_SouthCentral_B22`  | April 7-21, 2022, before the leaves   | 1 m, heights within about 10 cm RMSE   | No restrictions; credit to USGS appreciated                         |
 | USGS lidar, `ME_MidCoast_2021_B21` | May 2021 to May 2022                  | 1 m; only the northeast edge           | The same                                                            |
 | USGS 3D Hydrography Program        | Served 2026, lines from the older NHD | Hand-mapped, can be tens of meters off | Public domain                                                       |
+| USGS National Map photo (NAIP)     | Summer                                | 0.6 m, bundled at about 2.4 m          | Public domain                                                       |
 | Maine GeoLibrary regional photo    | Spring 2013, no leaves                | 0.6 m                                  | "Access: Public. Use: User assumes risk." Nothing on redistribution |
+
+The `wide` box reaches 4.7 km either side of the trails. That is what a small phone held sideways shows when the trails fill its height.
 
 The 2013 photo stays out of git and the app until the Maine GeoLibrary confirms it may be redistributed.
 

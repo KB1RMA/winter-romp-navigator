@@ -16,6 +16,7 @@ Committed (USGS, public domain):
   apps/mobile/assets/map/relief.jpg        shaded relief, placed by the `detail` box in aerial-bounds.json
   apps/mobile/src/data/contours.json       10 ft contours
   apps/mobile/src/data/streams.json        mapped streams, and channels worked out from the lidar
+  apps/mobile/assets/map/aerial-wide.jpg   summer photo out to the `wide` box, so a sideways screen never shows its edge
   data/elevation.json, data/elevation.bin  elevation grid that build-trails.mjs reads grades from
 
 Not committed, because the state gives no clear terms for redistributing it:
@@ -48,7 +49,8 @@ from shapely.ops import transform as transform_shape
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "apps/mobile/assets/map"
 DATA = ROOT / "apps/mobile/src/data"
-BOUNDS = json.loads((DATA / "aerial-bounds.json").read_text())["detail"]
+BOXES = json.loads((DATA / "aerial-bounds.json").read_text())
+BOUNDS = BOXES["detail"]
 AREA = (BOUNDS["west"], BOUNDS["south"], BOUNDS["east"], BOUNDS["north"])
 
 LIDAR = "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects"
@@ -61,12 +63,16 @@ TILES = [
 HYDRO = "https://hydro.nationalmap.gov/arcgis/rest/services/3DHP_all/MapServer/50/query"
 LEAF_OFF = "https://gis.maine.gov/image/rest/services/Regional/orthoRegional2013/ImageServer/exportImage"
 
+SUMMER = "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage"
+
 UTM = "EPSG:26919"
 NO_DATA = -9999
 FEET = 3.28084
 # Water that reaches the area from just outside it still counts.
 MARGIN_M = 400
 RELIEF_PX = 3072
+# The most the USGS server allows.
+PHOTO_PX = 4000
 CONTOUR_FT = 10
 INDEX_CONTOUR_FT = 50
 # A channel needs this much land draining into it. Smaller ones are mostly noise.
@@ -280,28 +286,36 @@ def write_elevation(ground: np.ndarray, transform: Affine) -> None:
     (ROOT / "data/elevation.json").write_text(json.dumps(header, indent=2) + "\n")
 
 
-def save_leaf_off() -> None:
-    west, south, east, north = transform_bounds("EPSG:4326", "EPSG:3857", *AREA)
+def save_photo(url: str, bounds: dict[str, float], file: Path) -> None:
+    """Asks for the photo in the map's own projection, so its corners line up with the box."""
+    west, south, east, north = transform_bounds(
+        "EPSG:4326", "EPSG:3857", bounds["west"], bounds["south"], bounds["east"], bounds["north"]
+    )
+    height = round(PHOTO_PX * (north - south) / (east - west))
     photo = fetch(
-        LEAF_OFF,
+        url,
         bbox=f"{west},{south},{east},{north}",
         bboxSR="3857",
         imageSR="3857",
-        size="4096,4096",
+        size=f"{PHOTO_PX},{height}",
         format="jpg",
         f="image",
     )
-    (ROOT / "data/leafoff-2013.jpg").write_bytes(photo)
+    if not photo.startswith(b"\xff\xd8"):
+        raise SystemExit(f"No photo from {url}")
+    file.write_bytes(photo)
 
 
 def main() -> None:
     with ThreadPoolExecutor() as pool:
+        wide = pool.submit(save_photo, SUMMER, BOXES["wide"], ASSETS / "aerial-wide.jpg")
         lidar, mapped, photo = (
             pool.submit(read_lidar),
             pool.submit(mapped_streams),
-            pool.submit(save_leaf_off),
+            pool.submit(save_photo, LEAF_OFF, BOUNDS, ROOT / "data/leafoff-2013.jpg"),
         )
         photo.result()
+        wide.result()
         ground, transform = lidar.result()
         streams = features([*mapped.result(), *find_channels(ground, transform)])
     Image.fromarray(to_map(draw_relief(ground), transform)).save(
@@ -311,7 +325,6 @@ def main() -> None:
     (DATA / "contours.json").write_text(json.dumps(contours, separators=(",", ":")) + "\n")
     (DATA / "streams.json").write_text(json.dumps(streams, separators=(",", ":")) + "\n")
     write_elevation(ground, transform)
-    save_leaf_off()
     print(
         f"Ground {ground.min() * FEET:.0f}-{ground.max() * FEET:.0f} ft, "
         f"{len(contours['features'])} contours, {len(streams['features'])} streams and channels"
