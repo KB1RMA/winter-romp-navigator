@@ -2,8 +2,8 @@ import { groupActions } from '@/actions/groupActions';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { EventGate } from '@/components/EventGate';
+import { ActionRow, Form, Paragraph, Section } from '@/components/form';
 import { JoinForm } from '@/components/JoinForm';
-import { Body, Button, Card, Screen } from '@/components/ui';
 import { useAppState } from '@/hooks/useAppState';
 
 /** Opened from an invite link or QR code: romp://join/ABC234?event=CODE */
@@ -20,29 +20,22 @@ export default function JoinScreen() {
       groupActions.setEventCode(event).catch(console.warn);
   }, [event, eventCode]);
 
+  const showGroup = () => {
+    router.dismissTo('/group');
+  };
+
   return (
     <EventGate>
-      <Screen>
+      <Form>
         {session ? (
-          <Card title="You're already in a group">
-            <Body>Leave your current group before joining {code}.</Body>
-            <Button
-              label="Go to my group"
-              onPress={() => {
-                router.navigate('/group');
-              }}
-            />
-          </Card>
+          <Section title="You're already in a group">
+            <Paragraph>{`Leave your current group before joining ${code}.`}</Paragraph>
+            <ActionRow label="Go to my group" onPress={showGroup} />
+          </Section>
         ) : (
-          <JoinForm
-            key={code}
-            initialCode={code}
-            onDone={() => {
-              router.navigate('/group');
-            }}
-          />
+          <JoinForm key={code} initialCode={code} onDone={showGroup} />
         )}
-      </Screen>
+      </Form>
     </EventGate>
   );
 }

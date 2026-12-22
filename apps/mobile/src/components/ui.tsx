@@ -14,6 +14,7 @@ import {
 export const colors = {
   forest: '#1F3D2B',
   orange: '#D9480F',
+  danger: '#C92A2A',
   paper: '#F5F3EC',
   card: '#FFFFFF',
   line: '#DDD9CC',
@@ -180,5 +181,5 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     backgroundColor: colors.card,
   },
-  buttonLabel: { fontSize: 17, fontWeight: '700' },
+  buttonLabel: { textAlign: 'center', fontSize: 17, fontWeight: '700' },
 });

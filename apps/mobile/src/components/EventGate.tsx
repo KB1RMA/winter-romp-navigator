@@ -1,7 +1,7 @@
 import { groupActions } from '@/actions/groupActions';
 import { type ReactNode, useState } from 'react';
 import { useAppState } from '@/hooks/useAppState';
-import { Body, Button, Card, Field, Screen } from './ui';
+import { Form, PrimaryButton, Section, TextRow } from './form';
 
 /** Group and event features need the code organizers hand out. The map never does. */
 export const EventGate = ({ children }: { children: ReactNode }) => {
@@ -10,25 +10,23 @@ export const EventGate = ({ children }: { children: ReactNode }) => {
   if (eventCode) return children;
 
   return (
-    <Screen>
-      <Card title="Enter the event code">
-        <Body muted>
-          Organizers give this to registered attendees. The trail map works
-          without it.
-        </Body>
-        <Field
+    <Form>
+      <Section footer="Organizers give this to registered attendees. The trail map works without it.">
+        <TextRow
           label="Event code"
-          value={code}
+          placeholder="Required"
           onChangeText={setCode}
           autoCapitalize="none"
           autoCorrect={false}
         />
-        <Button
+      </Section>
+      <Section>
+        <PrimaryButton
           label="Continue"
           onPress={() => groupActions.verifyEventCode(code.trim())}
           disabled={!code.trim()}
         />
-      </Card>
-    </Screen>
+      </Section>
+    </Form>
   );
 };
