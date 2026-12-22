@@ -44,6 +44,11 @@ export default function RootLayout() {
           options={{ headerShown: false, gestureEnabled: false }}
         />
         <Stack.Screen
+          name="relief"
+          // Plain and without a swipe back, for the same reasons as `drive`.
+          options={{ headerShown: false, gestureEnabled: false }}
+        />
+        <Stack.Screen
           name="join/[code]"
           options={{ title: 'Join a group', presentation: 'modal' }}
         />

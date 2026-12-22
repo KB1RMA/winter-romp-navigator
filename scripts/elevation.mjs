@@ -1,9 +1,20 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 
+/** Unpacks the grid that terrain.py writes: whole centimeters, each row stored as steps from the cell before. */
+export const readCentimeters = (packed, rows, columns) => {
+  const bytes = inflateSync(packed);
+  const steps = new Int16Array(bytes.buffer, bytes.byteOffset, rows * columns);
+  const centimeters = new Int32Array(steps.length);
+  steps.forEach((step, index) => {
+    centimeters[index] =
+      step + (index % columns === 0 ? 0 : centimeters[index - 1]);
+  });
+
+  return centimeters;
+};
+
 /**
- * Reads the grid that terrain.py writes: whole centimeters, each row stored as steps from the cell before.
- *
  * Returns a function from [lon, lat] to meters above sea level, or null outside the grid.
  */
 export const readElevation = (headerFile, gridFile) => {
@@ -11,13 +22,7 @@ export const readElevation = (headerFile, gridFile) => {
   const { west, south, east, north, rows, columns } = JSON.parse(
     readFileSync(headerFile, 'utf8'),
   );
-  const bytes = inflateSync(readFileSync(gridFile));
-  const steps = new Int16Array(bytes.buffer, bytes.byteOffset, rows * columns);
-  const centimeters = new Int32Array(steps.length);
-  steps.forEach((step, index) => {
-    centimeters[index] =
-      step + (index % columns === 0 ? 0 : centimeters[index - 1]);
-  });
+  const centimeters = readCentimeters(readFileSync(gridFile), rows, columns);
 
   return ([lon, lat]) => {
     const x = ((lon - west) / (east - west)) * columns - 0.5;

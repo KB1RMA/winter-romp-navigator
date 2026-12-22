@@ -1,0 +1,147 @@
+import type { Feature, FeatureCollection, LineString } from 'geojson';
+import type { Member } from '@romp/shared';
+import { formatAge, type LngLat } from './geo.ts';
+import type { NetworkTrail } from './network';
+import type { TrailProperties } from './trailMap';
+
+/** What the 3D view looks at. */
+export type ReliefView =
+  | { kind: 'area' }
+  | { kind: 'trail'; trailId: string }
+  | {
+      kind: 'follow';
+      /** Null until the first position. */
+      truck: ReliefTruck | null;
+      northUp: boolean;
+      /** The trail the truck is on. */
+      trailId: string | null;
+    };
+
+/** The truck this device is in. */
+export type ReliefTruck = {
+  lon: number;
+  lat: number;
+  /** The way it points, or null until it has moved. */
+  course: number | null;
+  /** False once the position is too old or inaccurate to call current. */
+  current: boolean;
+};
+
+/** Anyone else on the map. */
+export type OtherTruck = {
+  id: string;
+  label: string;
+  lon: number;
+  lat: number;
+  simulated: boolean;
+  stale: boolean;
+};
+
+/** Bundled files the 3D view asks for by name. */
+export type ReliefFile =
+  | 'heights'
+  | 'worker'
+  | 'terrain'
+  | 'photo'
+  | 'photo-wide'
+  | 'one-way'
+  | 'glyphs/0-255'
+  | 'glyphs/8192-8447';
+
+/** How many times taller than real the hills are drawn. The land is gentle, so real height looks flat. */
+export const HILL_SCALES = [1, 2, 3] as const;
+export type HillScale = (typeof HILL_SCALES)[number];
+
+export const nextHillScale = (scale: HillScale): HillScale =>
+  HILL_SCALES[(HILL_SCALES.indexOf(scale) + 1) % HILL_SCALES.length] ?? 1;
+
+export const describeHills = (scale: HillScale) =>
+  scale === 1 ? 'Hills at real height' : `Hills drawn ${String(scale)}× taller`;
+
+/**
+ * - `one-way`: settled, so arrows may show
+ * - `unconfirmed`: something is known but not settled, or the trail may be gone. Shown as a question mark, never an arrow
+ * - `none`: no map says anything
+ */
+export type DirectionMark = 'one-way' | 'unconfirmed' | 'none';
+
+export const directionMark = (
+  trail: Pick<TrailProperties, 'id' | 'direction' | 'unconfirmed'>,
+  network: Pick<NetworkTrail, 'id' | 'oneWay'>[],
+): DirectionMark => {
+  if (trail.unconfirmed) return 'unconfirmed';
+  if (network.some(({ id, oneWay }) => id === trail.id && oneWay !== null))
+    return 'one-way';
+
+  return trail.direction === 'unmarked' ? 'none' : 'unconfirmed';
+};
+
+export const markDirections = <
+  Line extends Omit<LineString, 'coordinates'> & { coordinates: LngLat[] },
+>(
+  trails: FeatureCollection<Line, TrailProperties>,
+  network: Pick<NetworkTrail, 'id' | 'oneWay'>[],
+) => ({
+  ...trails,
+  features: trails.features.map((trail) => ({
+    ...trail,
+    properties: {
+      ...trail.properties,
+      mark: directionMark(trail.properties, network),
+    },
+  })),
+});
+
+export const boundsOf = (
+  line: LngLat[],
+): [west: number, south: number, east: number, north: number] => {
+  const lons = line.map(([lon]) => lon);
+  const lats = line.map(([, lat]) => lat);
+
+  return [
+    Math.min(...lons),
+    Math.min(...lats),
+    Math.max(...lons),
+    Math.max(...lats),
+  ];
+};
+
+const STALE_MS = 5 * 60_000;
+
+/** Everyone who shares a position, each with its age. */
+export const otherTrucks = (members: Member[], now: number): OtherTruck[] =>
+  members.flatMap(({ id, name, simulated, position }) =>
+    position
+      ? [
+          {
+            id,
+            label: `${name}\n${formatAge(position.at, now)}`,
+            lon: position.lon,
+            lat: position.lat,
+            simulated,
+            stale: now - position.at > STALE_MS,
+          },
+        ]
+      : [],
+  );
+
+export const practiceOthers = (
+  trucks: { number: number; lon: number; lat: number }[],
+): OtherTruck[] =>
+  trucks.map(({ number, lon, lat }) => ({
+    id: `practice-${String(number)}`,
+    label: `Practice ${String(number)}`,
+    lon,
+    lat,
+    simulated: true,
+    stale: false,
+  }));
+
+export const truckFeatures = (trucks: OtherTruck[]): FeatureCollection => ({
+  type: 'FeatureCollection',
+  features: trucks.map(({ lon, lat, id, ...properties }): Feature => ({
+    type: 'Feature',
+    properties: { id, ...properties },
+    geometry: { type: 'Point', coordinates: [lon, lat] },
+  })),
+});

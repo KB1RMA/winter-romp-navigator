@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["DeviceLoadModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.deviceload.DeviceLoadModule"]
+  }
+}

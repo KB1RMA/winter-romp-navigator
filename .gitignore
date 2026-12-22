@@ -22,3 +22,6 @@ google-services.json
 
 # Leaf-off photo: the state does not say whether it may be redistributed. See docs/terrain.md.
 /data/leafoff*
+
+# Copied from the installed maplibre-gl by scripts/copy-map-worker.mjs
+/apps/mobile/assets/map/maplibre-worker.bin

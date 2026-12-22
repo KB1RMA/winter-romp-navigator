@@ -102,7 +102,7 @@ Pure functions in `apps/mobile/src/model`, tested with made-up drives in `naviga
 
 `/drive` is a full screen outside the tabs. `useDrive` feeds positions through the logic above once a second, and `DriveMap` moves the camera to match.
 
-- MapLibre Native has no 3D terrain, so the view is a tilted map over lidar shading, not real hills.
+- MapLibre Native has no 3D terrain, so the view is a tilted map over lidar shading, not real hills. Real hills have a view of their own: see [relief-3d.md](relief-3d.md).
 - Arrows are drawn only on trails that run one way for their whole length, so the map never disagrees with the cards.
 - Hidden layers stay mounted. One added again later would cover the trails. The terrain and photo share one layer and swap its picture, since each takes up to 64 MB of memory unpacked.
 - `course` is the way the truck last moved, and `facing` the way it points. The view follows `facing`, so sliding back down a hill does not spin the map.
