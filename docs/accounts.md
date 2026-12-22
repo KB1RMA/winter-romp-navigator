@@ -2,7 +2,7 @@
 
 People sign in with their email address, and the API matches them to their registration for the event. Access to the map can later be limited to registered attendees. **For now it is open to everyone, and signing in is optional.**
 
-The API and the app screens are built. The email service is not set up, so nobody can sign in yet on a deployed API. See [What is left](#what-is-left).
+The API and the app screens are built. A deployed API needs [an email service](#setting-up-resend) before anyone can sign in. See [What is left](#what-is-left).
 
 ## What a registration is
 
@@ -57,11 +57,59 @@ The API can send with either service. Whichever is configured is used; Resend wi
 | Cost     | Free                                                      | Workers Paid plan, $5 a month                                                                 |
 | Included | 3,000 a month, **100 a day**                              | 3,000 a month, then $0.35 per 1,000. A daily limit that starts low                            |
 | Domain   | Any domain you can add DNS records to; 3 on the free plan | Must use Cloudflare DNS                                                                       |
-| Set up   | `RESEND_API_KEY` secret and `EMAIL_FROM`                  | `"send_email": [{ "name": "EMAIL" }]` and `EMAIL_FROM` in `wrangler.jsonc`                    |
+| Set up   | `RESEND_API_KEY` and `EMAIL_FROM` secrets                 | `"send_email": [{ "name": "EMAIL" }]` in `wrangler.jsonc`, and an `EMAIL_FROM` secret         |
 
 **Decided: Resend.** Its limit of 100 a day covers everything sent from the same Resend account, so ask people to sign in over the weeks before the event, not on the morning.
 
-Until one is set up, `POST /sign-in` answers 503 and everything else works. On a computer, `npm run dev` prints each email, with its code, instead of sending it. Sending is one small file, `src/accounts/email.ts`.
+See [Setting up Resend](#setting-up-resend). Until that is done, `POST /sign-in` answers 503 and everything else works. On a computer, `npm run dev` prints each email, with its code, instead of sending it. Sending is one small file, `src/accounts/email.ts`.
+
+### Setting up Resend
+
+Checked against [Resend's docs](https://resend.com/docs/add-a-domain) in December 2026. **The key and the sending address stay out of this repository, which is public.** Both are Worker secrets.
+
+1. In Resend, open **Domains > Add Domain**. Resend advises a subdomain, such as `mail.example.com`, so that these emails do not affect the main domain's reputation. The free plan allows three domains.
+2. Add the DNS records it shows (SPF and DKIM). If the domain is on Cloudflare, **Sign in to Cloudflare** adds them for you. Wait until the domain shows as verified. A [DMARC record](https://resend.com/docs/dashboard/domains/dmarc) is optional and helps codes stay out of spam.
+3. Open **API keys > Create API Key**. Choose **Sending access** and restrict it to that domain. The key is shown once.
+4. From `apps/api`, store both on the test backend. Each command asks for the value and hides what you paste:
+
+   ```bash
+   npx wrangler secret put RESEND_API_KEY --env test
+   ```
+
+   ```bash
+   npx wrangler secret put EMAIL_FROM --env test
+   ```
+
+   `EMAIL_FROM` is only the address, such as `codes@mail.example.com`. It must be at the exact domain that was verified: an address at `example.com` does not work when only `mail.example.com` is verified. They take effect at once, and later deployments keep them. For the real event, use `--env=""` instead of `--env test`.
+
+**To try it**, sign in with your own address, or ask for a code with one of [Resend's test addresses](https://resend.com/docs/dashboard/emails/send-test-emails). They count toward the daily limit.
+
+| Address                 | Acts like                                |
+| ----------------------- | ---------------------------------------- |
+| `delivered@resend.dev`  | A delivered email                        |
+| `bounced@resend.dev`    | An address that does not exist           |
+| `complained@resend.dev` | Someone who marks the email as spam      |
+| `suppressed@resend.dev` | An address Resend has stopped sending to |
+
+Their codes can be read in Resend's dashboard, under **Emails**. So can everyone else's, so protect that login like the organizer key. Resend refuses invented addresses at `example.com`.
+
+Before a domain is verified, Resend accepts `onboarding@resend.dev` as the sender, but only for emails to the address of the Resend account itself.
+
+### Adding the first administrator
+
+This needs the organizer key, without showing it or leaving it in the shell's history. `test` keeps it in `apps/api/.dev.vars.test`. From `apps/api`, with the API's address and yours filled in:
+
+```bash
+sed -n 's/^ADMIN_TOKEN=/Authorization: Bearer /p' .dev.vars.test | tr -d '"' | curl --fail-with-body -H @- -d '{"email":"you@example.com"}' https://example.com/v1/admin/administrators
+```
+
+For the real event, whose key is in no file, paste it when this waits. Nothing appears as you paste:
+
+```bash
+read -rs KEY && printf 'Authorization: Bearer %s' "$KEY" | curl --fail-with-body -H @- -d '{"email":"you@example.com"}' https://example.com/v1/admin/administrators; unset KEY
+```
+
+The answer repeats the address. That person becomes an administrator when they next sign in with it, or at once if they already have.
 
 ## Data
 
@@ -137,13 +185,15 @@ With `registered`:
 
 | What                                  | Someone without access                                          | Enforced by |
 | ------------------------------------- | --------------------------------------------------------------- | ----------- |
-| The map and the rest of the app       | Sees a screen that asks them to sign in                         | The app     |
+| The map and the rest of the app       | Sees a screen that asks them to sign in, on every route         | The app     |
 | Published groups, starting or joining | Refused                                                         | The server  |
 | Live positions                        | Refused, because only members of a group get them               | The server  |
 | News                                  | Refused. Phones already set up for notifications still get them | The server  |
 | A group they are already in           | **Keeps working**, positions included, until the group ends     | -           |
 
 **This hides the map. It does not protect it.** The map stays built into the app, so there are no map downloads to run and pay for. Anyone who installs the app has the map file, and someone who takes the app apart can read it. If it ever has to be truly hidden, take it out of the app and the repository.
+
+The lock is in one place, the app's root layout. It covers every route except those listed in `model/access.ts`, so a link such as `romp://history` does not get around it, and a new screen is hidden without having to remember it.
 
 The server refuses with 403, never 401: installed versions take a 401 to mean the event code changed, and forget it. Versions from before accounts keep the map, and lose only groups and news.
 
@@ -201,13 +251,8 @@ Email addresses and names stay out of URLs, which end up in logs.
 
 ## What is left
 
-1. **Decide** which domain sends the email, and who the administrators are.
-2. **Set up email**, then add the first administrator with the organizer key:
-
-   ```bash
-   curl -X POST https://example.com/v1/admin/administrators -H "Authorization: Bearer $ORGANIZER_KEY" -d '{"email":"you@example.com"}'
-   ```
-
+1. **Decide** who the administrators are.
+2. **[Set up Resend](#setting-up-resend)**, then [add the first administrator](#adding-the-first-administrator).
 3. **Agree with the organizer** on sharing registrations and telling attendees.
 4. **Before publishing**: a web page for deletion requests, a privacy policy, and a way in for app reviewers, who cannot receive our codes.
 5. **Later**: Apple and Google.

@@ -1,22 +1,31 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { LockedScreen } from '@/components/LockedScreen';
 import { colors } from '@/components/ui';
 import { LiveProvider } from '@/hooks/LiveProvider';
-import { useAccountSync } from '@/hooks/useAccount';
+import { useAccountSync, useLocked } from '@/hooks/useAccount';
 import { useStartup } from '@/hooks/useStartup';
+import { isHidden } from '@/model/access';
 
 /** Keeps the tabs underneath a screen opened from a link. */
 export const unstable_settings = { anchor: '(tabs)' };
 
 export default function RootLayout() {
   const loaded = useStartup();
+  const locked = useLocked();
   useAccountSync();
   if (!loaded) return null;
 
   return (
     <LiveProvider>
       <StatusBar style="auto" />
-      <Stack screenOptions={{ headerTintColor: colors.forest }}>
+      <Stack
+        screenOptions={{ headerTintColor: colors.forest }}
+        // Covers every route, so a link cannot open a map that the tabs hide.
+        screenLayout={({ route, children }) =>
+          isHidden(route.name, locked) ? <LockedScreen /> : <>{children}</>
+        }
+      >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen
           name="history"

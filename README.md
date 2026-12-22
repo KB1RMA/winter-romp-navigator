@@ -73,6 +73,10 @@ A hosted copy with its own data, for trying the app on real devices. Put `EVENT_
 
 To deploy it automatically too, set the GitHub variable `DEPLOY_TEST_API` to `true`. It uses the same two Cloudflare secrets as the real API, and either one can be on without the other. After that, merging API changes to `main` updates the test backend. `EVENT_CODE` and `ADMIN_TOKEN` stay on the Worker, so GitHub never needs them; run `npm run deploy:test -w apps/api` again to change them.
 
+### Sign-in emails
+
+Sign-in codes are sent with Resend. Until its two secrets are set, nobody can sign in and everything else works. See [Setting up Resend](docs/accounts.md#setting-up-resend).
+
 ### Push notifications
 
 The Worker sends straight to Apple and Google. Each is optional; without its secrets, those devices are skipped. Set the secrets from `apps/api`.
