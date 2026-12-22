@@ -132,6 +132,13 @@ export default function MapScreen() {
               }}
             />
             <RoundButton
+              icon="cube"
+              label="3D view of the land"
+              onPress={() => {
+                router.push('/relief');
+              }}
+            />
+            <RoundButton
               icon="layers"
               label="Map layers"
               selected={showLayers}
@@ -168,6 +175,16 @@ export default function MapScreen() {
             {trail ? (
               <>
                 <TrailSheet trail={trail} />
+                <Button
+                  label="See this trail in 3D"
+                  kind="secondary"
+                  onPress={() => {
+                    router.push({
+                      pathname: '/relief',
+                      params: { trail: trail.id },
+                    });
+                  }}
+                />
                 <Button
                   label="Practice driving this trail"
                   kind="secondary"

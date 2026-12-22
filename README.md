@@ -7,6 +7,7 @@ A companion app for the Winter Romp: the trail map with one-way directions, wher
 - **News**: announcements, sent as push notifications. Organizers also see how many trucks are on the trails.
 - **Scout**: record a trail, mark its direction and difficulty, and export it as GPX.
 - **Driving view**: for a phone or tablet on the windshield. Shows the trail you are on, the next junction and one-way warnings. A practice drive lets you try it from home.
+- **3D view**: the hills themselves, from lidar, for the whole area or one trail. It can also follow a truck. See [docs/relief-3d.md](docs/relief-3d.md).
 - **History**: each year's map, with new, rerouted, renamed and dropped trails.
 
 Phones and tablets, upright and sideways. On a tablet the controls sit beside or below the map, and the screen stays on.
