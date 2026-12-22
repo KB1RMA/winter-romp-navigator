@@ -75,7 +75,7 @@ A position has a `source` (`app`, `aprs` or `mesh`). Only `app` is used today. A
 2. **Check**: if a recorded drive passes an arrow the wrong way, or runs 30 m against a trail's arrows, those arrows are hidden and the trail is marked disputed.
 3. **History** (`history.mjs`): each year is compared with the one before by where trails run, not by name.
 
-4. **Network** (`network.mjs`): where trails meet, the ways out of each junction, grades and water crossings. It goes in `navigation.generated.json`, which git ignores like the trails.
+4. **Network** (`network.mjs`): where trails meet, the ways out of each junction, and grades. It goes in `navigation.generated.json`, which git ignores like the trails.
 
 Aerial photos are public domain, from the USGS National Map. Terrain comes from lidar: see [terrain.md](terrain.md).
 
@@ -86,7 +86,7 @@ Pure functions in `apps/mobile/src/model`, tested with made-up drives in `naviga
 | File            | Answers                                                         |
 | --------------- | --------------------------------------------------------------- |
 | `trailMatch.ts` | Which trail is this truck on, and which way is it going?        |
-| `lookAhead.ts`  | What is the next junction, grade and water crossing?            |
+| `lookAhead.ts`  | What is the next junction and grade?                            |
 | `network.ts`    | Is this way allowed, against a one-way direction, or not known? |
 | `practice.ts`   | Where would a made-up truck be now?                             |
 
@@ -105,10 +105,12 @@ Pure functions in `apps/mobile/src/model`, tested with made-up drives in `naviga
 - Hidden layers stay mounted. One added again later would cover the trails. The terrain and photo share one layer and swap its picture, since each takes up to 64 MB of memory unpacked.
 - `course` is the way the truck last moved, and `facing` the way it points. The view follows `facing`, so sliding back down a hill does not spin the map.
 - iOS fits an area to the current tilt, so the map is flattened before it shows the whole event.
-- `driveView.ts` decides what fingers do. Pinching changes the zoom and keeps following. Dragging, turning or tilting stops following until "Back to my truck", or until the map has been left alone for 10 seconds and the truck has driven on 15 m. A stopped truck never pulls the map back.
+- `driveView.ts` decides what fingers do. Pinching or tilting changes the view and keeps following. Dragging or turning stops following until "Back to my truck", or until the map has been left alone for 10 seconds and the truck has driven on 15 m. A stopped truck never pulls the map back.
+- The compass switches between heading up and north up, and the choice is saved on the device. Each keeps its own tilt while the screen is open. Its letters come from `course`, and turn into `?` when that is unknown or old.
+- Once someone moves the whole-area view, nothing moves it back until they ask for it again.
 - Gestures are judged by how the map moved, not by counting fingers: over the map, iOS tells React Native about only one of them.
 
-`/drive?practice=<trail id>` drives a made-up truck, for trying the view away from the event. It replaces GPS inside `useDrive` only, so its positions cannot reach sharing or recording. A purple bar marks it the whole time; tapping it hides its buttons, but not the word PRACTICE.
+`/drive?practice=<trail id>` drives a made-up truck, for trying the view away from the event. It replaces GPS inside `useDrive` only, so its positions cannot reach sharing or recording. A purple bar marks it the whole time; tapping it shows its buttons.
 
 - It plays the event as it is: 3 to 5 trucks close together at walking pace, slower on slopes. At the foot of a steep hill or on rough ground a truck may stop, slide back and try again, and everyone behind waits.
 - `practice.ts` moves every truck one second at a time. The same trail always plays the same way, so a drive can be repeated and tested.

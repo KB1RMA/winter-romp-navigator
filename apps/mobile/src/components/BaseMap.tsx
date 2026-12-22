@@ -49,7 +49,7 @@ export const visible = (shown: boolean) => ({
 
 export type MapGestures = Pick<
   MapProps,
-  'doubleTapZoom' | 'onRegionIsChanging'
+  'compass' | 'doubleTapZoom' | 'onRegionIsChanging'
 >;
 
 type Props = Pick<

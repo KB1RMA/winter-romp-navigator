@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { MemberDetails, Position } from '@romp/shared';
+import type { MapUp } from '@/model/driveView';
 import { defaultLayers, type MapLayers } from '@/model/mapLayers';
 
 export type Session = { code: string; memberId: string; token: string };
@@ -24,6 +25,8 @@ export type AppState = {
   recordingId: string | null;
   lastSent: Position | null;
   layers: MapLayers;
+  /** Which way is up on the driving map. */
+  mapUp: MapUp;
 };
 
 const KEY = 'romp-state';
@@ -36,6 +39,7 @@ const initial: AppState = {
   recordingId: null,
   lastSent: null,
   layers: defaultLayers,
+  mapUp: 'heading',
 };
 
 let state = initial;

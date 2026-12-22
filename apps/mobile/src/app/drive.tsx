@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NextCard, NowCard } from '@/components/DriveCards';
+import { Compass } from '@/components/Compass';
 import { DriveMap } from '@/components/DriveMap';
 import { KeepScreenOn } from '@/components/KeepScreenOn';
 import { LayerPicker } from '@/components/LayerPicker';
@@ -14,9 +15,10 @@ import { RoundButton } from '@/components/RoundButton';
 import { SimulationBanner } from '@/components/SimulationBanner';
 import { Button, colors } from '@/components/ui';
 import { useLocked } from '@/hooks/useAccount';
+import { useLive } from '@/hooks/liveContext';
 import { useDrive } from '@/hooks/useDrive';
 import { useDriveView } from '@/hooks/useDriveView';
-import { useLayout } from '@/hooks/useLayout';
+import { useDriveLayout } from '@/hooks/useDriveLayout';
 import { useNow } from '@/hooks/useNow';
 
 /**
@@ -35,12 +37,15 @@ export default function DriveScreen() {
 
 const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
   const insets = useSafeAreaInsets();
-  const { tablet, landscape } = useLayout();
+  const { tablet, landscape, column } = useDriveLayout();
+  const { simulating } = useLive();
   const { fix, course, where, ahead, current, problem, away, practice } =
     useDrive(practiceTrailId);
   const now = useNow();
   const view = useDriveView(fix, current);
   const [showLayers, setShowLayers] = useState(false);
+
+  const top = (landscape ? insets.top : 0) + 10;
 
   const nowCard = (
     <>
@@ -68,7 +73,7 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
         <ScrollView
           style={{
             flexGrow: 0,
-            width: (tablet ? 400 : 290) + insets.left,
+            width: column + insets.left,
           }}
           contentContainerStyle={{
             gap: 10,
@@ -90,6 +95,9 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
         <DriveMap
           mode={view.mode}
           zoom={view.zoom}
+          up={view.up}
+          pitch={view.pitch}
+          adjusted={view.adjusted}
           steering={view.steering}
           touches={view.touches}
           onSight={view.onSight}
@@ -100,19 +108,33 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
           now={now}
           practiceTrucks={practice?.trucks ?? null}
         />
-        {practice ? (
-          <View
-            pointerEvents="box-none"
-            style={[
-              styles.practice,
-              { top: (landscape ? insets.top : 0) + 10 },
-            ]}
-          >
-            <PracticeBar {...practice} />
+        {practice ? null : <SimulationBanner top={top} />}
+        <View
+          pointerEvents="box-none"
+          style={[
+            styles.top,
+            {
+              top: top + (simulating && !practice ? 48 : 0),
+              right: (landscape ? insets.right : 0) + 12,
+            },
+          ]}
+        >
+          {practice ? (
+            <View pointerEvents="box-none" style={{ flex: 1 }}>
+              <PracticeBar {...practice} />
+            </View>
+          ) : null}
+          <View style={{ marginLeft: 'auto' }}>
+            <Compass
+              up={view.up}
+              north={view.north}
+              course={course}
+              current={current}
+              tablet={tablet}
+              onChange={view.follow}
+            />
           </View>
-        ) : (
-          <SimulationBanner top={(landscape ? insets.top : 0) + 10} />
-        )}
+        </View>
         {view.mode === 'looking' ? (
           <Pressable
             accessibilityRole="button"
@@ -191,7 +213,7 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.forest },
-  practice: { position: 'absolute', left: 10, right: 10 },
+  top: { position: 'absolute', left: 10, flexDirection: 'row', gap: 10 },
   back: {
     position: 'absolute',
     left: 12,

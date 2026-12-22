@@ -1,9 +1,15 @@
 import { useRef, useState } from 'react';
 import type { ViewStateChangeEvent } from '@maplibre/maplibre-react-native';
-import type { GestureResponderEvent, NativeSyntheticEvent } from 'react-native';
+import {
+  Animated,
+  type GestureResponderEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
+import { useAppState } from '@/hooks/useAppState';
 import { useLayout } from '@/hooks/useLayout';
 import { useNow } from '@/hooks/useNow';
 import {
+  angleOnScreen,
   type Gesture,
   releaseView,
   shouldReturn,
@@ -19,10 +25,13 @@ const TICK_MS = 1_000;
 /** What the driving map shows. Spread `touches` on the view around the map. */
 export const useDriveView = (fix: Fix | null, current: boolean) => {
   const { tablet } = useLayout();
+  const { mapUp: up } = useAppState();
   const now = useNow(TICK_MS);
   const [view, setView] = useState(() =>
     startView(tablet ? ZOOM.tablet : ZOOM.phone),
   );
+  /** Where north is on the screen, in degrees. Outside React, since it changes with every frame. */
+  const [north] = useState(() => new Animated.Value(0));
   /** What the camera sees now, and what fingers have done to it since they came down. */
   const sightRef = useRef<{ seen: Sight | null; gesture: Gesture | null }>({
     seen: null,
@@ -46,12 +55,17 @@ export const useDriveView = (fix: Fix | null, current: boolean) => {
     if (nativeEvent.touches.length > 0) return;
     const { gesture: finished, seen } = sightRef.current;
     sightRef.current = { seen, gesture: null };
-    setView((before) => releaseView(before, finished, Date.now(), fix));
+    setView((before) => releaseView(before, finished, up, Date.now(), fix));
   };
 
   return {
     mode: view.mode,
     zoom: view.zoom,
+    up,
+    pitch: view.pitch[up],
+    /** Whether someone moved the whole-area view, so it must stay as it is. */
+    adjusted: view.adjusted,
+    north,
     /** Whether the camera may move by itself: never under someone's fingers. */
     steering: view.mode === 'following' && !view.touching && fix !== null,
     touches: {
@@ -69,6 +83,7 @@ export const useDriveView = (fix: Fix | null, current: boolean) => {
       const { userInteraction, center, zoom, bearing, pitch } = nativeEvent;
       const latest = { center, zoom, bearing, pitch };
       const { seen, gesture } = sightRef.current;
+      north.setValue(angleOnScreen(0, latest));
       sightRef.current = {
         seen: latest,
         gesture: userInteraction
@@ -81,7 +96,12 @@ export const useDriveView = (fix: Fix | null, current: boolean) => {
       setView((before) => ({ ...before, mode: 'following', touching: false }));
     },
     showArea: () => {
-      setView((before) => ({ ...before, mode: 'area', touching: false }));
+      setView((before) => ({
+        ...before,
+        mode: 'area',
+        adjusted: false,
+        touching: false,
+      }));
     },
   };
 };

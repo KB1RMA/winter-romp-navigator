@@ -26,8 +26,8 @@ const Action = ({ label, onPress }: { label: string; onPress: () => void }) => (
 );
 
 /**
- * Always on screen in a practice drive, so nobody takes it for the real position. Tapping it hides the buttons, but
- * never the word PRACTICE.
+ * Always on screen in a practice drive, so nobody takes it for the real position. It starts small to leave room for
+ * the map; tapping it shows the buttons.
  */
 export const PracticeBar = ({
   status,
@@ -39,7 +39,7 @@ export const PracticeBar = ({
   toggleSignal,
   toggleSpeed,
 }: Props) => {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
 
   return (
     <View style={[styles.bar, !open && styles.closed]}>
@@ -107,10 +107,10 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 48,
     borderRadius: 10,
-    paddingHorizontal: 6,
+    paddingHorizontal: 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.card,
   },
-  actionLabel: { fontSize: 16, fontWeight: '700', color: SIMULATED_COLOR },
+  actionLabel: { fontSize: 15, fontWeight: '700', color: SIMULATED_COLOR },
 });
