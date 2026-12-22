@@ -45,9 +45,17 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Scans a group's QR code so you can join it.",
+          "cameraPermission": "Scans a group's QR code so you can join it, and takes photos for trail reports.",
           "microphonePermission": false,
           "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Scans a group's QR code so you can join it, and takes photos for trail reports.",
+          "photosPermission": "Adds a photo you choose to a trail report.",
+          "microphonePermission": false
         }
       ]
     ],

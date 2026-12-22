@@ -27,7 +27,7 @@ import {
 const configured: string | undefined = process.env.EXPO_PUBLIC_API_URL;
 if (!configured && !__DEV__)
   console.error('EXPO_PUBLIC_API_URL was not set for this build');
-const BASE = `${configured ?? 'http://localhost:8787'}/v1`;
+export const BASE = `${configured ?? 'http://localhost:8787'}/v1`;
 const TIMEOUT_MS = 15_000;
 
 export class ApiError extends Error {
@@ -38,6 +38,17 @@ export class ApiError extends Error {
   }
 }
 
+/** Says that this person belongs at the event. */
+export const attendeeHeaders = (eventCode = getState().eventCode) => {
+  const { token } = getAccountState();
+
+  return {
+    'X-Event-Code': eventCode,
+    // Lets registered attendees in once access is limited.
+    ...(token ? { 'X-Session': token } : {}),
+  };
+};
+
 export const request = async <T>(
   method: string,
   path: string,
@@ -45,10 +56,15 @@ export const request = async <T>(
     body,
     token,
     eventCode,
-  }: { body?: unknown; token?: string; eventCode?: string } = {},
+    headers,
+  }: {
+    body?: unknown;
+    token?: string;
+    eventCode?: string;
+    headers?: Record<string, string>;
+  } = {},
 ): Promise<T> => {
   const controller = new AbortController();
-  const { token: account } = getAccountState();
   const timer = setTimeout(() => {
     controller.abort();
   }, TIMEOUT_MS);
@@ -59,9 +75,8 @@ export const request = async <T>(
       signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',
-        'X-Event-Code': eventCode ?? getState().eventCode,
-        // Lets registered attendees in once access is limited.
-        ...(account ? { 'X-Session': account } : {}),
+        ...attendeeHeaders(eventCode),
+        ...headers,
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
