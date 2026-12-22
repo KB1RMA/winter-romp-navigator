@@ -1,0 +1,11 @@
+{
+  "source": "USGS 1 m lidar: ME_SouthCentral_B22 (2022), ME_MidCoast_2021_B21 at the northeast edge",
+  "west": -69.4924545,
+  "south": 44.5970048,
+  "east": -69.4545455,
+  "north": 44.6239921,
+  "rows": 1500,
+  "columns": 1500,
+  "lowest": 34.05,
+  "step": 0.1
+}
