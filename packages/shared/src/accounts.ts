@@ -1,0 +1,115 @@
+import { z } from 'zod';
+
+/** Compared without regard to case, and otherwise exactly as written. */
+export const EmailAddress = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(254)
+  .pipe(z.email());
+
+export const StartSignIn = z.object({ email: EmailAddress });
+/** The same answer for every address, registered or not. */
+export type SignInStarted = { requestId: string; expiresAt: number };
+
+export const FinishSignIn = z.object({
+  requestId: z.string().regex(/^[0-9a-f]{64}$/),
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/),
+});
+export type SignedIn = { token: string; account: Account };
+
+/** Who can have the map: everyone, or only registered attendees. */
+export const AccessMode = z.enum(['open', 'registered']);
+export type AccessMode = z.infer<typeof AccessMode>;
+export const AccessSetting = z.object({ mode: AccessMode });
+
+/** With no answer, such as with no signal, an app keeps whatever it has. */
+export type Access = { mode: AccessMode; allowed: boolean };
+
+/** One entry in the registration form: a vehicle and the party that comes with it. */
+export type Registration = {
+  id: number;
+  year: number;
+  name: string;
+  vehicle: string;
+  partySize: number;
+};
+
+export const AskForAccess = z.object({
+  name: z.string().trim().min(1).max(80),
+  message: z.string().trim().max(300).default(''),
+});
+export type AccessRequestStatus = 'pending' | 'approved' | 'declined';
+export type AccessRequest = z.output<typeof AskForAccess> & {
+  status: AccessRequestStatus;
+  createdAt: number;
+};
+
+export type Account = {
+  /** Every address proven to be theirs. */
+  emails: string[];
+  administrator: boolean;
+  /** The event the registrations and request are for. */
+  year: number;
+  registrations: Registration[];
+  request: AccessRequest | null;
+  access: Access;
+};
+
+// Administrators
+export type PendingUser = AccessRequest & {
+  userId: string;
+  emails: string[];
+};
+
+export const ApproveAccess = z.object({
+  /** Leave out to let in someone who has no registration of their own. */
+  registrationId: z.number().int().positive().optional(),
+});
+
+export type RegistrationDetails = Registration & {
+  entryId: string;
+  email: string;
+  users: { id: string; emails: string[]; via: 'email' | 'administrator' }[];
+};
+
+export const RegistrationEntry = z.object({
+  /** The form's own number for the entry, which stays the same when it is corrected. */
+  entryId: z.string().trim().min(1).max(40),
+  email: EmailAddress,
+  name: z.string().trim().min(1).max(120),
+  vehicle: z.string().trim().max(120).default(''),
+  partySize: z.number().int().min(1).max(100).default(1),
+});
+export type RegistrationEntry = z.output<typeof RegistrationEntry>;
+
+export const ImportRegistrations = z.object({
+  year: z.number().int().min(2020).max(2100),
+  entries: z
+    .array(RegistrationEntry)
+    .min(1)
+    .max(2000)
+    .refine(
+      (entries) =>
+        new Set(entries.map(({ entryId }) => entryId)).size === entries.length,
+      'An entry id is repeated',
+    ),
+  /** Deletes entries that are not in the list, along with their links. */
+  removeMissing: z.boolean().default(false),
+  /** Reports what would change without changing it. */
+  dryRun: z.boolean().default(false),
+});
+export type ImportRegistrations = z.output<typeof ImportRegistrations>;
+export type ImportSummary = {
+  added: number;
+  updated: number;
+  unchanged: number;
+  /** Saved before, but not in this list. */
+  missing: number;
+};
+
+export const AddAdministrator = z.object({ email: EmailAddress });
+export type Administrator = { id: number; email: string; addedAt: number };

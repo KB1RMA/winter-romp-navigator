@@ -8,8 +8,11 @@ import { DriveMap } from '@/components/DriveMap';
 import { KeepScreenOn } from '@/components/KeepScreenOn';
 import { LayerPicker } from '@/components/LayerPicker';
 import { PracticeBar } from '@/components/PracticeBar';
+import { LockedScreen } from '@/components/LockedScreen';
 import { RoundButton } from '@/components/RoundButton';
+import { SimulationBanner } from '@/components/SimulationBanner';
 import { Button, colors } from '@/components/ui';
+import { useLocked } from '@/hooks/useAccount';
 import { useDrive } from '@/hooks/useDrive';
 import { useLayout } from '@/hooks/useLayout';
 import { useNow } from '@/hooks/useNow';
@@ -21,6 +24,8 @@ import { useNow } from '@/hooks/useNow';
  */
 export default function DriveScreen() {
   const { practice } = useLocalSearchParams<{ practice?: string }>();
+  const locked = useLocked();
+  if (locked) return <LockedScreen />;
 
   // Real and practice drives share nothing, so switching starts over.
   return <Drive key={practice ?? ''} practiceTrailId={practice ?? null} />;
@@ -99,7 +104,9 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
           >
             <PracticeBar {...practice} />
           </View>
-        ) : null}
+        ) : (
+          <SimulationBanner top={(landscape ? insets.top : 0) + 10} />
+        )}
         <View
           pointerEvents="box-none"
           style={[

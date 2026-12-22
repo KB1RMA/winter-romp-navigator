@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors } from '@/components/ui';
+import { colors, SIMULATED_COLOR } from '@/components/ui';
 import type { useDrive } from '@/hooks/useDrive';
 
 type Props = NonNullable<ReturnType<typeof useDrive>['practice']>;
@@ -10,8 +10,6 @@ const statusText: Record<Props['status'], string> = {
   waiting: 'waiting for the truck ahead',
   finished: 'end of the trail',
 };
-
-const PRACTICE_COLOR = '#5F3DC4';
 
 const Action = ({ label, onPress }: { label: string; onPress: () => void }) => (
   <Pressable
@@ -56,7 +54,7 @@ export const PracticeBar = ({
 
 const styles = StyleSheet.create({
   bar: {
-    backgroundColor: PRACTICE_COLOR,
+    backgroundColor: SIMULATED_COLOR,
     borderRadius: 14,
     padding: 10,
     maxWidth: 420,
@@ -74,5 +72,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.card,
   },
-  actionLabel: { fontSize: 16, fontWeight: '700', color: PRACTICE_COLOR },
+  actionLabel: { fontSize: 16, fontWeight: '700', color: SIMULATED_COLOR },
 });

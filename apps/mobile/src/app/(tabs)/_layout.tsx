@@ -1,10 +1,15 @@
 import { NativeTabs } from 'expo-router/native-tabs';
+import { LockedScreen } from '@/components/LockedScreen';
 import { colors } from '@/components/ui';
 import { useLive } from '@/hooks/liveContext';
+import { useLocked } from '@/hooks/useAccount';
 
 export default function TabLayout() {
+  const locked = useLocked();
   const { group } = useLive();
   const waiting = group?.requests.length ?? 0;
+
+  if (locked) return <LockedScreen />;
 
   return (
     <NativeTabs tintColor={colors.forest} minimizeBehavior="never">

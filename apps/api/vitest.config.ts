@@ -1,6 +1,7 @@
 import { generateKeyPairSync, type KeyPairKeyObjectResult } from 'node:crypto';
 import { cloudflareTest, readD1Migrations } from '@cloudflare/vitest-plugin';
 import { defineConfig } from 'vitest/config';
+import { unstable_readConfig as readConfig } from 'wrangler';
 
 // Throwaway keys, in the formats Apple and Google hand out.
 const pems = ({ privateKey, publicKey }: KeyPairKeyObjectResult) => ({
@@ -16,6 +17,8 @@ export default defineConfig({
       wrangler: { configPath: './wrangler.jsonc' },
       miniflare: {
         bindings: {
+          SIMULATION: 'on',
+          REAL_EVENT_VARS: readConfig({ config: './wrangler.jsonc' }).vars,
           EVENT_CODE: 'test-event',
           ADMIN_TOKEN: 'test-organizer',
           APNS_KEY: apple.privateKey,

@@ -24,6 +24,9 @@ export const lengthMiles = (line: LngLat[]) =>
 export const formatMiles = (miles: number) =>
   miles < 0.1 ? `${Math.round(miles * 5280)} ft` : `${miles.toFixed(1)} mi`;
 
+export const formatTime = (at: number) =>
+  new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
 export const formatAge = (at: number, now: number) => {
   const minutes = Math.floor((now - at) / 60_000);
   if (minutes < 1) return 'now';

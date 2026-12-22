@@ -9,39 +9,23 @@ import {
   NewAnnouncement,
   Position,
   PushDevice,
+  StartSimulation,
 } from '@romp/shared';
 import { type Context, Hono } from 'hono';
 import { defineMiddleware } from 'hono/handler';
 import { HTTPException } from 'hono/http-exception';
+import { accounts, purge } from './accounts';
+import { mayAttend } from './accounts/access';
+import { bearer, caller, fail, parseBody, wrongGuess } from './accounts/http';
+import { authenticate } from './accounts/sessions';
 import { deliver, type PushJob, queueAnnouncement, saveDevice } from './push';
 import { randomCode, secretsMatch } from './security';
+import { allowsSimulation } from './simulation';
 
 export { EventHub } from './event-hub';
 export { GroupRoom } from './group-room';
 
 type App = { Bindings: Env; Variables: { memberId: string } };
-
-const fail = (
-  status: 400 | 401 | 403 | 404 | 409 | 429 | 503,
-  message: string,
-) => new HTTPException(status, { message });
-
-const parseBody = async <T>(
-  c: Context<App>,
-  schema: {
-    safeParse: (
-      value: unknown,
-    ) => { success: true; data: T } | { success: false };
-  },
-): Promise<T> => {
-  const result = schema.safeParse(await c.req.json().catch(() => null));
-  if (!result.success) throw fail(400, 'Invalid request');
-
-  return result.data;
-};
-
-const bearer = (c: Context<App>) =>
-  c.req.header('Authorization')?.match(/^Bearer (.+)$/)?.[1] ?? '';
 
 const room = (c: Context<App>) => {
   const code = c.req.param('code')?.toUpperCase() ?? '';
@@ -67,13 +51,8 @@ const requireSecret = async (
   expected: string,
   message: string,
 ) => {
-  if (await secretsMatch(given, expected)) return;
-  const { success } = await c.env.GUESS_LIMIT.limit({
-    key: c.req.header('CF-Connecting-IP') ?? 'local',
-  });
-  throw success
-    ? fail(401, message)
-    : fail(429, 'Too many attempts, wait a minute');
+  if (!(await secretsMatch(given, expected)))
+    throw await wrongGuess(c, message);
 };
 
 /** Attendees prove they belong to the event with a code the organizers hand out. */
@@ -84,18 +63,31 @@ const attendee = defineMiddleware<App>(async (c, next) => {
     c.env.EVENT_CODE,
     'Wrong event code',
   );
+  // Not a 401: installed versions take that to mean the event code changed, and forget it.
+  if (!(await mayAttend(c.env.DB, c.req.header('X-Session') ?? '')))
+    throw fail(403, 'Sign in as a registered attendee to use this');
   await next();
 });
 
+/** An administrator's session, or the shared key. */
 const organizer = defineMiddleware<App>(async (c, next) => {
-  await requireSecret(c, bearer(c), c.env.ADMIN_TOKEN, 'Wrong organizer key');
+  const session = await authenticate(c.env.DB, bearer(c));
+  if (!session?.user.administrator)
+    await requireSecret(c, bearer(c), c.env.ADMIN_TOKEN, 'Wrong organizer key');
+  await next();
+});
+
+/** Goes after `organizer`: even they cannot simulate anything at the real event. */
+const simulator = defineMiddleware<App>(async (c, next) => {
+  if (!allowsSimulation(c.env))
+    throw fail(403, 'This server does not allow simulations');
   await next();
 });
 
 /** Slows down looking for groups from many made-up places, and flooding them with requests. */
 const nearbyLimit = defineMiddleware<App>(async (c, next) => {
   const { success } = await c.env.GUESS_LIMIT.limit({
-    key: `nearby:${c.req.header('CF-Connecting-IP') ?? 'local'}`,
+    key: `nearby:${caller(c)}`,
   });
   if (!success) throw fail(429, 'Too many attempts, wait a minute');
   await next();
@@ -123,7 +115,10 @@ app.get('/health', (c) => c.json({ ok: true }));
 
 // Event-wide, for attendees
 app.get('/event/groups', attendee, async (c) =>
-  c.json(await hub(c).publishedGroups()),
+  c.json([
+    ...(await hub(c).publishedGroups()),
+    ...(allowsSimulation(c.env) ? await hub(c).simulatedGroups() : []),
+  ]),
 );
 
 app.get('/announcements', attendee, async (c) => {
@@ -173,6 +168,13 @@ app.post('/groups/:code/members', attendee, async (c) => {
 });
 
 app.get('/groups/:code', member, async (c) => c.json(await room(c).state()));
+
+/** Apart from the group itself, so that simulated members never mix with real ones. */
+app.get('/groups/:code/simulated-members', member, async (c) => {
+  const group = allowsSimulation(c.env) ? await room(c).state() : null;
+
+  return c.json(group ? await hub(c).simulatedMembers(group.id) : []);
+});
 
 app.patch('/groups/:code', member, async (c) => {
   const state = await room(c).update(
@@ -270,6 +272,39 @@ app.get('/organizer/stats', organizer, async (c) =>
   c.json(await hub(c).stats()),
 );
 
+app.get('/organizer/simulation', organizer, simulator, async (c) =>
+  c.json(await hub(c).simulationStatus()),
+);
+
+app.put('/organizer/simulation', organizer, simulator, async (c) => {
+  const { groups, minutes, routes, groupCode } = await parseBody(
+    c,
+    StartSimulation,
+  );
+  const group = groupCode
+    ? await c.env.GROUP_ROOM.getByName(groupCode).state()
+    : null;
+  if (groupCode && !group) throw fail(404, 'Group not found');
+  const startedAt = Date.now();
+
+  return c.json(
+    await hub(c).startSimulation({
+      groups,
+      routes,
+      groupId: group?.id ?? null,
+      startedAt,
+      endsAt: startedAt + minutes * 60_000,
+    }),
+    201,
+  );
+});
+
+app.delete('/organizer/simulation', organizer, simulator, async (c) => {
+  await hub(c).stopSimulation();
+
+  return c.body(null, 204);
+});
+
 app.post('/organizer/announcements', organizer, async (c) => {
   const { title, body } = await parseBody(c, NewAnnouncement);
   const announcement = await c.env.DB.prepare(
@@ -283,10 +318,15 @@ app.post('/organizer/announcements', organizer, async (c) => {
   return c.json(announcement, 201);
 });
 
+app.route('/', accounts);
+
 export default {
   fetch: app.fetch,
   // Batches hold one job each: see max_batch_size in wrangler.jsonc.
   queue: async ({ messages }, env) => {
     await Promise.all(messages.map(({ body }) => deliver(env, body)));
+  },
+  scheduled: async (_event, env) => {
+    await purge(env.DB);
   },
 } satisfies ExportedHandler<Env, PushJob>;

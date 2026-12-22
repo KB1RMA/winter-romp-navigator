@@ -111,3 +111,27 @@ Pure functions in `apps/mobile/src/model`, tested with made-up drives in `naviga
 - It plays the event as it is: 3 to 5 trucks close together at walking pace, slower on slopes. At the foot of a steep hill or on rough ground a truck may stop, slide back and try again, and everyone behind waits.
 - `practice.ts` moves every truck one second at a time. The same trail always plays the same way, so a drive can be repeated and tested.
 - It never picks a one-way trail the wrong way, but "Turn around" does, to show the warning.
+
+## Simulated groups
+
+For trying the app away from the event, an organizer can put made-up groups on everyone's map from Organizer tools. At least one moves, one is stopped, and one goes quiet after 2 minutes so its position gets old. They can also add simulated members to their own group.
+
+| Endpoint                              | Who       | What                                       |
+| ------------------------------------- | --------- | ------------------------------------------ |
+| `GET /organizer/simulation`           | Organizer | What is running, or null                   |
+| `PUT /organizer/simulation`           | Organizer | Starts one, replacing any already running  |
+| `DELETE /organizer/simulation`        | Organizer | Stops it and deletes everything it made    |
+| `GET /groups/:code/simulated-members` | Member    | The simulated members added to their group |
+
+Simulated groups come from `GET /event/groups` like real ones.
+
+- **Off for the real event.** The `SIMULATION` variable in `wrangler.jsonc` is `off` at the top level and `on` for `test`; `npm run dev` turns it on locally. Where it is off, the organizer endpoints answer 403 even with the right key, and nothing simulated is ever returned. A test checks both.
+- **Always marked.** Groups and members carry `simulated`, their names start with "Simulated" for app versions that don't know that field, and the app draws them in purple under a banner.
+- **Kept apart.** `EventHub` stores one record of its own, never a group or a member. So simulated trucks can't reach the truck counts, be asked to join, or trigger a notification.
+- **Nothing runs in the background.** Positions are worked out from the start time when someone asks. An alarm deletes the record when time is up.
+
+The server has no trail map, so the app sends a few routes when a simulation starts, and they are deleted with it. Routes use only trails with a settled direction. On a trail that is one-way because of its arrows, the route follows the arrows, because the line may be drawn against them. At the end of a one-way route the trucks wait, then start over from the beginning.
+
+## Accounts
+
+Signing in is optional and matches people to their registration by email address. Access is open to everyone for now. See [accounts.md](accounts.md).

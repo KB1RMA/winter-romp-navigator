@@ -8,6 +8,7 @@ import {
   Section,
   TextRow,
 } from '@/components/form';
+import { SimulationControls } from '@/components/SimulationControls';
 import { showError } from '@/components/ui';
 import { useLive } from '@/hooks/liveContext';
 import { useOrganizer, useOrganizerStats } from '@/hooks/useOrganizer';
@@ -132,6 +133,7 @@ export default function OrganizerScreen() {
           await refresh();
         }}
       />
+      <SimulationControls organizerKey={key} />
       <Section>
         <ActionRow label="Lock organizer tools" onPress={lock} />
       </Section>

@@ -150,6 +150,7 @@ export const DriveMap = ({
             name: `Practice ${String(number)}`,
             truck: '',
             leader: false,
+            simulated: true,
             position: {
               lon,
               lat,

@@ -22,6 +22,9 @@ export const colors = {
   muted: '#62665C',
 };
 
+/** For anything made up. Practice drives use the same purple. */
+export const SIMULATED_COLOR = '#5F3DC4';
+
 export const showError = (error: unknown) => {
   Alert.alert(
     "That didn't work",

@@ -219,6 +219,30 @@ describe('push', () => {
     });
   });
 
+  it('marks a notice for administrators as something other than news', async () => {
+    const sent = mockServices();
+    const notice = {
+      ...announcement(),
+      id: 0,
+      topic: 'access-request' as const,
+    };
+    await run({ announcement: notice, devices: [iphone('a')] });
+    await run({ announcement: notice, devices: [android('phone')] });
+
+    const [toApple, , toGoogle] = sent;
+    expect(toApple!.headers.get('apns-collapse-id')).toBe('access-request');
+    expect(JSON.parse(toApple!.body)).toMatchObject({
+      topic: 'access-request',
+    });
+    expect(JSON.parse(toGoogle!.body)).toMatchObject({
+      message: {
+        data: { topic: 'access-request' },
+        android: { notification: { tag: 'access-request' } },
+      },
+    });
+    expect(toApple!.body + toGoogle!.body).not.toContain('announcementId');
+  });
+
   it('forgets devices that removed the app, but not ones it failed to reach', async () => {
     const [gone, wrongKey, removed, kept] = [
       iphone('a'),

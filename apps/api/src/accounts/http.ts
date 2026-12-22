@@ -1,0 +1,77 @@
+import { type Context } from 'hono';
+import { defineMiddleware } from 'hono/handler';
+import { HTTPException } from 'hono/http-exception';
+import { secretsMatch } from '../security';
+import { authenticate, type User } from './sessions';
+
+export type AccountsApp = {
+  Bindings: Env;
+  Variables: { user: User; session: string };
+};
+
+export const fail = (
+  status: 400 | 401 | 403 | 404 | 409 | 429 | 503,
+  message: string,
+) => new HTTPException(status, { message });
+
+export const parseBody = async <T>(
+  c: Context,
+  schema: {
+    safeParse: (
+      value: unknown,
+    ) => { success: true; data: T } | { success: false };
+  },
+): Promise<T> => {
+  const result = schema.safeParse(await c.req.json().catch(() => null));
+  if (!result.success) throw fail(400, 'Invalid request');
+
+  return result.data;
+};
+
+export const bearer = (c: Context) =>
+  c.req.header('Authorization')?.match(/^Bearer (.+)$/)?.[1] ?? '';
+
+export const caller = (c: Pick<Context, 'req'>) =>
+  c.req.header('CF-Connecting-IP') ?? 'local';
+
+/** For a wrong guess: a 401, or a 429 for someone who keeps guessing. */
+export const wrongGuess = async (
+  c: Pick<Context<{ Bindings: Env }>, 'env' | 'req'>,
+  message: string,
+) => {
+  const { success } = await c.env.GUESS_LIMIT.limit({ key: caller(c) });
+
+  return success
+    ? fail(401, message)
+    : fail(429, 'Too many attempts, wait a minute');
+};
+
+export const signInLimit = defineMiddleware<AccountsApp>(async (c, next) => {
+  const { success } = await c.env.SIGN_IN_LIMIT.limit({ key: caller(c) });
+  if (!success) throw fail(429, 'Too many attempts, wait a minute');
+  await next();
+});
+
+/** The signed-in user, or null for everyone else. */
+export const currentUser = async (c: Context<AccountsApp>) =>
+  (await authenticate(c.env.DB, bearer(c)))?.user ?? null;
+
+export const signedIn = defineMiddleware<AccountsApp>(async (c, next) => {
+  const found = await authenticate(c.env.DB, bearer(c));
+  if (!found) throw await wrongGuess(c, 'Sign in first');
+  c.set('user', found.user);
+  c.set('session', found.session);
+  await next();
+});
+
+/** Use after `signedIn`. */
+export const administrator = defineMiddleware<AccountsApp>(async (c, next) => {
+  if (!c.var.user.administrator) throw fail(403, 'Only for administrators');
+  await next();
+});
+
+export const organizerKey = defineMiddleware<AccountsApp>(async (c, next) => {
+  if (!(await secretsMatch(bearer(c), c.env.ADMIN_TOKEN)))
+    throw await wrongGuess(c, 'Wrong organizer key');
+  await next();
+});

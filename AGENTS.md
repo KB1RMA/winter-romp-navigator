@@ -10,6 +10,7 @@ People drive by this map and share where they are.
 - Never show an old position as current. Every position carries its age.
 - Sharing is off until someone turns it on, and turns itself off.
 - Outside a group, only its name, tag, truck count and center are visible, and only once it is published. While a member lets people nearby join, attendees close by also see its name and tag, and nothing else. Never expose member names or group codes.
+- Mark simulated groups and trucks wherever they appear, and never let the real event's server run them.
 - Never commit `data/romp*`, `trails.generated.json` or `.dev.vars`. This repository is public.
 
 ## Data flow
