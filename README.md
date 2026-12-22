@@ -71,6 +71,8 @@ After that, merging to `main` deploys changes to the API. The Cloudflare token n
 
 A hosted copy with its own data, for trying the app on real devices. Put `EVENT_CODE` and `ADMIN_TOKEN` in `apps/api/.dev.vars.test` (ignored by git), then run `npm run deploy:test -w apps/api`. Build the app with `EXPO_PUBLIC_API_URL` set to the address it prints.
 
+To deploy it automatically too, set the GitHub variable `DEPLOY_TEST_API` to `true`. It uses the same two Cloudflare secrets as the real API, and either one can be on without the other. After that, merging API changes to `main` updates the test backend. `EVENT_CODE` and `ADMIN_TOKEN` stay on the Worker, so GitHub never needs them; run `npm run deploy:test -w apps/api` again to change them.
+
 ### Push notifications
 
 The Worker sends straight to Apple and Google. Each is optional; without its secrets, those devices are skipped. Set the secrets from `apps/api`.
