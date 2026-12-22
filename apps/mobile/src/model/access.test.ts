@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Access, Account } from '@romp/shared';
-import { isLocked, signedOut, withAnonymousAccess } from './access.ts';
+import {
+  isHidden,
+  isLocked,
+  signedOut,
+  withAnonymousAccess,
+} from './access.ts';
 
 const open: Access = { mode: 'open', allowed: true };
 const refused: Access = { mode: 'registered', allowed: false };
@@ -49,4 +54,22 @@ test('signing out gives up access that came from the account', () => {
     account: null,
     access: open,
   });
+});
+
+test('hides every route with a map while locked, and any route added later', () => {
+  const routes = ['(tabs)', 'history', 'drive', 'something-new'];
+  assert.deepEqual(
+    routes.filter((route) => !isHidden(route, true)),
+    [],
+  );
+  assert.deepEqual(
+    routes.filter((route) => isHidden(route, false)),
+    [],
+  );
+});
+
+test('leaves signing in and joining a group open while locked', () => {
+  assert.equal(isHidden('account', true), false);
+  assert.equal(isHidden('join/[code]', true), false);
+  assert.equal(isHidden('scan', true), false);
 });

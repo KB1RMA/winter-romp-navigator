@@ -15,6 +15,13 @@ export const isLocked = (
   { inGroup, recording }: { inGroup: boolean; recording: boolean },
 ) => accessOf(saved)?.allowed === false && !inGroup && !recording;
 
+/** The top-level routes that stay open. None shows the map. */
+const OPEN_WHEN_LOCKED: readonly string[] = ['account', 'join/[code]', 'scan'];
+
+/** Any other route is hidden while locked, so a new one is covered from the start. */
+export const isHidden = (route: string, locked: boolean) =>
+  locked && !OPEN_WHEN_LOCKED.includes(route);
+
 /** Adds an answer given without a session. It can open the app for someone whose sign-in ended, but not lock it. */
 export const withAnonymousAccess = (
   saved: SavedAccount,
