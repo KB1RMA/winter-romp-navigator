@@ -1,13 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors } from '@/components/ui';
-import { useLayout } from '@/hooks/useLayout';
+import { useDriveLayout } from '@/hooks/useDriveLayout';
 import {
+  describeAfter,
   describeNext,
   describePlace,
   describeTrail,
   describeTurn,
   formatAhead,
+  labelPlace,
   type Line,
   sideLabels,
   type Tone,
@@ -34,14 +36,14 @@ const turns: Record<Turn['side'], number> = {
   'sharp-right': 135,
 };
 
-/** Big enough to read from the driver's seat. A tablet sits further away than a phone in the hand. */
 const useSizes = () => {
-  const { tablet, landscape } = useLayout();
-  if (tablet) return { title: 42, distance: 60, name: 30, line: 24, icon: 44 };
+  const { large, landscape } = useDriveLayout();
+  if (large)
+    return { label: 22, title: 44, distance: 52, name: 32, line: 25, icon: 50 };
 
   return landscape
-    ? { title: 25, distance: 34, name: 20, line: 17, icon: 28 }
-    : { title: 30, distance: 42, name: 23, line: 19, icon: 34 };
+    ? { label: 14, title: 25, distance: 26, name: 20, line: 16, icon: 28 }
+    : { label: 15, title: 28, distance: 30, name: 22, line: 17, icon: 32 };
 };
 
 const Note = ({
@@ -90,11 +92,31 @@ export const NowCard = ({
       style={[
         styles.card,
         // Room for two lines, so the buttons above rarely move.
-        { minHeight: 32 + sizes.title * 1.2 + sizes.line * 2.6 },
+        {
+          minHeight:
+            32 + sizes.label * 1.2 + sizes.title * 1.2 + sizes.line * 2.6,
+        },
         !known && { backgroundColor: '#FFF3BF' },
         wrongWay && { backgroundColor: colors.danger },
       ]}
     >
+      <View style={styles.label}>
+        <Ionicons
+          name="navigate"
+          size={sizes.label}
+          color={wrongWay ? colors.card : colors.orange}
+        />
+        <Text
+          maxFontSizeMultiplier={1.2}
+          style={{
+            fontSize: sizes.label,
+            fontWeight: '700',
+            color: wrongWay ? colors.card : colors.muted,
+          }}
+        >
+          {problem || away ? 'Your position' : labelPlace(where)}
+        </Text>
+      </View>
       <Text
         numberOfLines={2}
         adjustsFontSizeToFit
@@ -135,14 +157,16 @@ const TurnRow = ({ turn }: { turn: Turn }) => {
   const sizes = useSizes();
   const { name, warning } = describeTurn(turn);
   const blocked = warning?.tone === 'danger';
+  const how = [
+    sideLabels[turn.side],
+    ...(turn.stays ? ['stay on this trail'] : []),
+  ].join(', ');
 
   return (
     <View
       accessible
-      accessibilityLabel={[sideLabels[turn.side], name, warning?.text]
-        .filter(Boolean)
-        .join(', ')}
-      style={styles.turn}
+      accessibilityLabel={[how, name, warning?.text].filter(Boolean).join(', ')}
+      style={[styles.turn, turn.stays && styles.stays]}
     >
       <View
         style={
@@ -163,19 +187,17 @@ const TurnRow = ({ turn }: { turn: Turn }) => {
           maxFontSizeMultiplier={1.2}
           style={{
             fontSize: sizes.name,
-            fontWeight: turn.stays ? '800' : '600',
+            fontWeight: turn.stays ? '800' : '700',
             color: colors.text,
           }}
         >
           {name}
         </Text>
-        {warning ? <Note line={warning} size={sizes.line * 0.85} /> : null}
+        <View style={styles.about}>
+          <Note line={{ text: how, tone: 'normal' }} size={sizes.line * 0.9} />
+          {warning ? <Note line={warning} size={sizes.line * 0.9} /> : null}
+        </View>
       </View>
-      {blocked ? (
-        <Text style={{ fontSize: sizes.line, color: colors.text }}>
-          {sideLabels[turn.side]}
-        </Text>
-      ) : null}
     </View>
   );
 };
@@ -183,44 +205,51 @@ const TurnRow = ({ turn }: { turn: Turn }) => {
 /** The next junction: how far, and every way out of it. Null when the trail is not known. */
 export const NextCard = ({ ahead }: { ahead: Ahead | null }) => {
   const sizes = useSizes();
+  const { large } = useDriveLayout();
   if (!ahead) return null;
   const [next] = ahead.junctions;
-  const message = describeNext(ahead, next);
+  const after = large ? describeAfter(ahead.junctions) : null;
 
   return (
-    <View style={styles.card}>
-      {next ? (
-        <>
+    <View style={styles.next}>
+      <View style={styles.sign}>
+        <Text
+          maxFontSizeMultiplier={1.2}
+          style={[styles.signText, { fontSize: sizes.name }]}
+        >
+          {next ? 'Next junction in' : describeNext(ahead, next)}
+        </Text>
+        {next ? (
           <Text
             maxFontSizeMultiplier={1.2}
-            style={{
-              fontSize: sizes.distance,
-              fontWeight: '800',
-              color: colors.text,
-              fontVariant: ['tabular-nums'],
-            }}
+            style={[
+              styles.signText,
+              { fontSize: sizes.distance, fontVariant: ['tabular-nums'] },
+            ]}
           >
             {formatAhead(next.distance)}
           </Text>
+        ) : null}
+      </View>
+      {next ? (
+        <View style={styles.turns}>
           {next.turns.map((turn) => (
             <TurnRow
               key={`${turn.trails.map(({ id }) => id).join()}${String(turn.angle)}`}
               turn={turn}
             />
           ))}
-        </>
-      ) : (
+        </View>
+      ) : null}
+      {after ? (
         <Text
+          numberOfLines={2}
           maxFontSizeMultiplier={1.2}
-          style={{
-            fontSize: sizes.name,
-            fontWeight: '700',
-            color: colors.text,
-          }}
+          style={[styles.after, { fontSize: sizes.line * 0.85 }]}
         >
-          {message}
+          {after}
         </Text>
-      )}
+      ) : null}
     </View>
   );
 };
@@ -233,10 +262,39 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     gap: 4,
   },
+  label: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  next: {
+    backgroundColor: colors.card,
+    borderRadius: 16,
+    overflow: 'hidden',
+  },
+  // Blue like a road sign, so what is coming never looks like where the truck is.
+  sign: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'baseline',
+    columnGap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    backgroundColor: '#1864AB',
+  },
+  signText: { fontWeight: '800', color: colors.card },
+  turns: { padding: 6, gap: 2 },
   turn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    minHeight: 44,
+    minHeight: 48,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 10,
+  },
+  stays: { backgroundColor: '#E3EEF9' },
+  about: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 },
+  after: {
+    fontWeight: '600',
+    color: colors.muted,
+    paddingHorizontal: 16,
+    paddingBottom: 10,
   },
 });

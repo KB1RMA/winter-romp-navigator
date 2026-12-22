@@ -43,13 +43,14 @@ export type Ahead = {
   alsoNamed: NetworkTrail[];
   /** `one-way`: settled, but not yet clear which way the truck is driving it. */
   direction: DirectionCheck | 'one-way';
+  /** Along the trail's line or against it. Null until the truck has moved, so nothing ahead is known. */
+  way: Way | null;
   frozenOnly: boolean;
   junctions: NextJunction[];
   /** Meters to where the trail stops with nothing joining it, if that comes first. */
   end: number | null;
   /** The steepest stretch coming up; negative is downhill. */
   grade: { percent: number; distance: number } | null;
-  crossing: { distance: number; mapped: boolean; name: string | null } | null;
 };
 
 const JUNCTIONS_SHOWN = 2;
@@ -59,7 +60,6 @@ const PASSED_M = 5;
 const SURE_M = 25;
 const GRADE_RANGE_M = 200;
 const GRADE_SPAN_M = 30;
-const CROSSING_RANGE_M = 300;
 /** A junction's point on a trail can be this far from the drawn end of it. */
 const END_M = 30;
 const FEET = 3.28084;
@@ -228,6 +228,7 @@ export const lookAhead = (
     .filter(present);
   const about = {
     trail,
+    way,
     alsoNamed: sharing.map((entry) => entry.trail).filter((x) => x !== trail),
     frozenOnly: sharing.some((entry) => entry.trail.frozenOnly),
   };
@@ -243,7 +244,6 @@ export const lookAhead = (
       junctions: [],
       end: null,
       grade: null,
-      crossing: null,
     };
   }
 
@@ -259,13 +259,6 @@ export const lookAhead = (
         visit.trailId === trail.id && Math.abs(visit.at - finish) <= END_M,
     ),
   );
-  const [crossing] = trail.crossings
-    .map(({ at: spot, ...rest }) => ({
-      ...rest,
-      distance: way === 'forward' ? spot - at : at - spot,
-    }))
-    .filter(({ distance }) => distance > 0 && distance <= CROSSING_RANGE_M)
-    .sort((a, b) => a.distance - b.distance);
 
   return {
     ...about,
@@ -274,6 +267,5 @@ export const lookAhead = (
     junctions: junctions.slice(0, JUNCTIONS_SHOWN),
     end: junctions.length < JUNCTIONS_SHOWN && !joins ? left : null,
     grade: gradeAhead(trail, network.profileStep, at, way),
-    crossing: crossing ?? null,
   };
 };

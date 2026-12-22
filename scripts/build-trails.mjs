@@ -3,7 +3,7 @@
 //   data/romp-2021.geojson  older map with directions, difficulty and warnings
 //   data/romp-2022.geojson, romp-2023.geojson  maps in between, for the trail history
 //   data/romp-drives.geojson  recorded drives, used to check those directions
-//   data/elevation.*, streams.json  public terrain from terrain.py, for grades and water crossings
+//   data/elevation.*        public terrain from terrain.py, for grades
 // Without them it uses a made-up sample (for CI and new contributors).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -80,7 +80,6 @@ writeFileSync(
 
 const network = buildNetwork(
   map,
-  JSON.parse(read(path('../apps/mobile/src/data/streams.json'))),
   readElevation(path('../data/elevation.json'), path('../data/elevation.bin')),
 );
 // Built from the private map, so this is ignored by git too.

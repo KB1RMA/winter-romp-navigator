@@ -29,6 +29,10 @@ const nameList = (names: string[]) =>
     ? `${names.slice(0, -1).join(', ')} or ${names.at(-1) ?? ''}`
     : names.join(' or ');
 
+/** Says what the big words under it mean. */
+export const labelPlace = ({ status }: Whereabouts) =>
+  status === 'on' ? "You're on" : 'Your position';
+
 /** Where the truck is, or plainly why that is not known. */
 export const describePlace = (
   network: Network,
@@ -92,7 +96,6 @@ export const describeTrail = ({
   direction,
   frozenOnly,
   grade,
-  crossing,
 }: Ahead): Line[] => [
   directionLine(direction),
   ...(frozenOnly
@@ -100,14 +103,6 @@ export const describeTrail = ({
     : []),
   ...(trail.unconfirmed
     ? [{ text: 'Only on an older map', tone: 'caution' as const }]
-    : []),
-  ...(crossing
-    ? [
-        {
-          text: `${crossing.mapped ? 'Water' : 'Possible water'} in ${formatAhead(crossing.distance)}`,
-          tone: 'normal' as const,
-        },
-      ]
     : []),
   ...(grade && Math.abs(grade.percent) >= STEEP_PERCENT
     ? [
@@ -160,5 +155,24 @@ export const describeNext = (
   if (next) return null;
   if (ahead.end !== null) return `Trail ends in ${formatAhead(ahead.end)}`;
 
-  return 'Drive on to see what is ahead';
+  return ahead.way === null
+    ? 'Drive on to see what is ahead'
+    : 'No junction ahead on this trail';
+};
+
+/** The junction after next, for a truck that stays on its trail. Null when it cannot, or nothing can be entered there. */
+export const describeAfter = ([next, after]: NextJunction[]): string | null => {
+  if (
+    !next?.turns.some(
+      ({ stays, direction }) => stays && direction !== 'against',
+    )
+  )
+    return null;
+  const ways = (after?.turns ?? [])
+    .filter(({ stays, direction }) => !stays && direction !== 'against')
+    .map((turn) => `${sideLabels[turn.side]} ${describeTurn(turn).name}`);
+
+  return after && ways.length > 0
+    ? `Stay on, then in ${formatAhead(after.distance)}: ${ways.join(', ')}`
+    : null;
 };

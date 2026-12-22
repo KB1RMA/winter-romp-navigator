@@ -58,11 +58,9 @@ const trail = (
 const network = (
   trails: ReturnType<typeof trail>[],
   elevationAt?: (point: LngLat) => number | null,
-  streams: unknown[] = [],
 ) =>
   buildNetwork(
     { trails: { features: trails }, arrows: { features: [] } },
-    { features: streams },
     elevationAt,
   );
 
@@ -546,20 +544,11 @@ test('marks a turn onto a one-way trail that comes the other way', () => {
   assert.equal(side(out, {}), 'unmarked');
 });
 
-test('gives the grade, water and frozen-only warning ahead', () => {
+test('gives the grade and frozen-only warning ahead', () => {
   const map = network(
     [trail('main', MAIN, { frozenOnly: true })],
     // Flat, then one meter up in ten from 300 m on.
     ([, lat]) => Math.max(0, (lat - 44.6) * LAT_M - 300) * 0.1,
-    [
-      {
-        properties: { source: 'lidar', name: null },
-        geometry: {
-          type: 'LineString',
-          coordinates: [place([-50, 350]), place([50, 350])],
-        },
-      },
-    ],
   );
   const ahead = aheadOf(
     map,
@@ -574,8 +563,6 @@ test('gives the grade, water and frozen-only warning ahead', () => {
   assert.equal(ahead.frozenOnly, true);
   assert.equal(ahead.grade?.percent, 10);
   assert.ok(ahead.grade.distance > 80 && ahead.grade.distance < 130);
-  assert.equal(ahead.crossing?.mapped, false);
-  assert.ok(Math.abs(ahead.crossing.distance - 150) < 15);
   const down = aheadOf(
     map,
     follow(
