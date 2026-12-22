@@ -128,3 +128,26 @@ test('arrows that a drive contradicts are disputed and not drawn', () => {
   assert.equal(along.trails.features[0].properties.direction, 'one-way');
   assert.equal(along.arrows.features.length, 1);
 });
+
+test('driving well along a trail against its arrows disputes it, away from the arrow too', () => {
+  const direction = (from, to, ...others) =>
+    mergeMaps(
+      current(line('A', NORTH), ...others),
+      // Near the south end; the drives stay at the north end.
+      older(arrow([-69.465, 44.6102], 0)),
+      {
+        features: [
+          line('drive', [
+            [-69.465, from],
+            [-69.465, to],
+          ]),
+        ],
+      },
+    ).trails.features[0].properties.direction;
+  assert.equal(direction(44.6119, 44.6115), 'disputed');
+  assert.equal(direction(44.6115, 44.6119), 'one-way');
+  // About 11 m: turning around, or clipping the end.
+  assert.equal(direction(44.6119, 44.6118), 'one-way');
+  // On ground two trails share, either could be the one driven.
+  assert.equal(direction(44.6119, 44.6115, line('B', NORTH)), 'one-way');
+});

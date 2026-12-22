@@ -9,9 +9,13 @@ node_modules/
 # When approved, delete these lines and commit the files.
 /data/romp*
 /apps/mobile/src/data/trails.generated.json
+/apps/mobile/src/data/navigation.generated.json
 worker-configuration.d.ts
 
 # Push credentials
 google-services.json
 *service-account*.json
 *.p8
+
+# Leaf-off photo: the state does not say whether it may be redistributed. See docs/terrain.md.
+/data/leafoff*

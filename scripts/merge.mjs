@@ -17,6 +17,11 @@ const MIN_OVERLAP = 0.6;
 const MAX_ARROW_OFFSET_M = 25;
 const DRIVE_MATCH_M = 12;
 const MIN_DRIVE_STEP_M = 8;
+/** Driving this far against the arrows is no GPS error. Clipping the end of a trail comes to 16 m at most. */
+const DRIVEN_AGAINST_M = 30;
+const DRIVE_SAMPLE_M = 2;
+/** Another trail this much closer or less could be the one that was driven. */
+const CLEARLY_CLOSER_M = 4;
 
 const DIFFICULTY_BY_COLOR = {
   '#0F9D58': 'easy',
@@ -99,6 +104,45 @@ const wasDrivenAgainst = ({ coordinates, bearing }, drives) =>
       );
     });
 
+/** The most any one drive ran along this trail against its arrows, in meters. */
+const metersDrivenAgainst = (trail, forward, trails, drives) => {
+  const own = segments(trail.geometry.coordinates);
+  const others = trails
+    .filter((other) => other !== trail)
+    .flatMap(({ geometry }) => segments(geometry.coordinates));
+  const closest = (point, lines) =>
+    lines
+      .map((line) => project(point, line))
+      .reduce((best, next) => (next.distance < best.distance ? next : best), {
+        distance: Infinity,
+      });
+
+  return Math.max(
+    0,
+    ...drives.map(({ geometry }) =>
+      segments(geometry.coordinates).reduce((sum, [[ax, ay], [bx, by]]) => {
+        const length = Math.hypot(bx - ax, by - ay);
+        const count = Math.ceil(length / DRIVE_SAMPLE_M);
+        const course = (Math.atan2(bx - ax, by - ay) * 180) / Math.PI;
+        const against = Array.from({ length: count }, (_, index) => [
+          ax + ((bx - ax) * index) / count,
+          ay + ((by - ay) * index) / count,
+        ]).filter((point) => {
+          const { distance, bearing } = closest(point, own);
+
+          return (
+            distance <= DRIVE_MATCH_M &&
+            angleBetween(course, forward ? bearing : bearing + 180) > 140 &&
+            closest(point, others).distance >= distance + CLEARLY_CLOSER_M
+          );
+        });
+
+        return sum + (length * against.length) / Math.max(1, count);
+      }, 0),
+    ),
+  );
+};
+
 const slug = (name) =>
   name
     .toLowerCase()
@@ -179,7 +223,13 @@ export const mergeMaps = (current, older, drives = { features: [] }) => {
       const direction = directionOf(own);
       const disputed =
         direction === 'one-way' &&
-        own.some((arrow) => wasDrivenAgainst(arrow, drives.features));
+        (own.some((arrow) => wasDrivenAgainst(arrow, drives.features)) ||
+          metersDrivenAgainst(
+            trails.find((trail) => trail.id === id),
+            own[0].forward,
+            trails,
+            drives.features,
+          ) >= DRIVEN_AGAINST_M);
 
       return [
         id,

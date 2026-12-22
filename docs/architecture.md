@@ -44,7 +44,25 @@ A position has a `source` (`app`, `aprs` or `mesh`). Only `app` is used today. A
 `npm run trails` builds one file from several maps:
 
 1. **Merge** (`merge.mjs`): the current GPX decides lines and names. The 2021 map adds difficulty, warnings and arrows where its lines run along the same path. Trails only on the 2021 map stay, marked unconfirmed.
-2. **Check**: an arrow that a recorded drive goes against is hidden, and its trail is marked disputed.
+2. **Check**: if a recorded drive passes an arrow the wrong way, or runs 30 m against a trail's arrows, those arrows are hidden and the trail is marked disputed.
 3. **History** (`history.mjs`): each year is compared with the one before by where trails run, not by name.
 
-Aerial photos are public domain, from the USGS National Map.
+4. **Network** (`network.mjs`): where trails meet, the ways out of each junction, grades and water crossings. It goes in `navigation.generated.json`, which git ignores like the trails.
+
+Aerial photos are public domain, from the USGS National Map. Terrain comes from lidar: see [terrain.md](terrain.md).
+
+## Driving view logic
+
+Pure functions in `apps/mobile/src/model`, tested with made-up drives in `navigation.test.ts`:
+
+| File            | Answers                                                         |
+| --------------- | --------------------------------------------------------------- |
+| `trailMatch.ts` | Which trail is this truck on, and which way is it going?        |
+| `lookAhead.ts`  | What is the next junction, grade and water crossing?            |
+| `network.ts`    | Is this way allowed, against a one-way direction, or not known? |
+
+- `matchFix` takes one position at a time and keeps a belief for every trail. Evidence counts by distance driven, so a parked truck learns nothing from GPS drift.
+- A trail is named only when it clearly beats the others. Otherwise the answer is `off`, `unsure` or `old`, and there is nothing ahead to show.
+- Many names share the same ground. The longest is the current trail, and the rest are `alsoNamed`.
+- Only a settled direction can be `allowed` or `against`. If any name on the same ground is disputed, the answer is `unconfirmed`.
+- The warning comes after 25 m the wrong way, because turning around and crossing a trail look the same at first. A turn onto a one-way trail is marked before the junction.

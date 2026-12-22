@@ -3,11 +3,14 @@
 //   data/romp-2021.geojson  older map with directions, difficulty and warnings
 //   data/romp-2022.geojson, romp-2023.geojson  maps in between, for the trail history
 //   data/romp-drives.geojson  recorded drives, used to check those directions
+//   data/elevation.*, streams.json  public terrain from terrain.py, for grades and water crossings
 // Without them it uses a made-up sample (for CI and new contributors).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { readElevation } from './elevation.mjs';
 import { lastSeen, trailHistory } from './history.mjs';
 import { mergeMaps } from './merge.mjs';
+import { buildNetwork } from './network.mjs';
 import { gpxToMap } from './trails.mjs';
 
 /** The Romp that data/romp.gpx was last used for. */
@@ -75,6 +78,17 @@ writeFileSync(
   }),
 );
 
+const network = buildNetwork(
+  map,
+  JSON.parse(read(path('../apps/mobile/src/data/streams.json'))),
+  readElevation(path('../data/elevation.json'), path('../data/elevation.bin')),
+);
+// Built from the private map, so this is ignored by git too.
+writeFileSync(
+  path('../apps/mobile/src/data/navigation.generated.json'),
+  JSON.stringify(network),
+);
+
 const trails = map.trails.features.map(({ properties }) => properties);
 const count = (test) => trails.filter(test).length;
 console.log(
@@ -82,7 +96,8 @@ console.log(
     `${count(({ direction }) => direction === 'one-way')} one-way, ` +
     `${count(({ direction }) => direction === 'disputed')} with disputed direction, ` +
     `${count(({ unconfirmed }) => unconfirmed)} only on the older map, ` +
-    `${map.arrows.features.length} arrows (${unplacedArrows.length} not on any trail)`,
+    `${map.arrows.features.length} arrows (${unplacedArrows.length} not on any trail), ` +
+    `${network.junctions.length} junctions`,
 );
 
 if (process.argv.includes('--report')) {
