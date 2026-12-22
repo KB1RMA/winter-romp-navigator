@@ -39,7 +39,8 @@ const ahead = (extra: Partial<Ahead>): Ahead => ({
   frozenOnly: false,
   junctions: [],
   end: null,
-  grade: null,
+  hill: null,
+  heights: null,
   ...extra,
 });
 const turn = (extra: Partial<Turn>): Turn => ({
@@ -91,17 +92,18 @@ test('mentions steep ground and ice only when they matter', () => {
   const texts = describeTrail(
     ahead({
       frozenOnly: true,
-      grade: { percent: -12, distance: 100 },
+      hill: { percent: -12, distance: 100, length: 60 },
     }),
   ).map(({ text }) => text);
   assert.deepEqual(texts, [
     'Direction not marked',
     'Cross only when frozen',
-    'Descent about 12% in 350 ft',
+    'Steep descent in 350 ft, up to about 12% for 200 ft',
   ]);
   assert.equal(
-    describeTrail(ahead({ grade: { percent: 5, distance: 0 } })).length,
-    1,
+    describeTrail(ahead({ hill: { percent: 16, distance: 0, length: 30 } }))[1]
+      ?.text,
+    'Very steep climb now, up to about 16% for 100 ft',
   );
 });
 

@@ -561,8 +561,8 @@ test('gives the grade and frozen-only warning ahead', () => {
     ).at(-1),
   );
   assert.equal(ahead.frozenOnly, true);
-  assert.equal(ahead.grade?.percent, 10);
-  assert.ok(ahead.grade.distance > 80 && ahead.grade.distance < 130);
+  assert.equal(ahead.hill?.percent, 10);
+  assert.ok(ahead.hill.distance > 80 && ahead.hill.distance < 130);
   const down = aheadOf(
     map,
     follow(
@@ -573,7 +573,7 @@ test('gives the grade and frozen-only warning ahead', () => {
       ]),
     ).at(-1),
   );
-  assert.equal(down.grade?.percent, -10);
+  assert.equal(down.hill?.percent, -10);
 });
 
 /** A practice drive, second by second. */

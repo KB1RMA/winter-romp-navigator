@@ -1,4 +1,5 @@
 /** What is coming up on the trail a truck is on. */
+import { type Height, heightsAlong, heightsFrom, hillsOf } from './hills.ts';
 import {
   checkDirection,
   type DirectionCheck,
@@ -49,8 +50,10 @@ export type Ahead = {
   junctions: NextJunction[];
   /** Meters to where the trail stops with nothing joining it, if that comes first. */
   end: number | null;
-  /** The steepest stretch coming up; negative is downhill. */
-  grade: { percent: number; distance: number } | null;
+  /** The next steep stretch, or the one the truck is on; negative is downhill. */
+  hill: { percent: number; distance: number; length: number } | null;
+  /** The ground ahead on this trail, from the truck. Null when unknown, which is not the same as flat. */
+  heights: Height[] | null;
 };
 
 const JUNCTIONS_SHOWN = 2;
@@ -58,11 +61,13 @@ const JUNCTIONS_SHOWN = 2;
 const PASSED_M = 5;
 /** Driven the wrong way for this long, it is time to warn. */
 const SURE_M = 25;
-const GRADE_RANGE_M = 200;
-const GRADE_SPAN_M = 30;
+const HILL_RANGE_M = 300;
+/** With less of a hill to go than this, there is nothing left to warn about. */
+const HILL_LEFT_M = 10;
+/** A quarter mile, a few minutes at the pace of these trails. */
+export const STRIP_M = 402;
 /** A junction's point on a trail can be this far from the drawn end of it. */
 const END_M = 30;
-const FEET = 3.28084;
 
 const present = <T>(value: T | null | undefined): value is T =>
   value !== null && value !== undefined;
@@ -175,38 +180,31 @@ const junctionsAhead = (
       ({ turns }) => turns.length > 1 || turns.some(({ stays }) => !stays),
     );
 
-const gradeAhead = (
-  { profile }: NetworkTrail,
+/** The ground ahead on the current trail only: nobody knows which way the driver will turn. */
+const groundAhead = (
+  trail: NetworkTrail,
   step: number,
   at: number,
   way: Way,
-): Ahead['grade'] => {
-  if (!profile) return null;
-  const sign = way === 'forward' ? 1 : -1;
-  const span = Math.round(GRADE_SPAN_M / step);
-  const start =
-    way === 'forward' ? Math.ceil(at / step) : Math.floor(at / step);
+): Pick<Ahead, 'hill' | 'heights'> => {
+  const heights = heightsAlong(trail, step, way);
+  if (!heights) return { hill: null, heights: null };
+  const here = way === 'forward' ? at : trail.length - at;
+  // Found on the whole trail, so a hill the truck is already on still counts.
+  const hill = hillsOf(heights).find(
+    ({ from, to }) => to - here > HILL_LEFT_M && from - here <= HILL_RANGE_M,
+  );
 
-  return Array.from({ length: GRADE_RANGE_M / step - span + 1 }, (_, i) => i)
-    .map((i) => {
-      const from = profile[start + sign * i];
-      const to = profile[start + sign * (i + span)];
-
-      return from === undefined || to === undefined
-        ? null
-        : {
-            percent: Math.round(((to - from) / FEET / (span * step)) * 100),
-            distance: i * step,
-          };
-    })
-    .filter(present)
-    .reduce<Ahead['grade']>(
-      (steepest, next) =>
-        !steepest || Math.abs(next.percent) > Math.abs(steepest.percent)
-          ? next
-          : steepest,
-      null,
-    );
+  return {
+    hill: hill
+      ? {
+          distance: Math.max(0, hill.from - here),
+          length: hill.to - Math.max(here, hill.from),
+          percent: hill.percent,
+        }
+      : null,
+    heights: heightsFrom(heights, here, STRIP_M),
+  };
 };
 
 /** Null unless it is known which trail the truck is on. */
@@ -243,7 +241,8 @@ export const lookAhead = (
       direction: check === 'allowed' || check === 'against' ? 'one-way' : check,
       junctions: [],
       end: null,
-      grade: null,
+      hill: null,
+      heights: null,
     };
   }
 
@@ -266,6 +265,6 @@ export const lookAhead = (
     direction: check === 'against' && where.driven < SURE_M ? 'one-way' : check,
     junctions: junctions.slice(0, JUNCTIONS_SHOWN),
     end: junctions.length < JUNCTIONS_SHOWN && !joins ? left : null,
-    grade: gradeAhead(trail, network.profileStep, at, way),
+    ...groundAhead(trail, network.profileStep, at, way),
   };
 };

@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, Text, View } from 'react-native';
+import { ElevationChart } from '@/components/ElevationChart';
 import { colors } from '@/components/ui';
 import { useDriveLayout } from '@/hooks/useDriveLayout';
 import {
@@ -14,7 +15,8 @@ import {
   sideLabels,
   type Tone,
 } from '@/model/driveText';
-import type { Ahead, Turn } from '@/model/lookAhead';
+import { climbOf } from '@/model/hills';
+import { type Ahead, STRIP_M, type Turn } from '@/model/lookAhead';
 import type { Whereabouts } from '@/model/trailMatch';
 import { trailNetwork } from '@/model/trailNetwork';
 
@@ -67,6 +69,38 @@ const Note = ({
   </Text>
 );
 
+const roughFeet = (feet: number) => `${String(Math.round(feet / 10) * 10)} ft`;
+
+/** The ground for the next quarter mile. Only on a tablet: a phone needs the room for the map. */
+const GroundAhead = ({ ahead }: { ahead: Ahead }) => {
+  const sizes = useSizes();
+  const { heights, junctions } = ahead;
+  if (ahead.way === null || heights?.length === 0) return null;
+  const { up, down } = climbOf(heights ?? []);
+  const sum = `Up about ${roughFeet(up)}, down ${roughFeet(down)}`;
+  const text = { fontSize: sizes.line * 0.75, color: colors.muted };
+
+  return (
+    <View style={styles.ground}>
+      {heights ? (
+        <ElevationChart
+          truck
+          heights={heights}
+          height={76}
+          range={STRIP_M}
+          junction={junctions[0]?.distance ?? null}
+          label={`Next quarter mile on this trail. ${sum}`}
+        />
+      ) : null}
+      <Text maxFontSizeMultiplier={1.2} style={[styles.groundText, text]}>
+        {heights
+          ? `Next 1/4 mile if you stay on this trail. ${sum}`
+          : 'Hills ahead not known: no height data'}
+      </Text>
+    </View>
+  );
+};
+
 /** The trail the truck is on and what to know about it. Turns red when driving a one-way trail the wrong way. */
 export const NowCard = ({
   where,
@@ -81,6 +115,7 @@ export const NowCard = ({
   away: boolean;
 }) => {
   const sizes = useSizes();
+  const { large, landscape } = useDriveLayout();
   const place = describePlace(trailNetwork, where);
   const lines = ahead ? describeTrail(ahead) : [];
   const wrongWay = ahead?.direction === 'against';
@@ -98,57 +133,71 @@ export const NowCard = ({
         },
         !known && { backgroundColor: '#FFF3BF' },
         wrongWay && { backgroundColor: colors.danger },
+        // Upright, a tablet has room beside the words.
+        !landscape && { flexDirection: 'row', alignItems: 'center', gap: 20 },
       ]}
     >
-      <View style={styles.label}>
-        <Ionicons
-          name="navigate"
-          size={sizes.label}
-          color={wrongWay ? colors.card : colors.orange}
-        />
+      <View style={[styles.words, !landscape && { flex: 1 }]}>
+        <View style={styles.label}>
+          <Ionicons
+            name="navigate"
+            size={sizes.label}
+            color={wrongWay ? colors.card : colors.orange}
+          />
+          <Text
+            maxFontSizeMultiplier={1.2}
+            style={{
+              fontSize: sizes.label,
+              fontWeight: '700',
+              color: wrongWay ? colors.card : colors.muted,
+            }}
+          >
+            {problem || away ? 'Your position' : labelPlace(where)}
+          </Text>
+        </View>
         <Text
+          numberOfLines={2}
+          adjustsFontSizeToFit
           maxFontSizeMultiplier={1.2}
           style={{
-            fontSize: sizes.label,
-            fontWeight: '700',
-            color: wrongWay ? colors.card : colors.muted,
+            fontSize: sizes.title,
+            fontWeight: '800',
+            color: wrongWay ? colors.card : colors.text,
           }}
         >
-          {problem || away ? 'Your position' : labelPlace(where)}
+          {problem
+            ? 'No location'
+            : away && where.status === 'off'
+              ? 'Not at the event'
+              : place.title}
         </Text>
+        {(problem ?? place.detail) ? (
+          <Text
+            numberOfLines={3}
+            maxFontSizeMultiplier={1.2}
+            style={{
+              fontSize: sizes.line,
+              fontWeight: '600',
+              color: wrongWay ? colors.card : '#3B3F37',
+            }}
+          >
+            {problem ?? place.detail}
+          </Text>
+        ) : null}
+        {lines.map((line) => (
+          <Note
+            key={line.text}
+            line={line}
+            size={sizes.line}
+            onRed={wrongWay}
+          />
+        ))}
       </View>
-      <Text
-        numberOfLines={2}
-        adjustsFontSizeToFit
-        maxFontSizeMultiplier={1.2}
-        style={{
-          fontSize: sizes.title,
-          fontWeight: '800',
-          color: wrongWay ? colors.card : colors.text,
-        }}
-      >
-        {problem
-          ? 'No location'
-          : away && where.status === 'off'
-            ? 'Not at the event'
-            : place.title}
-      </Text>
-      {(problem ?? place.detail) ? (
-        <Text
-          numberOfLines={3}
-          maxFontSizeMultiplier={1.2}
-          style={{
-            fontSize: sizes.line,
-            fontWeight: '600',
-            color: wrongWay ? colors.card : '#3B3F37',
-          }}
-        >
-          {problem ?? place.detail}
-        </Text>
+      {large && ahead && !wrongWay ? (
+        <View style={landscape ? null : { flex: 1 }}>
+          <GroundAhead ahead={ahead} />
+        </View>
       ) : null}
-      {lines.map((line) => (
-        <Note key={line.text} line={line} size={sizes.line} onRed={wrongWay} />
-      ))}
     </View>
   );
 };
@@ -262,6 +311,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     gap: 4,
   },
+  words: { gap: 4 },
+  ground: { gap: 4, marginTop: 4 },
+  groundText: { fontWeight: '600' },
   label: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   next: {
     backgroundColor: colors.card,

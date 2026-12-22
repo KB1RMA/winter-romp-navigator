@@ -1,4 +1,5 @@
 /** Short words for the driving view, read at a glance from arm's length. */
+import { steepness } from './hills.ts';
 import type { Ahead, NextJunction, Turn } from './lookAhead';
 import type { Network } from './network';
 import type { Whereabouts } from './trailMatch';
@@ -7,7 +8,6 @@ export type Tone = 'normal' | 'good' | 'caution' | 'danger';
 export type Line = { text: string; tone: Tone };
 
 const FEET = 3.28084;
-const STEEP_PERCENT = 8;
 
 /** Rounded to what GPS can support: "80 ft", "450 ft", "0.4 mi". */
 export const formatAhead = (meters: number) => {
@@ -90,12 +90,24 @@ const directionLine = (direction: Ahead['direction']): Line => {
   }
 };
 
+/** "Steep descent in 300 ft, up to about 12% for 200 ft" */
+const describeHill = ({
+  percent,
+  distance,
+  length,
+}: NonNullable<Ahead['hill']>): Line => ({
+  text: `${steepness(percent) === 2 ? 'Very steep' : 'Steep'} ${
+    percent > 0 ? 'climb' : 'descent'
+  } ${distance < 15 ? 'now' : `in ${formatAhead(distance)}`}, up to about ${Math.abs(percent)}% for ${formatAhead(length)}`,
+  tone: 'caution',
+});
+
 /** What to know about the current trail, most important first. */
 export const describeTrail = ({
   trail,
   direction,
   frozenOnly,
-  grade,
+  hill,
 }: Ahead): Line[] => [
   directionLine(direction),
   ...(frozenOnly
@@ -104,16 +116,7 @@ export const describeTrail = ({
   ...(trail.unconfirmed
     ? [{ text: 'Only on an older map', tone: 'caution' as const }]
     : []),
-  ...(grade && Math.abs(grade.percent) >= STEEP_PERCENT
-    ? [
-        {
-          text: `${grade.percent > 0 ? 'Climb' : 'Descent'} about ${Math.abs(grade.percent)}% ${
-            grade.distance < 15 ? 'now' : `in ${formatAhead(grade.distance)}`
-          }`,
-          tone: 'normal' as const,
-        },
-      ]
-    : []),
+  ...(hill ? [describeHill(hill)] : []),
 ];
 
 export const sideLabels: Record<Turn['side'], string> = {

@@ -87,6 +87,7 @@ Pure functions in `apps/mobile/src/model`, tested with made-up drives in `naviga
 | --------------- | --------------------------------------------------------------- |
 | `trailMatch.ts` | Which trail is this truck on, and which way is it going?        |
 | `lookAhead.ts`  | What is the next junction and grade?                            |
+| `hills.ts`      | How steep is the ground, and where are the hills?               |
 | `network.ts`    | Is this way allowed, against a one-way direction, or not known? |
 | `practice.ts`   | Where would a made-up truck be now?                             |
 
