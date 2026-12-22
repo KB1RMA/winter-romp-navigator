@@ -49,4 +49,50 @@
       "simple": { "limit": 60, "period": 60 },
     },
   ],
+  "env": {
+    // A copy for trying the app out, with its own data. Bindings are not inherited, so they repeat here.
+    // Deploy it with `npm run deploy:test`.
+    "test": {
+      "name": "winter-romp-api-test",
+      "workers_dev": true,
+      "vars": {
+        "TRAIL_BOUNDS": "-69.4730,44.6010,-69.4560,44.6210",
+        "APNS_TOPIC": "me.winterromp.navigator",
+      },
+      "secrets": { "required": ["EVENT_CODE", "ADMIN_TOKEN"] },
+      "durable_objects": {
+        "bindings": [
+          { "name": "GROUP_ROOM", "class_name": "GroupRoom" },
+          { "name": "EVENT_HUB", "class_name": "EventHub" },
+        ],
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "winter-romp-test",
+          "database_id": "4869b41e-f833-4e79-94bc-3147d01ea66d",
+        },
+      ],
+      "queues": {
+        "producers": [
+          { "binding": "PUSH_QUEUE", "queue": "winter-romp-push-test" },
+        ],
+        "consumers": [
+          {
+            "queue": "winter-romp-push-test",
+            "max_batch_size": 1,
+            "max_retries": 3,
+            "retry_delay": 60,
+          },
+        ],
+      },
+      "ratelimits": [
+        {
+          "name": "GUESS_LIMIT",
+          "namespace_id": "1002",
+          "simple": { "limit": 60, "period": 60 },
+        },
+      ],
+    },
+  },
 }

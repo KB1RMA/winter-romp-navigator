@@ -61,11 +61,15 @@ When a 2021 arrow disagrees with a recorded drive, the trail shows "Direction un
 Once, from `apps/api`:
 
 1. `npx wrangler d1 create winter-romp`, then put the id it prints in `wrangler.jsonc`.
-2. `npx wrangler queues create winter-romp-push`, `npx wrangler d1 migrations apply DB --remote`, then `npx wrangler deploy`.
+2. `npx wrangler queues create winter-romp-push`, `npx wrangler d1 migrations apply DB --env="" --remote`, then `npm run deploy`.
 3. `npx wrangler secret put EVENT_CODE` and `npx wrangler secret put ADMIN_TOKEN` (a long random value).
 4. In GitHub, add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and the variable `DEPLOY_API` set to `true`.
 
 After that, merging to `main` deploys changes to the API. The Cloudflare token needs edit access to Workers, D1 and Queues.
+
+### Test backend
+
+A hosted copy with its own data, for trying the app on real devices. Put `EVENT_CODE` and `ADMIN_TOKEN` in `apps/api/.dev.vars.test` (ignored by git), then run `npm run deploy:test -w apps/api`. Build the app with `EXPO_PUBLIC_API_URL` set to the address it prints.
 
 ### Push notifications
 
