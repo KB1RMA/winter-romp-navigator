@@ -4,8 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler d1 migrations apply DB --local && wrangler dev --var LOG_EMAILS:true --var SIMULATION:on",
-    "deploy": "wrangler deploy --env=\"\"",
-    "deploy:test": "wrangler d1 migrations apply DB --env test --remote && wrangler deploy --env test --secrets-file .dev.vars.test",
+    "deploy": "node scripts/ensure-bucket.ts && wrangler d1 migrations apply DB --env=\"\" --remote && wrangler deploy --env=\"\"",
+    "deploy:test": "node scripts/ensure-bucket.ts --env test && wrangler d1 migrations apply DB --env test --remote && wrangler deploy --env test --secrets-file .dev.vars.test",
     "registrations": "node scripts/import-registrations.ts",
     "test": "vitest run",
     "type:check": "wrangler types && tsc --noEmit"

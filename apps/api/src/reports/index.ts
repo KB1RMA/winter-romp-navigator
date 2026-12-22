@@ -12,7 +12,7 @@ import { defineMiddleware } from 'hono/handler';
 import { caller, fail, parseBody } from '../accounts/http';
 import { attendee, organizer } from '../guards';
 import { hashToken } from '../security';
-import { PHOTO_STORAGE_BYTES, photoKey, type Photos } from './photos';
+import { PHOTO_STORAGE_BYTES, photoKey, photosOf } from './photos';
 import {
   confirmReport,
   deleteReport,
@@ -71,7 +71,7 @@ const findOwn = async (c: Context<ReportsApp>) => {
 };
 
 const needPhotos = (c: Context<ReportsApp>) => {
-  const photos: Photos = c.env.PHOTOS;
+  const photos = photosOf(c.env);
   if (!photos) throw fail(503, 'Photos are not set up yet');
 
   return photos;
@@ -82,7 +82,7 @@ const remove = async (
   c: Context<ReportsApp>,
   { id, photo }: { id: string; photo: number },
 ) => {
-  if (photo) await c.env.PHOTOS?.delete(photoKey(id));
+  if (photo) await photosOf(c.env)?.delete(photoKey(id));
   await deleteReport(c.env.DB, id);
 
   return c.body(null, 204);
@@ -105,7 +105,7 @@ export const reports = new Hono<ReportsApp>();
 
 reports.get('/reports', attendee, async (c) => {
   const version = await feedVersion(c.env.DB);
-  const photos = Boolean(c.env.PHOTOS);
+  const photos = Boolean(photosOf(c.env));
   // Most phones are up to date most of the time.
   if (c.req.query('version') === String(version)) return c.body(null, 204);
 
