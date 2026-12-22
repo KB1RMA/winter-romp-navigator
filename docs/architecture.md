@@ -109,6 +109,7 @@ Pure functions in `apps/mobile/src/model`, tested with made-up drives in `naviga
 - `driveView.ts` decides what fingers do. Pinching or tilting changes the view and keeps following. Dragging or turning stops following until "Back to my truck", or until the map has been left alone for 10 seconds and the truck has driven on 15 m. A stopped truck never pulls the map back.
 - The compass switches between heading up and north up, and the choice is saved on the device. Each keeps its own tilt while the screen is open. Its letters come from `course`, and turn into `?` when that is unknown or old.
 - Once someone moves the whole-area view, nothing moves it back until they ask for it again.
+- On iOS, `modules/map-tilt` adds a tilt gesture that works with the fingers apart. MapLibre's own loses to the first hint of a pinch. It hands the tilting back to MapLibre by a private method name; if an update renames that, the map falls back to MapLibre's gesture. Android has a setting for this, not changed yet: `shoveGestureDetector.maxShoveAngle`, 20 degrees.
 - Gestures are judged by how the map moved, not by counting fingers: over the map, iOS tells React Native about only one of them.
 
 `/drive?practice=<trail id>` drives a made-up truck, for trying the view away from the event. It replaces GPS inside `useDrive` only, so its positions cannot reach sharing or recording. A purple bar marks it the whole time; tapping it shows its buttons.

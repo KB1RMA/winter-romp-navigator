@@ -12,6 +12,7 @@ import {
 } from '@maplibre/maplibre-react-native';
 import { type ReactNode, type Ref, useMemo } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MapTilt } from '@/components/MapTilt';
 import { useGlyphs } from '@/hooks/useGlyphs';
 import { useAppState } from '@/hooks/useAppState';
 import {
@@ -98,90 +99,92 @@ export const BaseMap = ({
   if (glyphs === undefined) return null;
 
   return (
-    <Map
-      {...gestures}
-      style={{ flex: 1 }}
-      mapStyle={mapStyle}
-      logo={false}
-      attribution={false}
-      compassPosition={{ top: 60, right: 12 }}
-      onPress={() => {
-        onPress?.();
-      }}
-    >
-      <Camera
-        {...camera}
-        {...(cameraRef ? { ref: cameraRef } : {})}
-        initialViewState={{
-          bounds: trailBounds,
-          padding,
+    <MapTilt>
+      <Map
+        {...gestures}
+        style={{ flex: 1 }}
+        mapStyle={mapStyle}
+        logo={false}
+        attribution={false}
+        compassPosition={{ top: 60, right: 12 }}
+        onPress={() => {
+          onPress?.();
         }}
-        minZoom={MIN_ZOOM}
-        maxZoom={MAX_ZOOM}
-      />
-      <Images images={{ 'one-way': oneWayArrow }} />
-      <ImageSource
-        id="aerial-wide"
-        url={aerialPhotoWide}
-        coordinates={aerialCorners.wide}
       >
-        <Layer
+        <Camera
+          {...camera}
+          {...(cameraRef ? { ref: cameraRef } : {})}
+          initialViewState={{
+            bounds: trailBounds,
+            padding,
+          }}
+          minZoom={MIN_ZOOM}
+          maxZoom={MAX_ZOOM}
+        />
+        <Images images={{ 'one-way': oneWayArrow }} />
+        <ImageSource
           id="aerial-wide"
-          type="raster"
-          paint={{
-            'raster-fade-duration': 0,
-            // Beyond the lidar, the photo fades back so the terrain stands out.
-            'raster-saturation': terrain ? -0.85 : 0,
-            'raster-brightness-max': terrain ? 0.7 : 1,
-          }}
-        />
-      </ImageSource>
-      {/* One picture at a time: each takes up to 64 MB once unpacked. */}
-      <ImageSource
-        id="ground"
-        url={terrain ? relief : aerialPhoto}
-        coordinates={aerialCorners.detail}
-      >
-        <Layer
+          url={aerialPhotoWide}
+          coordinates={aerialCorners.wide}
+        >
+          <Layer
+            id="aerial-wide"
+            type="raster"
+            paint={{
+              'raster-fade-duration': 0,
+              // Beyond the lidar, the photo fades back so the terrain stands out.
+              'raster-saturation': terrain ? -0.85 : 0,
+              'raster-brightness-max': terrain ? 0.7 : 1,
+            }}
+          />
+        </ImageSource>
+        {/* One picture at a time: each takes up to 64 MB once unpacked. */}
+        <ImageSource
           id="ground"
-          type="raster"
-          paint={{ 'raster-fade-duration': 0 }}
-        />
-      </ImageSource>
-      <GeoJSONSource id="contours" data={contours}>
-        <Layer
-          id="contours"
-          type="line"
-          layout={visible(layers.contours)}
-          paint={{
-            'line-color': '#FFE8CC',
-            'line-opacity': ['case', ['get', 'index'], 0.8, 0.5],
-            'line-width': ['case', ['get', 'index'], 2, 1],
-          }}
-        />
-      </GeoJSONSource>
-      <GeoJSONSource id="streams" data={streams}>
-        <Layer
-          id="streams-likely"
-          type="line"
-          filter={['==', ['get', 'source'], 'lidar']}
-          layout={visible(layers.water)}
-          paint={{
-            'line-color': '#4DABF7',
-            'line-width': 2,
-            'line-dasharray': [2, 1.5],
-          }}
-        />
-        <Layer
-          id="streams-mapped"
-          type="line"
-          filter={['==', ['get', 'source'], 'usgs']}
-          layout={visible(layers.water)}
-          paint={{ 'line-color': '#228BE6', 'line-width': 3 }}
-        />
-      </GeoJSONSource>
+          url={terrain ? relief : aerialPhoto}
+          coordinates={aerialCorners.detail}
+        >
+          <Layer
+            id="ground"
+            type="raster"
+            paint={{ 'raster-fade-duration': 0 }}
+          />
+        </ImageSource>
+        <GeoJSONSource id="contours" data={contours}>
+          <Layer
+            id="contours"
+            type="line"
+            layout={visible(layers.contours)}
+            paint={{
+              'line-color': '#FFE8CC',
+              'line-opacity': ['case', ['get', 'index'], 0.8, 0.5],
+              'line-width': ['case', ['get', 'index'], 2, 1],
+            }}
+          />
+        </GeoJSONSource>
+        <GeoJSONSource id="streams" data={streams}>
+          <Layer
+            id="streams-likely"
+            type="line"
+            filter={['==', ['get', 'source'], 'lidar']}
+            layout={visible(layers.water)}
+            paint={{
+              'line-color': '#4DABF7',
+              'line-width': 2,
+              'line-dasharray': [2, 1.5],
+            }}
+          />
+          <Layer
+            id="streams-mapped"
+            type="line"
+            filter={['==', ['get', 'source'], 'usgs']}
+            layout={visible(layers.water)}
+            paint={{ 'line-color': '#228BE6', 'line-width': 3 }}
+          />
+        </GeoJSONSource>
 
-      {children(glyphs !== null)}
-    </Map>
+        {children(glyphs !== null)}
+      </Map>
+    </MapTilt>
   );
 };
