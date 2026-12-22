@@ -64,7 +64,6 @@
   "env": {
     // A copy for trying the app out, with its own data. Bindings are not inherited, so they repeat here.
     // Deploy it with `npm run deploy:test`.
-    // It has no bucket yet, so its reports are without photos. See docs/reports.md > Setting up photos.
     "test": {
       "name": "winter-romp-api-test",
       "workers_dev": true,
@@ -74,6 +73,9 @@
         "SIMULATION": "on",
       },
       "secrets": { "required": ["EVENT_CODE", "ADMIN_TOKEN"] },
+      "r2_buckets": [
+        { "binding": "PHOTOS", "bucket_name": "winter-romp-photos-test" },
+      ],
       "durable_objects": {
         "bindings": [
           { "name": "GROUP_ROOM", "class_name": "GroupRoom" },

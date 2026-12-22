@@ -350,7 +350,7 @@ describe('confirming, flagging and removing', () => {
     expect((await guess('GET', '')).status).toBe(401);
     expect((await organize('DELETE', `/${id}`)).status).toBe(204);
     expect(await find(id)).toBeUndefined();
-    expect(await env.PHOTOS!.head(photoKey(id))).toBeNull();
+    expect(await env.PHOTOS.head(photoKey(id))).toBeNull();
   });
 });
 
@@ -418,7 +418,7 @@ describe('photos', () => {
     expect(await find(id)).toMatchObject({ photo: true });
     await cleanUp(Date.now() + 15 * DAY_MS);
     expect(await feed()).toMatchObject({ reports: [], obstacles: [] });
-    expect(await env.PHOTOS!.head(photoKey(id))).toBeNull();
+    expect(await env.PHOTOS.head(photoKey(id))).toBeNull();
   });
 });
 

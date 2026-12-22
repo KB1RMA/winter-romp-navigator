@@ -70,19 +70,22 @@ All photos together stop at 1 GB, a tenth of what R2 gives for free.
 
 ### Setting up photos
 
-Without a bucket everything else works, and the app hides the photo buttons. `npm run dev` uses a local copy that needs no setup. For the test backend, from `apps/api`:
+Each backend has its own private bucket, named in `wrangler.jsonc`: `winter-romp-photos` for the real event and `winter-romp-photos-test` for the test backend. `npm run dev` uses a local copy that needs no setup.
 
-1. Turn on R2 in the Cloudflare dashboard. It asks for a payment method even for the free amount.
-2. Create the bucket. It is private unless someone turns on public access, so leave that off:
+**Continuous deployment creates the bucket** if it is missing, before the migrations and the Worker. See `.github/workflows/deploy-worker.yml`. Its Cloudflare token needs edit access to R2.
 
-   ```bash
-   npx wrangler r2 bucket create winter-romp-photos-test
-   ```
+To do it by hand, turn on R2 in the Cloudflare dashboard, which asks for a payment method even for the free amount. Then, from `apps/api`:
 
-3. Add this to `env.test` in `wrangler.jsonc`, then deploy as usual:
+```bash
+npx wrangler r2 bucket create winter-romp-photos-test
+```
 
-   ```jsonc
-   "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "winter-romp-photos-test" }],
-   ```
+```bash
+npx wrangler d1 migrations apply DB --env test --remote
+```
 
-The real event's binding is already in `wrangler.jsonc`, so **create `winter-romp-photos` before the first deployment**: Cloudflare may refuse to deploy a Worker whose bucket is missing.
+```bash
+npx wrangler deploy --env test
+```
+
+A bucket is private unless someone turns on public access, so leave that off. Create the bucket before the first deployment, because Cloudflare may refuse a Worker whose bucket is missing. Without the binding, everything else works and the app hides the photo buttons.

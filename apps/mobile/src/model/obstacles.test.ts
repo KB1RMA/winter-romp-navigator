@@ -54,7 +54,6 @@ const trail = (
   line,
   length: 1000,
   profile: null,
-  crossings: [],
   ...changes,
 });
 

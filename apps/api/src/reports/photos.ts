@@ -6,6 +6,9 @@ export const PHOTO_STORAGE_BYTES = 1_000_000_000;
 /** Missing until the bucket exists. Everything but photos works without it. */
 export type Photos = R2Bucket | undefined;
 
+/** The generated types say it is always there, but a new backend may not have one yet. */
+export const photosOf = (env: Env): Photos => env.PHOTOS;
+
 export const photoKey = (reportId: string) => `reports/${reportId}.jpg`;
 
 /** Photos go by their own age, so one left behind by a failure is found too. */

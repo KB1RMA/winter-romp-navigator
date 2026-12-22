@@ -7,6 +7,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NextCard, NowCard } from '@/components/DriveCards';
 import { Compass } from '@/components/Compass';
 import { DriveMap } from '@/components/DriveMap';
+import {
+  DriveReportPanel,
+  ObstacleAheadCard,
+  type RememberedSpot,
+  ReportButton,
+} from '@/components/DriveReport';
 import { KeepScreenOn } from '@/components/KeepScreenOn';
 import { LayerPicker } from '@/components/LayerPicker';
 import { PracticeBar } from '@/components/PracticeBar';
@@ -20,6 +26,9 @@ import { useDrive } from '@/hooks/useDrive';
 import { useDriveView } from '@/hooks/useDriveView';
 import { useDriveLayout } from '@/hooks/useDriveLayout';
 import { useNow } from '@/hooks/useNow';
+
+/** Meters per second. GPS rarely reports exactly zero. */
+const STOPPED_SPEED = 0.7;
 
 /**
  * For a phone or tablet mounted in the truck: what trail this is, and what is coming up.
@@ -44,6 +53,13 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
   const now = useNow();
   const view = useDriveView(fix, current);
   const [showLayers, setShowLayers] = useState(false);
+  const [spot, setSpot] = useState<RememberedSpot | null>(null);
+  // Without a speed, assume the truck is moving, so nothing invites typing.
+  const stopped = current && (fix?.speed ?? Infinity) < STOPPED_SPEED;
+
+  const closeReport = () => {
+    setSpot(null);
+  };
 
   const top = (landscape ? insets.top : 0) + 10;
 
@@ -62,6 +78,7 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
     </>
   );
   const nextCard = <NextCard ahead={ahead} />;
+  const obstacleCard = <ObstacleAheadCard where={where} now={now} />;
 
   return (
     <View
@@ -85,6 +102,7 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
         >
           {nowCard}
           {nextCard}
+          {obstacleCard}
         </ScrollView>
       ) : (
         <View style={{ padding: ahead ? 10 : 0, paddingTop: insets.top + 6 }}>
@@ -172,6 +190,12 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
               <LayerPicker />
             </View>
           ) : null}
+          {practice ? null : (
+            <ReportButton
+              spot={fix && current ? [fix.lon, fix.lat] : null}
+              onPress={setSpot}
+            />
+          )}
           <RoundButton
             icon="layers"
             label="Map layers"
@@ -199,12 +223,32 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
             }}
           />
         </View>
+        {spot ? (
+          <View
+            pointerEvents="box-none"
+            style={[
+              styles.report,
+              {
+                right: (landscape ? insets.right : 0) + 12,
+                bottom: (landscape ? insets.bottom : 0) + 12,
+              },
+            ]}
+          >
+            <DriveReportPanel
+              key={spot.at}
+              spot={spot}
+              stopped={stopped}
+              onClose={closeReport}
+            />
+          </View>
+        ) : null}
       </View>
       {landscape ? null : (
         <View
           style={{ padding: 10, paddingBottom: insets.bottom + 6, gap: 10 }}
         >
           {nowCard}
+          {obstacleCard}
         </View>
       )}
     </View>
@@ -227,5 +271,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.forest,
   },
   backLabel: { fontWeight: '800', color: colors.card },
+  report: {
+    position: 'absolute',
+    top: 10,
+    left: 12,
+    justifyContent: 'flex-end',
+  },
   tools: { position: 'absolute', alignItems: 'flex-end', gap: 12 },
 });

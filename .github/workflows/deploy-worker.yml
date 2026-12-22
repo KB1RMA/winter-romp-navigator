@@ -39,6 +39,11 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # Photos in trail reports. A Worker whose bucket is missing may be refused.
+      - name: Create the photo bucket if it is missing
+        env:
+          BUCKET: ${{ inputs.environment == 'production' && 'winter-romp-photos' || format('winter-romp-photos-{0}', inputs.environment) }}
+        run: npx wrangler r2 bucket info "$BUCKET" || npx wrangler r2 bucket create "$BUCKET"
       # Migrations run first, so each one must also work with the version already live.
       - run: npx wrangler d1 migrations apply DB --env="$WORKER_ENV" --remote
       - run: npx wrangler deploy --env="$WORKER_ENV"
