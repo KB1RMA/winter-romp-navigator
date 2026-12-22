@@ -105,7 +105,7 @@ export const reports = new Hono<ReportsApp>();
 
 reports.get('/reports', attendee, async (c) => {
   const version = await feedVersion(c.env.DB);
-  const photos = Boolean(c.env.PHOTOS);
+  const photos = Boolean(photosOf(c.env));
   // Most phones are up to date most of the time.
   if (c.req.query('version') === String(version)) return c.body(null, 204);
 

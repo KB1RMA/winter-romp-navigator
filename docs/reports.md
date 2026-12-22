@@ -70,22 +70,16 @@ All photos together stop at 1 GB, a tenth of what R2 gives for free.
 
 ### Setting up photos
 
-Each backend has its own private bucket, named in `wrangler.jsonc`: `winter-romp-photos` for the real event and `winter-romp-photos-test` for the test backend. `npm run dev` uses a local copy that needs no setup.
+`npm run dev` uses a local copy that needs no setup. Each hosted Worker has its own private bucket, named in `wrangler.jsonc`: `winter-romp-photos` for the real event and `winter-romp-photos-test` for the test backend.
 
-**Continuous deployment creates the bucket** if it is missing, before the migrations and the Worker. See `.github/workflows/deploy-worker.yml`. Its Cloudflare token needs edit access to R2.
+1. Turn on R2 in the Cloudflare dashboard. It asks for a payment method even for the free amount.
+2. If GitHub deploys, give its Cloudflare token "Workers R2 Storage: Edit" for the account.
+3. Deploy as usual. `scripts/ensure-bucket.ts` runs first and creates the bucket if it is missing. If it can't, nothing is deployed and it says what to do.
 
-To do it by hand, turn on R2 in the Cloudflare dashboard, which asks for a payment method even for the free amount. Then, from `apps/api`:
-
-```bash
-npx wrangler r2 bucket create winter-romp-photos-test
-```
+Never turn on a bucket's public access or give it a domain. To check that it is off, from `apps/api`:
 
 ```bash
-npx wrangler d1 migrations apply DB --env test --remote
+npx wrangler r2 bucket dev-url get winter-romp-photos-test
 ```
 
-```bash
-npx wrangler deploy --env test
-```
-
-A bucket is private unless someone turns on public access, so leave that off. Create the bucket before the first deployment, because Cloudflare may refuse a Worker whose bucket is missing. Without the binding, everything else works and the app hides the photo buttons.
+To run without photos, remove `r2_buckets` for that Worker from `wrangler.jsonc`. Everything else works, and the app hides the photo buttons.
