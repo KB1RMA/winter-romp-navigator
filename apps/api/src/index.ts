@@ -9,12 +9,14 @@ import {
   NewAnnouncement,
   Position,
   PushDevice,
+  StartSimulation,
 } from '@romp/shared';
 import { type Context, Hono } from 'hono';
 import { defineMiddleware } from 'hono/handler';
 import { HTTPException } from 'hono/http-exception';
 import { deliver, type PushJob, queueAnnouncement, saveDevice } from './push';
 import { randomCode, secretsMatch } from './security';
+import { allowsSimulation } from './simulation';
 
 export { EventHub } from './event-hub';
 export { GroupRoom } from './group-room';
@@ -92,6 +94,13 @@ const organizer = defineMiddleware<App>(async (c, next) => {
   await next();
 });
 
+/** Goes after `organizer`: even they cannot simulate anything at the real event. */
+const simulator = defineMiddleware<App>(async (c, next) => {
+  if (!allowsSimulation(c.env))
+    throw fail(403, 'This server does not allow simulations');
+  await next();
+});
+
 /** Slows down looking for groups from many made-up places, and flooding them with requests. */
 const nearbyLimit = defineMiddleware<App>(async (c, next) => {
   const { success } = await c.env.GUESS_LIMIT.limit({
@@ -123,7 +132,10 @@ app.get('/health', (c) => c.json({ ok: true }));
 
 // Event-wide, for attendees
 app.get('/event/groups', attendee, async (c) =>
-  c.json(await hub(c).publishedGroups()),
+  c.json([
+    ...(await hub(c).publishedGroups()),
+    ...(allowsSimulation(c.env) ? await hub(c).simulatedGroups() : []),
+  ]),
 );
 
 app.get('/announcements', attendee, async (c) => {
@@ -173,6 +185,13 @@ app.post('/groups/:code/members', attendee, async (c) => {
 });
 
 app.get('/groups/:code', member, async (c) => c.json(await room(c).state()));
+
+/** Apart from the group itself, so that simulated members never mix with real ones. */
+app.get('/groups/:code/simulated-members', member, async (c) => {
+  const group = allowsSimulation(c.env) ? await room(c).state() : null;
+
+  return c.json(group ? await hub(c).simulatedMembers(group.id) : []);
+});
 
 app.patch('/groups/:code', member, async (c) => {
   const state = await room(c).update(
@@ -269,6 +288,39 @@ app.get('/groups/:code/live', (c) => {
 app.get('/organizer/stats', organizer, async (c) =>
   c.json(await hub(c).stats()),
 );
+
+app.get('/organizer/simulation', organizer, simulator, async (c) =>
+  c.json(await hub(c).simulationStatus()),
+);
+
+app.put('/organizer/simulation', organizer, simulator, async (c) => {
+  const { groups, minutes, routes, groupCode } = await parseBody(
+    c,
+    StartSimulation,
+  );
+  const group = groupCode
+    ? await c.env.GROUP_ROOM.getByName(groupCode).state()
+    : null;
+  if (groupCode && !group) throw fail(404, 'Group not found');
+  const startedAt = Date.now();
+
+  return c.json(
+    await hub(c).startSimulation({
+      groups,
+      routes,
+      groupId: group?.id ?? null,
+      startedAt,
+      endsAt: startedAt + minutes * 60_000,
+    }),
+    201,
+  );
+});
+
+app.delete('/organizer/simulation', organizer, simulator, async (c) => {
+  await hub(c).stopSimulation();
+
+  return c.body(null, 204);
+});
 
 app.post('/organizer/announcements', organizer, async (c) => {
   const { title, body } = await parseBody(c, NewAnnouncement);

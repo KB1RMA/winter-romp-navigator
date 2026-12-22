@@ -473,6 +473,7 @@ export class GroupRoom extends DurableObject<Env> {
         truck,
         // The longest-standing member leads, so leadership passes on when a leader leaves.
         leader: index === 0,
+        simulated: false,
         position: position ? (JSON.parse(position) as Position) : null,
       }));
   }

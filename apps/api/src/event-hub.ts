@@ -1,12 +1,21 @@
 import type {
+  Member,
   NearbyFix,
   NearbyGroup,
   OrganizerStats,
   PublishedGroup,
+  SimulationStatus,
 } from '@romp/shared';
 import { DurableObject } from 'cloudflare:workers';
 import { isOpenTo, type NearbyWindow } from './nearby';
 import { signJwt } from './push/jwt';
+import {
+  isRunning,
+  type Simulation,
+  simulatedMembers,
+  simulatedReports,
+  statusOf,
+} from './simulation';
 
 /** A truck that has gone quiet this long no longer counts. */
 export const FRESH_MS = 15 * 60_000;
@@ -36,6 +45,39 @@ export type GroupReport = {
 const average = (values: number[]) =>
   values.reduce((sum, value) => sum + value, 0) / values.length;
 
+/** Groups with someone who shared lately, counting only those trucks. */
+const fresh = <T extends { trucks: { at: number }[] }>(groups: T[]) => {
+  const cutoff = Date.now() - FRESH_MS;
+
+  return groups
+    .map((group) => ({
+      ...group,
+      trucks: group.trucks.filter(({ at }) => at > cutoff),
+    }))
+    .filter(({ trucks }) => trucks.length > 0);
+};
+
+const publish = (
+  {
+    id,
+    name,
+    tag,
+    trucks,
+  }: Pick<GroupReport, 'id' | 'name' | 'tag'> & {
+    trucks: Omit<TruckFix, 'onTrails'>[];
+  },
+  simulated: boolean,
+): PublishedGroup => ({
+  id,
+  name,
+  tag,
+  trucks: trucks.length,
+  lat: average(trucks.map(({ lat }) => lat)),
+  lon: average(trucks.map(({ lon }) => lon)),
+  at: Math.max(...trucks.map(({ at }) => at)),
+  simulated,
+});
+
 /** One instance for the whole event. Knows about groups, never about people. */
 export class EventHub extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
@@ -58,17 +100,54 @@ export class EventHub extends DurableObject<Env> {
   }
 
   publishedGroups(): PublishedGroup[] {
-    return this.freshGroups()
+    return fresh(this.groups())
       .filter(({ published }) => published)
-      .map(({ id, name, tag, trucks }) => ({
-        id,
-        name,
-        tag,
-        trucks: trucks.length,
-        lat: average(trucks.map(({ lat }) => lat)),
-        lon: average(trucks.map(({ lon }) => lon)),
-        at: Math.max(...trucks.map(({ at }) => at)),
-      }));
+      .map((group) => publish(group, false));
+  }
+
+  // Simulations are kept apart from real groups, so they never reach the counts below.
+  /** Replaces the one already running, if any. */
+  async startSimulation(simulation: Simulation): Promise<SimulationStatus> {
+    await this.ctx.storage.put<Simulation>('simulation', simulation);
+    await this.ctx.storage.setAlarm(simulation.endsAt);
+
+    return statusOf(simulation);
+  }
+
+  async stopSimulation() {
+    await this.ctx.storage.delete('simulation');
+    await this.ctx.storage.deleteAlarm();
+  }
+
+  async simulationStatus(): Promise<SimulationStatus | null> {
+    const simulation = await this.simulation();
+
+    return simulation && statusOf(simulation);
+  }
+
+  async simulatedGroups(): Promise<PublishedGroup[]> {
+    const simulation = await this.simulation();
+
+    return simulation
+      ? fresh(simulatedReports(simulation, Date.now())).map((group) =>
+          publish(group, true),
+        )
+      : [];
+  }
+
+  async simulatedMembers(groupId: string): Promise<Member[]> {
+    const simulation = await this.simulation();
+
+    return simulation?.groupId === groupId
+      ? simulatedMembers(simulation, Date.now())
+      : [];
+  }
+
+  /** Only simulations set one. Deletes the finished simulation, and its routes with it. */
+  override async alarm() {
+    const simulation = await this.simulation();
+    if (simulation) await this.ctx.storage.setAlarm(simulation.endsAt);
+    else await this.stopSimulation();
   }
 
   nearbyGroups(fix: NearbyFix): NearbyGroup[] {
@@ -82,7 +161,7 @@ export class EventHub extends DurableObject<Env> {
   }
 
   stats(): OrganizerStats {
-    const groups = this.freshGroups().map(({ id, name, tag, trucks }) => ({
+    const groups = fresh(this.groups()).map(({ id, name, tag, trucks }) => ({
       id,
       name,
       tag,
@@ -132,14 +211,9 @@ export class EventHub extends DurableObject<Env> {
       .map(({ report }) => JSON.parse(report) as GroupReport);
   }
 
-  private freshGroups(): GroupReport[] {
-    const cutoff = Date.now() - FRESH_MS;
+  private async simulation(): Promise<Simulation | null> {
+    const saved = await this.ctx.storage.get<Simulation>('simulation');
 
-    return this.groups()
-      .map((group) => ({
-        ...group,
-        trucks: group.trucks.filter(({ at }) => at > cutoff),
-      }))
-      .filter(({ trucks }) => trucks.length > 0);
+    return saved && isRunning(saved, Date.now()) ? saved : null;
   }
 }

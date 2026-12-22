@@ -6,7 +6,7 @@ import { Alert, Share, StyleSheet, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { useAppState } from '@/hooks/useAppState';
 import { useNow } from '@/hooks/useNow';
-import { formatAge } from '@/model/geo';
+import { formatAge, formatTime } from '@/model/geo';
 import {
   CHANNEL_NOTE,
   describeRadio,
@@ -25,9 +25,6 @@ import {
   TextRow,
 } from './form';
 import { colors, showError } from './ui';
-
-const formatTime = (at: number) =>
-  new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
 const LeaderSettings = ({ group }: { group: GroupState }) => {
   const [name, setName] = useState(group.name);
@@ -190,6 +187,7 @@ export const MyGroup = ({
 }) => {
   const now = useNow();
   const me = group.members.find(({ id }) => id === memberId);
+  const simulated = group.members.filter((member) => member.simulated).length;
 
   return (
     <Form>
@@ -200,7 +198,14 @@ export const MyGroup = ({
         ) : null}
         <InfoRow title="Emergencies" value={EMERGENCY_RADIO} />
       </Section>
-      <Section title={`Members (${group.members.length})`}>
+      <Section
+        title={`Members (${group.members.length - simulated})`}
+        {...(simulated
+          ? {
+              footer: `A simulation is running. It added ${simulated} members who aren't real.`,
+            }
+          : {})}
+      >
         {group.members.map(({ id, name, truck, leader, position }) => (
           <InfoRow
             key={id}

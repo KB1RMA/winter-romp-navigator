@@ -117,6 +117,8 @@ export type Member = {
   name: string;
   truck: string;
   leader: boolean;
+  /** Made up by a simulation. Always mark these wherever they appear. */
+  simulated: boolean;
   position: Position | null;
 };
 
@@ -147,6 +149,38 @@ export type PublishedGroup = {
   lat: number;
   lon: number;
   at: number;
+  /** Made up by a simulation. Always mark these wherever they appear. */
+  simulated: boolean;
+};
+
+const LngLat = z.tuple([
+  z.number().min(-180).max(180),
+  z.number().min(-90).max(90),
+]);
+export type LngLat = z.output<typeof LngLat>;
+
+/** Drawn in the direction to drive. Trucks turn back at the end unless it is one-way. */
+export const SimulatedRoute = z.object({
+  line: z.array(LngLat).min(2).max(1000),
+  oneWay: z.boolean(),
+});
+export type SimulatedRoute = z.output<typeof SimulatedRoute>;
+
+/** The app sends the routes, because the server has no map. */
+export const StartSimulation = z.object({
+  groups: z.number().int().min(3).max(6),
+  minutes: z.number().int().min(5).max(120),
+  routes: z.array(SimulatedRoute).min(1).max(8),
+  /** Adds simulated members to this group too, for its own members only. */
+  groupCode: z.string().regex(CODE_PATTERN).nullable().default(null),
+});
+export type StartSimulation = z.output<typeof StartSimulation>;
+
+export type SimulationStatus = {
+  endsAt: number;
+  groups: number;
+  /** How many were added to the organizer's own group. */
+  members: number;
 };
 
 export type OrganizerStats = {

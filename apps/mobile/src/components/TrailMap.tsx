@@ -8,6 +8,7 @@ import type { Member, PublishedGroup } from '@romp/shared';
 import type { Feature, FeatureCollection } from 'geojson';
 import { type Ref, useMemo } from 'react';
 import { BaseMap } from '@/components/BaseMap';
+import { SIMULATED_COLOR } from '@/components/ui';
 import { formatAge } from '@/model/geo';
 import { arrows, places, type TrailProperties, trails } from '@/model/trailMap';
 import type { SavedTrack } from '@/model/scoutTrack';
@@ -15,6 +16,16 @@ import type { SavedTrack } from '@/model/scoutTrack';
 /** Matches the font bundled in assets/glyphs. */
 const FONT = ['Noto Sans Medium'];
 const STALE_MS = 5 * 60_000;
+
+const unlessSimulated = (
+  color: string,
+  simulated = SIMULATED_COLOR,
+): ['case', ['boolean', ['get', 'simulated'], false], string, string] => [
+  'case',
+  ['boolean', ['get', 'simulated'], false],
+  simulated,
+  color,
+];
 
 const collection = (features: Feature[]): FeatureCollection => ({
   type: 'FeatureCollection',
@@ -50,7 +61,7 @@ export const TrailMap = ({
   const memberFeatures = useMemo(
     () =>
       collection(
-        members.flatMap(({ id, name, position }) =>
+        members.flatMap(({ id, name, simulated, position }) =>
           position
             ? [
                 {
@@ -58,6 +69,7 @@ export const TrailMap = ({
                   id,
                   properties: {
                     label: `${name}\n${formatAge(position.at, now)}`,
+                    simulated,
                     stale: now - position.at > STALE_MS,
                   },
                   geometry: {
@@ -75,15 +87,18 @@ export const TrailMap = ({
   const groupFeatures = useMemo(
     () =>
       collection(
-        publishedGroups.map(({ id, name, tag, trucks, lat, lon, at }) => ({
-          type: 'Feature' as const,
-          id,
-          properties: {
-            trucks: String(trucks),
-            label: [name, tag, formatAge(at, now)].filter(Boolean).join('\n'),
-          },
-          geometry: { type: 'Point' as const, coordinates: [lon, lat] },
-        })),
+        publishedGroups.map(
+          ({ id, name, tag, trucks, lat, lon, at, simulated }) => ({
+            type: 'Feature' as const,
+            id,
+            properties: {
+              simulated,
+              trucks: String(trucks),
+              label: [name, tag, formatAge(at, now)].filter(Boolean).join('\n'),
+            },
+            geometry: { type: 'Point' as const, coordinates: [lon, lat] },
+          }),
+        ),
       ),
     [publishedGroups, now],
   );
@@ -297,7 +312,7 @@ export const TrailMap = ({
               type="circle"
               paint={{
                 'circle-radius': 16,
-                'circle-color': '#1864AB',
+                'circle-color': unlessSimulated('#1864AB'),
                 'circle-stroke-color': '#FFFFFF',
                 'circle-stroke-width': 2.5,
               }}
@@ -329,7 +344,7 @@ export const TrailMap = ({
                 }}
                 paint={{
                   'text-color': '#FFFFFF',
-                  'text-halo-color': '#1864AB',
+                  'text-halo-color': unlessSimulated('#1864AB'),
                   'text-halo-width': 2,
                 }}
               />
@@ -346,9 +361,10 @@ export const TrailMap = ({
                   'case',
                   ['get', 'stale'],
                   '#868E96',
-                  '#D9480F',
+                  unlessSimulated('#D9480F'),
                 ],
-                'circle-stroke-color': '#FFFFFF',
+                // Old ones are gray like any other, so the ring still tells them apart.
+                'circle-stroke-color': unlessSimulated('#FFFFFF', '#B197FC'),
                 'circle-stroke-width': 2.5,
               }}
             />
@@ -367,7 +383,7 @@ export const TrailMap = ({
                 }}
                 paint={{
                   'text-color': '#FFFFFF',
-                  'text-halo-color': '#7F2A09',
+                  'text-halo-color': unlessSimulated('#7F2A09'),
                   'text-halo-width': 2,
                 }}
               />

@@ -9,6 +9,8 @@
     "TRAIL_BOUNDS": "-69.4730,44.6010,-69.4560,44.6210",
     // The app's bundle identifier, which Apple calls the topic.
     "APNS_TOPIC": "me.winterromp.navigator",
+    // Made-up groups on everyone's map. Must stay "off" for the real event.
+    "SIMULATION": "off",
   },
   // Set with `wrangler secret put`, or in .dev.vars locally. Push needs more, all optional: see src/push/env.d.ts.
   "secrets": { "required": ["EVENT_CODE", "ADMIN_TOKEN"] },
@@ -58,6 +60,7 @@
       "vars": {
         "TRAIL_BOUNDS": "-69.4730,44.6010,-69.4560,44.6210",
         "APNS_TOPIC": "me.winterromp.navigator",
+        "SIMULATION": "on",
       },
       "secrets": { "required": ["EVENT_CODE", "ADMIN_TOKEN"] },
       "durable_objects": {

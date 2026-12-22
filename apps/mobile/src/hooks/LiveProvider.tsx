@@ -1,4 +1,9 @@
-import type { Announcement, GroupState, PublishedGroup } from '@romp/shared';
+import type {
+  Announcement,
+  GroupState,
+  Member,
+  PublishedGroup,
+} from '@romp/shared';
 import {
   type ReactNode,
   useCallback,
@@ -17,6 +22,7 @@ import { useForeground } from './useForeground';
 const POLL_MS = 15_000;
 /** Someone is standing there waiting to be let in. */
 const REQUEST_POLL_MS = 3_000;
+const SIMULATED_MEMBERS_POLL_MS = 5_000;
 
 /** Everything that arrives from the server while the app is open. */
 export const LiveProvider = ({ children }: { children: ReactNode }) => {
@@ -27,6 +33,8 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
   const [connected, setConnected] = useState(false);
   const [publishedGroups, setPublishedGroups] = useState<PublishedGroup[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [simulatedMembers, setSimulatedMembers] = useState<Member[]>([]);
+  const simulating = publishedGroups.some(({ simulated }) => simulated);
 
   useEffect(() => {
     if (!session || !foreground) return undefined;
@@ -91,16 +99,55 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
     };
   }, [waiting, eventCode, foreground]);
 
+  // They come apart from the group, because the server keeps them away from real members.
+  useEffect(() => {
+    if (!simulating || !session || !foreground) return undefined;
+    let current = true;
+
+    const poll = () => {
+      api
+        .simulatedMembers(session)
+        .then((members) => {
+          if (current) setSimulatedMembers(members);
+        })
+        .catch(() => {
+          // Likely no signal: their positions show their age meanwhile.
+        });
+    };
+
+    poll();
+    const timer = setInterval(poll, SIMULATED_MEMBERS_POLL_MS);
+
+    return () => {
+      current = false;
+      clearInterval(timer);
+      setSimulatedMembers([]);
+    };
+  }, [simulating, session, foreground]);
+
   const live = useMemo(
     () => ({
       // A group left behind must not linger on screen.
-      group: session && group?.code === session.code ? group : null,
+      group:
+        session && group?.code === session.code
+          ? { ...group, members: [...group.members, ...simulatedMembers] }
+          : null,
       connected,
+      simulating,
       publishedGroups,
       announcements,
       refresh,
     }),
-    [session, group, connected, publishedGroups, announcements, refresh],
+    [
+      session,
+      group,
+      simulatedMembers,
+      connected,
+      simulating,
+      publishedGroups,
+      announcements,
+      refresh,
+    ],
   );
 
   return <LiveContext value={live}>{children}</LiveContext>;

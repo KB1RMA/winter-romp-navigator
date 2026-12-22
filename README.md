@@ -21,7 +21,7 @@ npm run dev -w apps/api
 npm run ios -w apps/mobile
 ```
 
-Use `npm run android -w apps/mobile` for Android. On a real device, set `EXPO_PUBLIC_API_URL` to your computer's address (see `apps/mobile/.env.example`). The local event code is `romp`; the organizer key is in `.dev.vars`.
+Use `npm run android -w apps/mobile` for Android. To see other groups on the map, unlock Organizer tools on the News tab and start a simulation. It works locally and on the test backend, never for the real event. On a real device, set `EXPO_PUBLIC_API_URL` to your computer's address (see `apps/mobile/.env.example`). The local event code is `romp`; the organizer key is in `.dev.vars`.
 
 Before opening a pull request, run `npm run lint`, `npm run type:check` and `npm test`.
 

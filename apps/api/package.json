@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler d1 migrations apply DB --local && wrangler dev",
+    "dev": "wrangler d1 migrations apply DB --local && wrangler dev --var SIMULATION:on",
     "deploy": "wrangler deploy --env=\"\"",
     "deploy:test": "wrangler d1 migrations apply DB --env test --remote && wrangler deploy --env test --secrets-file .dev.vars.test",
     "test": "vitest run",

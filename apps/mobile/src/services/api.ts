@@ -5,6 +5,7 @@ import type {
   GroupUpdate,
   JoinStatus,
   JoinTicket,
+  Member,
   MemberDetails,
   Membership,
   NearbyFix,
@@ -13,6 +14,8 @@ import type {
   Position,
   PublishedGroup,
   PushDevice,
+  SimulationStatus,
+  StartSimulation,
 } from '@romp/shared';
 import {
   getState,
@@ -102,6 +105,10 @@ export const api = {
       token: session.token,
       body: changes,
     }),
+  simulatedMembers: (session: Session) =>
+    request<Member[]>('GET', `${group(session)}/simulated-members`, {
+      token: session.token,
+    }),
   leaveGroup: (session: Session) =>
     request<undefined>('DELETE', `${group(session)}/members/me`, {
       token: session.token,
@@ -149,6 +156,17 @@ export const api = {
 
   organizerStats: (key: string) =>
     request<OrganizerStats>('GET', '/organizer/stats', { token: key }),
+  simulation: (key: string) =>
+    request<SimulationStatus | null>('GET', '/organizer/simulation', {
+      token: key,
+    }),
+  startSimulation: (key: string, simulation: StartSimulation) =>
+    request<SimulationStatus>('PUT', '/organizer/simulation', {
+      token: key,
+      body: simulation,
+    }),
+  stopSimulation: (key: string) =>
+    request<undefined>('DELETE', '/organizer/simulation', { token: key }),
   announce: (key: string, announcement: { title: string; body: string }) =>
     request<Announcement>('POST', '/organizer/announcements', {
       token: key,

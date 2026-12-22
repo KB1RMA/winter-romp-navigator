@@ -14,6 +14,7 @@ import { showAllTrails, useMapPadding } from '@/components/BaseMap';
 import { KeepScreenOn } from '@/components/KeepScreenOn';
 import { MapFrame } from '@/components/MapFrame';
 import { RoundButton } from '@/components/RoundButton';
+import { SimulationBanner } from '@/components/SimulationBanner';
 import { TrailMap } from '@/components/TrailMap';
 import { TrailSheet } from '@/components/TrailSheet';
 import { Body, Button, Card, colors } from '@/components/ui';
@@ -47,6 +48,10 @@ export default function MapScreen() {
   const sharing = others.flatMap(({ id, name, position }) =>
     position ? [{ id, name, position }] : [],
   );
+
+  const sharingForReal = others.filter(
+    ({ position, simulated }) => position && !simulated,
+  ).length;
 
   const follow = async () => {
     if (following) {
@@ -108,10 +113,11 @@ export default function MapScreen() {
                 />
                 <Text style={styles.statusText}>
                   {group.name} ·{' '}
-                  {connected ? `${sharing.length} sharing` : 'reconnecting'}
+                  {connected ? `${sharingForReal} sharing` : 'reconnecting'}
                 </Text>
               </View>
             ) : null}
+            <SimulationBanner top={insets.top + (group ? 52 : 8)} />
           </>
         }
         tools={
