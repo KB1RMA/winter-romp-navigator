@@ -20,7 +20,10 @@ export const MapFrame = ({ map, tools, panel }: Props) => {
     return (
       <View style={styles.frame}>
         {map}
-        <View style={styles.overlay} pointerEvents="box-none">
+        <View
+          style={[styles.overlay, { bottom: insets.bottom + 12 }]}
+          pointerEvents="box-none"
+        >
           <View style={styles.tools} pointerEvents="box-none">
             {tools}
           </View>
@@ -37,7 +40,11 @@ export const MapFrame = ({ map, tools, panel }: Props) => {
       <View style={{ flex: 1 }}>
         {map}
         <View
-          style={[styles.overlay, styles.tools, { left: undefined }]}
+          style={[
+            styles.overlay,
+            styles.tools,
+            { left: undefined, bottom: (beside ? insets.bottom : 0) + 12 },
+          ]}
           pointerEvents="box-none"
         >
           {tools}
@@ -55,6 +62,7 @@ export const MapFrame = ({ map, tools, panel }: Props) => {
           padding: 16,
           paddingTop: beside ? insets.top + 16 : 16,
           paddingRight: insets.right + 16,
+          paddingBottom: insets.bottom + 16,
         }}
       >
         {panel}

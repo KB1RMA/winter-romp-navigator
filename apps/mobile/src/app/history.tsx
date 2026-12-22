@@ -97,7 +97,7 @@ export default function HistoryScreen() {
         <HistoryMap
           key={controls}
           map={map}
-          covered={overlay ? OVERLAY_HEIGHT : 30}
+          covered={overlay ? OVERLAY_HEIGHT : 0}
         />
       }
       tools={
@@ -105,7 +105,7 @@ export default function HistoryScreen() {
           icon="close"
           label="Back to the live map"
           onPress={() => {
-            router.navigate('/');
+            router.back();
           }}
         />
       }

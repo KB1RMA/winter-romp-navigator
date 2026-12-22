@@ -10,7 +10,7 @@ import {
   stopRecording,
   stopSharing,
 } from '@/actions/locationActions';
-import { showAllTrails } from '@/components/BaseMap';
+import { showAllTrails, useMapPadding } from '@/components/BaseMap';
 import { KeepScreenOn } from '@/components/KeepScreenOn';
 import { MapFrame } from '@/components/MapFrame';
 import { RoundButton } from '@/components/RoundButton';
@@ -30,6 +30,7 @@ const ZOOM_MS = 500;
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
   const { tablet, controls } = useLayout();
+  const mapPadding = useMapPadding();
   const cameraRef = useRef<CameraRef>(null);
   const { session, sharingUntil, recordingId } = useAppState();
   const { group, connected, publishedGroups } = useLive();
@@ -127,7 +128,7 @@ export default function MapScreen() {
               label="Show all trails"
               onPress={() => {
                 setFollowing(false);
-                showAllTrails(cameraRef.current);
+                showAllTrails(cameraRef.current, mapPadding);
               }}
             />
             <RoundButton
