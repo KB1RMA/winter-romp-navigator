@@ -3,6 +3,7 @@ import {
   collapseId,
   EXPIRES_AFTER_SECONDS,
   type Outcome,
+  payload,
   type PrepareSend,
   SEND_TIMEOUT_MS,
 } from './types';
@@ -68,12 +69,17 @@ const readOutcome = async (response: Response): Promise<Outcome> => {
 
 export const prepareGoogle: PrepareSend = async (env, announcement) => {
   const account = JSON.parse(env.FCM_SERVICE_ACCOUNT ?? '') as ServiceAccount;
-  const { id, title, body, createdAt } = announcement;
+  const { title, body, createdAt } = announcement;
   const token = await accessToken(account);
   const age = Math.floor((Date.now() - createdAt) / 1000);
   const message = {
     notification: { title, body },
-    data: { announcementId: String(id) },
+    data: Object.fromEntries(
+      Object.entries(payload(announcement)).map(([key, value]) => [
+        key,
+        String(value),
+      ]),
+    ),
     android: {
       priority: 'HIGH',
       ttl: `${Math.max(0, EXPIRES_AFTER_SECONDS - age)}s`,

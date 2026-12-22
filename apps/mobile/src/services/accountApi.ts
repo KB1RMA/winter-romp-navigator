@@ -1,0 +1,44 @@
+import type {
+  Access,
+  Account,
+  PendingUser,
+  PushDevice,
+  RegistrationDetails,
+  SignedIn,
+  SignInStarted,
+} from '@romp/shared';
+import { request } from './api';
+
+const answer = (userId: string) =>
+  `/admin/access-requests/${encodeURIComponent(userId)}`;
+
+/** Requests about accounts. Every one with a token fails with a 401 once the sign-in has ended. */
+export const accountApi = {
+  startSignIn: (email: string) =>
+    request<SignInStarted>('POST', '/sign-in', { body: { email } }),
+  finishSignIn: (requestId: string, code: string) =>
+    request<SignedIn>('POST', '/sign-in/verify', { body: { requestId, code } }),
+  access: () => request<Access>('GET', '/access'),
+
+  account: (token: string) => request<Account>('GET', '/account', { token }),
+  deleteAccount: (token: string) =>
+    request<undefined>('DELETE', '/account', { token }),
+  signOut: (token: string) =>
+    request<undefined>('DELETE', '/account/session', { token }),
+  claimDevice: (token: string, device: PushDevice) =>
+    request<undefined>('PUT', '/account/device', { token, body: device }),
+  askForAccess: (token: string, body: { name: string; message: string }) =>
+    request<Account>('PUT', '/account/access-request', { token, body }),
+
+  accessRequests: (token: string) =>
+    request<PendingUser[]>('GET', '/admin/access-requests', { token }),
+  registrations: (token: string) =>
+    request<RegistrationDetails[]>('GET', '/admin/registrations', { token }),
+  approve: (token: string, userId: string, registrationId?: number) =>
+    request<undefined>('POST', `${answer(userId)}/approve`, {
+      token,
+      body: registrationId === undefined ? {} : { registrationId },
+    }),
+  decline: (token: string, userId: string) =>
+    request<undefined>('POST', `${answer(userId)}/decline`, { token }),
+};

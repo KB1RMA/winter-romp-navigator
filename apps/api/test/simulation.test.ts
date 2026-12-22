@@ -8,12 +8,14 @@ import type {
   SimulationStatus,
 } from '@romp/shared';
 import {
+  applyD1Migrations,
   createExecutionContext,
+  type D1Migration,
   runDurableObjectAlarm,
   runInDurableObject,
 } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import worker from '../src/index';
 import {
   convoy,
@@ -33,6 +35,15 @@ const MINUTE = 60_000;
 const ORGANIZER = 'test-organizer';
 
 const hub = env.EVENT_HUB.getByName('event');
+
+// Checking for an administrator's session reads the database.
+beforeAll(() =>
+  applyD1Migrations(
+    env.DB,
+    (env as unknown as { TEST_MIGRATIONS: D1Migration[] }).TEST_MIGRATIONS,
+  ),
+);
+
 const sendPush = vi.fn();
 
 const call = (

@@ -1,13 +1,14 @@
 import type { Announcement, PushDevice } from '@romp/shared';
 import { prepareApple } from './apple';
 import { prepareGoogle } from './google';
-import type { Outcome, PrepareSend, Send } from './types';
+import type { Outcome, PrepareSend, PushMessage, Send } from './types';
 import { EXPIRES_AFTER_SECONDS } from './types';
 
 type Platform = PushDevice['platform'];
+type Audience = 'everyone' | 'administrators';
 
 export type PushJob = {
-  announcement: Announcement;
+  announcement: PushMessage;
   platform: Platform;
   devices: PushDevice[];
   attempt: number;
@@ -28,26 +29,41 @@ const isSetUp = (env: Env): Record<Platform, boolean> => ({
   android: Boolean(env.FCM_SERVICE_ACCOUNT),
 });
 
-export const saveDevice = (db: D1Database, device: PushDevice) =>
+/** Without a session, a phone that has one keeps it: older versions of the app never send it. */
+export const saveDevice = (
+  db: D1Database,
+  device: PushDevice,
+  session: string | null = null,
+) =>
   db
     .prepare(
-      `INSERT INTO devices (token, platform, sandbox, registered_at) VALUES (?, ?, ?, ?)
-       ON CONFLICT (token) DO UPDATE SET sandbox = excluded.sandbox, registered_at = excluded.registered_at`,
+      `INSERT INTO devices (token, platform, sandbox, registered_at, session) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT (token) DO UPDATE SET sandbox = excluded.sandbox, registered_at = excluded.registered_at,
+         session = COALESCE(excluded.session, session)`,
     )
     .bind(
       device.token,
       device.platform,
       device.platform === 'ios' && device.sandbox ? 1 : 0,
       Date.now(),
+      session,
     )
     .run();
+
+const ADMINISTRATORS_ONLY = `AND session IN (
+  SELECT token_hash FROM sessions
+  JOIN emails USING (user_id)
+  JOIN administrators USING (email))`;
 
 const devicesOn = async (
   db: D1Database,
   platform: Platform,
+  audience: Audience,
 ): Promise<PushDevice[]> => {
   const { results } = await db
-    .prepare('SELECT token, sandbox FROM devices WHERE platform = ?')
+    .prepare(
+      `SELECT token, sandbox FROM devices WHERE platform = ? ${audience === 'administrators' ? ADMINISTRATORS_ONLY : ''}`,
+    )
     .bind(platform)
     .all<{ token: string; sandbox: number }>();
 
@@ -58,24 +74,25 @@ const devicesOn = async (
   );
 };
 
-/** Splits an announcement into jobs small enough for one run each. */
-export const queueAnnouncement = async (
+/** Splits a message into jobs small enough for one run each. Returns how many devices it is for. */
+const queueMessage = async (
   env: Env,
-  announcement: Announcement,
+  announcement: PushMessage,
+  audience: Audience,
 ) => {
   const setUp = isSetUp(env);
   const platforms: Platform[] = ['ios', 'android'];
-  await Promise.all(
+  const counts = await Promise.all(
     platforms.map(async (platform) => {
-      const devices = await devicesOn(env.DB, platform);
-      if (devices.length === 0) return;
+      const devices = await devicesOn(env.DB, platform, audience);
+      if (devices.length === 0) return 0;
 
       if (!setUp[platform]) {
         console.warn(
           `Push is not set up for ${platform}; skipped ${devices.length} devices`,
         );
 
-        return;
+        return 0;
       }
 
       const jobs = Array.from(
@@ -91,9 +108,27 @@ export const queueAnnouncement = async (
         }),
       );
       await Promise.all(jobs.map((job) => env.PUSH_QUEUE.send(job)));
+
+      return devices.length;
     }),
   );
+
+  return counts.reduce((sum, count) => sum + count, 0);
 };
+
+export const queueAnnouncement = (env: Env, announcement: Announcement) =>
+  queueMessage(env, announcement, 'everyone');
+
+/** Repeats replace each other on the phone, so a busy day shows one notification. */
+export const queueForAdministrators = (
+  env: Env,
+  message: { title: string; body: string },
+) =>
+  queueMessage(
+    env,
+    { ...message, id: 0, createdAt: Date.now(), topic: 'access-request' },
+    'administrators',
+  );
 
 const trySend = async (send: Send, device: PushDevice): Promise<Outcome> => {
   try {

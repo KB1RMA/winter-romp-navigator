@@ -96,3 +96,7 @@ Simulated groups come from `GET /event/groups` like real ones.
 - **Nothing runs in the background.** Positions are worked out from the start time when someone asks. An alarm deletes the record when time is up.
 
 The server has no trail map, so the app sends a few routes when a simulation starts, and they are deleted with it. Routes use only trails with a settled direction. On a trail that is one-way because of its arrows, the route follows the arrows, because the line may be drawn against them. At the end of a one-way route the trucks wait, then start over from the beginning.
+
+## Accounts
+
+Signing in is optional and matches people to their registration by email address. Access is open to everyone for now. See [accounts.md](accounts.md).

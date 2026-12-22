@@ -2,6 +2,7 @@ import {
   collapseId,
   EXPIRES_AFTER_SECONDS,
   type Outcome,
+  payload,
   type PrepareSend,
   SEND_TIMEOUT_MS,
 } from './types';
@@ -35,7 +36,7 @@ const readOutcome = async (response: Response): Promise<Outcome> => {
 };
 
 export const prepareApple: PrepareSend = async (env, announcement) => {
-  const { id, title, body, createdAt } = announcement;
+  const { title, body, createdAt } = announcement;
   const token = await env.EVENT_HUB.getByName('event').appleToken();
   const request = {
     method: 'POST',
@@ -51,7 +52,7 @@ export const prepareApple: PrepareSend = async (env, announcement) => {
     },
     body: JSON.stringify({
       aps: { alert: { title, body }, sound: 'default' },
-      announcementId: id,
+      ...payload(announcement),
     }),
   };
 
