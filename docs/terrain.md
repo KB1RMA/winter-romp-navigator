@@ -42,6 +42,18 @@ The `wide` box reaches 4.7 km either side of the trails. That is what a small ph
 
 The 2013 photo stays out of git and the app until the Maine GeoLibrary confirms it may be redistributed.
 
+The 2023 photo was taken on November 13, with most leaves down. `uv run scripts/photos.py` builds the photos for 2023, 2018, 2015 and 2011 from Microsoft's public copy of NAIP (public domain). `aerial.jpg` is 2021. Each is one picture at 0.7 to 1 m per pixel, and 2023 also has tiles at its full 0.3 m in `aerial-2023.pmtiles` (16 MB), which the flat map reads up close. The 3D view uses the pictures only. Outside the `detail` box every year shows the same summer photo.
+
+| Photo year | Taken       | Original detail | Bundled detail                  |
+| ---------- | ----------- | --------------- | ------------------------------- |
+| 2023       | November 13 | 0.3 m           | 0.3 m up close, 0.7 m otherwise |
+| 2021       | September 4 | 0.6 m           | 0.7 m                           |
+| 2018       | July 19     | 0.6 m           | 0.7 m                           |
+| 2015       | July 3      | 1 m             | 1 m                             |
+| 2011       | July 28     | 1 m             | 1 m                             |
+
+Credit all of them as "USDA National Agriculture Imagery Program (NAIP)".
+
 Newer state photos (2015-2022) and sharper town photos do not cover this area. Summer photos do, but leaves hide the trails.
 
 ## In the app

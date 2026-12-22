@@ -1,6 +1,6 @@
 import type { FeatureCollection } from 'geojson';
 import type { StyleSpecification } from 'maplibre-gl';
-import type { MapLayers } from '@/model/mapLayers';
+import { type MapLayers, photoYearOf } from '@/model/mapLayers';
 import { markDirections } from '@/model/reliefScene';
 import { contours, streams } from '@/model/terrain';
 import { aerialCorners, places, trails } from '@/model/trailMap';
@@ -17,8 +17,8 @@ const OLD = '#868E96';
 const empty: FeatureCollection = { type: 'FeatureCollection', features: [] };
 const markedTrails = markDirections(trails, trailNetwork.trails);
 
-export const groundUrl = (ground: MapLayers['ground']) =>
-  `${LOCAL}://image/${ground}`;
+export const groundUrl = (layers: MapLayers) =>
+  `${LOCAL}://image/${layers.ground === 'terrain' ? 'terrain' : `photo-${photoYearOf(layers)}`}`;
 
 /** Layers each map layer switch shows or hides. */
 export const switchedLayers = {
@@ -46,7 +46,7 @@ export const casingColor = (
 
 /** The same colors and marks as the flat map, in the form the 3D engine reads. */
 export const reliefStyle = (
-  ground: MapLayers['ground'],
+  layers: MapLayers,
   hillScale: number,
 ): StyleSpecification => ({
   version: 8,
@@ -82,7 +82,7 @@ export const reliefStyle = (
     },
     ground: {
       type: 'image',
-      url: groundUrl(ground),
+      url: groundUrl(layers),
       coordinates: aerialCorners.detail,
     },
     contours: { type: 'geojson', data: contours },

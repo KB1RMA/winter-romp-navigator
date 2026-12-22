@@ -1,3 +1,4 @@
+import type { PhotoYear } from '@/model/mapLayers';
 import type { Feature, FeatureCollection, LineString } from 'geojson';
 import type { Member } from '@romp/shared';
 import { formatAge, type LngLat } from './geo.ts';
@@ -42,7 +43,7 @@ export type ReliefFile =
   | 'heights'
   | 'worker'
   | 'terrain'
-  | 'photo'
+  | `photo-${PhotoYear}`
   | 'photo-wide'
   | 'one-way'
   | 'glyphs/0-255'

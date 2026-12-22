@@ -1,7 +1,7 @@
 import { Asset } from 'expo-asset';
 import { File } from 'expo-file-system';
 import {
-  aerialPhoto,
+  aerialPhotos,
   aerialPhotoWide,
   glyphRanges,
   oneWayArrow,
@@ -15,7 +15,11 @@ const files: Record<ReliefFile, number> = {
   heights: reliefHeights,
   worker: reliefWorker,
   terrain: relief,
-  photo: aerialPhoto,
+  'photo-2023': aerialPhotos['2023'],
+  'photo-2021': aerialPhotos['2021'],
+  'photo-2018': aerialPhotos['2018'],
+  'photo-2015': aerialPhotos['2015'],
+  'photo-2011': aerialPhotos['2011'],
   'photo-wide': aerialPhotoWide,
   'one-way': oneWayArrow,
   'glyphs/0-255': glyphRanges['0-255'],

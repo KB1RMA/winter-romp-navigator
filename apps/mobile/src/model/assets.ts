@@ -1,5 +1,16 @@
+import type { PhotoYear } from '@/model/mapLayers';
+
 /** Files bundled with the app, so the map works with no signal. */
-export const aerialPhoto = require('../../assets/map/aerial.jpg') as number;
+export const aerialPhotos: Record<PhotoYear, number> = {
+  '2023': require('../../assets/map/aerial-2023.jpg') as number,
+  '2021': require('../../assets/map/aerial.jpg') as number,
+  '2018': require('../../assets/map/aerial-2018.jpg') as number,
+  '2015': require('../../assets/map/aerial-2015.jpg') as number,
+  '2011': require('../../assets/map/aerial-2011.jpg') as number,
+};
+/** The sharpest year at its full detail, for up close. */
+export const aerialTiles =
+  require('../../assets/map/aerial-2023.pmtiles') as number;
 export const aerialPhotoWide =
   require('../../assets/map/aerial-wide.jpg') as number;
 export const relief = require('../../assets/map/relief.jpg') as number;

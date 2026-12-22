@@ -7,6 +7,7 @@ import {
   GeoJSONSource,
   Layer,
   Map,
+  RasterSource,
   type MapProps,
   type StyleSpecification,
 } from '@maplibre/maplibre-react-native';
@@ -14,14 +15,16 @@ import { type ReactNode, type Ref, useMemo } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MapTilt } from '@/components/MapTilt';
 import { useGlyphs } from '@/hooks/useGlyphs';
+import { usePhotoTiles } from '@/hooks/usePhotoTiles';
 import { useAppState } from '@/hooks/useAppState';
 import {
-  aerialPhoto,
+  aerialPhotos,
   aerialPhotoWide,
   oneWayArrow,
   relief,
 } from '@/model/assets';
 import { MAX_ZOOM, MIN_ZOOM } from '@/model/driveView';
+import { photoYearOf, SHARP_YEAR } from '@/model/mapLayers';
 import { contours, streams } from '@/model/terrain';
 import { aerialCorners, trailBounds } from '@/model/trailMap';
 
@@ -76,8 +79,10 @@ export const BaseMap = ({
   ...camera
 }: Props) => {
   const glyphs = useGlyphs();
+  const photoTiles = usePhotoTiles();
   const { layers } = useAppState();
   const terrain = layers.ground === 'terrain';
+  const photoYear = photoYearOf(layers);
   const padding = useMapPadding(covered);
 
   const mapStyle = useMemo<StyleSpecification>(
@@ -96,7 +101,8 @@ export const BaseMap = ({
     [glyphs],
   );
 
-  if (glyphs === undefined) return null;
+  // Layers stack in the order they arrive, so the tiles must be ready before the trails go on top.
+  if (glyphs === undefined || photoTiles === undefined) return null;
 
   return (
     <MapTilt>
@@ -141,7 +147,7 @@ export const BaseMap = ({
         {/* One picture at a time: each takes up to 64 MB once unpacked. */}
         <ImageSource
           id="ground"
-          url={terrain ? relief : aerialPhoto}
+          url={terrain ? relief : aerialPhotos[photoYear]}
           coordinates={aerialCorners.detail}
         >
           <Layer
@@ -150,6 +156,17 @@ export const BaseMap = ({
             paint={{ 'raster-fade-duration': 0 }}
           />
         </ImageSource>
+        {photoTiles ? (
+          // Half the usual size, so they appear a zoom level sooner and stay sharp on a dense screen.
+          <RasterSource id="sharp-photo" url={photoTiles} tileSize={256}>
+            <Layer
+              id="sharp-photo"
+              type="raster"
+              layout={visible(!terrain && photoYear === SHARP_YEAR)}
+              paint={{ 'raster-fade-duration': 0 }}
+            />
+          </RasterSource>
+        ) : null}
         <GeoJSONSource id="contours" data={contours}>
           <Layer
             id="contours"

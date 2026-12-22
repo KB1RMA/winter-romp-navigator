@@ -77,7 +77,7 @@ const useRelief = (
     if (!containerRef.current) return;
     const stay = { over: false };
     const starting = startRelief(containerRef.current, readFile, {
-      ground: layers.ground,
+      layers,
       hillScale,
     });
     starting
@@ -299,11 +299,10 @@ export default function ReliefScene(props: Props) {
       ?.setData(truckFeatures(others));
   }, [map, others]);
 
+  const ground = groundUrl(layers);
   useEffect(() => {
-    void map?.getSource<ImageSource>('ground')?.updateImage({
-      url: groundUrl(layers.ground),
-    });
-  }, [map, layers.ground]);
+    void map?.getSource<ImageSource>('ground')?.updateImage({ url: ground });
+  }, [map, ground]);
 
   useEffect(() => {
     if (!map) return;
