@@ -1,3 +1,5 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, SIMULATED_COLOR } from '@/components/ui';
 import type { useDrive } from '@/hooks/useDrive';
@@ -23,7 +25,10 @@ const Action = ({ label, onPress }: { label: string; onPress: () => void }) => (
   </Pressable>
 );
 
-/** Always on screen in a practice drive, so nobody takes it for the real position. */
+/**
+ * Always on screen in a practice drive, so nobody takes it for the real position. Tapping it hides the buttons, but
+ * never the word PRACTICE.
+ */
 export const PracticeBar = ({
   status,
   place,
@@ -33,36 +38,71 @@ export const PracticeBar = ({
   turnAround,
   toggleSignal,
   toggleSpeed,
-}: Props) => (
-  <View style={styles.bar}>
-    <Text maxFontSizeMultiplier={1.2} style={styles.title}>
-      PRACTICE: not your real position
-    </Text>
-    <Text maxFontSizeMultiplier={1.2} style={styles.detail}>
-      {`Truck ${String(place)} of ${String(count)}, ${statusText[status]}`}
-    </Text>
-    <View style={styles.actions}>
-      <Action label="Turn around" onPress={turnAround} />
-      <Action
-        label={signal ? 'Lose GPS' : 'Restore GPS'}
-        onPress={toggleSignal}
-      />
-      <Action label={faster ? 'Slower' : 'Faster'} onPress={toggleSpeed} />
+}: Props) => {
+  const [open, setOpen] = useState(true);
+
+  return (
+    <View style={[styles.bar, !open && styles.closed]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Practice drive, not your real position"
+        accessibilityHint={open ? 'Hides the controls' : 'Shows the controls'}
+        accessibilityState={{ expanded: open }}
+        style={({ pressed }) => [styles.header, pressed && { opacity: 0.7 }]}
+        onPress={() => {
+          setOpen(!open);
+        }}
+      >
+        <View style={{ flexShrink: 1 }}>
+          <Text maxFontSizeMultiplier={1.2} style={styles.title}>
+            {open ? 'PRACTICE: not your real position' : 'PRACTICE'}
+          </Text>
+          {open ? (
+            <Text maxFontSizeMultiplier={1.2} style={styles.detail}>
+              {`Truck ${String(place)} of ${String(count)}, ${statusText[status]}`}
+            </Text>
+          ) : null}
+        </View>
+        <Ionicons
+          name={open ? 'chevron-up' : 'chevron-down'}
+          size={24}
+          color={colors.card}
+        />
+      </Pressable>
+      {open ? (
+        <View style={styles.actions}>
+          <Action label="Turn around" onPress={turnAround} />
+          <Action
+            label={signal ? 'Lose GPS' : 'Restore GPS'}
+            onPress={toggleSignal}
+          />
+          <Action label={faster ? 'Slower' : 'Faster'} onPress={toggleSpeed} />
+        </View>
+      ) : null}
     </View>
-  </View>
-);
+  );
+};
 
 const styles = StyleSheet.create({
   bar: {
     backgroundColor: SIMULATED_COLOR,
     borderRadius: 14,
-    padding: 10,
+    paddingHorizontal: 10,
     maxWidth: 420,
-    gap: 2,
+  },
+  // Only as wide as the word, so the map around it can be touched.
+  closed: { alignSelf: 'flex-start' },
+  header: {
+    minHeight: 48,
+    paddingVertical: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
   },
   title: { fontSize: 17, fontWeight: '800', color: colors.card },
   detail: { fontSize: 15, fontWeight: '600', color: colors.card },
-  actions: { flexDirection: 'row', gap: 8, marginTop: 6 },
+  actions: { flexDirection: 'row', gap: 8, marginBottom: 10 },
   action: {
     flex: 1,
     minHeight: 48,
