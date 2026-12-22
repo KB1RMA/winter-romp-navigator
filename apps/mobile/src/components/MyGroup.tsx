@@ -15,6 +15,8 @@ import {
   readRadio,
 } from '@/model/radio';
 import { RadioFields } from './RadioFields';
+import { SharingSwitch } from './SharingSwitch';
+import { VisibilitySwitch } from './VisibilitySwitch';
 import {
   ActionRow,
   Form,
@@ -76,16 +78,15 @@ const Visibility = ({
     footer={[
       group.published
         ? "Everyone at the event can see this group's name, tag, number of trucks and center point. Names stay private."
-        : 'Only this group can see where it is.',
+        : 'Hidden: only this group can see where it is. The Romp works best when everyone can see where the groups are.',
       leader ? '' : 'The group leader controls this.',
       'Organizers see how many trucks are out in each group, but not who is driving.',
     ]
       .filter(Boolean)
       .join(' ')}
   >
-    <SwitchRow
-      label="Visible to all attendees"
-      value={group.published}
+    <VisibilitySwitch
+      published={group.published}
       disabled={!leader}
       onChange={(published) => groupActions.updateGroup({ published })}
     />
@@ -191,6 +192,7 @@ export const MyGroup = ({
 
   return (
     <Form>
+      <SharingSwitch />
       <Invite group={group} />
       <Section title="Radio">
         {group.radio ? (

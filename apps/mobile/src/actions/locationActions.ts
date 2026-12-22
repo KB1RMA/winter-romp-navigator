@@ -1,5 +1,6 @@
 export {
   findMe,
+  requestLocation,
   startRecording,
   startSharing,
   stopRecording,

@@ -1,4 +1,5 @@
 import { groupActions } from '@/actions/groupActions';
+import { startSharing } from '@/actions/locationActions';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { CloseButton } from '@/components/CloseButton';
@@ -12,6 +13,7 @@ import {
   TextRow,
 } from '@/components/form';
 import { ProfileSection } from '@/components/ProfileSection';
+import { SharingChoice } from '@/components/SharingSwitch';
 import { useAppState } from '@/hooks/useAppState';
 
 const Confirm = ({
@@ -25,6 +27,7 @@ const Confirm = ({
 }) => {
   const { profile, eventCode } = useAppState();
   const [typed, setTyped] = useState('');
+  const [share, setShare] = useState(false);
   const known = invitedWith ?? eventCode;
 
   return (
@@ -44,6 +47,7 @@ const Confirm = ({
           />
         </Section>
       )}
+      <SharingChoice value={share} onChange={setShare} />
       <Section>
         <PrimaryButton
           label="Join group"
@@ -52,6 +56,7 @@ const Confirm = ({
           onPress={async () => {
             await groupActions.joinGroup(code, known || typed.trim());
             onDone();
+            if (share) await startSharing();
           }}
         />
       </Section>

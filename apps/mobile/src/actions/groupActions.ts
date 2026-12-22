@@ -5,7 +5,7 @@ import type {
   NearbyGroup,
 } from '@romp/shared';
 import { ApiError, api } from '@/services/api';
-import { findNearbyFix, forgetGroup } from '@/services/location';
+import { findNearbyFix, forgetGroup, startSharing } from '@/services/location';
 import { getState, setState } from '@/storage/appState';
 
 const enter = ({ group, memberId, token }: Membership) =>
@@ -35,6 +35,18 @@ const currentSession = () => {
   return session;
 };
 
+const openNearby = async () => {
+  const session = currentSession();
+  await api.openNearby(session, await findNearbyFix());
+};
+
+const problemWith = (step: () => Promise<unknown>): Promise<string | null> =>
+  step().then(
+    () => null,
+    (error: unknown) =>
+      error instanceof Error ? error.message : 'Something went wrong',
+  );
+
 /** Everything an attendee can do to their profile or group. */
 export const groupActions = {
   setProfile: (changes: { name?: string; truck?: string }) =>
@@ -49,6 +61,27 @@ export const groupActions = {
     const membership = await api.createGroup(details, getState().profile);
     await withdrawRequest();
     await enter(membership);
+  },
+  /** Switches on what was chosen for a new group. One failing does not stop the others. */
+  openUp: async (chosen: {
+    published: boolean;
+    share: boolean;
+    nearby: boolean;
+  }) => {
+    // One after another, because the last two may both ask for location access.
+    const problems = [
+      chosen.published
+        ? await problemWith(() =>
+            api.updateGroup(currentSession(), { published: true }),
+          )
+        : null,
+      chosen.share ? await problemWith(startSharing) : null,
+      chosen.nearby ? await problemWith(openNearby) : null,
+    ].filter((problem) => problem !== null);
+    if (problems.length > 0)
+      throw new Error(
+        `Your group has started, but not everything is switched on. ${[...new Set(problems)].join(' ')}`,
+      );
   },
   /** An invite carries its own event code, which is kept once it has worked. */
   joinGroup: async (code: string, invitedWith?: string) => {
@@ -93,10 +126,7 @@ export const groupActions = {
     await withdrawn;
   },
 
-  openNearby: async () => {
-    const session = currentSession();
-    await api.openNearby(session, await findNearbyFix());
-  },
+  openNearby,
   closeNearby: () => api.closeNearby(currentSession()),
   admit: (requestId: string) => api.admit(currentSession(), requestId),
   decline: (requestId: string) => api.decline(currentSession(), requestId),
