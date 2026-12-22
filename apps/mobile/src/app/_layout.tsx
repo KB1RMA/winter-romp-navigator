@@ -30,6 +30,10 @@ export default function RootLayout() {
           name="join/[code]"
           options={{ title: 'Join a group', presentation: 'modal' }}
         />
+        <Stack.Screen
+          name="scan"
+          options={{ title: 'Scan QR code', presentation: 'fullScreenModal' }}
+        />
       </Stack>
     </LiveProvider>
   );

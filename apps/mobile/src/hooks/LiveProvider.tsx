@@ -15,10 +15,13 @@ import { useAppState } from './useAppState';
 import { useForeground } from './useForeground';
 
 const POLL_MS = 15_000;
+/** Someone is standing there waiting to be let in. */
+const REQUEST_POLL_MS = 3_000;
 
 /** Everything that arrives from the server while the app is open. */
 export const LiveProvider = ({ children }: { children: ReactNode }) => {
-  const { session, eventCode } = useAppState();
+  const { session, eventCode, joinRequest } = useAppState();
+  const waiting = joinRequest?.status === 'pending';
   const foreground = useForeground();
   const [group, setGroup] = useState<GroupState | null>(null);
   const [connected, setConnected] = useState(false);
@@ -70,6 +73,23 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
       clearInterval(timer);
     };
   }, [eventCode, foreground, refresh]);
+
+  useEffect(() => {
+    if (!waiting || !eventCode || !foreground) return undefined;
+
+    const check = () => {
+      groupActions.checkRequest().catch(() => {
+        // Likely no signal: the next check tries again.
+      });
+    };
+
+    check();
+    const timer = setInterval(check, REQUEST_POLL_MS);
+
+    return () => {
+      clearInterval(timer);
+    };
+  }, [waiting, eventCode, foreground]);
 
   const live = useMemo(
     () => ({

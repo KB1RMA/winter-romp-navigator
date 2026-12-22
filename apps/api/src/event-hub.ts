@@ -1,5 +1,11 @@
-import type { OrganizerStats, PublishedGroup } from '@romp/shared';
+import type {
+  NearbyFix,
+  NearbyGroup,
+  OrganizerStats,
+  PublishedGroup,
+} from '@romp/shared';
 import { DurableObject } from 'cloudflare:workers';
+import { isOpenTo, type NearbyWindow } from './nearby';
 import { signJwt } from './push/jwt';
 
 /** A truck that has gone quiet this long no longer counts. */
@@ -18,9 +24,12 @@ export type TruckFix = {
 };
 export type GroupReport = {
   id: string;
+  /** Finds the group's Durable Object without its code. Never leaves the Worker. */
+  room: string;
   name: string;
   tag: string;
   published: boolean;
+  nearby: NearbyWindow | null;
   trucks: TruckFix[];
 };
 
@@ -60,6 +69,16 @@ export class EventHub extends DurableObject<Env> {
         lon: average(trucks.map(({ lon }) => lon)),
         at: Math.max(...trucks.map(({ at }) => at)),
       }));
+  }
+
+  nearbyGroups(fix: NearbyFix): NearbyGroup[] {
+    return this.groups()
+      .filter(({ nearby }) => nearby && isOpenTo(nearby, fix))
+      .map(({ id, name, tag }) => ({ id, name, tag }));
+  }
+
+  roomOf(id: string): string | null {
+    return this.groups().find((group) => group.id === id)?.room ?? null;
   }
 
   stats(): OrganizerStats {
@@ -106,13 +125,17 @@ export class EventHub extends DurableObject<Env> {
     });
   }
 
-  private freshGroups(): GroupReport[] {
-    const cutoff = Date.now() - FRESH_MS;
-
+  private groups(): GroupReport[] {
     return this.ctx.storage.sql
       .exec<{ report: string }>('SELECT report FROM groups')
       .toArray()
-      .map(({ report }) => JSON.parse(report) as GroupReport)
+      .map(({ report }) => JSON.parse(report) as GroupReport);
+  }
+
+  private freshGroups(): GroupReport[] {
+    const cutoff = Date.now() - FRESH_MS;
+
+    return this.groups()
       .map((group) => ({
         ...group,
         trucks: group.trucks.filter(({ at }) => at > cutoff),

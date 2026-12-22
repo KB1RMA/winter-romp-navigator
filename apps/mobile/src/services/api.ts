@@ -1,15 +1,24 @@
 import type {
   Announcement,
+  GroupDetails,
   GroupState,
   GroupUpdate,
+  JoinStatus,
+  JoinTicket,
   MemberDetails,
   Membership,
+  NearbyFix,
+  NearbyGroup,
   OrganizerStats,
   Position,
   PublishedGroup,
   PushDevice,
 } from '@romp/shared';
-import { getState, type Session } from '@/storage/appState';
+import {
+  getState,
+  type SavedJoinRequest,
+  type Session,
+} from '@/storage/appState';
 
 const configured: string | undefined = process.env.EXPO_PUBLIC_API_URL;
 if (!configured && !__DEV__)
@@ -68,6 +77,8 @@ const request = async <T>(
 };
 
 const group = ({ code }: Session) => `/groups/${code}`;
+const nearby = (groupId: string) =>
+  `/nearby/${encodeURIComponent(groupId)}/requests`;
 
 export const api = {
   checkEventCode: (eventCode: string) =>
@@ -77,16 +88,14 @@ export const api = {
   registerDevice: (device: PushDevice) =>
     request<undefined>('POST', '/devices', { body: device }),
 
-  createGroup: (
-    details: { name: string; tag: string },
-    member: MemberDetails,
-  ) =>
+  createGroup: (details: GroupDetails, member: MemberDetails) =>
     request<Membership>('POST', '/groups', {
       body: { group: details, member },
     }),
-  joinGroup: (code: string, member: MemberDetails) =>
+  joinGroup: (code: string, member: MemberDetails, eventCode: string) =>
     request<Membership>('POST', `/groups/${encodeURIComponent(code)}/members`, {
       body: member,
+      eventCode,
     }),
   updateGroup: (session: Session, changes: GroupUpdate) =>
     request<GroupState>('PATCH', group(session), {
@@ -106,6 +115,37 @@ export const api = {
     request<undefined>('DELETE', `${group(session)}/position`, {
       token: session.token,
     }),
+
+  openNearby: (session: Session, position: NearbyFix) =>
+    request<GroupState>('PUT', `${group(session)}/nearby`, {
+      token: session.token,
+      body: position,
+    }),
+  closeNearby: (session: Session) =>
+    request<undefined>('DELETE', `${group(session)}/nearby`, {
+      token: session.token,
+    }),
+  admit: (session: Session, requestId: string) =>
+    request<undefined>(
+      'POST',
+      `${group(session)}/requests/${requestId}/admit`,
+      { token: session.token },
+    ),
+  decline: (session: Session, requestId: string) =>
+    request<undefined>('DELETE', `${group(session)}/requests/${requestId}`, {
+      token: session.token,
+    }),
+
+  nearbyGroups: (position: NearbyFix) =>
+    request<NearbyGroup[]>('POST', '/nearby', { body: position }),
+  askToJoin: (groupId: string, member: MemberDetails, position: NearbyFix) =>
+    request<JoinTicket>('POST', nearby(groupId), {
+      body: { member, position },
+    }),
+  joinStatus: ({ groupId, token }: SavedJoinRequest) =>
+    request<JoinStatus>('GET', `${nearby(groupId)}/me`, { token }),
+  cancelRequest: ({ groupId, token }: SavedJoinRequest) =>
+    request<undefined>('DELETE', `${nearby(groupId)}/me`, { token }),
 
   organizerStats: (key: string) =>
     request<OrganizerStats>('GET', '/organizer/stats', { token: key }),

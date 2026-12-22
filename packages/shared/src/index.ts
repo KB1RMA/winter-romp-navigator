@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+/** Six letters or digits. No 0/O, 1/I/L or U: codes get read aloud over the radio. */
+export const CODE_PATTERN = /^[2-9A-HJKMNP-TV-Z]{6}$/;
+
 /** Where a position came from. Radio gateways can report on a member's behalf later. */
 export const PositionSource = z.enum(['app', 'aprs', 'mesh']);
 
@@ -19,13 +22,52 @@ export type Position = z.output<typeof Position>;
 const name = z.string().trim().min(1).max(40);
 const shortText = z.string().trim().max(40);
 
+/** The event keeps this GMRS/FRS channel for emergencies, so no group may use it. */
+export const EMERGENCY_CHANNEL = 20;
+export const LAST_CHANNEL = 22;
+
+/** US amateur bands, in MHz. */
+export const HAM_BANDS = {
+  '2m': { from: 144, to: 148 },
+  '70cm': { from: 420, to: 450 },
+} as const;
+export type HamBand = keyof typeof HAM_BANDS;
+
+export const inBand = (mhz: number, band: HamBand) =>
+  mhz >= HAM_BANDS[band].from && mhz <= HAM_BANDS[band].to;
+
+/** What a group talks on. Ham is simplex: everyone on one frequency. */
+export const Radio = z.discriminatedUnion('service', [
+  z.object({
+    service: z.literal('gmrs'),
+    channel: z
+      .number()
+      .int()
+      .min(1)
+      .max(LAST_CHANNEL)
+      .refine((channel) => channel !== EMERGENCY_CHANNEL),
+  }),
+  z.object({
+    service: z.literal('ham'),
+    mhz: z.number().refine((mhz) => inBand(mhz, '2m') || inBand(mhz, '70cm')),
+  }),
+]);
+export type Radio = z.output<typeof Radio>;
+
 export const GroupDetails = z.object({
   name,
   /** How the group describes itself, e.g. "Series trucks" or "Beginners". */
   tag: shortText.default(''),
+  radio: Radio.nullable().default(null),
 });
+export type GroupDetails = z.output<typeof GroupDetails>;
 export const GroupUpdate = z
-  .object({ name, tag: shortText, published: z.boolean() })
+  .object({
+    name,
+    tag: shortText,
+    published: z.boolean(),
+    radio: Radio.nullable(),
+  })
   .partial();
 export type GroupUpdate = z.output<typeof GroupUpdate>;
 
@@ -36,6 +78,39 @@ export const CreateGroup = z.object({
   group: GroupDetails,
   member: MemberDetails,
 });
+
+/**
+ * Where a phone is, to find groups close by. Fixes too rough to mean "nearby" are refused,
+ * such as those from a phone that shares only its approximate location.
+ */
+export const NearbyFix = Position.pick({ lat: true, lon: true }).extend({
+  accuracy: z.number().nonnegative().max(100).nullable().default(null),
+});
+export type NearbyFix = z.output<typeof NearbyFix>;
+
+export const AskToJoin = z.object({
+  member: MemberDetails,
+  position: NearbyFix,
+});
+
+/** All that people nearby see of a group that lets them ask to join. */
+export type NearbyGroup = { id: string; name: string; tag: string };
+
+/** The token is the asker's alone, and opens nothing until a member admits them. */
+export type JoinTicket = { token: string; expiresAt: number };
+
+export type JoinStatus =
+  | { status: 'pending'; expiresAt: number }
+  | { status: 'declined' }
+  | { status: 'admitted'; membership: Membership };
+
+/** Someone nearby waiting to be admitted, as members see them. */
+export type JoinRequest = {
+  id: string;
+  name: string;
+  truck: string;
+  expiresAt: number;
+};
 
 export type Member = {
   id: string;
@@ -53,6 +128,11 @@ export type GroupState = {
   tag: string;
   /** Whether every attendee can see where this group is. */
   published: boolean;
+  /** Only members see this. */
+  radio: Radio | null;
+  /** Set while people nearby can ask to join. */
+  nearby: { closesAt: number } | null;
+  requests: JoinRequest[];
   members: Member[];
 };
 

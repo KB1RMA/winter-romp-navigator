@@ -1,4 +1,4 @@
-import type { Position } from '@romp/shared';
+import { NearbyFix, type Position } from '@romp/shared';
 import * as Crypto from 'expo-crypto';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
@@ -18,6 +18,7 @@ const MOVED_METERS = 10;
 
 const MIN_POINT_SPACING_METERS = 3;
 const MAX_POINT_ERROR_METERS = 30;
+const MAX_NEARBY_AGE_MS = 60_000;
 
 const orNull = (value: number | null | undefined) =>
   value === null || value === undefined || value < 0 ? null : value;
@@ -138,11 +139,13 @@ const syncUpdates = async () => {
 
 /** "While using" is enough: updates continue in the background because the driver started them. */
 export const requestLocation = async () => {
-  const { granted } = await Location.requestForegroundPermissionsAsync();
-  if (!granted)
+  const permission = await Location.requestForegroundPermissionsAsync();
+  if (!permission.granted)
     throw new Error(
       "Allow location access for Romp Navigator in your phone's settings.",
     );
+
+  return permission;
 };
 
 /** Where this phone is right now, as [longitude, latitude]. */
@@ -192,6 +195,25 @@ export const watchPosition = (
       () => undefined,
     );
   };
+};
+
+/** A fresh fix, good enough to tell who is standing close by. */
+export const findNearbyFix = async (): Promise<NearbyFix> => {
+  const { ios, android } = await requestLocation();
+  if (ios?.accuracy === 'reduced' || android?.accuracy === 'coarse')
+    throw new Error(
+      "Turn on precise location for Romp Navigator in your phone's settings. An approximate one can't tell who is nearby.",
+    );
+  const location = await Location.getCurrentPositionAsync({
+    accuracy: Location.Accuracy.High,
+  });
+  const fix = NearbyFix.safeParse(toPosition(location));
+  if (!fix.success || Date.now() - location.timestamp > MAX_NEARBY_AGE_MS)
+    throw new Error(
+      "Your phone isn't sure where it is yet. Wait a moment under open sky, then try again.",
+    );
+
+  return fix.data;
 };
 
 export const startSharing = async () => {

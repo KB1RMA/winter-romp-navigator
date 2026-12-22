@@ -4,12 +4,14 @@ import {
   FieldGroup,
   Host,
   ListItem,
+  Picker,
   Row,
   Spacer,
   Switch,
   Text,
   TextInput,
   type TextInputProps,
+  type TextInputRef,
 } from '@expo/ui';
 import { fillMaxWidth, width } from '@expo/ui/jetpack-compose/modifiers';
 import {
@@ -20,7 +22,7 @@ import {
   listRowBackground,
   listRowInsets,
 } from '@expo/ui/swift-ui/modifiers';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { colors, showError } from './ui';
 
@@ -91,19 +93,59 @@ export const InfoRow = ({
   </Row>
 );
 
+/** The field being typed in, and who is waiting for it to let go of the keyboard. */
+const typing: { field: TextInputRef | null; released: () => void } = {
+  field: null,
+  released: () => undefined,
+};
+const RELEASE_LIMIT_MS = 300;
+
+/**
+ * SwiftUI ends the app if a row disappears while its field has the keyboard, so let
+ * go of it before anything that could change or close the screen.
+ */
+const releaseKeyboard = () =>
+  new Promise<void>((resolve) => {
+    if (!typing.field) {
+      resolve();
+
+      return;
+    }
+
+    typing.released = resolve;
+    typing.field.blur();
+    setTimeout(resolve, RELEASE_LIMIT_MS);
+  });
+
 /** Text entry. It keeps its own text, so change its `key` to reset it. */
 export const TextRow = ({
   label,
   multiline = false,
   ...props
-}: Omit<TextInputProps, 'value'> & { label: string }) =>
-  multiline ? (
+}: Omit<TextInputProps, 'value' | 'ref' | 'onFocus' | 'onBlur'> & {
+  label: string;
+}) => {
+  const fieldRef = useRef<TextInputRef>(null);
+  const tracking = {
+    ref: fieldRef,
+    onFocus: () => {
+      typing.field = fieldRef.current;
+    },
+    onBlur: () => {
+      // Moving to another field may report its focus first.
+      if (typing.field === fieldRef.current) typing.field = null;
+      typing.released();
+    },
+  };
+
+  return multiline ? (
     <TextInput
       accessibilityLabel={label}
       placeholder={label}
       multiline
       numberOfLines={4}
       {...props}
+      {...tracking}
     />
   ) : (
     <Row alignment="center" spacing={12}>
@@ -117,9 +159,10 @@ export const TextRow = ({
       >
         {label}
       </Text>
-      <TextInput accessibilityLabel={label} {...props} />
+      <TextInput accessibilityLabel={label} {...props} {...tracking} />
     </Row>
   );
+};
 
 export const SwitchRow = ({
   label,
@@ -142,20 +185,62 @@ export const SwitchRow = ({
   />
 );
 
+export const PickerRow = <T extends string | number>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: readonly { value: T; label: string }[];
+  onChange: (value: T) => void;
+}) => (
+  <Row alignment="center" spacing={12}>
+    <Text textStyle={{ fontSize: 17 }}>{label}</Text>
+    <Spacer flexible />
+    <Picker
+      accessibilityLabel={label}
+      selectedValue={value}
+      onValueChange={(next) => {
+        void releaseKeyboard().then(() => {
+          onChange(next);
+        });
+      }}
+    >
+      {options.map((option) => (
+        <Picker.Item
+          key={option.value}
+          label={option.label}
+          value={option.value}
+        />
+      ))}
+    </Picker>
+  </Row>
+);
+
 type Action = {
   label: string;
+  /** Replaces the label while the action runs, when that can take a while. */
+  busyLabel?: string;
   onPress: () => unknown;
   disabled?: boolean;
 };
 
 /** Ignores more taps while an action runs, and reports failures. */
-const useAction = ({ onPress, disabled = false }: Action) => {
+const useAction = ({
+  label,
+  busyLabel = label,
+  onPress,
+  disabled = false,
+}: Action) => {
   const [busy, setBusy] = useState(false);
 
   const run = async () => {
     setBusy(true);
 
     try {
+      await releaseKeyboard();
       await onPress();
     } catch (error) {
       showError(error);
@@ -166,6 +251,7 @@ const useAction = ({ onPress, disabled = false }: Action) => {
 
   return {
     blocked: disabled || busy,
+    label: busy ? busyLabel : label,
     run: () => {
       void run();
     },
@@ -174,7 +260,7 @@ const useAction = ({ onPress, disabled = false }: Action) => {
 
 /** The main thing to do on a screen. Give it a `Section` of its own. */
 export const PrimaryButton = (action: Action) => {
-  const { blocked, run } = useAction(action);
+  const { blocked, label, run } = useAction(action);
 
   return (
     <NativeButton
@@ -195,7 +281,7 @@ export const PrimaryButton = (action: Action) => {
         textStyle={{ fontSize: 17, fontWeight: '600', color: '#FFFFFF' }}
         modifiers={ios ? [frame({ maxWidth: Infinity })] : []}
       >
-        {action.label}
+        {label}
       </Text>
     </NativeButton>
   );
@@ -208,7 +294,7 @@ export const ActionRow = ({
   detail,
   ...action
 }: Action & { danger?: boolean; opens?: boolean; detail?: string }) => {
-  const { blocked, run } = useAction(action);
+  const { blocked, label, run } = useAction(action);
   const color = blocked
     ? colors.muted
     : danger
@@ -220,7 +306,15 @@ export const ActionRow = ({
   return (
     <ListItem
       {...(blocked ? {} : { onPress: run })}
-      {...(detail ? { supportingText: detail } : {})}
+      {...(detail
+        ? {
+            supportingText: (
+              <Text textStyle={{ fontSize: 14, color: colors.muted }}>
+                {detail}
+              </Text>
+            ),
+          }
+        : {})}
       modifiers={ios ? [disabledOnIos(blocked)] : []}
       trailing={
         opens ? (
@@ -233,7 +327,7 @@ export const ActionRow = ({
         ) : null
       }
     >
-      <Text textStyle={{ fontSize: 17, color }}>{action.label}</Text>
+      <Text textStyle={{ fontSize: 17, color }}>{label}</Text>
     </ListItem>
   );
 };

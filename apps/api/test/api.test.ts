@@ -1,7 +1,10 @@
 import type {
   Announcement,
   GroupState,
+  JoinStatus,
+  JoinTicket,
   Membership,
+  NearbyGroup,
   OrganizerStats,
   PublishedGroup,
 } from '@romp/shared';
@@ -20,13 +23,19 @@ const OFF_TRAILS = { lat: 44.65, lon: -69.5 };
 const call = (
   method: string,
   path: string,
-  options: { body?: unknown; token?: string; event?: string } = {},
+  options: {
+    body?: unknown;
+    token?: string;
+    event?: string;
+    ip?: string;
+  } = {},
 ) =>
   exports.default.fetch(
     new Request(`https://api.test/v1${path}`, {
       method,
       headers: {
         'X-Event-Code': options.event ?? 'test-event',
+        ...(options.ip ? { 'CF-Connecting-IP': options.ip } : {}),
         ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}),
       },
       body: options.body === undefined ? null : JSON.stringify(options.body),
@@ -170,6 +179,48 @@ describe('groups', () => {
     expect(await room.state()).toBeNull();
   });
 
+  it('tells members, and nobody else, which radio channel the group uses', async () => {
+    const start = (radio: unknown) =>
+      call('POST', '/groups', {
+        body: {
+          group: { name: 'On Air', radio },
+          member: { name: 'Chris' },
+        },
+      });
+    const response = await start({ service: 'gmrs', channel: 7 });
+    const leader = await response.json<Membership>();
+    const friend = await join(leader.group.code);
+    expect((await state(friend)).radio).toEqual({
+      service: 'gmrs',
+      channel: 7,
+    });
+
+    const change = (token: string, body: unknown) =>
+      call('PATCH', `/groups/${leader.group.code}`, { token, body });
+    const ham = { service: 'ham', mhz: 146.52 };
+    expect((await change(friend.token, { radio: ham })).status).toBe(403);
+    await change(leader.token, { radio: ham });
+    await change(leader.token, { published: true });
+    await report(leader, ON_TRAILS);
+    expect((await state(friend)).radio).toEqual(ham);
+    const listed = (await published()).find(({ name }) => name === 'On Air');
+    expect(listed).toBeDefined();
+    expect(listed).not.toHaveProperty('radio');
+    await change(leader.token, { radio: null });
+    expect((await state(friend)).radio).toBeNull();
+
+    const refused = [
+      // The event's emergency channel.
+      { service: 'gmrs', channel: 20 },
+      { service: 'gmrs', channel: 23 },
+      { service: 'gmrs', channel: 1.5 },
+      { service: 'ham', mhz: 150 },
+      { service: 'ham', mhz: 462.55 },
+    ];
+    const answers = await Promise.all(refused.map(start));
+    expect(answers.map(({ status }) => status)).toEqual(refused.map(() => 400));
+  });
+
   it('streams changes over a WebSocket', async () => {
     const leader = await createGroup();
     const connect = (token: string) =>
@@ -252,6 +303,275 @@ describe('event-wide view', () => {
     expect(
       (await call('GET', '/organizer/stats', { token: 'guess' })).status,
     ).toBe(401);
+  });
+});
+
+describe('joining nearby', () => {
+  const HERE = { lat: 44.6124, lon: -69.4644, accuracy: 10 };
+  const north = (meters: number) => ({
+    ...HERE,
+    lat: HERE.lat + meters / 111_195,
+  });
+
+  const open = ({ group, token }: Membership, where: object = HERE) =>
+    call('PUT', `/groups/${group.code}/nearby`, { token, body: where });
+  const close = ({ group, token }: Membership) =>
+    call('DELETE', `/groups/${group.code}/nearby`, { token });
+  const search = async (where: object = HERE) =>
+    (await call('POST', '/nearby', { body: where })).json<NearbyGroup[]>();
+  const finds = async ({ group }: Membership, where?: object) =>
+    (await search(where)).some(({ id }) => id === group.id);
+  const ask = ({ group }: Membership, name = 'Pat', position: object = HERE) =>
+    call('POST', `/nearby/${group.id}/requests`, {
+      body: { member: { name, truck: 'Ninety' }, position },
+    });
+  const ticketFor = async (membership: Membership, name?: string) =>
+    (await ask(membership, name)).json<JoinTicket>();
+  const poll = ({ group }: Membership, token: string) =>
+    call('GET', `/nearby/${group.id}/requests/me`, { token });
+  const status = async (membership: Membership, token: string) =>
+    (await poll(membership, token)).json<JoinStatus>();
+  const answer = (
+    { group, token }: Membership,
+    requestId: string,
+    admit: boolean,
+  ) =>
+    admit
+      ? call('POST', `/groups/${group.code}/requests/${requestId}/admit`, {
+          token,
+        })
+      : call('DELETE', `/groups/${group.code}/requests/${requestId}`, {
+          token,
+        });
+
+  const openGroup = async (name?: string) => {
+    const leader = await createGroup(name);
+    await open(leader);
+
+    return leader;
+  };
+
+  const edit = ({ group }: Membership, sql: string) =>
+    runInDurableObject(env.GROUP_ROOM.getByName(group.code), (_, ctx) => {
+      ctx.storage.sql.exec(sql);
+    });
+  const stored = ({ group }: Membership) =>
+    runInDurableObject(env.GROUP_ROOM.getByName(group.code), (_, ctx) =>
+      JSON.stringify(
+        ['settings', 'members', 'requests'].map((table) =>
+          ctx.storage.sql.exec(`SELECT * FROM ${table}`).toArray(),
+        ),
+      ),
+    );
+
+  it('admits someone close by, whose token opens nothing before that', async () => {
+    const leader = await openGroup();
+    const friend = await join(leader.group.code, 'Sam');
+    const { token } = await ticketFor(leader);
+    expect(await status(leader, token)).toMatchObject({ status: 'pending' });
+    expect(
+      (await call('GET', `/groups/${leader.group.code}`, { token })).status,
+    ).toBe(401);
+
+    const [request] = (await state(leader)).requests;
+    expect(request).toMatchObject({ name: 'Pat', truck: 'Ninety' });
+    // Any member can admit, not only the leader.
+    expect((await answer(friend, request!.id, true)).status).toBe(204);
+    expect((await answer(leader, request!.id, true)).status).toBe(404);
+
+    const admitted = await status(leader, token);
+    if (admitted.status !== 'admitted') throw new Error(admitted.status);
+    expect(admitted.membership.token).toBe(token);
+    const group = await state(admitted.membership);
+    expect(group.code).toBe(leader.group.code);
+    expect(group.requests).toEqual([]);
+    expect(group.members.map(({ name }) => name)).toEqual([
+      'Chris',
+      'Sam',
+      'Pat',
+    ]);
+  });
+
+  it('tells people nearby only the name, tag and an id', async () => {
+    const leader = await openGroup('Close By');
+    await report(leader, ON_TRAILS);
+    expect(
+      (await search()).filter(({ name }) => name === 'Close By'),
+    ).toStrictEqual([{ id: leader.group.id, name: 'Close By', tag: 'slow' }]);
+
+    const response = await ask(leader);
+    const ticket = await response.json<JoinTicket>();
+    expect(Object.keys(ticket).sort()).toEqual(['expiresAt', 'token']);
+    expect(Object.keys(await status(leader, ticket.token)).sort()).toEqual([
+      'expiresAt',
+      'status',
+    ]);
+    // It stays out of the event-wide list too.
+    expect((await published()).map(({ id }) => id)).not.toContain(
+      leader.group.id,
+    );
+  });
+
+  it('is off by default, and members choose when to open and close it', async () => {
+    const leader = await createGroup();
+    expect((await state(leader)).nearby).toBeNull();
+    expect(await finds(leader)).toBe(false);
+    expect((await ask(leader)).status).toBe(404);
+
+    const before = Date.now();
+    const { nearby } = await (await open(leader)).json<GroupState>();
+    expect(Object.keys(nearby!)).toEqual(['closesAt']);
+    expect(nearby!.closesAt - before).toBeLessThan(11 * 60_000);
+    expect(await finds(leader)).toBe(true);
+
+    const { token } = await ticketFor(leader);
+    expect((await close(leader)).status).toBe(204);
+    expect(await finds(leader)).toBe(false);
+    expect((await ask(leader)).status).toBe(404);
+    expect(await status(leader, token)).toEqual({ status: 'declined' });
+    expect(await state(leader)).toMatchObject({ nearby: null, requests: [] });
+  });
+
+  it('closes itself and forgets where it was', async () => {
+    const leader = await openGroup();
+    await edit(
+      leader,
+      "UPDATE settings SET value = json_set(value, '$.nearby.closesAt', 1)",
+    );
+    expect((await state(leader)).nearby).toBeNull();
+    expect((await ask(leader)).status).toBe(404);
+    await runDurableObjectAlarm(env.GROUP_ROOM.getByName(leader.group.code));
+    expect(await finds(leader)).toBe(false);
+    expect(await stored(leader)).not.toContain('"lat');
+  });
+
+  it('wakes up in time to close', async () => {
+    const leader = await openGroup();
+    const { closesAt } = (await state(leader)).nearby!;
+    const alarm = () =>
+      runInDurableObject(
+        env.GROUP_ROOM.getByName(leader.group.code),
+        (_, ctx) => ctx.storage.getAlarm(),
+      );
+    expect(await alarm()).toBe(closesAt);
+    const { expiresAt } = await ticketFor(leader);
+    expect(await alarm()).toBe(Math.min(expiresAt, closesAt));
+    await runDurableObjectAlarm(env.GROUP_ROOM.getByName(leader.group.code));
+    expect(await alarm()).toBe(Math.min(expiresAt, closesAt));
+  });
+
+  it('closes when the member who opened it leaves', async () => {
+    const leader = await createGroup();
+    const friend = await join(leader.group.code);
+    await open(friend);
+    await call('DELETE', `/groups/${leader.group.code}/members/me`, {
+      token: friend.token,
+    });
+    expect((await state(leader)).nearby).toBeNull();
+    expect(await finds(leader)).toBe(false);
+  });
+
+  it('is only for people close by', async () => {
+    const leader = await openGroup();
+    expect(await finds(leader, north(60))).toBe(true);
+    expect(await finds(leader, north(400))).toBe(false);
+    expect((await ask(leader, 'Pat', north(400))).status).toBe(404);
+    expect((await state(leader)).requests).toEqual([]);
+    // Claiming a rough fix doesn't widen the search.
+    const rough = { ...north(400), accuracy: 5_000 };
+    expect((await call('POST', '/nearby', { body: rough })).status).toBe(400);
+    expect((await open(leader, rough)).status).toBe(400);
+  });
+
+  it("keeps only a rough spot for the member, and none of the asker's", async () => {
+    const leader = await createGroup();
+    await open(leader, { ...HERE, lat: 44.61237 });
+    await ask(leader, 'Pat', { ...HERE, lat: 44.61281 });
+    const everything = await stored(leader);
+    expect(everything).toContain('44.612');
+    expect(everything).not.toMatch(/44\.612\d/);
+    expect(JSON.stringify(await state(leader))).not.toContain('44.61');
+  });
+
+  it('declines without letting anyone in', async () => {
+    const leader = await openGroup();
+    const { token } = await ticketFor(leader);
+    const [request] = (await state(leader)).requests;
+    expect((await answer(leader, request!.id, false)).status).toBe(204);
+    expect(await status(leader, token)).toEqual({ status: 'declined' });
+    expect((await answer(leader, request!.id, true)).status).toBe(404);
+    expect(await state(leader)).toMatchObject({
+      requests: [],
+      members: [{ name: 'Chris' }],
+    });
+    expect(await stored(leader)).not.toContain('Pat');
+  });
+
+  it('expires requests nobody answers', async () => {
+    const leader = await openGroup();
+    const { token } = await ticketFor(leader);
+    const [request] = (await state(leader)).requests;
+    await edit(leader, 'UPDATE requests SET expires_at = 1');
+    expect((await state(leader)).requests).toEqual([]);
+    expect((await poll(leader, token)).status).toBe(404);
+    expect((await answer(leader, request!.id, true)).status).toBe(404);
+    await runDurableObjectAlarm(env.GROUP_ROOM.getByName(leader.group.code));
+    expect(await stored(leader)).not.toContain('Pat');
+  });
+
+  it('needs the right token to follow a request, and membership to answer it', async () => {
+    const [leader, other] = [await openGroup(), await openGroup()];
+    const { token } = await ticketFor(leader);
+    const [request] = (await state(leader)).requests;
+    expect((await poll(leader, 'wrong')).status).toBe(404);
+    expect((await poll(leader, '')).status).toBe(404);
+    expect((await poll(other, token)).status).toBe(404);
+    const outsiders = [token, other.token].map((outsider) =>
+      answer({ ...leader, token: outsider }, request!.id, true),
+    );
+    expect((await Promise.all(outsiders)).map((r) => r.status)).toEqual([
+      401, 401,
+    ]);
+    expect((await open({ ...leader, token: other.token })).status).toBe(401);
+    expect(
+      (await call('POST', '/nearby', { event: 'nope', body: HERE })).status,
+    ).toBe(401);
+    expect(await status(leader, token)).toMatchObject({ status: 'pending' });
+  });
+
+  it('lets the asker give up, even right after being admitted', async () => {
+    const leader = await openGroup();
+    const cancel = (token: string) =>
+      call('DELETE', `/nearby/${leader.group.id}/requests/me`, { token });
+    const [first, second] = [
+      await ticketFor(leader, 'Pat'),
+      await ticketFor(leader, 'Sam'),
+    ];
+    await cancel(first.token);
+    const { requests } = await state(leader);
+    expect(requests.map(({ name }) => name)).toEqual(['Sam']);
+    await answer(leader, requests[0]!.id, true);
+    await cancel(second.token);
+    expect((await state(leader)).members).toHaveLength(1);
+  });
+
+  it('caps how many can wait', async () => {
+    const leader = await openGroup();
+    const responses = await Promise.all(
+      Array.from({ length: 12 }, () => ask(leader)),
+    );
+    expect(responses.filter(({ status }) => status === 201)).toHaveLength(10);
+    expect(responses.filter(({ status }) => status === 409)).toHaveLength(2);
+  });
+
+  it('limits how often one address can look around', async () => {
+    const responses = await Promise.all(
+      // Enough to go over the limit even if a new minute starts halfway.
+      Array.from({ length: 130 }, () =>
+        call('POST', '/nearby', { body: HERE, ip: '192.0.2.1' }),
+      ),
+    );
+    expect(responses.some(({ status }) => status === 429)).toBe(true);
   });
 });
 

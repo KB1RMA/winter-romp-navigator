@@ -1,12 +1,26 @@
 import type {
+  GroupDetails,
   GroupState,
   GroupUpdate,
+  JoinRequest,
+  JoinStatus,
+  JoinTicket,
   Member,
   MemberDetails,
   Membership,
+  NearbyFix,
   Position,
+  Radio,
 } from '@romp/shared';
 import { DurableObject } from 'cloudflare:workers';
+import {
+  isOpenTo,
+  MAX_PENDING,
+  type NearbyWindow,
+  REQUEST_MS,
+  roughly,
+  WINDOW_MS,
+} from './nearby';
 import { hashToken, randomToken } from './security';
 
 const HOUR_MS = 3_600_000;
@@ -22,6 +36,10 @@ type Settings = {
   tag: string;
   published: boolean;
   expiresAt: number;
+  /** This and `nearby` are missing from groups made before they existed. */
+  radio?: Radio | null;
+  /** Lets people close by ask to join. */
+  nearby?: (NearbyWindow & { openedBy: string }) | null;
 };
 type MemberRow = {
   id: string;
@@ -44,7 +62,7 @@ export class GroupRoom extends DurableObject<Env> {
   /** Returns null when the code is already in use. */
   async create(
     code: string,
-    group: { name: string; tag: string },
+    group: GroupDetails,
     member: MemberDetails,
   ): Promise<Membership | null> {
     if (this.settings()) return null;
@@ -64,16 +82,8 @@ export class GroupRoom extends DurableObject<Env> {
   async join(member: MemberDetails): Promise<Membership | null> {
     const token = randomToken();
     const tokenHash = await hashToken(token);
-    if (!this.settings() || this.members().length >= MAX_MEMBERS) return null;
-    const memberId = crypto.randomUUID();
-    this.ctx.storage.sql.exec(
-      'INSERT INTO members (id, name, truck, token_hash, joined_at) VALUES (?, ?, ?, ?, ?)',
-      memberId,
-      member.name,
-      member.truck,
-      tokenHash,
-      Date.now(),
-    );
+    if (!this.settings() || this.isFull()) return null;
+    const memberId = this.addMember(member, tokenHash);
     this.broadcast();
 
     const group = this.state();
@@ -96,9 +106,131 @@ export class GroupRoom extends DurableObject<Env> {
   state(): GroupState | null {
     const settings = this.settings();
     if (!settings) return null;
-    const { id, code, name, tag, published } = settings;
+    const { id, code, name, tag, published, radio = null } = settings;
+    const window = this.openWindow();
 
-    return { id, code, name, tag, published, members: this.members() };
+    return {
+      id,
+      code,
+      name,
+      tag,
+      published,
+      radio,
+      nearby: window && { closesAt: window.closesAt },
+      requests: this.requests(),
+      members: this.members(),
+    };
+  }
+
+  /** Lets people close by ask to join for a while. Opening again moves the spot and restarts the clock. */
+  async openNearby(
+    memberId: string,
+    fix: NearbyFix,
+  ): Promise<GroupState | null> {
+    const settings = this.settings();
+    if (!settings) return null;
+    const closesAt = Date.now() + WINDOW_MS;
+    this.saveSettings({
+      ...settings,
+      nearby: { ...roughly(fix), closesAt, openedBy: memberId },
+    });
+    await this.wakeBy(closesAt);
+    await this.changed();
+
+    return this.state();
+  }
+
+  /** Also turns away everyone still waiting. */
+  async closeNearby() {
+    this.forgetWindow();
+    this.ctx.storage.sql.exec(
+      "UPDATE requests SET declined = 1, name = '', truck = ''",
+    );
+    await this.changed();
+  }
+
+  /**
+   * Keeps only a hash of the asker's token, which becomes their membership token if a
+   * member admits them. Their position is checked and never stored.
+   */
+  async ask(
+    member: MemberDetails,
+    fix: NearbyFix,
+  ): Promise<JoinTicket | 'closed' | 'busy'> {
+    const token = randomToken();
+    const tokenHash = await hashToken(token);
+    const window = this.openWindow();
+    if (!window || !isOpenTo(window, fix)) return 'closed';
+    if (this.isFull() || this.requests().length >= MAX_PENDING) return 'busy';
+    const expiresAt = Date.now() + REQUEST_MS;
+    this.ctx.storage.sql.exec(
+      'INSERT INTO requests (id, name, truck, token_hash, expires_at) VALUES (?, ?, ?, ?, ?)',
+      crypto.randomUUID(),
+      member.name,
+      member.truck,
+      tokenHash,
+      expiresAt,
+    );
+    this.broadcast();
+    await this.wakeBy(expiresAt);
+
+    return { token, expiresAt };
+  }
+
+  /** Returns null when the token matches nothing, or the request ran out. */
+  async joinStatus(token: string): Promise<JoinStatus | null> {
+    const memberId = await this.authenticate(token);
+    const group = this.state();
+    if (memberId && group)
+      return { status: 'admitted', membership: { memberId, token, group } };
+    const request = this.ctx.storage.sql
+      .exec<{ declined: number; expires_at: number }>(
+        'SELECT declined, expires_at FROM requests WHERE token_hash = ? AND expires_at > ?',
+        await hashToken(token),
+        Date.now(),
+      )
+      .toArray()[0];
+    if (!request) return null;
+
+    return request.declined
+      ? { status: 'declined' }
+      : { status: 'pending', expiresAt: request.expires_at };
+  }
+
+  /** Someone admitted just before they gave up leaves again. */
+  async cancelRequest(token: string) {
+    const memberId = await this.authenticate(token);
+    if (memberId) return this.leave(memberId);
+    this.ctx.storage.sql.exec(
+      'DELETE FROM requests WHERE token_hash = ?',
+      await hashToken(token),
+    );
+    this.broadcast();
+  }
+
+  admit(requestId: string): 'admitted' | 'gone' | 'full' {
+    const request = this.ctx.storage.sql
+      .exec<{ name: string; truck: string; token_hash: string }>(
+        'SELECT name, truck, token_hash FROM requests WHERE id = ? AND declined = 0 AND expires_at > ?',
+        requestId,
+        Date.now(),
+      )
+      .toArray()[0];
+    if (!request) return 'gone';
+    if (this.isFull()) return 'full';
+    this.addMember(request, request.token_hash);
+    this.ctx.storage.sql.exec('DELETE FROM requests WHERE id = ?', requestId);
+    this.broadcast();
+
+    return 'admitted';
+  }
+
+  decline(requestId: string) {
+    this.ctx.storage.sql.exec(
+      "UPDATE requests SET declined = 1, name = '', truck = '' WHERE id = ?",
+      requestId,
+    );
+    this.broadcast();
   }
 
   async updatePosition(memberId: string, position: Position) {
@@ -137,6 +269,9 @@ export class GroupRoom extends DurableObject<Env> {
       name: changes.name ?? settings.name,
       tag: changes.tag ?? settings.tag,
       published: changes.published ?? settings.published,
+      // Null means they stopped using one, so it isn't the same as leaving it out.
+      radio:
+        changes.radio === undefined ? (settings.radio ?? null) : changes.radio,
     });
     await this.changed();
 
@@ -149,6 +284,8 @@ export class GroupRoom extends DurableObject<Env> {
       socket.close(4001, 'left');
     });
     if (this.members().length === 0) return this.destroy();
+    // The window holds roughly where they are, so it goes with them.
+    if (this.settings()?.nearby?.openedBy === memberId) this.forgetWindow();
     await this.changed();
   }
 
@@ -188,8 +325,25 @@ export class GroupRoom extends DurableObject<Env> {
       "UPDATE members SET position = NULL WHERE json_extract(position, '$.at') < ?",
       Date.now() - POSITION_LIFETIME_MS,
     );
+    this.ctx.storage.sql.exec(
+      'DELETE FROM requests WHERE expires_at <= ?',
+      Date.now(),
+    );
+    if (!this.openWindow()) this.forgetWindow();
     await this.changed();
-    await this.ctx.storage.setAlarm(Date.now() + HOUR_MS);
+    await this.ctx.storage.setAlarm(
+      Math.min(
+        Date.now() + HOUR_MS,
+        this.openWindow()?.closesAt ?? Infinity,
+        ...this.expiries(),
+      ),
+    );
+  }
+
+  /** Brings the next clean-up forward if it is planned for later than this. */
+  private async wakeBy(at: number) {
+    const planned = await this.ctx.storage.getAlarm();
+    if (planned === null || planned > at) await this.ctx.storage.setAlarm(at);
   }
 
   private async destroy() {
@@ -226,7 +380,20 @@ export class GroupRoom extends DurableObject<Env> {
           ]
         : [],
     );
-    await this.hub().report({ id, name, tag, published, trucks });
+    const window = this.openWindow();
+    await this.hub().report({
+      id,
+      room: this.ctx.id.toString(),
+      name,
+      tag,
+      published,
+      nearby: window && {
+        lat: window.lat,
+        lon: window.lon,
+        closesAt: window.closesAt,
+      },
+      trucks,
+    });
   }
 
   private broadcast() {
@@ -242,6 +409,56 @@ export class GroupRoom extends DurableObject<Env> {
 
   private hub() {
     return this.env.EVENT_HUB.getByName('event');
+  }
+
+  private openWindow() {
+    const window = this.settings()?.nearby;
+
+    return window && window.closesAt > Date.now() ? window : null;
+  }
+
+  private forgetWindow() {
+    const settings = this.settings();
+    if (settings?.nearby) this.saveSettings({ ...settings, nearby: null });
+  }
+
+  private requests(): JoinRequest[] {
+    return this.ctx.storage.sql
+      .exec<{ id: string; name: string; truck: string; expires_at: number }>(
+        'SELECT id, name, truck, expires_at FROM requests WHERE declined = 0 AND expires_at > ? ORDER BY expires_at, rowid',
+        Date.now(),
+      )
+      .toArray()
+      .map(({ expires_at: expiresAt, ...request }) => ({
+        ...request,
+        expiresAt,
+      }));
+  }
+
+  /** Declined requests count too: they are kept until then so the asker can be told. */
+  private expiries(): number[] {
+    return this.ctx.storage.sql
+      .exec<{ expires_at: number }>('SELECT expires_at FROM requests')
+      .toArray()
+      .map(({ expires_at: expiresAt }) => expiresAt);
+  }
+
+  private isFull() {
+    return this.members().length >= MAX_MEMBERS;
+  }
+
+  private addMember({ name, truck }: MemberDetails, tokenHash: string) {
+    const memberId = crypto.randomUUID();
+    this.ctx.storage.sql.exec(
+      'INSERT INTO members (id, name, truck, token_hash, joined_at) VALUES (?, ?, ?, ?, ?)',
+      memberId,
+      name,
+      truck,
+      tokenHash,
+      Date.now(),
+    );
+
+    return memberId;
   }
 
   private members(): Member[] {
@@ -285,6 +502,14 @@ export class GroupRoom extends DurableObject<Env> {
         token_hash TEXT NOT NULL UNIQUE,
         joined_at INTEGER NOT NULL,
         position TEXT
+      );
+      CREATE TABLE IF NOT EXISTS requests (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        truck TEXT NOT NULL,
+        token_hash TEXT NOT NULL UNIQUE,
+        expires_at INTEGER NOT NULL,
+        declined INTEGER NOT NULL DEFAULT 0
       );
     `);
   }

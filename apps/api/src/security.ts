@@ -1,6 +1,5 @@
-// No 0/O, 1/I/L or U: codes get read aloud over the radio.
+// Must match CODE_PATTERN in packages/shared.
 const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
-export const CODE_PATTERN = /^[2-9A-HJKMNP-TV-Z]{6}$/;
 
 const hex = (bytes: Uint8Array) =>
   [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
