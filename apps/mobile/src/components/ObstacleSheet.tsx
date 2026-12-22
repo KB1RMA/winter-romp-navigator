@@ -72,30 +72,39 @@ export const ObstacleSheet = ({
       )}
       <View style={styles.actions}>
         {latest && canConfirm(latest, now) ? (
-          <Button
-            label="Still like this"
-            onPress={() => reportActions.confirm(latest.id)}
-          />
+          <View style={styles.action}>
+            <Button
+              label="Still like this"
+              onPress={() => reportActions.confirm(latest.id)}
+            />
+          </View>
         ) : null}
-        <Button
-          label="Report what it's like now"
-          kind={latest ? 'secondary' : 'primary'}
-          onPress={() => {
-            router.push({ pathname: '/report/new', params: { obstacle: id } });
-          }}
-        />
-        {latest ? (
+        <View style={styles.action}>
           <Button
-            label={
-              obstacle.reports.length > 1
-                ? `All ${obstacle.reports.length} reports`
-                : 'More about this report'
-            }
-            kind="secondary"
+            label="New report"
+            kind={latest ? 'secondary' : 'primary'}
             onPress={() => {
-              router.push({ pathname: '/obstacle/[id]', params: { id } });
+              router.push({
+                pathname: '/report/new',
+                params: { obstacle: id },
+              });
             }}
           />
+        </View>
+        {latest ? (
+          <View style={styles.action}>
+            <Button
+              label={
+                obstacle.reports.length > 1
+                  ? `See ${obstacle.reports.length} reports`
+                  : 'More'
+              }
+              kind="secondary"
+              onPress={() => {
+                router.push({ pathname: '/obstacle/[id]', params: { id } });
+              }}
+            />
+          </View>
         ) : null}
       </View>
       {latest ? (
@@ -120,5 +129,12 @@ const styles = StyleSheet.create({
   condition: { fontSize: 19, fontWeight: '800' },
   note: { fontSize: 16, color: colors.text },
   detail: { fontSize: 15, color: colors.muted },
-  actions: { gap: 8, paddingVertical: 6 },
+  // Side by side where they fit, so the sheet leaves room for the map.
+  actions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    paddingVertical: 6,
+  },
+  action: { flexGrow: 1, flexBasis: '30%', minWidth: 130 },
 });

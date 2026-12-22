@@ -5,7 +5,7 @@ import { conditionStyles, OLD_COLOR } from '@/components/conditionStyles';
 import { useGlyphs } from '@/hooks/useGlyphs';
 import { useLayout } from '@/hooks/useLayout';
 import { type Obstacle, obstacleName } from '@/model/obstacles';
-import { describeReport, freshness } from '@/model/reports';
+import { describeReport, freshness, minutesOld } from '@/model/reports';
 import { trailNetwork } from '@/model/trailNetwork';
 
 /** Matches the font bundled in assets/glyphs. */
@@ -44,6 +44,7 @@ export const ObstacleLayer = ({ obstacles, now, onSelect }: Props) => {
           properties: {
             id,
             reported: latest !== undefined,
+            minutes: latest ? minutesOld(latest, now) : 0,
             freshness: age,
             color:
               latest && age !== 'old'
@@ -102,8 +103,10 @@ export const ObstacleLayer = ({ obstacles, now, onSelect }: Props) => {
             'text-field': ['get', 'label'],
             'text-font': FONT,
             'text-size': tablet ? 16 : 13,
-            'text-anchor': 'top',
-            'text-offset': [0, 1.2],
+            'text-variable-anchor': ['top', 'bottom'],
+            'text-radial-offset': 1.2,
+            // Where labels collide, the newest report keeps its label.
+            'symbol-sort-key': ['get', 'minutes'],
             'text-optional': true,
           }}
           paint={{

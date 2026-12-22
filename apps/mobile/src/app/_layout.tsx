@@ -28,7 +28,11 @@ export default function RootLayout() {
           isHidden(route.name, locked) ? <LockedScreen /> : <>{children}</>
         }
       >
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="(tabs)"
+          // The title is what the back button says on the screens above.
+          options={{ headerShown: false, title: 'Back' }}
+        />
         <Stack.Screen
           name="history"
           options={{ headerShown: false, presentation: 'fullScreenModal' }}

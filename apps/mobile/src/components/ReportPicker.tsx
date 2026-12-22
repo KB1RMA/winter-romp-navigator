@@ -121,7 +121,7 @@ export const ReportPicker = ({ about, at, onReported }: Props) => {
             style={({ pressed }) => [
               styles.choice,
               {
-                minHeight: tablet ? 88 : 60,
+                minHeight: tablet ? 96 : 84,
                 backgroundColor: conditionStyles[value].color,
                 opacity: pressed || busy ? 0.6 : 1,
               },
@@ -165,6 +165,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 6,
+    paddingVertical: 8,
     gap: 2,
   },
   choiceLabel: {

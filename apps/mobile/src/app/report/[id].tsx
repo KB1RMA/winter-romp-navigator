@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { Alert } from 'react-native';
 import { reportActions } from '@/actions/reportActions';
 import {
   ActionRow,
@@ -106,9 +107,18 @@ const Editor = ({ own }: { own: OwnReport }) => {
         <ActionRow
           label="Delete this report"
           danger
-          onPress={async () => {
-            router.back();
-            await reportActions.remove(id);
+          onPress={() => {
+            Alert.alert('Delete this report?', "This can't be undone.", [
+              { text: 'Cancel', style: 'cancel' },
+              {
+                text: 'Delete',
+                style: 'destructive',
+                onPress: () => {
+                  router.back();
+                  void reportActions.remove(id);
+                },
+              },
+            ]);
           }}
         />
       </Section>

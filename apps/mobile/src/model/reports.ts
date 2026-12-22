@@ -76,12 +76,21 @@ export const reportAge = (at: number, now: number) => {
 
 type Seen = Pick<Report, 'condition' | 'at' | 'confirmedAt'>;
 
+type Times = Pick<Seen, 'at' | 'confirmedAt'>;
+
+/** Since someone last saw it like this. */
+const ageOf = ({ at, confirmedAt }: Times, now: number) =>
+  now - Math.max(at, confirmedAt ?? 0);
+
+export const minutesOld = (report: Times, now: number) =>
+  Math.round(ageOf(report, now) / 60_000);
+
 /** Thaw and frost change a trail within hours, so a report fades and then turns old. */
 export const freshness = (
-  { at, confirmedAt }: Pick<Report, 'at' | 'confirmedAt'>,
+  report: Times,
   now: number,
 ): 'fresh' | 'aging' | 'old' => {
-  const age = now - Math.max(at, confirmedAt ?? 0);
+  const age = ageOf(report, now);
   if (age >= OLD_MS) return 'old';
 
   return age >= AGING_MS ? 'aging' : 'fresh';
