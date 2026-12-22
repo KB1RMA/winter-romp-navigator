@@ -44,6 +44,8 @@ export type MatchState = {
   places: Record<string, Candidate>;
   /** The way the truck last moved, and where that was measured from. */
   course: { bearing: number | null; from: LngLat };
+  /** The way it points. Unlike `course`, this stays put when it slides back down a hill. */
+  facing: { bearing: number | null; from: LngLat };
   decision: Decision;
   /** Which way it drives the current trail, and how far. `turned` is how far it has since gone the other way. */
   way: { trailId: string; way: Way; turned: number; driven: number } | null;
@@ -193,6 +195,7 @@ export const startMatching = (network: Network): MatchState => ({
   beliefs: evenBeliefs(network),
   places: {},
   course: { bearing: null, from: [0, 0] },
+  facing: { bearing: null, from: [0, 0] },
   decision: { status: 'unsure', maybe: [] },
   way: null,
 });
@@ -230,6 +233,18 @@ const nextCourse = (
 
   return { bearing: bearingBetween(course.from, here), from: here };
 };
+
+const nextFacing = (
+  facing: MatchState['facing'],
+  course: number | null,
+  here: LngLat,
+): MatchState['facing'] =>
+  facing.bearing !== null &&
+  course !== null &&
+  angleBetween(facing.bearing, course) > 120 &&
+  distanceMeters(facing.from, here) < TURNED_M
+    ? facing
+    : { bearing: course, from: here };
 
 /** Every trail on the same ground as this one, itself included. */
 const sharingGround = (
@@ -390,6 +405,7 @@ export const matchFix = (
     beliefs,
     places,
     course,
+    facing: nextFacing(before.facing, course.bearing, pointOf(fix)),
     decision,
     way:
       decision.status === 'on'

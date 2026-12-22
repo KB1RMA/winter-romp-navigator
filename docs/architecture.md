@@ -102,7 +102,12 @@ Pure functions in `apps/mobile/src/model`, tested with made-up drives in `naviga
 
 - MapLibre Native has no 3D terrain, so the view is a tilted map over lidar shading, not real hills.
 - Arrows are drawn only on trails that run one way for their whole length, so the map never disagrees with the cards.
-- Hidden layers stay mounted. One added again later would cover the trails.
+- Hidden layers stay mounted. One added again later would cover the trails. The terrain and photo share one layer and swap its picture, since each takes up to 64 MB of memory unpacked.
+- `course` is the way the truck last moved, and `facing` the way it points. The view follows `facing`, so sliding back down a hill does not spin the map.
 - iOS fits an area to the current tilt, so the map is flattened before it shows the whole event.
 
-`/drive?practice=<trail id>` drives a made-up truck, for trying the view away from the event. It replaces GPS inside `useDrive` only, so its positions cannot reach sharing or recording. A purple bar marks it the whole time. It never picks a one-way trail the wrong way, but "Turn around" does, to show the warning.
+`/drive?practice=<trail id>` drives a made-up truck, for trying the view away from the event. It replaces GPS inside `useDrive` only, so its positions cannot reach sharing or recording. A purple bar marks it the whole time.
+
+- It plays the event as it is: 3 to 5 trucks close together at walking pace, slower on slopes. At the foot of a steep hill or on rough ground a truck may stop, slide back and try again, and everyone behind waits.
+- `practice.ts` moves every truck one second at a time. The same trail always plays the same way, so a drive can be repeated and tested.
+- It never picks a one-way trail the wrong way, but "Turn around" does, to show the warning.

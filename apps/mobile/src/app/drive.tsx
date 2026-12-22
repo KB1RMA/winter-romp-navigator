@@ -87,6 +87,7 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
           current={current}
           trailId={where.status === 'on' ? where.trailId : null}
           now={now}
+          practiceTrucks={practice?.trucks ?? null}
         />
         {practice ? (
           <View

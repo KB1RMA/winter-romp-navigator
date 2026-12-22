@@ -5,10 +5,12 @@ import type { LngLat } from './geo.ts';
 import { type Ahead, lookAhead } from './lookAhead.ts';
 import type { Network, NetworkTrail } from './network.ts';
 import {
+  describePractice,
   drivePractice,
   isAway,
   type Practice,
   practiceFix,
+  practicePlace,
   startPractice,
   turnAround,
 } from './practice.ts';
@@ -590,59 +592,90 @@ test('gives the grade, water and frozen-only warning ahead', () => {
 /** A practice drive, second by second. */
 const practiceRun = (map: Network, start: Practice, seconds: number) =>
   Array.from({ length: seconds }).reduce<Practice[]>(
-    (states) => [...states, drivePractice(map, states.at(-1) ?? start, 1)],
+    (states) => [...states, drivePractice(map, states.at(-1) ?? start)],
     [start],
   );
 
 const followPractice = (map: Network, states: Practice[]) =>
   states
     .map((state, second) => practiceFix(map, state, START + second * 1000))
+    .filter((fix) => fix !== null)
     .reduce((state, fix) => matchFix(map, state, fix), startMatching(map));
 
-const practiceMap = network([
-  trail(
-    'one',
-    [
-      [0, 0],
+const begin = (map: Network, trailId: string) => {
+  const start = startPractice(map, trailId);
+  assert.ok(start);
+
+  return start;
+};
+
+/** A one-way trail over a steep hill, then a way on, and a trail that may not be entered. */
+const practiceMap = network(
+  [
+    trail(
+      'one',
+      [
+        [0, 0],
+        [400, 0],
+      ],
+      { oneWayNote: true, difficulty: 'moderate' },
+    ),
+    trail('two', [
       [400, 0],
-    ],
-    { oneWayNote: true },
-  ),
-  trail('two', [
-    [400, 0],
-    [400, 300],
-  ]),
-  // Runs into the junction, so it may not be entered from there.
-  trail(
-    'wrong',
-    [
-      [800, 0],
-      [400, 0],
-    ],
-    { oneWayNote: true },
-  ),
-]);
+      [400, 300],
+    ]),
+    trail(
+      'wrong',
+      [
+        [800, 0],
+        [400, 0],
+      ],
+      { oneWayNote: true },
+    ),
+  ],
+  // Up 15 m between 150 and 230 m along, then level.
+  ([lon]) =>
+    Math.min(15, Math.max(0, ((lon + 69.4) * LON_M - 150) * 0.19)) / 0.3048,
+);
 
 test('a practice drive goes on at a junction, never against a one-way trail', () => {
-  const start = startPractice(practiceMap, 'one');
-  assert.ok(start);
-  const states = practiceRun(practiceMap, start, 300);
-
-  assert.deepEqual(
-    [...new Set(states.map(({ trailId }) => trailId))],
-    ['one', 'two'],
+  const places = practiceRun(practiceMap, begin(practiceMap, 'one'), 900).map(
+    practicePlace,
   );
+
+  assert.ok(places.some((place) => place?.trailId === 'two'));
+  assert.ok(places.every((place) => place?.trailId !== 'wrong'));
   assert.ok(
-    states.every(({ trailId, way }) => trailId !== 'one' || way === 'forward'),
+    places.every(
+      (place) => place?.trailId !== 'one' || place.way === 'forward',
+    ),
   );
 });
 
-test('a practice drive is matched like a real one, and warns after turning around', () => {
-  const start = startPractice(practiceMap, 'one');
-  assert.ok(start);
-  const there = practiceRun(practiceMap, start, 40);
-  const [last = start] = there.slice(-1);
-  const back = practiceRun(practiceMap, turnAround(last), 25);
+test('a practice bunch crawls, gets stuck on the hill and waits in line', () => {
+  const states = practiceRun(practiceMap, begin(practiceMap, 'one'), 600);
+  const trucks = states.flatMap((state) => state.trucks);
+  const statuses = states.map((state) => describePractice(state).status);
+
+  assert.ok(trucks.every(({ speed }) => speed <= 2.7));
+  assert.ok(trucks.some(({ moves }) => moves.length > 0));
+  assert.ok(statuses.includes('waiting'));
+  assert.ok((states[0]?.trucks.length ?? 0) >= 3);
+  assert.ok(
+    states.every((state) =>
+      state.trucks.every(({ at }, index) => {
+        const ahead = state.trucks[index - 1];
+
+        return !ahead || ahead.at - at > 3;
+      }),
+    ),
+  );
+});
+
+test('a stuck bunch keeps its trail and direction, and warns after turning around', () => {
+  const there = practiceRun(practiceMap, begin(practiceMap, 'one'), 200);
+  const [last = begin(practiceMap, 'one')] = there.slice(-1);
+  const back = practiceRun(practiceMap, turnAround(last), 60);
   const direction = (states: Practice[]) =>
     lookAhead(
       practiceMap,
@@ -656,6 +689,35 @@ test('a practice drive is matched like a real one, and warns after turning aroun
   assert.equal(direction([...there, ...back.slice(1)]), 'against');
 });
 
+test('sliding back down a hill does not turn the view around', () => {
+  const map = network([
+    trail('hill', [
+      [0, 0],
+      [400, 0],
+    ]),
+  ]);
+  const up = drive(
+    [
+      [0, 0],
+      [100, 0],
+    ],
+    { speed: 2, error: 0 },
+  );
+  const down = drive(
+    [
+      [100, 0],
+      [91, 0],
+    ],
+    { speed: 3, error: 0, from: START + 51_000 },
+  );
+  const facing = [...up, ...down].reduce(
+    (state, fix) => matchFix(map, state, fix),
+    startMatching(map),
+  ).facing.bearing;
+
+  assert.ok(facing !== null && Math.abs(facing - 90) < 25);
+});
+
 test('a practice drive stops at the end of a one-way trail that leads nowhere', () => {
   const map = network([
     trail(
@@ -667,12 +729,11 @@ test('a practice drive stops at the end of a one-way trail that leads nowhere', 
       { oneWayNote: true },
     ),
   ]);
-  const start = startPractice(map, 'unknown');
-  assert.ok(start);
-  const states = practiceRun(map, start, 100);
+  const [last] = practiceRun(map, begin(map, 'unknown'), 400).slice(-1);
 
-  assert.equal(states.at(-1)?.finished, true);
-  assert.equal(states.at(-1)?.way, 'forward');
+  assert.ok(last);
+  assert.equal(last.finished, true);
+  assert.equal(practicePlace(last)?.way, 'forward');
 });
 
 test('a practice drive is offered only far from the trails', () => {

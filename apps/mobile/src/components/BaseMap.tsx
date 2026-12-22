@@ -135,23 +135,15 @@ export const BaseMap = ({
           }}
         />
       </ImageSource>
+      {/* One picture at a time: each takes up to 64 MB once unpacked. */}
       <ImageSource
-        id="aerial"
-        url={aerialPhoto}
+        id="ground"
+        url={terrain ? relief : aerialPhoto}
         coordinates={aerialCorners.detail}
       >
         <Layer
-          id="aerial"
+          id="ground"
           type="raster"
-          layout={visible(!terrain)}
-          paint={{ 'raster-fade-duration': 0 }}
-        />
-      </ImageSource>
-      <ImageSource id="relief" url={relief} coordinates={aerialCorners.detail}>
-        <Layer
-          id="relief"
-          type="raster"
-          layout={visible(terrain)}
           paint={{ 'raster-fade-duration': 0 }}
         />
       </ImageSource>

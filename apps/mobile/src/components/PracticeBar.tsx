@@ -4,6 +4,13 @@ import type { useDrive } from '@/hooks/useDrive';
 
 type Props = NonNullable<ReturnType<typeof useDrive>['practice']>;
 
+const statusText: Record<Props['status'], string> = {
+  driving: 'driving',
+  stuck: 'stuck, trying again',
+  waiting: 'waiting for the truck ahead',
+  finished: 'end of the trail',
+};
+
 const PRACTICE_COLOR = '#5F3DC4';
 
 const Action = ({ label, onPress }: { label: string; onPress: () => void }) => (
@@ -20,16 +27,21 @@ const Action = ({ label, onPress }: { label: string; onPress: () => void }) => (
 
 /** Always on screen in a practice drive, so nobody takes it for the real position. */
 export const PracticeBar = ({
-  finished,
+  status,
+  place,
+  count,
   signal,
+  faster,
   turnAround,
   toggleSignal,
+  toggleSpeed,
 }: Props) => (
   <View style={styles.bar}>
     <Text maxFontSizeMultiplier={1.2} style={styles.title}>
-      {finished
-        ? 'PRACTICE: end of the trail'
-        : 'PRACTICE: not your real position'}
+      PRACTICE: not your real position
+    </Text>
+    <Text maxFontSizeMultiplier={1.2} style={styles.detail}>
+      {`Truck ${String(place)} of ${String(count)}, ${statusText[status]}`}
     </Text>
     <View style={styles.actions}>
       <Action label="Turn around" onPress={turnAround} />
@@ -37,6 +49,7 @@ export const PracticeBar = ({
         label={signal ? 'Lose GPS' : 'Restore GPS'}
         onPress={toggleSignal}
       />
+      <Action label={faster ? 'Slower' : 'Faster'} onPress={toggleSpeed} />
     </View>
   </View>
 );
@@ -50,12 +63,13 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   title: { fontSize: 17, fontWeight: '800', color: colors.card },
+  detail: { fontSize: 15, fontWeight: '600', color: colors.card },
   actions: { flexDirection: 'row', gap: 8, marginTop: 6 },
   action: {
     flex: 1,
     minHeight: 48,
     borderRadius: 10,
-    paddingHorizontal: 12,
+    paddingHorizontal: 6,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.card,

@@ -33,6 +33,8 @@ type Props = {
   current: boolean;
   trailId: string | null;
   now: number;
+  /** Made-up trucks in a practice drive. Null shows the real group. */
+  practiceTrucks: { number: number; lon: number; lat: number }[] | null;
 };
 
 /** The truck, drawn over the map because the map moves under it. Gray once its position is not current. */
@@ -74,6 +76,7 @@ export const DriveMap = ({
   current,
   trailId,
   now,
+  practiceTrucks,
 }: Props) => {
   const cameraRef = useRef<CameraRef>(null);
   const { tablet, landscape } = useLayout();
@@ -141,10 +144,29 @@ export const DriveMap = ({
         cameraRef={cameraRef}
         movable={!steering}
         driving
-        members={(group?.members ?? []).filter(
-          ({ id }) => id !== session?.memberId,
-        )}
-        publishedGroups={publishedGroups.filter(({ id }) => id !== group?.id)}
+        members={
+          practiceTrucks?.map(({ number, lon, lat }) => ({
+            id: `practice-${String(number)}`,
+            name: `Practice ${String(number)}`,
+            truck: '',
+            leader: false,
+            position: {
+              lon,
+              lat,
+              accuracy: null,
+              heading: null,
+              speed: null,
+              at: now,
+              source: 'app' as const,
+            },
+          })) ??
+          (group?.members ?? []).filter(({ id }) => id !== session?.memberId)
+        }
+        publishedGroups={
+          practiceTrucks
+            ? []
+            : publishedGroups.filter(({ id }) => id !== group?.id)
+        }
         tracks={[]}
         selectedTrailId={trailId}
         onSelectTrail={() => undefined}

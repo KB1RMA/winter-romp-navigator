@@ -2,10 +2,13 @@ import { useEffect, useReducer, useState } from 'react';
 import { useNow } from '@/hooks/useNow';
 import { lookAhead } from '@/model/lookAhead';
 import {
+  describePractice,
   drivePractice,
+  FASTER,
   isAway,
   type Practice,
   practiceFix,
+  practiceTrucks,
   startPractice,
   turnAround,
 } from '@/model/practice';
@@ -26,7 +29,8 @@ type Action =
   | { type: 'position'; fix: Fix }
   | { type: 'practice-tick'; at: number }
   | { type: 'practice-turn' }
-  | { type: 'practice-signal' };
+  | { type: 'practice-signal' }
+  | { type: 'practice-speed' };
 
 const reduce = (state: State, action: Action): State => {
   const { match, practice } = state;
@@ -37,17 +41,17 @@ const reduce = (state: State, action: Action): State => {
     return { ...state, practice: turnAround(practice) };
   if (action.type === 'practice-signal')
     return { ...state, practice: { ...practice, signal: !practice.signal } };
-  const moved = drivePractice(trailNetwork, practice, TICK_MS / 1000);
+  if (action.type === 'practice-speed')
+    return { ...state, practice: { ...practice, faster: !practice.faster } };
+  // One step is one second, so going faster takes more of them.
+  const moved = Array.from({
+    length: practice.faster ? FASTER : 1,
+  }).reduce<Practice>((truck) => drivePractice(trailNetwork, truck), practice);
+  const fix = moved.signal ? practiceFix(trailNetwork, moved, action.at) : null;
 
   return {
     practice: moved,
-    match: moved.signal
-      ? matchFix(
-          trailNetwork,
-          match,
-          practiceFix(trailNetwork, moved, action.at),
-        )
-      : match,
+    match: fix ? matchFix(trailNetwork, match, fix) : match,
   };
 };
 
@@ -97,8 +101,8 @@ export const useDrive = (practiceTrailId: string | null) => {
 
   return {
     fix,
-    /** The way the truck last moved, or null until it has. */
-    course: match.course.bearing,
+    /** The way the truck points, or null until it has moved. */
+    course: match.facing.bearing,
     where,
     ahead,
     /** Whether the position is fresh and accurate enough to show as where the truck is. */
@@ -113,8 +117,13 @@ export const useDrive = (practiceTrailId: string | null) => {
       (problem !== null ||
         (fix !== null && isAway(trailNetwork, [fix.lon, fix.lat]))),
     practice: practice && {
-      finished: practice.finished,
+      ...describePractice(practice),
+      trucks: practiceTrucks(trailNetwork, practice),
       signal: practice.signal,
+      faster: practice.faster,
+      toggleSpeed: () => {
+        dispatch({ type: 'practice-speed' });
+      },
       turnAround: () => {
         dispatch({ type: 'practice-turn' });
       },
