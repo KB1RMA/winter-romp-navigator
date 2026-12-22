@@ -63,7 +63,7 @@ export const enableNotifications = async () => {
   const { granted } = await Notifications.requestPermissionsAsync();
   if (!granted)
     throw new Error(
-      "Turn on notifications for Romp Navigator in this device's settings.",
+      "Turn on notifications for No Whining in this device's settings.",
     );
   await register();
 };

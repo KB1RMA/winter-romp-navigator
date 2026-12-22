@@ -116,7 +116,7 @@ const Invite = ({ group }: { group: GroupState }) => {
           label="Invite people"
           onPress={() =>
             Share.share({
-              message: `Join "${group.name}" in Romp Navigator with code ${group.code}\n${link}`,
+              message: `Join "${group.name}" in the No Whining app with code ${group.code}\n${link}`,
             })
           }
         />

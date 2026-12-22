@@ -1,4 +1,4 @@
-# Romp Navigator
+# No Whining
 
 A companion app for the Winter Romp: the trail map with one-way directions, where your group is, and announcements from the organizers. It works next to onX and Gaia rather than replacing them.
 

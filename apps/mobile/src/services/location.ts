@@ -130,8 +130,8 @@ const syncUpdates = async () => {
         ? 'Recording your track'
         : 'Sharing your location',
       notificationBody: recordingId
-        ? 'Open Romp Navigator to stop recording.'
-        : 'Your group can see your truck. Open Romp Navigator to stop.',
+        ? 'Open the app to stop recording.'
+        : 'Your group can see your truck. Open the app to stop.',
       notificationColor: '#1F3D2B',
     },
   });
@@ -142,7 +142,7 @@ export const requestLocation = async () => {
   const permission = await Location.requestForegroundPermissionsAsync();
   if (!permission.granted)
     throw new Error(
-      "Allow location access for Romp Navigator in your phone's settings.",
+      "Allow location access for No Whining in your phone's settings.",
     );
 
   return permission;
@@ -202,7 +202,7 @@ export const findNearbyFix = async (): Promise<NearbyFix> => {
   const { ios, android } = await requestLocation();
   if (ios?.accuracy === 'reduced' || android?.accuracy === 'coarse')
     throw new Error(
-      "Turn on precise location for Romp Navigator in your phone's settings. An approximate one can't tell who is nearby.",
+      "Turn on precise location for No Whining in your phone's settings. An approximate one can't tell who is nearby.",
     );
   const location = await Location.getCurrentPositionAsync({
     accuracy: Location.Accuracy.High,

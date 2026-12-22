@@ -65,7 +65,7 @@ const placeXml = ({ name, notes, coordinates: [lon, lat] }: GpxPlace) =>
 export const toGpx = (tracks: GpxTrack[], places: GpxPlace[] = []) =>
   [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="Romp Navigator">',
+    '<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="No Whining">',
     ...places.map(placeXml),
     ...tracks.map(trackXml),
     '</gpx>',

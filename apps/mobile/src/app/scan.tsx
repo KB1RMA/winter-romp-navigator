@@ -18,7 +18,7 @@ const NoCamera = ({ blocked }: { blocked: boolean }) => (
     <Section title="No camera">
       <Paragraph>
         {blocked
-          ? 'Romp Navigator needs the camera to scan a QR code. You can also close this and enter the group code.'
+          ? 'Scanning a QR code needs the camera. You can also close this and enter the group code.'
           : "The camera didn't start. Close this and enter the group code instead."}
       </Paragraph>
     </Section>
@@ -98,7 +98,7 @@ export default function ScanScreen() {
           >
             <Text style={styles.hintText}>
               {unreadable
-                ? "That isn't a Romp Navigator group. Look for the QR code on their Group tab."
+                ? "That isn't a group invite. Look for the QR code on their Group tab."
                 : "Point the camera at the QR code on a member's Group tab."}
             </Text>
           </View>
