@@ -31,6 +31,8 @@
       "database_id": "00000000-0000-0000-0000-000000000000",
     },
   ],
+  // Photos in trail reports. Never make this bucket public: see docs/reports.md.
+  "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "winter-romp-photos" }],
   "queues": {
     "producers": [{ "binding": "PUSH_QUEUE", "queue": "winter-romp-push" }],
     "consumers": [
@@ -62,6 +64,7 @@
   "env": {
     // A copy for trying the app out, with its own data. Bindings are not inherited, so they repeat here.
     // Deploy it with `npm run deploy:test`.
+    // It has no bucket yet, so its reports are without photos. See docs/reports.md > Setting up photos.
     "test": {
       "name": "winter-romp-api-test",
       "workers_dev": true,
