@@ -67,8 +67,13 @@ export type ReliefFile =
   | 'glyphs/8192-8447';
 
 /** How many times taller than real the hills are drawn. The land is gentle, so real height looks flat. */
-export const HILL_SCALES = [1, 2, 3] as const;
+export const HILL_SCALES = [1, 2, 3, 4, 5] as const;
 export type HillScale = (typeof HILL_SCALES)[number];
+export const DEFAULT_HILL_SCALE: HillScale = 3;
+
+/** One step taller or flatter, stopping at either end. */
+export const stepHillScale = (scale: HillScale, step: 1 | -1): HillScale =>
+  HILL_SCALES[HILL_SCALES.indexOf(scale) + step] ?? scale;
 
 export const nextHillScale = (scale: HillScale): HillScale =>
   HILL_SCALES[(HILL_SCALES.indexOf(scale) + 1) % HILL_SCALES.length] ?? 1;

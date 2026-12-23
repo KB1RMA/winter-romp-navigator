@@ -15,6 +15,7 @@ import {
   HILL_SCALES,
   type HillScale,
   nextHillScale,
+  stepHillScale,
   otherTrucks,
   practiceOthers,
 } from './reliefScene.ts';
@@ -137,6 +138,13 @@ test('the hill scale is always said, and comes back around', () => {
     HILL_SCALES.reduce<HillScale>((scale) => nextHillScale(scale), 1),
     1,
   );
+});
+
+test('less and more hill stop at either end', () => {
+  assert.equal(stepHillScale(3, 1), 4);
+  assert.equal(stepHillScale(3, -1), 2);
+  assert.equal(stepHillScale(1, -1), 1);
+  assert.equal(stepHillScale(5, 1), 5);
 });
 
 test('speed readings add up over a long drive', () => {

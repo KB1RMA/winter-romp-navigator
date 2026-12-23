@@ -1,3 +1,5 @@
+import type { HillScale } from './reliefScene';
+
 /**
  * The aerial photos, newest first. `feet` is how much ground one dot covers as bundled, so smaller is sharper.
  * All are summer photos except 2023, taken in November with most leaves down.
@@ -25,6 +27,8 @@ export type MapLayers = {
   water: boolean;
   /** The land as a surface instead of flat. Missing in settings saved before the two shared a screen. */
   threeD?: boolean;
+  /** How many times taller than real the 3D hills are drawn. Missing until someone changes it. */
+  hillScale?: HillScale;
 };
 
 export const photoYearOf = ({ photoYear }: MapLayers): PhotoYear =>

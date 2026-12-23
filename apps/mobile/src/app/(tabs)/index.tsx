@@ -33,8 +33,7 @@ import { useReports } from '@/hooks/useReports';
 import { useTracks } from '@/hooks/useTracks';
 import { formatAge } from '@/model/geo';
 import {
-  type HillScale,
-  nextHillScale,
+  DEFAULT_HILL_SCALE,
   otherTrucks,
   type ReliefCamera,
 } from '@/model/reliefScene';
@@ -58,7 +57,7 @@ export default function MapScreen() {
   } | null>(null);
   const [restarts, setRestarts] = useState(0);
   const [northings, setNorthings] = useState(0);
-  const [hillScale, setHillScale] = useState<HillScale>(2);
+  const hillScale = layers.hillScale ?? DEFAULT_HILL_SCALE;
   const [measuring, setMeasuring] = useState(false);
   const tracks = useTracks();
   const now = useNow();
@@ -385,9 +384,9 @@ export default function MapScreen() {
                       switchView().catch(showError);
                     },
                     relief: {
-                      hills: `Hills ${String(hillScale)}×`,
-                      onHills: () => {
-                        setHillScale(nextHillScale(hillScale));
+                      hills: hillScale,
+                      onHills: (scale) => {
+                        changeLayers({ hillScale: scale }).catch(showError);
                       },
                       measuring,
                       onMeasure: () => {

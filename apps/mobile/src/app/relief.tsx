@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useState } from 'react';
 import { Animated } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { changeLayers } from '@/actions/mapActions';
 import { CornerCompass } from '@/components/Compass';
 import { NowCard } from '@/components/DriveCards';
 import { KeepScreenOn } from '@/components/KeepScreenOn';
@@ -12,11 +13,16 @@ import { PracticeBar } from '@/components/PracticeBar';
 import { ReliefDrive } from '@/components/ReliefDrive';
 import { RoundButton } from '@/components/RoundButton';
 import { SimulationBanner } from '@/components/SimulationBanner';
+import { showError } from '@/components/ui';
 import { useAppState } from '@/hooks/useAppState';
 import { useDrive } from '@/hooks/useDrive';
 import { useLayout } from '@/hooks/useLayout';
 import { useNow } from '@/hooks/useNow';
-import { type HillScale, nextHillScale } from '@/model/reliefScene';
+import {
+  DEFAULT_HILL_SCALE,
+  type HillScale,
+  nextHillScale,
+} from '@/model/reliefScene';
 
 type Settings = {
   hillScale: HillScale;
@@ -64,7 +70,8 @@ const useNorth = () => {
  */
 export default function ReliefScreen() {
   const { practice } = useLocalSearchParams<{ practice?: string }>();
-  const [hillScale, setHillScale] = useState<HillScale>(2);
+  const { layers } = useAppState();
+  const hillScale = layers.hillScale ?? DEFAULT_HILL_SCALE;
   const [measuring, setMeasuring] = useState(false);
   const [showLayers, setShowLayers] = useState(false);
 
@@ -105,7 +112,9 @@ export default function ReliefScreen() {
               icon="trending-up"
               label="Change how tall the hills are drawn"
               onPress={() => {
-                setHillScale(nextHillScale(hillScale));
+                changeLayers({ hillScale: nextHillScale(hillScale) }).catch(
+                  showError,
+                );
               }}
             />
             <RoundButton
