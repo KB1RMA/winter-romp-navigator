@@ -92,6 +92,29 @@ export const useDriveView = (fix: Fix | null, current: boolean) => {
           : gesture,
       };
     },
+    /** A drag on the 3D map, whose touches never reach `touches`. */
+    look: () => {
+      const at = Date.now();
+      setView((before) =>
+        before.mode === 'following'
+          ? { ...touchView(before, at, fix), mode: 'looking', touching: false }
+          : before,
+      );
+    },
+    /** The 3D map came to rest. While looking around, that restarts the wait to go back. */
+    looked: () => {
+      const at = Date.now();
+      setView((before) =>
+        before.mode === 'looking'
+          ? { ...before, touched: { at, fix } }
+          : before,
+      );
+    },
+    /** Puts the compass back to what the flat map shows, after the 3D one turned it. */
+    faceFlat: () => {
+      const { seen } = sightRef.current;
+      north.setValue(seen ? angleOnScreen(0, seen) : 0);
+    },
     follow: () => {
       setView((before) => ({ ...before, mode: 'following', touching: false }));
     },

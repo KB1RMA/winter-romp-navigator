@@ -1,6 +1,7 @@
 import { useReducer, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { readReliefFile } from '@/actions/reliefActions';
+import { LoadingTruck } from '@/components/LoadingTruck';
 import ReliefScene from '@/components/ReliefScene';
 import { colors } from '@/components/ui';
 import { useAppState } from '@/hooks/useAppState';
@@ -8,13 +9,12 @@ import { useDeviceLoad } from '@/hooks/useDeviceLoad';
 import { useLayout } from '@/hooks/useLayout';
 import heights from '@/data/heights.json';
 import { isSurveyed } from '@/model/heightGrid';
+import type { MapMarks } from '@/model/mapStyle';
 import { addPace, describePace, emptyPaceLog } from '@/model/pace';
 import {
-  type HillScale,
-  type OtherTruck,
+  DEFAULT_HILL_SCALE,
   type ReliefCamera,
   type ReliefHit,
-  type ReliefMarks,
   type ReliefTruck,
   type ReliefView,
 } from '@/model/reliefScene';
@@ -22,8 +22,7 @@ import { trails } from '@/model/trailMap';
 
 type Props = {
   view: ReliefView;
-  others?: OtherTruck[];
-  hillScale: HillScale;
+  marks: MapMarks;
   /** Shows frames per second, memory and heat. */
   measuring?: boolean;
   /** Pixels covered by buttons and panels. */
@@ -34,7 +33,6 @@ type Props = {
   onTap?: (hit: ReliefHit) => void;
   selectedTrailId?: string | null;
   own?: ReliefTruck | null;
-  marks?: ReliefMarks | null;
   start?: ReliefCamera | null;
   target?: { center: [number, number]; at: number } | null;
   onStopFollowing?: (() => void) | null;
@@ -47,7 +45,6 @@ type Props = {
 };
 
 const NOTHING_COVERED = { top: 0, right: 0, bottom: 0, left: 0 };
-const NOBODY: OtherTruck[] = [];
 
 /** Whether what the view is about reaches past the lidar, where the ground is drawn level. */
 const leavesSurvey = (view: ReliefView) => {
@@ -64,15 +61,13 @@ const leavesSurvey = (view: ReliefView) => {
 /** The land in 3D, from bundled files only. See docs/relief-3d.md for why it is a web view. */
 export const ReliefMap = ({
   view,
-  others = NOBODY,
-  hillScale,
+  marks,
   measuring = false,
   covered = NOTHING_COVERED,
   restarts = 0,
   onTap,
   selectedTrailId = null,
   own = null,
-  marks = null,
   start = null,
   target = null,
   onStopFollowing = null,
@@ -92,9 +87,8 @@ export const ReliefMap = ({
     <View style={[styles.frame, seamless && styles.clear]}>
       <ReliefScene
         view={view}
-        others={others}
         layers={layers}
-        hillScale={hillScale}
+        hillScale={layers.hillScale ?? DEFAULT_HILL_SCALE}
         tablet={tablet}
         covered={covered}
         restarts={restarts}
@@ -138,15 +132,14 @@ export const ReliefMap = ({
             {`The 3D view could not start. The flat map still works.\n${problem}`}
           </Text>
         </View>
-      ) : starts === 0 && seamless ? (
-        <View pointerEvents="none" style={styles.building}>
-          <ActivityIndicator color={colors.card} />
-          <Text style={styles.fact}>Building the hills</Text>
-        </View>
       ) : starts === 0 ? (
-        <View style={styles.cover}>
-          <ActivityIndicator size="large" color={colors.card} />
-          <Text style={styles.message}>Building the hills</Text>
+        <View
+          pointerEvents="none"
+          style={seamless ? styles.building : styles.cover}
+        >
+          <View style={seamless && styles.card}>
+            <LoadingTruck />
+          </View>
         </View>
       ) : null}
       {leavesSurvey(view) || measuring ? (
@@ -199,15 +192,15 @@ const styles = StyleSheet.create({
   },
   clear: { backgroundColor: 'transparent' },
   building: {
-    position: 'absolute',
-    alignSelf: 'center',
-    top: '45%',
-    flexDirection: 'row',
-    gap: 10,
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  card: {
     backgroundColor: 'rgba(16,22,15,0.72)',
     borderRadius: 20,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    padding: 16,
+    minWidth: 220,
   },
   facts: {
     position: 'absolute',

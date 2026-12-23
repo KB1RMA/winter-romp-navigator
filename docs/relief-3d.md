@@ -4,6 +4,8 @@ The land as a surface, from the lidar heights, with the relief or photo and the 
 
 On the map screen, **Flat / 3D** in the layers menu swaps the ground under the same buttons, panel and compass, looking at the same spot. The choice is remembered. The flat map stays underneath and shows until the hills are built.
 
+The driving view offers the same choice, and it is the same setting: choosing 3D in either place chooses it in both. In 3D it keeps the driving view's cards and buttons. A drag looks around until **Back to my truck**, or until the truck drives on, as on the flat map. Pinching does not yet keep its zoom while following. The map screen drops its own 3D map while the driving view is over it, so only one is in memory.
+
 `/relief?practice=<id>` is a 3D practice drive on that trail.
 
 ## How it is drawn
@@ -29,7 +31,9 @@ The web view won because it needs no new graphics library, and the same style ru
 | ----------------------------- | ----------------------------------------------------------------------- |
 | `components/ReliefScene.tsx`  | The page in the web view (`'use dom'`): camera, truck, gestures         |
 | `components/reliefEngine.ts`  | Starts MapLibre GL JS and answers all its requests from bundled files   |
-| `model/reliefStyle.ts`        | What is drawn and in which colors                                       |
+| `model/mapStyle.ts`           | What the flat and 3D maps draw, and in which colors                     |
+| `model/reliefStyle.ts`        | The 3D style: ground, hills and sky under those layers                  |
+| `components/mapMarks.ts`      | Trucks, groups, reports and tracks, the same for both maps              |
 | `model/heightGrid.ts`         | Unpacks the heights and cuts them into tiles                            |
 | `components/ReliefMap.tsx`    | The app's side: loading, errors, the hill scale and the speed readout   |
 | `components/ReliefDrive.tsx`  | Follows a truck. Takes what `useDrive` returns, as `DriveMap` does      |

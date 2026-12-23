@@ -13,6 +13,7 @@ import {
 } from '@maplibre/maplibre-react-native';
 import { type ReactNode, type Ref, useMemo } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MapLayerList } from '@/components/MapLayerList';
 import { MapTilt } from '@/components/MapTilt';
 import { useGlyphs } from '@/hooks/useGlyphs';
 import { usePhotoTiles } from '@/hooks/usePhotoTiles';
@@ -25,6 +26,7 @@ import {
 } from '@/model/assets';
 import { MAX_ZOOM, MIN_ZOOM } from '@/model/driveView';
 import { photoYearOf, SHARP_YEAR } from '@/model/mapLayers';
+import { switchedLayers, terrainLayers } from '@/model/mapStyle';
 import { contours, streams } from '@/model/terrain';
 import { aerialCorners, trailBounds } from '@/model/trailMap';
 
@@ -168,35 +170,17 @@ export const BaseMap = ({
           </RasterSource>
         ) : null}
         <GeoJSONSource id="contours" data={contours}>
-          <Layer
-            id="contours"
-            type="line"
-            layout={visible(layers.contours)}
-            paint={{
-              'line-color': '#FFE8CC',
-              'line-opacity': ['case', ['get', 'index'], 0.8, 0.5],
-              'line-width': ['case', ['get', 'index'], 2, 1],
-            }}
+          <MapLayerList
+            layers={terrainLayers.filter(({ id }) => id === 'contours')}
+            labels={glyphs !== null}
+            hidden={layers.contours ? [] : switchedLayers.contours}
           />
         </GeoJSONSource>
         <GeoJSONSource id="streams" data={streams}>
-          <Layer
-            id="streams-likely"
-            type="line"
-            filter={['==', ['get', 'source'], 'lidar']}
-            layout={visible(layers.water)}
-            paint={{
-              'line-color': '#4DABF7',
-              'line-width': 2,
-              'line-dasharray': [2, 1.5],
-            }}
-          />
-          <Layer
-            id="streams-mapped"
-            type="line"
-            filter={['==', ['get', 'source'], 'usgs']}
-            layout={visible(layers.water)}
-            paint={{ 'line-color': '#228BE6', 'line-width': 3 }}
+          <MapLayerList
+            layers={terrainLayers.filter(({ id }) => id !== 'contours')}
+            labels={glyphs !== null}
+            hidden={layers.water ? [] : switchedLayers.water}
           />
         </GeoJSONSource>
 

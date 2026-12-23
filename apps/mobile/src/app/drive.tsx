@@ -2,8 +2,16 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Animated,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { changeLayers } from '@/actions/mapActions';
 import { NextCard, NowCard } from '@/components/DriveCards';
 import { Compass } from '@/components/Compass';
 import { DriveMap } from '@/components/DriveMap';
@@ -17,10 +25,13 @@ import { KeepScreenOn } from '@/components/KeepScreenOn';
 import { LayerPicker } from '@/components/LayerPicker';
 import { PracticeBar } from '@/components/PracticeBar';
 import { LockedScreen } from '@/components/LockedScreen';
+import { useMapMarks } from '@/components/mapMarks';
+import { ReliefDrive } from '@/components/ReliefDrive';
 import { RoundButton } from '@/components/RoundButton';
 import { SimulationBanner } from '@/components/SimulationBanner';
-import { Button, colors } from '@/components/ui';
+import { Button, colors, showError } from '@/components/ui';
 import { useLocked } from '@/hooks/useAccount';
+import { useAppState } from '@/hooks/useAppState';
 import { useLive } from '@/hooks/liveContext';
 import { useDrive } from '@/hooks/useDrive';
 import { useDriveView } from '@/hooks/useDriveView';
@@ -51,6 +62,15 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
   const { fix, course, where, ahead, current, problem, away, practice } =
     useDrive(practiceTrailId);
   const now = useNow();
+  const marks = useMapMarks({ now, practiceTrucks: practice?.trucks ?? null });
+  // One choice of flat or 3D for the map and the driving view.
+  const { layers } = useAppState();
+  const threeD = Boolean(layers.threeD);
+  const [measuring, setMeasuring] = useState(false);
+  /** How far the 3D camera leans over the land, for the compass. */
+  const [tilt] = useState(() => new Animated.Value(0));
+  /** Goes up to fit the whole area in 3D again. */
+  const [restarts, setRestarts] = useState(0);
   const view = useDriveView(fix, current);
   const [showLayers, setShowLayers] = useState(false);
   const [spot, setSpot] = useState<RememberedSpot | null>(null);
@@ -62,6 +82,16 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
   };
 
   const top = (landscape ? insets.top : 0) + 10;
+
+  const switchView = () => {
+    if (threeD) view.faceFlat();
+    changeLayers({ threeD: !threeD }).catch(showError);
+  };
+
+  const closeMenus = () => {
+    setShowLayers(false);
+    closeReport();
+  };
 
   const nowCard = (
     <>
@@ -118,18 +148,45 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
           adjusted={view.adjusted}
           steering={view.steering}
           touches={view.touches}
-          onSight={view.onSight}
+          // The flat map under the 3D one must not turn the compass.
+          onSight={threeD ? () => undefined : view.onSight}
           fix={fix}
           course={course}
           current={current}
           trailId={where.status === 'on' ? where.trailId : null}
-          now={now}
-          practiceTrucks={practice?.trucks ?? null}
-          onTap={() => {
-            setShowLayers(false);
-            closeReport();
-          }}
+          marks={marks}
+          onTap={closeMenus}
         />
+        {/* Over the flat map, which shows until the hills are built. */}
+        {threeD ? (
+          <View style={StyleSheet.absoluteFill}>
+            <ReliefDrive
+              seamless
+              mode={view.mode}
+              restarts={restarts}
+              fix={fix}
+              course={course}
+              current={current}
+              trailId={where.status === 'on' ? where.trailId : null}
+              marks={marks}
+              northUp={view.up === 'north'}
+              measuring={measuring}
+              covered={{
+                top: top + (practice || simulating ? 56 : 0),
+                right: (landscape ? insets.right : 0) + (tablet ? 80 : 64),
+                bottom: landscape ? insets.bottom : 0,
+                left: 0,
+              }}
+              onStopFollowing={view.look}
+              onSight={view.looked}
+              onTap={closeMenus}
+              onTurn={(bearing, pitch) => {
+                view.north.setValue(-bearing);
+                tilt.setValue(pitch);
+              }}
+            />
+          </View>
+        ) : null}
         {practice ? null : <SimulationBanner top={top} />}
         <View
           pointerEvents="box-none"
@@ -150,6 +207,7 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
             <Compass
               up={view.up}
               north={view.north}
+              {...(threeD ? { tilt } : {})}
               course={course}
               current={current}
               tablet={tablet}
@@ -189,11 +247,6 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
             },
           ]}
         >
-          {showLayers ? (
-            <View style={{ width: tablet ? 380 : 300 }}>
-              <LayerPicker />
-            </View>
-          ) : null}
           {practice ? null : (
             <ReportButton
               spot={fix && current ? [fix.lon, fix.lat] : null}
@@ -215,7 +268,13 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
                 ? 'Follow my truck'
                 : 'Show the whole event area'
             }
-            onPress={view.mode === 'area' ? view.follow : view.showArea}
+            onPress={() => {
+              if (view.mode === 'area') view.follow();
+              else {
+                setRestarts(restarts + 1);
+                view.showArea();
+              }
+            }}
           />
           <RoundButton
             icon="close"
@@ -227,6 +286,34 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
             }}
           />
         </View>
+        {showLayers ? (
+          // Beside the buttons and scrolling, so it fits a phone held sideways.
+          <View
+            pointerEvents="box-none"
+            style={[
+              styles.layers,
+              {
+                right: (landscape ? insets.right : 0) + (tablet ? 92 : 76),
+                bottom: (landscape ? insets.bottom : 0) + 12,
+              },
+            ]}
+          >
+            <ScrollView style={styles.picker}>
+              <LayerPicker
+                view={{
+                  threeD,
+                  onSwitch: switchView,
+                  relief: {
+                    measuring,
+                    onMeasure: () => {
+                      setMeasuring(!measuring);
+                    },
+                  },
+                }}
+              />
+            </ScrollView>
+          </View>
+        ) : null}
         {spot ? (
           <View
             pointerEvents="box-none"
@@ -282,4 +369,12 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   tools: { position: 'absolute', alignItems: 'flex-end', gap: 12 },
+  layers: {
+    position: 'absolute',
+    top: 10,
+    left: 12,
+    justifyContent: 'flex-end',
+    alignItems: 'flex-end',
+  },
+  picker: { flexGrow: 0, width: '100%', maxWidth: 380 },
 });

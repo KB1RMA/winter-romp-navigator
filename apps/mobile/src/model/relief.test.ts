@@ -118,7 +118,7 @@ test('other trucks carry their age, and made-up ones say so', () => {
   assert.equal(found[0]?.label, 'Alex\n12 min ago');
   assert.equal(found[0].stale, true);
   assert.ok(
-    practiceOthers([{ number: 2, lon: 0, lat: 0 }]).every(
+    practiceOthers([{ number: 2, lon: 0, lat: 0 }], 0).every(
       ({ simulated, label }) => simulated && label.startsWith('Practice'),
     ),
   );

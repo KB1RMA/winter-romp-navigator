@@ -7,23 +7,22 @@ import {
   type ImageSource,
   type Map,
   type MapMouseEvent,
+  type MapTouchEvent,
   Marker,
 } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
 import { type ReadFile, startRelief } from '@/components/reliefEngine';
 import { glide, type Pose } from '@/model/glide';
 import type { MapLayers } from '@/model/mapLayers';
+import type { MapMarks } from '@/model/mapStyle';
 import type { Pace } from '@/model/pace';
 import {
   boundsOf,
   type HillScale,
-  type OtherTruck,
   type ReliefCamera,
   type ReliefHit,
-  type ReliefMarks,
   type ReliefTruck,
   type ReliefView,
-  truckFeatures,
 } from '@/model/reliefScene';
 import {
   casingColor,
@@ -35,7 +34,7 @@ import { trailBounds, trails } from '@/model/trailMap';
 
 type Props = {
   view: ReliefView;
-  others: OtherTruck[];
+  marks: MapMarks;
   layers: MapLayers;
   hillScale: HillScale;
   tablet: boolean;
@@ -53,7 +52,6 @@ type Props = {
   selectedTrailId: string | null;
   /** This truck, drawn while the view is not following it. */
   own: ReliefTruck | null;
-  marks: ReliefMarks | null;
   /** Where to start looking, instead of fitting all the trails. */
   start: ReliefCamera | null;
   /** Somewhere to move to. Goes there each time `at` changes. */
@@ -224,6 +222,8 @@ const useFollow = (
   view: ReliefView,
   { tablet, covered }: Pick<Props, 'tablet' | 'covered'>,
   size: string,
+  /** Whether fingers may move the map while it follows. */
+  touchable: boolean,
 ) => {
   const following = view.kind === 'follow';
   const truck = following ? view.truck : null;
@@ -231,6 +231,31 @@ const useFollow = (
   const { lon, lat, course = null, current = false } = truck ?? {};
   const shownRef = useRef<Pose | null>(null);
   const markerRef = useRef<Marker | null>(null);
+  const heldRef = useRef(false);
+
+  // Moving the camera cancels a drag that is just starting, so it waits while fingers are down.
+  useEffect(() => {
+    if (!map || !following || !touchable) return;
+
+    const hold = () => {
+      heldRef.current = true;
+    };
+
+    const release = ({ originalEvent }: MapTouchEvent) => {
+      heldRef.current = originalEvent.touches.length > 0;
+    };
+
+    map.on('touchstart', hold);
+    map.on('touchend', release);
+    map.on('touchcancel', release);
+
+    return () => {
+      map.off('touchstart', hold);
+      map.off('touchend', release);
+      map.off('touchcancel', release);
+      heldRef.current = false;
+    };
+  }, [map, following, touchable]);
 
   useEffect(() => {
     if (!map || !following) return;
@@ -291,7 +316,12 @@ const useFollow = (
         shownRef.current = pose;
         drawnAt = now;
         puck.setLngLat(center).setRotation(pose.bearing).addTo(map);
-        map.jumpTo({ ...camera, center, bearing: northUp ? 0 : pose.bearing });
+        if (!heldRef.current)
+          map.jumpTo({
+            ...camera,
+            center,
+            bearing: northUp ? 0 : pose.bearing,
+          });
       }
 
       if (share < 1) frame = requestAnimationFrame(tick);
@@ -307,7 +337,7 @@ const useFollow = (
 
 /** The land in 3D. Runs in a web view of its own, and only ever shows what the app hands it. */
 export default function ReliefScene(props: Props) {
-  const { view, others, layers, hillScale, tablet, covered, restarts } = props;
+  const { view, layers, hillScale, tablet, covered, restarts } = props;
   const containerRef = useRef<HTMLDivElement>(null);
   const map = useRelief(props, containerRef);
   const following = view.kind === 'follow';
@@ -316,7 +346,15 @@ export default function ReliefScene(props: Props) {
   const stops = props.onStopFollowing;
   usePace(map, props.measuring, props.onPace);
   const size = useSize(map);
-  useFollow(map, view, { tablet, covered }, size);
+  useFollow(
+    map,
+    view,
+    { tablet, covered },
+    size,
+    Boolean(props.onStopFollowing),
+  );
+  // Only a chosen trail moves the camera: the one being driven is just outlined.
+  const subject = view.kind === 'trail' ? view.trailId : null;
 
   const { onTap } = props;
   useEffect(() => {
@@ -373,10 +411,10 @@ export default function ReliefScene(props: Props) {
   }, [map, northings]);
 
   useEffect(() => {
-    void map
-      ?.getSource<GeoJSONSource>('trucks')
-      ?.setData(truckFeatures(others));
-  }, [map, others]);
+    Object.entries(marks).forEach(([source, data]) => {
+      void map?.getSource<GeoJSONSource>(source)?.setData(data);
+    });
+  }, [map, marks]);
 
   const ground = groundUrl(layers);
   useEffect(() => {
@@ -404,13 +442,6 @@ export default function ReliefScene(props: Props) {
   useEffect(() => {
     map?.setPaintProperty('trail-casing', 'line-color', casingColor(outlined));
   }, [map, outlined]);
-
-  useEffect(() => {
-    if (!map || !marks) return;
-    void map.getSource<GeoJSONSource>('obstacles')?.setData(marks.obstacles);
-    void map.getSource<GeoJSONSource>('groups')?.setData(marks.groups);
-    void map.getSource<GeoJSONSource>('scouted')?.setData(marks.tracks);
-  }, [map, marks]);
 
   const ownLon = following ? undefined : own?.lon;
   const ownLat = own?.lat;
@@ -499,14 +530,14 @@ export default function ReliefScene(props: Props) {
     startedRef.current = true;
 
     // Carry on from where the flat map was looking.
-    if (first && start && !trailId) {
+    if (first && start && !subject) {
       map.jumpTo({ ...start, pitch: TILT.area });
 
       return;
     }
 
     const line = trails.features.find(
-      ({ properties }) => properties.id === trailId,
+      ({ properties }) => properties.id === subject,
     )?.geometry.coordinates;
     map.setPadding({ top: 0, right: 0, bottom: 0, left: 0 });
     map.fitBounds(line ? boundsOf(line) : trailBounds, {
@@ -524,7 +555,7 @@ export default function ReliefScene(props: Props) {
     // Only for a new subject, a turned screen or when asked, so it never undoes what fingers did.
     // Ending a follow leaves the camera where it was, as on the flat map.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, trailId, restarts, size]);
+  }, [map, subject, restarts, size]);
 
   return (
     <div

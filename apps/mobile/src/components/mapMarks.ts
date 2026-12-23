@@ -1,0 +1,136 @@
+import type { PublishedGroup } from '@romp/shared';
+import type { Feature, FeatureCollection } from 'geojson';
+import { useMemo } from 'react';
+import { conditionStyles, OLD_COLOR } from '@/components/conditionStyles';
+import { useLive } from '@/hooks/liveContext';
+import { useAppState } from '@/hooks/useAppState';
+import { useReports } from '@/hooks/useReports';
+import { formatAge } from '@/model/geo';
+import type { MapMarks } from '@/model/mapStyle';
+import { type Obstacle, obstacleName } from '@/model/obstacles';
+import {
+  otherTrucks,
+  practiceOthers,
+  truckFeatures,
+} from '@/model/reliefScene';
+import { describeReport, freshness, minutesOld } from '@/model/reports';
+import type { SavedTrack } from '@/model/scoutTrack';
+import { trailNetwork } from '@/model/trailNetwork';
+
+const collection = (features: Feature[]): FeatureCollection => ({
+  type: 'FeatureCollection',
+  features,
+});
+
+const groupFeatures = (groups: PublishedGroup[], now: number) =>
+  collection(
+    groups.map(({ id, name, tag, trucks, lat, lon, at, simulated }) => ({
+      type: 'Feature' as const,
+      id,
+      properties: {
+        simulated,
+        trucks: String(trucks),
+        label: [name, tag, formatAge(at, now)].filter(Boolean).join('\n'),
+      },
+      geometry: { type: 'Point' as const, coordinates: [lon, lat] },
+    })),
+  );
+
+const trackFeatures = (tracks: SavedTrack[]) =>
+  collection(
+    tracks
+      .filter(({ points }) => points.length > 1)
+      .map(({ id, points }) => ({
+        type: 'Feature' as const,
+        id,
+        properties: {},
+        geometry: {
+          type: 'LineString' as const,
+          coordinates: points.map(({ lon, lat }) => [lon, lat]),
+        },
+      })),
+  );
+
+/** What people last said about each obstacle. */
+const obstacleFeatures = (obstacles: Obstacle[], now: number) =>
+  collection(
+    obstacles.map((obstacle) => {
+      const { id, point, onMap, reports } = obstacle;
+      const [latest] = reports;
+      const age = latest ? freshness(latest, now) : null;
+
+      return {
+        type: 'Feature' as const,
+        id,
+        properties: {
+          id,
+          reported: latest !== undefined,
+          minutes: latest ? minutesOld(latest, now) : 0,
+          freshness: age,
+          color:
+            latest && age !== 'old'
+              ? conditionStyles[latest.condition].color
+              : OLD_COLOR,
+          label: latest
+            ? [
+                // The map already names its own places.
+                ...(onMap ? [] : [obstacleName(trailNetwork, obstacle)]),
+                describeReport(latest, now),
+              ].join('\n')
+            : '',
+        },
+        geometry: { type: 'Point' as const, coordinates: point },
+      };
+    }),
+  );
+
+const NO_TRACKS: SavedTrack[] = [];
+
+/** What every map shows on top of the trails, flat or 3D. */
+export const useMapMarks = ({
+  now,
+  tracks = NO_TRACKS,
+  practiceTrucks = null,
+}: {
+  now: number;
+  tracks?: SavedTrack[];
+  /** Made-up trucks in a practice drive, shown in place of the real group and others. */
+  practiceTrucks?: { number: number; lon: number; lat: number }[] | null;
+}): MapMarks => {
+  const { session } = useAppState();
+  const { group, publishedGroups } = useLive();
+  const { obstacles } = useReports();
+
+  const trucks = useMemo(
+    () =>
+      truckFeatures(
+        practiceTrucks
+          ? practiceOthers(practiceTrucks, now)
+          : otherTrucks(
+              (group?.members ?? []).filter(
+                ({ id }) => id !== session?.memberId,
+              ),
+              now,
+            ),
+      ),
+    [practiceTrucks, group, session, now],
+  );
+  // Your own group's members are already on the map one by one.
+  const groups = useMemo(
+    () =>
+      groupFeatures(
+        practiceTrucks
+          ? []
+          : publishedGroups.filter(({ id }) => id !== group?.id),
+        now,
+      ),
+    [practiceTrucks, publishedGroups, group, now],
+  );
+  const reported = useMemo(
+    () => obstacleFeatures(obstacles, now),
+    [obstacles, now],
+  );
+  const scouted = useMemo(() => trackFeatures(tracks), [tracks]);
+
+  return { trucks, groups, obstacles: reported, scouted };
+};
