@@ -31,6 +31,7 @@ import {
   switchedLayers,
 } from '@/model/reliefStyle';
 import { trailBounds, trails } from '@/model/trailMap';
+import { TRUCK_Y } from '@/model/driveView';
 
 type Props = {
   view: ReliefView;
@@ -60,6 +61,10 @@ type Props = {
   onStopFollowing: (() => void) | null;
   onSight: (camera: ReliefCamera) => void;
   onTap: (hit: ReliefHit) => void;
+  /** How far the driver has pinched and tilted away from the start, while following. */
+  zoomBy: number;
+  pitchBy: number;
+  onAdjust: (zoomBy: number, pitchBy: number) => void;
   /** The way the camera faces, in degrees from north. */
   onTurn: (bearing: number, pitch: number) => void;
   /** Goes up each time north should be put back at the top. */
@@ -73,8 +78,6 @@ const GLIDE_MS = 1_000;
 const GLIDE_FRAME_MS = 1_000 / 30 - 4;
 const TILT = { area: 55, trail: 62, follow: 68 };
 const FOLLOW_ZOOM = { phone: 18, tablet: 18.4 };
-/** Where the truck sits, from the top. Low, to leave room for what is ahead. */
-const TRUCK_Y = 0.72;
 /** How far from a tap a trail or report still counts, in points. */
 const TOUCH = 16;
 
@@ -220,7 +223,13 @@ const usePace = (
 const useFollow = (
   map: Map | null,
   view: ReliefView,
-  { tablet, covered }: Pick<Props, 'tablet' | 'covered'>,
+  {
+    tablet,
+    covered,
+    zoomBy,
+    pitchBy,
+    onAdjust,
+  }: Pick<Props, 'tablet' | 'covered' | 'zoomBy' | 'pitchBy' | 'onAdjust'>,
   size: string,
   /** Whether fingers may move the map while it follows. */
   touchable: boolean,
@@ -232,6 +241,12 @@ const useFollow = (
   const shownRef = useRef<Pose | null>(null);
   const markerRef = useRef<Marker | null>(null);
   const heldRef = useRef(false);
+  /** Kept here as well as in the app, so the next frame after a pinch does not undo it. */
+  const movedRef = useRef({ zoomBy, pitchBy });
+
+  useEffect(() => {
+    movedRef.current = { zoomBy, pitchBy };
+  }, [zoomBy, pitchBy]);
 
   // Moving the camera cancels a drag that is just starting, so it waits while fingers are down.
   useEffect(() => {
@@ -245,17 +260,47 @@ const useFollow = (
       heldRef.current = originalEvent.touches.length > 0;
     };
 
+    const home = tablet ? FOLLOW_ZOOM.tablet : FOLLOW_ZOOM.phone;
+
+    // Only fingers count: the camera also moves itself.
+    const moved = ({ originalEvent }: { originalEvent?: unknown }) => {
+      if (!originalEvent) return;
+      movedRef.current = {
+        zoomBy: map.getZoom() - home,
+        pitchBy: map.getPitch() - TILT.follow,
+      };
+    };
+
+    const settled = (event: { originalEvent?: unknown }) => {
+      if (!event.originalEvent) return;
+      moved(event);
+      onAdjust(movedRef.current.zoomBy, movedRef.current.pitchBy);
+    };
+
+    // A pinch must not also turn the view.
+    map.touchZoomRotate.disableRotation();
+    map.on('zoom', moved);
+    map.on('pitch', moved);
+    map.on('zoomend', settled);
+    map.on('pitchend', settled);
     map.on('touchstart', hold);
     map.on('touchend', release);
     map.on('touchcancel', release);
 
     return () => {
+      map.touchZoomRotate.enableRotation();
+      map.off('zoom', moved);
+      map.off('pitch', moved);
+      map.off('zoomend', settled);
+      map.off('pitchend', settled);
       map.off('touchstart', hold);
       map.off('touchend', release);
       map.off('touchcancel', release);
       heldRef.current = false;
     };
-  }, [map, following, touchable]);
+    // The callback is a new one on every update from the app, and always does the same.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, following, touchable, tablet]);
 
   useEffect(() => {
     if (!map || !following) return;
@@ -292,11 +337,11 @@ const useFollow = (
     const to = { lon, lat, bearing: course ?? shownRef.current?.bearing ?? 0 };
     const from = shownRef.current ?? to;
     const height = map.getContainer().clientHeight;
+    const truckY = northUp ? TRUCK_Y.north : TRUCK_Y.heading;
+    const home = tablet ? FOLLOW_ZOOM.tablet : FOLLOW_ZOOM.phone;
     const camera = {
-      zoom: tablet ? FOLLOW_ZOOM.tablet : FOLLOW_ZOOM.phone,
-      pitch: TILT.follow,
       padding: {
-        top: Math.max(height * (2 * TRUCK_Y - 1), covered.top),
+        top: Math.max(height * (2 * truckY - 1), covered.top),
         right: 0,
         bottom: 0,
         left: 0,
@@ -319,6 +364,8 @@ const useFollow = (
         if (!heldRef.current)
           map.jumpTo({
             ...camera,
+            zoom: home + movedRef.current.zoomBy,
+            pitch: TILT.follow + movedRef.current.pitchBy,
             center,
             bearing: northUp ? 0 : pose.bearing,
           });
@@ -332,7 +379,19 @@ const useFollow = (
     return () => {
       cancelAnimationFrame(frame);
     };
-  }, [map, following, lon, lat, course, northUp, tablet, covered.top, size]);
+  }, [
+    map,
+    following,
+    lon,
+    lat,
+    course,
+    northUp,
+    tablet,
+    covered.top,
+    size,
+    zoomBy,
+    pitchBy,
+  ]);
 };
 
 /** The land in 3D. Runs in a web view of its own, and only ever shows what the app hands it. */
@@ -349,7 +408,13 @@ export default function ReliefScene(props: Props) {
   useFollow(
     map,
     view,
-    { tablet, covered },
+    {
+      tablet,
+      covered,
+      zoomBy: props.zoomBy,
+      pitchBy: props.pitchBy,
+      onAdjust: props.onAdjust,
+    },
     size,
     Boolean(props.onStopFollowing),
   );
@@ -497,7 +562,11 @@ export default function ReliefScene(props: Props) {
   useEffect(() => {
     if (!map || !following || !stops) return;
 
-    const dragged = () => {
+    const dragged = ({ originalEvent }: { originalEvent?: unknown }) => {
+      // Two fingers are a pinch or a tilt, which keep following.
+      const touches =
+        originalEvent instanceof TouchEvent ? originalEvent.touches.length : 0;
+      if (touches > 1) return;
       stops();
     };
 

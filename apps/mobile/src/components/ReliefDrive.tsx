@@ -23,7 +23,10 @@ type Props = {
   onTurn?: (bearing: number, pitch: number) => void;
   /** Given where a drag may stop following. */
   onStopFollowing?: () => void;
-  onSight?: () => void;
+  /** How far the driver has pinched and tilted away from the start, while following. */
+  zoomBy?: number;
+  pitchBy?: number;
+  onAdjust?: (zoomBy: number, pitchBy: number) => void;
   /** Stay unseen until built, so the flat map underneath shows through. */
   seamless?: boolean;
 };

@@ -13,14 +13,17 @@ import {
 } from '@/components/BaseMap';
 import { TrailMap } from '@/components/TrailMap';
 import { useLayout } from '@/hooks/useLayout';
-import { angleOnScreen, type DriveView, type MapUp } from '@/model/driveView';
+import {
+  angleOnScreen,
+  type DriveView,
+  type MapUp,
+  TRUCK_Y,
+} from '@/model/driveView';
 import type { MapMarks } from '@/model/mapStyle';
 import type { Fix } from '@/model/trailMatch';
 
 /** Positions arrive about once a second, so the map glides from each to the next. */
 const GLIDE_MS = 1_000;
-/** Where the truck sits, from the top of the map. Low, to leave room for what is ahead. North up, that can be any way. */
-const TRUCK_Y = { heading: 0.74, north: 0.54 };
 
 const TRUCK_COLOR = '#D9480F';
 const OLD_COLOR = '#868E96';

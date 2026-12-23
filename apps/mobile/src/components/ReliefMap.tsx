@@ -37,6 +37,10 @@ type Props = {
   target?: { center: [number, number]; at: number } | null;
   onStopFollowing?: (() => void) | null;
   onSight?: (camera: ReliefCamera) => void;
+  /** How far the driver has pinched and tilted away from the start, while following. */
+  zoomBy?: number;
+  pitchBy?: number;
+  onAdjust?: (zoomBy: number, pitchBy: number) => void;
   /** Stay unseen until built, so the flat map underneath shows through. */
   seamless?: boolean;
   onTurn?: (bearing: number, pitch: number) => void;
@@ -72,6 +76,9 @@ export const ReliefMap = ({
   target = null,
   onStopFollowing = null,
   onSight,
+  zoomBy = 0,
+  pitchBy = 0,
+  onAdjust,
   seamless = false,
   onTurn,
   northings = 0,
@@ -112,6 +119,11 @@ export const ReliefMap = ({
         onStopFollowing={onStopFollowing}
         onSight={(camera) => {
           onSight?.(camera);
+        }}
+        zoomBy={zoomBy}
+        pitchBy={pitchBy}
+        onAdjust={(zoom, pitch) => {
+          onAdjust?.(zoom, pitch);
         }}
         onTap={(hit) => {
           onTap?.(hit);

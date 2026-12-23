@@ -108,7 +108,7 @@ Pure functions in `apps/mobile/src/model`, tested with made-up drives in `naviga
 - Hidden layers stay mounted. One added again later would cover the trails. The terrain and photo share one layer and swap its picture, since each takes up to 64 MB of memory unpacked.
 - `course` is the way the truck last moved, and `facing` the way it points. The view follows `facing`, so sliding back down a hill does not spin the map.
 - iOS fits an area to the current tilt, so the map is flattened before it shows the whole event.
-- `driveView.ts` decides what fingers do. Pinching or tilting changes the view and keeps following. Dragging or turning stops following until "Back to my truck", or until the map has been left alone for 10 seconds and the truck has driven on 15 m. A stopped truck never pulls the map back.
+- `driveView.ts` decides what fingers do. Pinching or tilting changes the view and keeps following. Dragging or turning stops following. Either way the view stays put until **Back to my truck**, which also restores the starting zoom and tilt. It does not go back by itself.
 - The compass switches between heading up and north up, and the choice is saved on the device. Each keeps its own tilt while the screen is open. Its letters come from `course`, and turn into `?` when that is unknown or old.
 - Once someone moves the whole-area view, nothing moves it back until they ask for it again.
 - On iOS, `modules/map-tilt` adds a tilt gesture that works with the fingers apart. MapLibre's own loses to the first hint of a pinch. It hands the tilting back to MapLibre by a private method name; if an update renames that, the map falls back to MapLibre's gesture. Android has a setting for this, not changed yet: `shoveGestureDetector.maxShoveAngle`, 20 degrees.

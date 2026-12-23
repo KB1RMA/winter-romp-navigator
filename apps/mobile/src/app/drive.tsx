@@ -71,7 +71,7 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
   const [tilt] = useState(() => new Animated.Value(0));
   /** Goes up to fit the whole area in 3D again. */
   const [restarts, setRestarts] = useState(0);
-  const view = useDriveView(fix, current);
+  const view = useDriveView(fix);
   const [showLayers, setShowLayers] = useState(false);
   const [spot, setSpot] = useState<RememberedSpot | null>(null);
   // Without a speed, assume the truck is moving, so nothing invites typing.
@@ -177,8 +177,10 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
                 bottom: landscape ? insets.bottom : 0,
                 left: 0,
               }}
+              zoomBy={view.zoomBy}
+              pitchBy={view.pitchBy}
               onStopFollowing={view.look}
-              onSight={view.looked}
+              onAdjust={view.adjust}
               onTap={closeMenus}
               onTurn={(bearing, pitch) => {
                 view.north.setValue(-bearing);
@@ -215,7 +217,7 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
             />
           </View>
         </View>
-        {view.mode === 'looking' ? (
+        {view.moved ? (
           <Pressable
             accessibilityRole="button"
             style={({ pressed }) => [
@@ -226,7 +228,7 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
               },
               pressed && { opacity: 0.7 },
             ]}
-            onPress={view.follow}
+            onPress={view.restore}
           >
             <Ionicons name="navigate" size={28} color={colors.card} />
             <Text
