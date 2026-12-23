@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { HistoryMap } from '@/components/HistoryMap';
 import { MapFrame } from '@/components/MapFrame';
 import { RoundButton } from '@/components/RoundButton';
-import { Body, colors } from '@/components/ui';
+import { Body, Button, colors } from '@/components/ui';
 import { useLayout } from '@/hooks/useLayout';
 import {
   changeColors,
@@ -18,6 +18,8 @@ import {
 const CHANGES_HEIGHT = 180;
 /** The panel floating over the map on an upright phone, with its margins. */
 const OVERLAY_HEIGHT = CHANGES_HEIGHT + 110;
+/** The years and color key over a docked map. */
+const KEY_HEIGHT = 190;
 
 const YearPicker = ({
   selected,
@@ -84,12 +86,29 @@ const Changes = ({ map }: { map: YearMap }) => {
   );
 };
 
+/** What the colors on the map mean, without the list of trails. */
+const ColorKey = ({ map }: { map: YearMap }) => (
+  <View style={styles.key}>
+    <Body muted>Changes from {map.comparedTo}</Body>
+    {changesIn(map).map(({ change }) => (
+      <View key={change} style={styles.change}>
+        <View
+          style={[styles.swatch, { backgroundColor: changeColors[change] }]}
+        />
+        <Body>{changeLabels[change]}</Body>
+      </View>
+    ))}
+  </View>
+);
+
 export default function HistoryScreen() {
   const [year, setYear] = useState(history.at(-1)?.year ?? 0);
-  const { controls } = useLayout();
+  const { controls, tablet } = useLayout();
+  const [listing, setListing] = useState(false);
   const overlay = controls === 'overlay';
   const map = history.find((candidate) => candidate.year === year);
   if (!map) return null;
+  const changed = map.comparedTo !== null && changesIn(map).length > 0;
 
   return (
     <MapFrame
@@ -97,7 +116,7 @@ export default function HistoryScreen() {
         <HistoryMap
           key={controls}
           map={map}
-          covered={overlay ? OVERLAY_HEIGHT : 0}
+          covered={overlay ? OVERLAY_HEIGHT : tablet ? KEY_HEIGHT : 0}
         />
       }
       tools={
@@ -109,20 +128,41 @@ export default function HistoryScreen() {
           }}
         />
       }
-      panel={
+      pinned={
         <View style={styles.panel}>
           <YearPicker selected={year} onSelect={setYear} />
-          {overlay ? (
+          {changed ? (
+            <>
+              <ColorKey map={map} />
+              <Button
+                label={listing ? 'Hide the list' : 'List changed trails'}
+                kind="secondary"
+                onPress={() => {
+                  setListing(!listing);
+                }}
+              />
+            </>
+          ) : (
+            <Changes map={map} />
+          )}
+        </View>
+      }
+      panel={
+        overlay ? (
+          <View style={styles.panel}>
+            <YearPicker selected={year} onSelect={setYear} />
             <ScrollView
               style={{ maxHeight: CHANGES_HEIGHT }}
               contentContainerStyle={{ gap: 10 }}
             >
               <Changes map={map} />
             </ScrollView>
-          ) : (
+          </View>
+        ) : listing && changed ? (
+          <View style={styles.panel}>
             <Changes map={map} />
-          )}
-        </View>
+          </View>
+        ) : null
       }
     />
   );
@@ -135,7 +175,9 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 12,
   },
-  years: { flexDirection: 'row', gap: 8 },
+  // Wide enough for gloved fingers on every year.
+  years: { flexDirection: 'row', gap: 8, minWidth: 280 },
+  key: { gap: 4 },
   year: {
     flex: 1,
     minHeight: 48,

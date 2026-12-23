@@ -36,13 +36,15 @@ const close = () => {
 };
 
 /** Pixels the buttons and panels cover, so the land is centered in what is left. */
-const useCovered = (panelHeight: number) => {
+const useCovered = (panelHeight: number, panelOpen = true) => {
   const insets = useSafeAreaInsets();
   const { controls, tablet } = useLayout();
 
   return {
     top: insets.top,
-    right: (controls === 'beside' ? 0 : insets.right) + (tablet ? 80 : 60),
+    right:
+      (controls === 'beside' && panelOpen ? 0 : insets.right) +
+      (tablet ? 80 : 60),
     bottom: controls === 'overlay' ? insets.bottom + panelHeight : 0,
     left: insets.left,
   };
@@ -133,7 +135,11 @@ const Explore = ({
   const trail =
     trails.features.find(({ properties }) => properties.id === trailId)
       ?.properties ?? null;
-  const covered = useCovered(trail ? 210 : 110);
+  const { controls } = useLayout();
+  // A docked panel takes land away, so the hint alone doesn't open it.
+  const panelOpen =
+    controls === 'overlay' || Boolean(layerPicker) || Boolean(trail);
+  const covered = useCovered(trail ? 210 : 110, panelOpen);
 
   return (
     <MapFrame
@@ -167,27 +173,29 @@ const Explore = ({
         </>
       }
       panel={
-        <>
-          {layerPicker}
-          {trail ? (
-            <>
-              <TrailSheet trail={trail} />
-              <Button
-                label="Practice this trail in 3D"
-                kind="secondary"
-                onPress={() => {
-                  router.setParams({ practice: trail.id });
-                }}
-              />
-            </>
-          ) : null}
-          <View style={styles.legend}>
-            <Body muted>
-              One finger moves, two turn, zoom and tilt. A yellow ? means the
-              direction is not confirmed.
-            </Body>
-          </View>
-        </>
+        panelOpen ? (
+          <>
+            {layerPicker}
+            {trail ? (
+              <>
+                <TrailSheet trail={trail} />
+                <Button
+                  label="Practice this trail in 3D"
+                  kind="secondary"
+                  onPress={() => {
+                    router.setParams({ practice: trail.id });
+                  }}
+                />
+              </>
+            ) : null}
+            <View style={styles.legend}>
+              <Body muted>
+                One finger moves, two turn, zoom and tilt. A yellow ? means the
+                direction is not confirmed.
+              </Body>
+            </View>
+          </>
+        ) : null
       }
     />
   );
