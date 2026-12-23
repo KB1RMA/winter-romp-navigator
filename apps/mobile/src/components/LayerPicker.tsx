@@ -15,21 +15,19 @@ const Choice = ({
   icon,
   selected,
   role,
-  changes,
+  onPress,
 }: {
   label: string;
   icon: keyof typeof Ionicons.glyphMap;
   selected: boolean;
   role: 'radio' | 'switch';
-  changes: Partial<MapLayers>;
+  onPress: () => void;
 }) => (
   <Pressable
     accessibilityRole={role}
     accessibilityLabel={label}
     accessibilityState={{ checked: selected }}
-    onPress={() => {
-      changeLayers(changes).catch(showError);
-    }}
+    onPress={onPress}
     style={[styles.choice, selected && { backgroundColor: colors.forest }]}
   >
     <Ionicons
@@ -42,6 +40,10 @@ const Choice = ({
     </Text>
   </Pressable>
 );
+
+const change = (changes: Partial<MapLayers>) => () => {
+  changeLayers(changes).catch(showError);
+};
 
 /** Belongs to the Photo button above it, so it must not look like more map layers. */
 const PhotoYears = ({ selected }: { selected: PhotoYear }) => (
@@ -80,27 +82,54 @@ const PhotoYears = ({ selected }: { selected: PhotoYear }) => (
   </View>
 );
 
+type Props = {
+  /** Offers to switch between the flat map and the 3D view, where a screen has both. */
+  view?: { threeD: boolean; onSwitch: () => void };
+};
+
 /** Switches what the map shows. Buttons, not small switches: people wear gloves. */
-export const LayerPicker = () => {
+export const LayerPicker = ({ view }: Props) => {
   const { layers } = useAppState();
   const { ground, trails, contours, water } = layers;
 
   return (
     <View style={styles.picker}>
+      {view ? (
+        <View style={styles.row}>
+          <Choice
+            label="Flat"
+            icon="map"
+            role="radio"
+            selected={!view.threeD}
+            onPress={() => {
+              if (view.threeD) view.onSwitch();
+            }}
+          />
+          <Choice
+            label="3D"
+            icon="cube"
+            role="radio"
+            selected={view.threeD}
+            onPress={() => {
+              if (!view.threeD) view.onSwitch();
+            }}
+          />
+        </View>
+      ) : null}
       <View style={styles.row}>
         <Choice
           label="Terrain"
           icon="triangle"
           role="radio"
           selected={ground === 'terrain'}
-          changes={{ ground: 'terrain' }}
+          onPress={change({ ground: 'terrain' })}
         />
         <Choice
           label="Photo"
           icon="image"
           role="radio"
           selected={ground === 'photo'}
-          changes={{ ground: 'photo' }}
+          onPress={change({ ground: 'photo' })}
         />
       </View>
       {ground === 'photo' ? (
@@ -112,21 +141,21 @@ export const LayerPicker = () => {
           icon="git-branch"
           role="switch"
           selected={trails}
-          changes={{ trails: !trails }}
+          onPress={change({ trails: !trails })}
         />
         <Choice
           label="Contours"
           icon="reorder-four"
           role="switch"
           selected={contours}
-          changes={{ contours: !contours }}
+          onPress={change({ contours: !contours })}
         />
         <Choice
           label="Water"
           icon="water"
           role="switch"
           selected={water}
-          changes={{ water: !water }}
+          onPress={change({ water: !water })}
         />
       </View>
     </View>

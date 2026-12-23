@@ -47,6 +47,8 @@ type Props = {
   now: number;
   /** Made-up trucks in a practice drive. Null shows the real group. */
   practiceTrucks: { number: number; lon: number; lat: number }[] | null;
+  /** A tap on the map or a trail, not a drag. */
+  onTap: () => void;
 };
 
 /** The truck, drawn over the map because the map moves under it. Gray once its position is not current. */
@@ -96,6 +98,7 @@ export const DriveMap = ({
   trailId,
   now,
   practiceTrucks,
+  onTap,
 }: Props) => {
   const cameraRef = useRef<CameraRef>(null);
   const { landscape } = useLayout();
@@ -201,7 +204,7 @@ export const DriveMap = ({
         }
         tracks={[]}
         selectedTrailId={trailId}
-        onSelectTrail={() => undefined}
+        onSelectTrail={onTap}
         showUser={false}
         following={false}
         onStopFollowing={() => undefined}

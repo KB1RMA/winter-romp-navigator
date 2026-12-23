@@ -125,6 +125,10 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
           trailId={where.status === 'on' ? where.trailId : null}
           now={now}
           practiceTrucks={practice?.trucks ?? null}
+          onTap={() => {
+            setShowLayers(false);
+            closeReport();
+          }}
         />
         {practice ? null : <SimulationBanner top={top} />}
         <View

@@ -26,6 +26,7 @@ type Settings = {
   /** Buttons every 3D view has. */
   tools: ReactNode;
   layerPicker: ReactNode;
+  closeMenus: () => void;
 };
 
 const close = () => {
@@ -68,7 +69,12 @@ export default function ReliefScreen() {
   const settings: Settings = {
     hillScale,
     measuring,
-    layerPicker: showLayers ? <LayerPicker /> : null,
+    layerPicker: showLayers ? (
+      <LayerPicker view={{ threeD: true, onSwitch: close }} />
+    ) : null,
+    closeMenus: () => {
+      setShowLayers(false);
+    },
     tools: (
       <>
         <RoundButton icon="close" label="Close the 3D view" onPress={close} />
@@ -121,6 +127,7 @@ const Explore = ({
   measuring,
   tools,
   layerPicker,
+  closeMenus,
 }: Settings & { trailId: string | null }) => {
   const [restarts, setRestarts] = useState(0);
   const trail =
@@ -137,6 +144,7 @@ const Explore = ({
           measuring={measuring}
           covered={covered}
           restarts={restarts}
+          onTap={closeMenus}
         />
       }
       tools={
@@ -191,6 +199,7 @@ const Follow = ({
   measuring,
   tools,
   layerPicker,
+  closeMenus,
 }: Settings & { practiceTrailId: string | null }) => {
   const insets = useSafeAreaInsets();
   const [northUp, setNorthUp] = useState(false);
@@ -216,6 +225,7 @@ const Follow = ({
               hillScale={hillScale}
               measuring={measuring}
               covered={covered}
+              onTap={closeMenus}
             />
             {practice ? null : <SimulationBanner top={insets.top + 52} />}
           </>

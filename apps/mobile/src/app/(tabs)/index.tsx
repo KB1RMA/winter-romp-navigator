@@ -105,6 +105,7 @@ export default function MapScreen() {
               onSelectTrail={(selected) => {
                 setTrail(selected);
                 setObstacleId(null);
+                setShowLayers(false);
               }}
               showUser={located || Boolean(permission?.granted)}
               following={following}
@@ -119,6 +120,7 @@ export default function MapScreen() {
                 onSelect={(id) => {
                   setObstacleId(id);
                   setTrail(null);
+                  setShowLayers(false);
                 }}
               />
             </TrailMap>
@@ -159,15 +161,8 @@ export default function MapScreen() {
               }}
             />
             <RoundButton
-              icon="cube"
-              label="3D view of the land"
-              onPress={() => {
-                router.push('/relief');
-              }}
-            />
-            <RoundButton
               icon="layers"
-              label="Map layers"
+              label="Map layers and 3D view"
               selected={showLayers}
               onPress={() => {
                 setShowLayers(!showLayers);
@@ -198,7 +193,17 @@ export default function MapScreen() {
         }
         panel={
           <>
-            {showLayers ? <LayerPicker /> : null}
+            {showLayers ? (
+              <LayerPicker
+                view={{
+                  threeD: false,
+                  onSwitch: () => {
+                    setShowLayers(false);
+                    router.push('/relief');
+                  },
+                }}
+              />
+            ) : null}
             {obstacle || trail ? null : <UnfinishedReport now={now} />}
             {obstacle ? <ObstacleSheet obstacle={obstacle} now={now} /> : null}
             {trail ? (

@@ -45,6 +45,7 @@ type Props = {
   onReady: () => void;
   onProblem: (message: string) => void;
   onPace: (pace: Pace) => void;
+  onTap: () => void;
   dom?: DOMProps;
 };
 
@@ -292,6 +293,22 @@ export default function ReliefScene(props: Props) {
   usePace(map, props.measuring, props.onPace);
   const size = useSize(map);
   useFollow(map, view, { tablet, covered }, size);
+
+  const { onTap } = props;
+  useEffect(() => {
+    if (!map) return;
+
+    // The event holds the map itself, which cannot be sent to the app.
+    const tapped = () => {
+      onTap();
+    };
+
+    map.on('click', tapped);
+
+    return () => {
+      map.off('click', tapped);
+    };
+  }, [map, onTap]);
 
   useEffect(() => {
     void map
