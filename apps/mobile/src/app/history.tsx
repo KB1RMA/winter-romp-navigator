@@ -1,11 +1,14 @@
+import type { CameraRef } from '@maplibre/maplibre-react-native';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { CornerCompass } from '@/components/Compass';
 import { HistoryMap } from '@/components/HistoryMap';
 import { MapFrame } from '@/components/MapFrame';
 import { RoundButton } from '@/components/RoundButton';
 import { Body, Button, colors } from '@/components/ui';
 import { useLayout } from '@/hooks/useLayout';
+import { useMapCompass } from '@/hooks/useMapCompass';
 import {
   changeColors,
   changeLabels,
@@ -105,6 +108,9 @@ export default function HistoryScreen() {
   const [year, setYear] = useState(history.at(-1)?.year ?? 0);
   const { controls, tablet } = useLayout();
   const [listing, setListing] = useState(false);
+  const cameraRef = useRef<CameraRef>(null);
+  const { following, showUser, stopFollowing, compass, onRegionIsChanging } =
+    useMapCompass(cameraRef);
   const overlay = controls === 'overlay';
   const map = history.find((candidate) => candidate.year === year);
   if (!map) return null;
@@ -113,11 +119,19 @@ export default function HistoryScreen() {
   return (
     <MapFrame
       map={
-        <HistoryMap
-          key={controls}
-          map={map}
-          covered={overlay ? OVERLAY_HEIGHT : tablet ? KEY_HEIGHT : 0}
-        />
+        <>
+          <HistoryMap
+            key={controls}
+            map={map}
+            covered={overlay ? OVERLAY_HEIGHT : tablet ? KEY_HEIGHT : 0}
+            cameraRef={cameraRef}
+            gestures={{ compass: false, onRegionIsChanging }}
+            showUser={showUser}
+            following={following}
+            onStopFollowing={stopFollowing}
+          />
+          <CornerCompass {...compass} />
+        </>
       }
       tools={
         <RoundButton

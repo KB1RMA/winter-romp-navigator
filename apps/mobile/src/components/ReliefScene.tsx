@@ -46,6 +46,10 @@ type Props = {
   onProblem: (message: string) => void;
   onPace: (pace: Pace) => void;
   onTap: () => void;
+  /** The way the camera faces, in degrees from north. */
+  onTurn: (bearing: number) => void;
+  /** Goes up each time north should be put back at the top. */
+  northings: number;
   dom?: DOMProps;
 };
 
@@ -309,6 +313,26 @@ export default function ReliefScene(props: Props) {
       map.off('click', tapped);
     };
   }, [map, onTap]);
+
+  const { onTurn, northings } = props;
+  useEffect(() => {
+    if (!map) return;
+
+    const turned = () => {
+      onTurn(Math.round(map.getBearing()));
+    };
+
+    turned();
+    map.on('rotate', turned);
+
+    return () => {
+      map.off('rotate', turned);
+    };
+  }, [map, onTurn]);
+
+  useEffect(() => {
+    if (northings > 0) map?.easeTo({ bearing: 0, duration: 400 });
+  }, [map, northings]);
 
   useEffect(() => {
     void map

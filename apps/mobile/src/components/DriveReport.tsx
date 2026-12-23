@@ -6,10 +6,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { reportActions } from '@/actions/reportActions';
 import { conditionStyles, OLD_COLOR } from '@/components/conditionStyles';
 import { type Reported, ReportPicker } from '@/components/ReportPicker';
+import { RoundButton } from '@/components/RoundButton';
 import { Button, colors } from '@/components/ui';
 import { useLayout } from '@/hooks/useLayout';
 import { useReports } from '@/hooks/useReports';
@@ -38,33 +39,17 @@ export const ReportButton = ({
 }: {
   spot: LngLat | null;
   onPress: (spot: RememberedSpot) => void;
-}) => {
-  const { tablet } = useLayout();
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Report what the trail is like here"
-      accessibilityState={{ disabled: !spot }}
-      disabled={!spot}
-      onPress={() => {
-        if (spot) onPress({ point: spot, at: Date.now() });
-      }}
-      style={({ pressed }) => [
-        styles.button,
-        { height: tablet ? 76 : 60, opacity: spot ? (pressed ? 0.7 : 1) : 0.5 },
-      ]}
-    >
-      <Ionicons name="flag" size={tablet ? 32 : 24} color={colors.card} />
-      <Text
-        maxFontSizeMultiplier={1.2}
-        style={[styles.buttonLabel, { fontSize: tablet ? 26 : 19 }]}
-      >
-        Report
-      </Text>
-    </Pressable>
-  );
-};
+}) => (
+  <RoundButton
+    icon="flag"
+    label="Report what the trail is like here"
+    report
+    disabled={!spot}
+    onPress={() => {
+      if (spot) onPress({ point: spot, at: Date.now() });
+    }}
+  />
+);
 
 const Saved = ({
   reported: { id, condition, obstacle },
@@ -219,15 +204,6 @@ export const ObstacleAheadCard = ({
 };
 
 const styles = StyleSheet.create({
-  button: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    borderRadius: 38,
-    paddingHorizontal: 22,
-    backgroundColor: colors.orange,
-  },
-  buttonLabel: { fontWeight: '800', color: colors.card },
   panel: {
     flexGrow: 0,
     maxHeight: '100%',

@@ -29,6 +29,9 @@ type Props = {
   restarts?: number;
   /** A tap on the land, not a drag. */
   onTap?: () => void;
+  onTurn?: (bearing: number) => void;
+  /** Goes up each time north should be put back at the top. */
+  northings?: number;
 };
 
 const NOTHING_COVERED = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -55,6 +58,8 @@ export const ReliefMap = ({
   covered = NOTHING_COVERED,
   restarts = 0,
   onTap,
+  onTurn,
+  northings = 0,
 }: Props) => {
   const { layers } = useAppState();
   const { tablet } = useLayout();
@@ -88,6 +93,10 @@ export const ReliefMap = ({
         onTap={() => {
           onTap?.();
         }}
+        onTurn={(bearing) => {
+          onTurn?.(bearing);
+        }}
+        northings={northings}
         dom={{
           style: { flex: 1 },
           scrollEnabled: false,

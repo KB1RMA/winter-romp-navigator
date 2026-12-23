@@ -9,7 +9,7 @@ type Props = {
   /** Round buttons that stay on the map. */
   tools: ReactNode;
   /**
-   * Details and actions: over the map on an upright phone, otherwise docked next to it.
+   * Details and actions: over the map on an upright phone, otherwise docked left of it or below.
    * Null when nothing is selected or open, which gives a docked map the whole screen.
    */
   panel: ReactElement | null;
@@ -43,12 +43,15 @@ export const MapFrame = ({ map, tools, panel, pinned }: Props) => {
   const bottom = (beside || !panel ? insets.bottom : 0) + 12;
 
   return (
-    <View style={[styles.frame, beside && { flexDirection: 'row' }]}>
+    <View style={[styles.frame, beside && { flexDirection: 'row-reverse' }]}>
       <View style={{ flex: 1 }}>
         {map}
         {pinned ? (
           <View
-            style={[styles.pinned, { left: insets.left + 12, bottom }]}
+            style={[
+              styles.pinned,
+              { left: (beside && panel ? 0 : insets.left) + 12, bottom },
+            ]}
             pointerEvents="box-none"
           >
             {pinned}
@@ -61,7 +64,7 @@ export const MapFrame = ({ map, tools, panel, pinned }: Props) => {
             beside && !tablet && styles.twoColumns,
             {
               left: undefined,
-              right: (panel ? 0 : insets.right) + 12,
+              right: insets.right + 12,
               bottom,
             },
           ]}
@@ -75,14 +78,15 @@ export const MapFrame = ({ map, tools, panel, pinned }: Props) => {
           style={[
             styles.docked,
             beside
-              ? { width: (tablet ? 340 : 280) + insets.right }
+              ? { width: (tablet ? 340 : 280) + insets.left }
               : { maxHeight: '38%' },
           ]}
           contentContainerStyle={{
             gap: 12,
             padding: 16,
             paddingTop: beside ? insets.top + 16 : 16,
-            paddingRight: insets.right + 16,
+            paddingLeft: beside ? insets.left + 16 : 16,
+            paddingRight: beside ? 16 : insets.right + 16,
             paddingBottom: insets.bottom + 16,
           }}
         >

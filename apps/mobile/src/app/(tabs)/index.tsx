@@ -1,17 +1,16 @@
 import type { CameraRef } from '@maplibre/maplibre-react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  findMe,
   startSharing,
   stopRecording,
   stopSharing,
 } from '@/actions/locationActions';
 import { showAllTrails, useMapPadding } from '@/components/BaseMap';
+import { CornerCompass } from '@/components/Compass';
 import { KeepScreenOn } from '@/components/KeepScreenOn';
 import { LayerPicker } from '@/components/LayerPicker';
 import { MapFrame } from '@/components/MapFrame';
@@ -26,13 +25,12 @@ import { Body, Button, Card, colors } from '@/components/ui';
 import { useLive } from '@/hooks/liveContext';
 import { useAppState } from '@/hooks/useAppState';
 import { useLayout } from '@/hooks/useLayout';
+import { useMapCompass } from '@/hooks/useMapCompass';
 import { useNow } from '@/hooks/useNow';
 import { useReports } from '@/hooks/useReports';
 import { useTracks } from '@/hooks/useTracks';
 import { formatAge } from '@/model/geo';
 import type { TrailProperties } from '@/model/trailMap';
-
-const ZOOM_MS = 500;
 
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
@@ -43,11 +41,16 @@ export default function MapScreen() {
   const { group, connected, publishedGroups } = useLive();
   const tracks = useTracks();
   const now = useNow();
-  const [permission] = Location.useForegroundPermissions();
-  const [located, setLocated] = useState(false);
   const [showLayers, setShowLayers] = useState(false);
   const [showGroup, setShowGroup] = useState(false);
-  const [following, setFollowing] = useState(false);
+  const {
+    following,
+    showUser,
+    follow,
+    stopFollowing,
+    compass,
+    onRegionIsChanging,
+  } = useMapCompass(cameraRef);
   const [trail, setTrail] = useState<TrailProperties | null>(null);
 
   const { obstacles, find } = useReports();
@@ -65,25 +68,8 @@ export default function MapScreen() {
     ({ position, simulated }) => position && !simulated,
   ).length;
 
-  const follow = async () => {
-    if (following) {
-      setFollowing(false);
-
-      return;
-    }
-
-    const center = await findMe();
-    setLocated(true);
-    cameraRef.current?.easeTo({ center, zoom: 16.5, duration: ZOOM_MS });
-    // Following takes over the camera, so it would cut the zoom short.
-    await new Promise((resolve) => {
-      setTimeout(resolve, ZOOM_MS + 100);
-    });
-    setFollowing(true);
-  };
-
   const flyTo = (center: [number, number]) => {
-    setFollowing(false);
+    stopFollowing();
     cameraRef.current?.easeTo({ center, zoom: 16 });
   };
 
@@ -149,11 +135,10 @@ export default function MapScreen() {
                 setShowLayers(false);
                 setShowGroup(false);
               }}
-              showUser={located || Boolean(permission?.granted)}
+              showUser={showUser}
+              gestures={{ compass: false, onRegionIsChanging }}
               following={following}
-              onStopFollowing={() => {
-                setFollowing(false);
-              }}
+              onStopFollowing={stopFollowing}
               now={now}
             >
               <ObstacleLayer
@@ -203,6 +188,7 @@ export default function MapScreen() {
             <SimulationBanner
               top={insets.top + (group ? (docked ? 64 : 52) : 8)}
             />
+            <CornerCompass {...compass} />
           </>
         }
         tools={
@@ -217,6 +203,7 @@ export default function MapScreen() {
             <RoundButton
               icon="flag"
               label="Report what the trail is like here"
+              report
               onPress={() => {
                 router.push('/report/new');
               }}
@@ -241,7 +228,7 @@ export default function MapScreen() {
               icon="scan"
               label="Show all trails"
               onPress={() => {
-                setFollowing(false);
+                stopFollowing();
                 showAllTrails(cameraRef.current, mapPadding);
               }}
             />
@@ -249,7 +236,10 @@ export default function MapScreen() {
               icon="navigate"
               label="Follow my location"
               selected={following}
-              onPress={follow}
+              onPress={async () => {
+                if (following) stopFollowing();
+                else await follow();
+              }}
             />
           </>
         }

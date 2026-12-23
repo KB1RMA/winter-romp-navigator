@@ -43,7 +43,7 @@ type Props = {
   selectedTrailId: string | null;
   onSelectTrail: (trail: TrailProperties | null) => void;
   showUser: boolean;
-  /** Keep the truck centered and the map turned the way it is heading. */
+  /** Keep the truck centered, and the map turned its way unless north is up. */
   following: boolean;
   onStopFollowing: () => void;
   now: number;
@@ -72,7 +72,7 @@ export const TrailMap = ({
   driving = false,
   children,
 }: Props) => {
-  const { layers } = useAppState();
+  const { layers, mapUp } = useAppState();
   const { tablet } = useLayout();
   const shown = visible(layers.trails);
   const nameSize = driving ? (tablet ? 22 : 17) : 12;
@@ -149,7 +149,12 @@ export const TrailMap = ({
       onTrackUserLocationChange={({ nativeEvent }) => {
         if (!nativeEvent.trackUserLocation) onStopFollowing();
       }}
-      {...(following ? { trackUserLocation: 'course' as const } : {})}
+      {...(following
+        ? {
+            trackUserLocation:
+              mapUp === 'north' ? ('default' as const) : ('course' as const),
+          }
+        : {})}
     >
       {(labels) => (
         <>

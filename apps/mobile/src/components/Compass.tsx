@@ -1,7 +1,10 @@
-import { Animated, Pressable, StyleSheet, Text } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { changeMapUp } from '@/actions/mapActions';
 import { colors, showError } from '@/components/ui';
+import { useAppState } from '@/hooks/useAppState';
+import { useLayout } from '@/hooks/useLayout';
 import { headingLetters, type MapUp } from '@/model/driveView';
 
 type Props = {
@@ -12,7 +15,7 @@ type Props = {
   current: boolean;
   /** For a tablet, which sits further away. */
   tablet: boolean;
-  onChange: () => void;
+  onChange: () => unknown;
 };
 
 /**
@@ -47,9 +50,14 @@ export const Compass = ({
         locked && { backgroundColor: colors.forest },
         pressed && { opacity: 0.7 },
       ]}
-      onPress={() => {
+      onPress={async () => {
         changeMapUp(locked ? 'heading' : 'north').catch(showError);
-        onChange();
+
+        try {
+          await onChange();
+        } catch (error) {
+          showError(error);
+        }
       }}
     >
       <Animated.View
@@ -88,7 +96,28 @@ export const Compass = ({
   );
 };
 
+/** The compass where every map has it: at the top right. */
+export const CornerCompass = (
+  props: Pick<Props, 'north' | 'course' | 'current' | 'onChange'>,
+) => {
+  const insets = useSafeAreaInsets();
+  const { mapUp } = useAppState();
+  const { tablet } = useLayout();
+
+  return (
+    <View
+      style={[
+        styles.corner,
+        { top: insets.top + 10, right: insets.right + 12 },
+      ]}
+    >
+      <Compass {...props} up={mapUp} tablet={tablet} />
+    </View>
+  );
+};
+
 const styles = StyleSheet.create({
+  corner: { position: 'absolute' },
   round: {
     alignItems: 'center',
     justifyContent: 'center',

@@ -1,8 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import * as Location from 'expo-location';
 import { type ReactNode, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CornerCompass } from '@/components/Compass';
 import { NowCard } from '@/components/DriveCards';
 import { KeepScreenOn } from '@/components/KeepScreenOn';
 import { LayerPicker } from '@/components/LayerPicker';
@@ -14,7 +16,9 @@ import { RoundButton } from '@/components/RoundButton';
 import { SimulationBanner } from '@/components/SimulationBanner';
 import { TrailSheet } from '@/components/TrailSheet';
 import { Body, Button, colors } from '@/components/ui';
+import { useAppState } from '@/hooks/useAppState';
 import { useDrive } from '@/hooks/useDrive';
+import { useHeading } from '@/hooks/useHeading';
 import { useLayout } from '@/hooks/useLayout';
 import { useNow } from '@/hooks/useNow';
 import { type HillScale, nextHillScale } from '@/model/reliefScene';
@@ -42,11 +46,22 @@ const useCovered = (panelHeight: number, panelOpen = true) => {
 
   return {
     top: insets.top,
-    right:
-      (controls === 'beside' && panelOpen ? 0 : insets.right) +
-      (tablet ? 80 : 60),
+    right: insets.right + (tablet ? 80 : 60),
     bottom: controls === 'overlay' ? insets.bottom + panelHeight : 0,
-    left: insets.left,
+    // A panel docked on the left already clears that edge.
+    left: controls === 'beside' && panelOpen ? 0 : insets.left,
+  };
+};
+
+/** Where north is on the screen, for the compass, kept up to date by the 3D map. */
+const useNorth = () => {
+  const [north] = useState(() => new Animated.Value(0));
+
+  return {
+    north,
+    onTurn: (bearing: number) => {
+      north.setValue(-bearing);
+    },
   };
 };
 
@@ -140,18 +155,38 @@ const Explore = ({
   const panelOpen =
     controls === 'overlay' || Boolean(layerPicker) || Boolean(trail);
   const covered = useCovered(trail ? 210 : 110, panelOpen);
+  const { north, onTurn } = useNorth();
+  const [northings, setNorthings] = useState(0);
+  const { mapUp } = useAppState();
+  const [permission] = Location.useForegroundPermissions();
+  const heading = useHeading(Boolean(permission?.granted));
 
   return (
     <MapFrame
       map={
-        <ReliefMap
-          view={trail ? { kind: 'trail', trailId: trail.id } : { kind: 'area' }}
-          hillScale={hillScale}
-          measuring={measuring}
-          covered={covered}
-          restarts={restarts}
-          onTap={closeMenus}
-        />
+        <>
+          <ReliefMap
+            view={
+              trail ? { kind: 'trail', trailId: trail.id } : { kind: 'area' }
+            }
+            hillScale={hillScale}
+            measuring={measuring}
+            covered={covered}
+            restarts={restarts}
+            onTap={closeMenus}
+            onTurn={onTurn}
+            northings={northings}
+          />
+          <CornerCompass
+            north={north}
+            {...heading}
+            onChange={() => {
+              // Heading up means riding along with the truck.
+              if (mapUp === 'north') router.setParams({ follow: 'truck' });
+              else setNorthings(northings + 1);
+            }}
+          />
+        </>
       }
       tools={
         <>
@@ -210,7 +245,9 @@ const Follow = ({
   closeMenus,
 }: Settings & { practiceTrailId: string | null }) => {
   const insets = useSafeAreaInsets();
-  const [northUp, setNorthUp] = useState(false);
+  const { mapUp } = useAppState();
+  const northUp = mapUp === 'north';
+  const { north, onTurn } = useNorth();
   const now = useNow();
   const { fix, course, where, ahead, current, problem, away, practice } =
     useDrive(practiceTrailId);
@@ -234,23 +271,18 @@ const Follow = ({
               measuring={measuring}
               covered={covered}
               onTap={closeMenus}
+              onTurn={onTurn}
+            />
+            <CornerCompass
+              north={north}
+              course={course}
+              current={current}
+              onChange={() => undefined}
             />
             {practice ? null : <SimulationBanner top={insets.top + 52} />}
           </>
         }
-        tools={
-          <>
-            {tools}
-            <RoundButton
-              icon="compass"
-              label="Keep north at the top"
-              selected={northUp}
-              onPress={() => {
-                setNorthUp(!northUp);
-              }}
-            />
-          </>
-        }
+        tools={tools}
         panel={
           <>
             {layerPicker}
