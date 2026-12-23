@@ -1,11 +1,17 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { useMatchRoute, useNavigate, useParams } from '@tanstack/react-router';
+import {
+  CatchBoundary,
+  useMatchRoute,
+  useNavigate,
+  useParams,
+} from '@tanstack/react-router';
 import { Suspense, use, useRef, useState } from 'react';
 import type { ReliefFile } from '@/model/reliefScene';
 import { history } from '@/model/trailHistory';
 import { groundFile, loadFile, loadMapFiles } from '../mapFiles';
 import { useMap } from '../useMap';
 import { useViewState } from '../viewState';
+import { Failed } from './Failed';
 import { MapSkeleton } from './Skeletons';
 
 /** Shows its fallback until a newly chosen ground picture has arrived. */
@@ -62,15 +68,21 @@ export const MapView = ({ threeD }: { threeD: boolean }) => {
           role="alert"
         >{`The map could not start. ${problem}`}</p>
       ) : ready ? (
-        <Suspense
-          fallback={
-            <p className="notice" role="status">
-              Loading the picture
-            </p>
-          }
+        // Its own boundary, so the map stays up when only the new picture is missing.
+        <CatchBoundary
+          getResetKey={() => groundFile(layers)}
+          errorComponent={Failed}
         >
-          <Arrived file={groundFile(layers)} />
-        </Suspense>
+          <Suspense
+            fallback={
+              <p className="notice" role="status">
+                Loading the picture
+              </p>
+            }
+          >
+            <Arrived file={groundFile(layers)} />
+          </Suspense>
+        </CatchBoundary>
       ) : (
         <MapSkeleton />
       )}

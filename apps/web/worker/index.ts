@@ -31,12 +31,13 @@ const refuse = (status: number, message: string) =>
 /** The map's files, kept out of shared caches and search engines. */
 const serve = async (request: Request, env: Env) => {
   const found = await env.ASSETS.fetch(request);
+  const built = new URL(request.url).pathname.startsWith('/assets/');
+  // A missing file answers with the page. The app would take that for a picture, so say it is missing.
+  if (built && found.headers.get('Content-Type')?.startsWith('text/html'))
+    return refuse(404, 'This file is gone. Reload the page.');
   const response = new Response(found.body, found);
-  // Built files carry a hash in their name, so they never change. A missing one answers with the page instead.
-  const fixed =
-    response.ok &&
-    new URL(request.url).pathname.startsWith('/assets/') &&
-    !response.headers.get('Content-Type')?.startsWith('text/html');
+  // Built files carry a hash in their name, so they never change.
+  const fixed = response.ok && built;
   response.headers.set(
     'Cache-Control',
     fixed ? 'private, max-age=31536000, immutable' : 'private, no-cache',

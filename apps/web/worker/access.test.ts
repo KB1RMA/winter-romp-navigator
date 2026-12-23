@@ -60,3 +60,24 @@ test('serves nothing until Access is set up', async () => {
   });
   assert.equal(response.status, 503);
 });
+
+test('answers 404 for a missing file, not the page', async () => {
+  const page = () =>
+    Promise.resolve(
+      new Response('<!doctype html>', {
+        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      }),
+    );
+
+  const statusOf = async (path: string) => {
+    const response = await worker.fetch(
+      new Request(`https://map.example.com${path}`) as never,
+      { ASSETS: { fetch: page } as never, ACCESS_OFF: 'true' },
+    );
+
+    return response.status;
+  };
+
+  assert.equal(await statusOf('/assets/aerial-2018-old.jpg'), 404);
+  assert.equal(await statusOf('/history/2023'), 200);
+});

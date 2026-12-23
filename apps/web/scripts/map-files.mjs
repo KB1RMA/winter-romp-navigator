@@ -6,6 +6,8 @@
  *   npm run map:pull -w apps/web   in CI, or on a new computer
  */
 import { execFileSync } from 'node:child_process';
+import { mkdtempSync, renameSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const BUCKET = 'winter-romp-map';
@@ -21,19 +23,43 @@ const action = process.argv[2];
 if (action !== 'push' && action !== 'pull')
   throw new Error('Say "push" or "pull"');
 
-FILES.forEach((name) => {
-  const file = fileURLToPath(new URL(`../../../data/${name}`, import.meta.url));
-  execFileSync(
-    'npx',
-    [
-      'wrangler',
-      'r2',
-      'object',
-      action === 'push' ? 'put' : 'get',
-      `${BUCKET}/${name}`,
-      `--file=${file}`,
-      '--remote',
-    ],
-    { stdio: 'inherit' },
-  );
-});
+const DATA = fileURLToPath(new URL('../../../data/', import.meta.url));
+
+const copy = (verb, folder) => {
+  FILES.forEach((name) => {
+    execFileSync(
+      'npx',
+      [
+        'wrangler',
+        'r2',
+        'object',
+        verb,
+        `${BUCKET}/${name}`,
+        `--file=${join(folder, name)}`,
+        '--remote',
+      ],
+      { stdio: 'inherit' },
+    );
+  });
+};
+
+/**
+ * Wrangler empties the file it writes to before it knows the download will work, and git has no copy of these.
+ * So they arrive in a folder of their own, and replace the map only once all of them are here.
+ */
+const pull = () => {
+  // Named so that git ignores it, and inside data/ so that moving a file cannot fail halfway.
+  const arrivals = mkdtempSync(join(DATA, 'romp-pull-'));
+
+  try {
+    copy('get', arrivals);
+    FILES.forEach((name) => {
+      renameSync(join(arrivals, name), join(DATA, name));
+    });
+  } finally {
+    rmSync(arrivals, { recursive: true, force: true });
+  }
+};
+
+if (action === 'push') copy('put', DATA);
+else pull();
