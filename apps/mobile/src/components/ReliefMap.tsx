@@ -42,7 +42,7 @@ type Props = {
   onSight?: (camera: ReliefCamera) => void;
   /** Stay unseen until built, so the flat map underneath shows through. */
   seamless?: boolean;
-  onTurn?: (bearing: number) => void;
+  onTurn?: (bearing: number, pitch: number) => void;
   /** Goes up each time north should be put back at the top. */
   northings?: number;
 };
@@ -123,8 +123,8 @@ export const ReliefMap = ({
         onTap={(hit) => {
           onTap?.(hit);
         }}
-        onTurn={(bearing) => {
-          onTurn?.(bearing);
+        onTurn={(bearing, pitch) => {
+          onTurn?.(bearing, pitch);
         }}
         northings={northings}
         dom={{

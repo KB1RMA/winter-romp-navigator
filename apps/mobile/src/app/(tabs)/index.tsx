@@ -101,6 +101,8 @@ export default function MapScreen() {
 
     if (threeD) {
       if (sight) cameraRef.current?.jumpTo({ ...sight, pitch: 0 });
+      compass.north.setValue(-(sight?.bearing ?? 0));
+      compass.tilt.setValue(0);
     } else {
       setStart(sight);
       setFocusId(focus);
@@ -196,7 +198,8 @@ export default function MapScreen() {
               gestures={{
                 compass: false,
                 onRegionIsChanging: (event) => {
-                  onRegionIsChanging(event);
+                  // The flat map under the 3D one must not turn the compass.
+                  if (!threeD) onRegionIsChanging(event);
                 },
                 onRegionDidChange: ({ nativeEvent }) => {
                   const { center, zoom, bearing } = nativeEvent;
@@ -249,8 +252,9 @@ export default function MapScreen() {
                   onSight={(camera) => {
                     sightRef.current = camera;
                   }}
-                  onTurn={(bearing) => {
+                  onTurn={(bearing, pitch) => {
                     compass.north.setValue(-bearing);
+                    compass.tilt.setValue(pitch);
                   }}
                   onTap={({ trailId, obstacleId: tapped }) => {
                     if (tapped) selectObstacle(tapped);

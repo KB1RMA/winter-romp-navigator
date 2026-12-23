@@ -63,7 +63,7 @@ type Props = {
   onSight: (camera: ReliefCamera) => void;
   onTap: (hit: ReliefHit) => void;
   /** The way the camera faces, in degrees from north. */
-  onTurn: (bearing: number) => void;
+  onTurn: (bearing: number, pitch: number) => void;
   /** Goes up each time north should be put back at the top. */
   northings: number;
   dom?: DOMProps;
@@ -355,14 +355,16 @@ export default function ReliefScene(props: Props) {
     if (!map) return;
 
     const turned = () => {
-      onTurn(Math.round(map.getBearing()));
+      onTurn(Math.round(map.getBearing()), Math.round(map.getPitch()));
     };
 
     turned();
     map.on('rotate', turned);
+    map.on('pitch', turned);
 
     return () => {
       map.off('rotate', turned);
+      map.off('pitch', turned);
     };
   }, [map, onTurn]);
 

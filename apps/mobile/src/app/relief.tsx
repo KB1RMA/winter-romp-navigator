@@ -56,11 +56,14 @@ const useCovered = () => {
 /** Where north is on the screen, for the compass, kept up to date by the 3D map. */
 const useNorth = () => {
   const [north] = useState(() => new Animated.Value(0));
+  const [tilt] = useState(() => new Animated.Value(0));
 
   return {
     north,
-    onTurn: (bearing: number) => {
+    tilt,
+    onTurn: (bearing: number, pitch: number) => {
       north.setValue(-bearing);
+      tilt.setValue(pitch);
     },
   };
 };
@@ -143,7 +146,7 @@ const Follow = ({
   const insets = useSafeAreaInsets();
   const { mapUp } = useAppState();
   const northUp = mapUp === 'north';
-  const { north, onTurn } = useNorth();
+  const { north, tilt, onTurn } = useNorth();
   const now = useNow();
   const { fix, course, where, ahead, current, problem, away, practice } =
     useDrive(practiceTrailId);
@@ -171,6 +174,7 @@ const Follow = ({
             />
             <CornerCompass
               north={north}
+              tilt={tilt}
               course={course}
               current={current}
               onChange={() => undefined}

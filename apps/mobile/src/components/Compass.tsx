@@ -7,10 +7,15 @@ import { useAppState } from '@/hooks/useAppState';
 import { useLayout } from '@/hooks/useLayout';
 import { headingLetters, type MapUp } from '@/model/driveView';
 
+/** Any flatter and the letters cannot be read. */
+const MAX_LEAN = 60;
+
 type Props = {
   up: MapUp;
   /** Where north is on the screen, in degrees. */
   north: Animated.Value;
+  /** How far the camera leans over the land, in degrees. Zero or missing on a map seen from above. */
+  tilt?: Animated.Value;
   course: number | null;
   current: boolean;
   /** For a tablet, which sits further away. */
@@ -26,6 +31,7 @@ type Props = {
 export const Compass = ({
   up,
   north,
+  tilt,
   course,
   current,
   tablet,
@@ -48,9 +54,7 @@ export const Compass = ({
         locked ? 'Turns the map with the truck' : 'Keeps north at the top'
       }
       style={({ pressed }) => [
-        styles.round,
-        { width: size, height: size, borderRadius: size / 2 },
-        locked && styles.locked,
+        { width: size, height: size },
         pressed && { opacity: 0.7 },
       ]}
       onPress={async () => {
@@ -63,52 +67,73 @@ export const Compass = ({
         }
       }}
     >
+      {/* The face leans with the land. What can be tapped stays round and full size. */}
       <Animated.View
         style={[
-          StyleSheet.absoluteFill,
-          {
+          styles.round,
+          { width: size, height: size, borderRadius: size / 2 },
+          locked && styles.locked,
+          tilt && {
             transform: [
+              { perspective: size * 4 },
               {
-                rotate: north.interpolate({
-                  inputRange: [-360, 360],
-                  outputRange: ['-360deg', '360deg'],
+                rotateX: tilt.interpolate({
+                  inputRange: [0, MAX_LEAN],
+                  outputRange: ['0deg', `${String(MAX_LEAN)}deg`],
+                  extrapolate: 'clamp',
                 }),
               },
             ],
           },
         ]}
       >
-        <Svg width={size} height={size} viewBox="0 0 64 64">
-          {letters ? (
-            <Path d="M32 1 L41 15 L23 15 Z" fill={northColor} />
-          ) : (
-            // With no heading to spell out, the whole face points north.
-            <>
-              <Path d="M32 8 L42 32 L22 32 Z" fill={northColor} />
-              <Path d="M32 56 L42 32 L22 32 Z" fill={south} />
-            </>
-          )}
-        </Svg>
-      </Animated.View>
-      {letters ? (
-        <Text
-          maxFontSizeMultiplier={1}
-          style={{
-            fontSize: size * 0.34,
-            fontWeight: '800',
-            color: locked ? colors.card : colors.text,
-          }}
+        <Animated.View
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              transform: [
+                {
+                  rotate: north.interpolate({
+                    inputRange: [-360, 360],
+                    outputRange: ['-360deg', '360deg'],
+                  }),
+                },
+              ],
+            },
+          ]}
         >
-          {letters}
-        </Text>
-      ) : null}
+          <Svg width={size} height={size} viewBox="0 0 64 64">
+            {letters ? (
+              <Path d="M32 1 L41 15 L23 15 Z" fill={northColor} />
+            ) : (
+              // With no heading to spell out, the whole face points north.
+              <>
+                <Path d="M32 8 L42 32 L22 32 Z" fill={northColor} />
+                <Path d="M32 56 L42 32 L22 32 Z" fill={south} />
+              </>
+            )}
+          </Svg>
+        </Animated.View>
+        {letters ? (
+          <Text
+            maxFontSizeMultiplier={1}
+            style={{
+              fontSize: size * 0.34,
+              fontWeight: '800',
+              color: locked ? colors.card : colors.text,
+            }}
+          >
+            {letters}
+          </Text>
+        ) : null}
+      </Animated.View>
     </Pressable>
   );
 };
 
 /** The compass where every map has it: at the top right. */
 export const CornerCompass = (
-  props: Pick<Props, 'north' | 'course' | 'current' | 'onChange'>,
+  props: Pick<Props, 'north' | 'tilt' | 'course' | 'current' | 'onChange'>,
 ) => {
   const insets = useSafeAreaInsets();
   const { mapUp } = useAppState();

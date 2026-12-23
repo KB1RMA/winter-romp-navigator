@@ -20,6 +20,8 @@ export const useMapCompass = (cameraRef: RefObject<CameraRef | null>) => {
   const [following, setFollowing] = useState(false);
   /** Where north is on the screen, in degrees. */
   const [north] = useState(() => new Animated.Value(0));
+  /** How far the camera leans over the land, in degrees. */
+  const [tilt] = useState(() => new Animated.Value(0));
   const showUser = located || Boolean(permission?.granted);
   const { fix, course, current } = useHeading(showUser);
 
@@ -59,11 +61,12 @@ export const useMapCompass = (cameraRef: RefObject<CameraRef | null>) => {
     stopFollowing: () => {
       setFollowing(false);
     },
-    compass: { north, course, current, onChange: turn },
+    compass: { north, tilt, course, current, onChange: turn },
     onRegionIsChanging: ({
       nativeEvent,
     }: NativeSyntheticEvent<ViewStateChangeEvent>) => {
       north.setValue(angleOnScreen(0, nativeEvent));
+      tilt.setValue(nativeEvent.pitch);
     },
   };
 };
