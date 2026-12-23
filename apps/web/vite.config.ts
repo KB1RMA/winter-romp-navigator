@@ -1,0 +1,41 @@
+import { fileURLToPath } from 'node:url';
+import { tanstackRouter } from '@tanstack/router-plugin/vite';
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+  // The router plugin goes first. It writes src/routeTree.gen.ts and gives each view its own chunk.
+  plugins: [
+    tanstackRouter({
+      target: 'react',
+      autoCodeSplitting: true,
+      quoteStyle: 'single',
+    }),
+    react(),
+  ],
+  // The models, map style and 3D engine are the phone app's own, so both draw the same map.
+  resolve: {
+    alias: {
+      '@': fileURLToPath(new URL('../mobile/src', import.meta.url)),
+    },
+  },
+  build: {
+    // maplibre-gl alone is past the usual warning size.
+    chunkSizeWarningLimit: 1100,
+    rolldownOptions: {
+      output: {
+        // Apart, so a change to one leaves the others cached.
+        codeSplitting: {
+          groups: [
+            { name: 'maplibre', test: /node_modules\/maplibre-gl/ },
+            { name: 'map-data', test: /mobile\/src\/data\// },
+            {
+              name: 'react',
+              test: /node_modules\/(react|react-dom|scheduler)\//,
+            },
+          ],
+        },
+      },
+    },
+  },
+});

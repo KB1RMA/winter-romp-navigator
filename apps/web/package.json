@@ -1,0 +1,33 @@
+{
+  "name": "@romp/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "preview": "vite build && wrangler dev --var ACCESS_OFF:true",
+    "build": "vite build",
+    "map:push": "node scripts/map-files.mjs push",
+    "map:pull": "node scripts/map-files.mjs pull",
+    "deploy": "ROMP_MAP_REQUIRED=1 npm run trails --prefix ../.. && vite build && wrangler deploy --env=\"\"",
+    "deploy:test": "ROMP_MAP_REQUIRED=1 npm run trails --prefix ../.. && vite build && wrangler deploy --env test",
+    "type:check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p worker/tsconfig.json",
+    "test": "node --test worker/*.test.ts"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@tanstack/router-plugin": "^1.170.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.5",
+    "wrangler": "^4.177.0"
+  },
+  "dependencies": {
+    "@tanstack/react-router": "^1.172.1",
+    "@types/react": "~19.3.0",
+    "jose": "^6.3.1",
+    "maplibre-gl": "^6.23.1",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
+  }
+}

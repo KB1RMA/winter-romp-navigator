@@ -30,6 +30,8 @@ jobs:
             script: type:check
           - name: Tests
             script: test
+          - name: Web build
+            script: build
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

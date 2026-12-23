@@ -10,6 +10,8 @@ node_modules/
 /data/romp*
 /apps/mobile/src/data/trails.generated.json
 /apps/mobile/src/data/navigation.generated.json
+# The web build holds the map too
+dist/
 worker-configuration.d.ts
 
 # Registration exports hold names and addresses.
