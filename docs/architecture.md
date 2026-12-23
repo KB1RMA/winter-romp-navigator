@@ -73,11 +73,13 @@ A position has a `source` (`app`, `aprs` or `mesh`). Only `app` is used today. A
 
 `npm run trails` builds one file from several maps:
 
-1. **Merge** (`merge.mjs`): the current GPX decides lines and names. The 2021 map adds difficulty, warnings and arrows where its lines run along the same path. Trails only on the 2021 map stay, marked unconfirmed.
-2. **Check**: if a recorded drive passes an arrow the wrong way, or runs 30 m against a trail's arrows, those arrows are hidden and the trail is marked disputed.
-3. **History** (`history.mjs`): each year is compared with the one before by where trails run, not by name.
+1. **Tidy** (`connect.mjs`): the GPX was drawn by hand. Lines in `data/romp-traced.geojson`, traced from the 2023 photo, replace the stretches they cover, and trail ends up to 25 m short of another trail are joined to it. Names and directions do not change, and the history keeps the lines as drawn.
+2. **Merge** (`merge.mjs`): the current GPX decides lines and names. The 2021 map adds difficulty, warnings and arrows where its lines run along the same path. Trails only on the 2021 map stay, marked unconfirmed.
+3. **Check**: if a recorded drive passes an arrow the wrong way, or runs 30 m against a trail's arrows, those arrows are hidden and the trail is marked disputed.
+4. **History** (`history.mjs`): each year is compared with the one before by where trails run, not by name.
+5. **Network** (`network.mjs`): where trails meet, the ways out of each junction, and grades. It goes in `navigation.generated.json`, which git ignores like the trails.
 
-4. **Network** (`network.mjs`): where trails meet, the ways out of each junction, and grades. It goes in `navigation.generated.json`, which git ignores like the trails.
+To correct another road, add a line to `romp-traced.geojson` with its `trailId`. Trace only what the photo clearly shows.
 
 Aerial photos are public domain, from the USGS National Map. Terrain comes from lidar: see [terrain.md](terrain.md).
 
