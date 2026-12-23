@@ -1,3 +1,4 @@
 package-lock.json
 worker-configuration.d.ts
 *.generated.json
+routeTree.gen.ts

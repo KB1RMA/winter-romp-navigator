@@ -72,6 +72,7 @@ export default [
       'apps/mobile/android/**',
       '**/worker-configuration.d.ts',
       '**/expo-env.d.ts',
+      '**/routeTree.gen.ts',
       '**/.claude/**',
     ],
   },
@@ -146,7 +147,7 @@ export default [
   {
     // Every React rule is an error, including exhaustive-deps. Disable one
     // inline only with a comment saying why.
-    files: ['apps/mobile/src/**/*.{ts,tsx}'],
+    files: ['apps/mobile/src/**/*.{ts,tsx}', 'apps/web/src/**/*.{ts,tsx}'],
     plugins: { ...reactStrict.plugins, 'react-hooks': reactHooks },
     settings: reactStrict.settings,
     rules: {
@@ -197,7 +198,7 @@ export default [
   },
   {
     // node:test's test() returns a promise the runner awaits itself.
-    files: ['apps/mobile/src/**/*.test.ts'],
+    files: ['apps/mobile/src/**/*.test.ts', 'apps/web/worker/*.test.ts'],
     rules: { '@typescript-eslint/no-floating-promises': 'off' },
   },
 ];

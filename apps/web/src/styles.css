@@ -1,0 +1,292 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #1c1f1a;
+  --forest: #1f3d2b;
+}
+
+html,
+body,
+#root,
+main,
+.frame,
+.map {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+  background: #3e4a3c;
+}
+
+main {
+  position: relative;
+}
+
+h2,
+p {
+  margin: 0;
+}
+
+/* Large targets: people use this with gloves on. */
+button,
+nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  text-decoration: none;
+  min-width: 56px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid #ddd9cc;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font:
+    700 16px system-ui,
+    sans-serif;
+}
+
+button[aria-pressed='true'],
+nav a[aria-pressed='true'] {
+  background: var(--forest);
+  color: #fff;
+}
+
+.maplibregl-ctrl-group button {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  padding: 0;
+}
+
+nav {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  right: 10px;
+  display: flex;
+  gap: 8px;
+}
+
+.panel {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  max-height: 55%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 2px 16px rgb(0 0 0 / 30%);
+}
+
+/* Sideways, or on a tablet, the panel sits beside the trails. */
+@media (orientation: landscape), (min-width: 600px) {
+  .panel {
+    left: auto;
+    top: 70px;
+    bottom: auto;
+    width: min(360px, 60%);
+    max-height: calc(100% - 80px);
+    box-sizing: border-box;
+  }
+}
+
+.row,
+.heading,
+.ends {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.row button {
+  flex: 1;
+}
+
+.muted {
+  color: #62665c;
+}
+
+.warning {
+  color: #d9480f;
+  font-weight: 700;
+}
+
+.chart {
+  width: 100%;
+  height: 72px;
+  flex-shrink: 0;
+}
+
+.swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 8px;
+  border-radius: 4px;
+}
+
+.notice {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  translate: -50%;
+  width: max-content;
+  max-width: 80%;
+  padding: 10px 16px;
+  border-radius: 20px;
+  background: rgb(16 22 15 / 80%);
+  color: #fff;
+  font-weight: 600;
+}
+
+/* Placeholders while something loads. */
+.bone {
+  border-radius: 8px;
+  background: linear-gradient(90deg, #e6e3d8 30%, #f5f3ec 50%, #e6e3d8 70%);
+  background-size: 300% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+.bone.title {
+  height: 48px;
+}
+
+.bone.line {
+  height: 18px;
+}
+
+.bone.short {
+  width: 60%;
+  height: 18px;
+}
+
+.bone.block {
+  height: 72px;
+}
+
+.panel .bone {
+  flex-shrink: 0;
+}
+
+.map-skeleton {
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  background-image: linear-gradient(
+    90deg,
+    #3e4a3c 30%,
+    #4d5a4a 50%,
+    #3e4a3c 70%
+  );
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -150% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bone {
+    animation: none;
+  }
+}
+
+.hidden {
+  position: absolute;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  color: #f5f3ec;
+  fill: currentcolor;
+  font-weight: 700;
+  font-size: 20px;
+}
+
+.truck {
+  width: min(220px, 60%);
+}
+
+.truck .glass {
+  fill: #3e4a3c;
+}
+
+.truck .body {
+  animation: bounce 0.6s ease-in-out infinite alternate;
+}
+
+.truck .wheel {
+  animation: roll 0.9s linear infinite;
+}
+
+/* The lines take turns in the same spot. */
+.lines {
+  display: grid;
+  text-align: center;
+}
+
+.lines span {
+  grid-area: 1 / 1;
+  opacity: 0;
+  animation: turn 6s infinite;
+}
+
+.lines span:first-child {
+  opacity: 1;
+}
+
+.lines span:nth-child(2) {
+  animation-delay: 2s;
+}
+
+.lines span:nth-child(3) {
+  animation-delay: 4s;
+}
+
+@keyframes bounce {
+  to {
+    translate: 0 -3px;
+  }
+}
+
+@keyframes roll {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes turn {
+  0%,
+  32% {
+    opacity: 1;
+  }
+
+  34%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .truck *,
+  .lines span {
+    animation: none;
+  }
+}

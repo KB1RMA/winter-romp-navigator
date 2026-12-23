@@ -1,0 +1,49 @@
+name: Deploy web map
+run-name: Deploy web map
+
+# Each site is off until its repository variable is "true": DEPLOY_WEB for the
+# real one, DEPLOY_TEST_WEB for the test copy. See docs/web.md.
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches:
+      - main
+    # The site is built from the phone app's map code and files too.
+    paths:
+      - apps/web/**
+      - apps/mobile/src/**
+      - apps/mobile/assets/**
+      - packages/shared/**
+      - scripts/**
+      - data/**
+      - package-lock.json
+      - .github/workflows/deploy-web.yml
+      - .github/workflows/deploy-web-worker.yml
+  # Also how to publish a new map after `npm run map:push`.
+  workflow_dispatch:
+
+jobs:
+  validate:
+    if: vars.DEPLOY_WEB == 'true' || vars.DEPLOY_TEST_WEB == 'true'
+    uses: ./.github/workflows/validate.yml
+
+  test:
+    name: Test site
+    needs: validate
+    if: vars.DEPLOY_TEST_WEB == 'true' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/deploy-web-worker.yml
+    with:
+      environment: test
+    secrets: inherit
+
+  production:
+    name: Real site
+    needs: validate
+    if: vars.DEPLOY_WEB == 'true' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/deploy-web-worker.yml
+    with:
+      environment: production
+    secrets: inherit

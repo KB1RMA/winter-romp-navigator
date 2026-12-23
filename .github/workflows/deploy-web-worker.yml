@@ -1,0 +1,40 @@
+name: Deploy web Worker
+
+# The steps deploy-web.yml runs for each site.
+
+permissions:
+  contents: read
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: production, or the name of an environment in wrangler.jsonc
+        type: string
+        required: true
+
+jobs:
+  deploy:
+    name: Deploy to Cloudflare
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: deploy-web-${{ inputs.environment }}
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # The map is private, so it comes from R2. These logs are public: print no map data.
+      - run: npm run map:pull -w apps/web
+      # Both deploy scripts rebuild the trail data and stop if the map is missing.
+      - run: npm run "$SCRIPT" -w apps/web
+        env:
+          SCRIPT: ${{ inputs.environment == 'production' && 'deploy' || 'deploy:test' }}
