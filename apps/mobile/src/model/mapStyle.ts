@@ -180,7 +180,8 @@ export const terrainLayers: LayerSpecification[] = [
     source: 'streams',
     paint: {
       'line-color': '#C5D9F0',
-      'line-opacity': 0.7,
+      // Fainter around the likely ones, which are many.
+      'line-opacity': ['match', ['get', 'source'], 'usgs', 0.7, 0.4],
       'line-width': ['match', ['get', 'source'], 'usgs', 4.5, 3.5],
     },
   },
