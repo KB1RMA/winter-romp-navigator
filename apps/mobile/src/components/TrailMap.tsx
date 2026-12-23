@@ -17,7 +17,7 @@ import {
   trailLayers,
 } from '@/model/mapStyle';
 import { markDirections } from '@/model/reliefScene';
-import { arrows, places, type TrailProperties, trails } from '@/model/trailMap';
+import { places, type TrailProperties, trails } from '@/model/trailMap';
 import { settledArrows, trailNetwork } from '@/model/trailNetwork';
 
 const markedTrails = markDirections(trails, trailNetwork.trails);
@@ -34,10 +34,7 @@ type Props = {
   following: boolean;
   onStopFollowing: () => void;
   gestures?: MapGestures;
-  /**
-   * For the driving view: bigger names that stay upright, and arrows only where
-   * the whole trail runs one way, to match what the cards say.
-   */
+  /** For the driving view: bigger names that stay upright. */
   driving?: boolean;
   /** Drawn on top of everything else. */
   children?: ReactNode;
@@ -63,7 +60,6 @@ export const TrailMap = ({
   const forTrails = trailLayers({
     look,
     selectedTrailId,
-    settledOnly: driving,
     // The driving view names the current trail on a card instead.
     unnamedTrailId: driving ? selectedTrailId : null,
   });
@@ -110,7 +106,7 @@ export const TrailMap = ({
             />
           </GeoJSONSource>
 
-          <GeoJSONSource id="arrows" data={driving ? settledArrows : arrows}>
+          <GeoJSONSource id="arrows" data={settledArrows}>
             <MapLayerList
               layers={forTrails.filter(({ id }) => id === 'arrows')}
               labels={labels}

@@ -102,7 +102,7 @@ export const reliefStyle = (
       paint: { 'raster-fade-duration': 0 },
     },
     ...terrainLayers,
-    ...trailLayers({ look: reliefLook, settledOnly: true }),
+    ...trailLayers({ look: reliefLook }),
     ...markLayers(reliefLook),
   ],
 });

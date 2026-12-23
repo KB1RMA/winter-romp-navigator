@@ -1,5 +1,5 @@
 import type { PhotoYear } from '@/model/mapLayers';
-import type { Feature, FeatureCollection, LineString } from 'geojson';
+import type { Feature, FeatureCollection, LineString, Point } from 'geojson';
 import type { Member } from '@romp/shared';
 import { formatAge, type LngLat } from './geo.ts';
 import type { NetworkTrail } from './network';
@@ -103,6 +103,23 @@ export const markDirections = <
       mark: directionMark(trail.properties, network),
     },
   })),
+});
+
+/**
+ * Leaves out the arrows of trails whose direction is not settled, which may point both ways. Every map draws only these.
+ */
+export const arrowsOfSettled = <
+  Arrows extends FeatureCollection<Point, { trailId: string }>,
+>(
+  arrows: Arrows,
+  network: Pick<NetworkTrail, 'id' | 'oneWay'>[],
+): Arrows => ({
+  ...arrows,
+  features: arrows.features.filter(({ properties }) =>
+    network.some(
+      ({ id, oneWay }) => id === properties.trailId && oneWay !== null,
+    ),
+  ),
 });
 
 export const boundsOf = (

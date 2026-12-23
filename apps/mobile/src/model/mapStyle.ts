@@ -8,7 +8,7 @@ import type {
   FilterSpecification,
   LayerSpecification,
 } from 'maplibre-gl';
-import { changeColors } from './trailHistory.ts';
+import { changeColors } from './changeColors.ts';
 
 /** Matches the font bundled in assets/glyphs. */
 const FONT = ['Noto Sans Medium'];
@@ -150,19 +150,17 @@ export const terrainLayers: LayerSpecification[] = [
 type TrailOptions = {
   look: MapLook;
   selectedTrailId?: string | null;
-  /**
-   * Arrows only where the whole trail has a settled direction, and `?` where something is known but not settled.
-   * Needs trails that carry a `mark`. Without it, every arrow in the current map's notes shows.
-   */
-  settledOnly: boolean;
   /** A trail already named somewhere else on the screen. */
   unnamedTrailId?: string | null;
 };
 
+/**
+ * Arrows only where the whole trail has a settled direction, and `?` where something is known but not settled.
+ * The trails must carry a `mark`, and the `arrows` source only `settledArrows`.
+ */
 export const trailLayers = ({
   look,
   selectedTrailId = null,
-  settledOnly,
   unnamedTrailId = null,
 }: TrailOptions): LayerSpecification[] => {
   const oneWay: FilterSpecification = ['==', ['get', 'oneWay'], true];
@@ -231,9 +229,7 @@ export const trailLayers = ({
       source: 'trails',
       minzoom: 14,
       // `oneWay` means the line itself was drawn in the right direction.
-      filter: settledOnly
-        ? ['all', oneWay, ['==', ['get', 'mark'], 'one-way']]
-        : oneWay,
+      filter: ['all', oneWay, ['==', ['get', 'mark'], 'one-way']],
       layout: {
         'symbol-placement': 'line',
         'symbol-spacing': 70,
@@ -259,7 +255,7 @@ export const trailLayers = ({
         'icon-ignore-placement': true,
       },
     },
-    ...(settledOnly ? [unconfirmed] : []),
+    unconfirmed,
     {
       id: 'trail-names',
       type: 'symbol',
