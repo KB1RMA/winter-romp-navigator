@@ -19,8 +19,9 @@ type Props = {
 };
 
 /**
- * The letters say which way the truck is heading, and the red pointer on the rim shows north. Tapping switches between
- * heading up and north up; it is dark while north up, like any button that is switched on.
+ * The letters say which way the truck is heading, and the red pointer on the rim shows north. With no heading, a needle
+ * shows north instead. Tapping switches between heading up and north up; it is dark while north up, like any button
+ * that is switched on.
  */
 export const Compass = ({
   up,
@@ -34,6 +35,8 @@ export const Compass = ({
   // As small as the other round buttons: the map matters more.
   const size = tablet ? 68 : 52;
   const locked = up === 'north';
+  const northColor = locked ? '#FF8787' : colors.danger;
+  const south = locked ? colors.card : colors.muted;
 
   return (
     <Pressable
@@ -47,7 +50,7 @@ export const Compass = ({
       style={({ pressed }) => [
         styles.round,
         { width: size, height: size, borderRadius: size / 2 },
-        locked && { backgroundColor: colors.forest },
+        locked && styles.locked,
         pressed && { opacity: 0.7 },
       ]}
       onPress={async () => {
@@ -76,22 +79,29 @@ export const Compass = ({
         ]}
       >
         <Svg width={size} height={size} viewBox="0 0 64 64">
-          <Path
-            d="M32 1 L41 15 L23 15 Z"
-            fill={locked ? '#FF8787' : colors.danger}
-          />
+          {letters ? (
+            <Path d="M32 1 L41 15 L23 15 Z" fill={northColor} />
+          ) : (
+            // With no heading to spell out, the whole face points north.
+            <>
+              <Path d="M32 8 L42 32 L22 32 Z" fill={northColor} />
+              <Path d="M32 56 L42 32 L22 32 Z" fill={south} />
+            </>
+          )}
         </Svg>
       </Animated.View>
-      <Text
-        maxFontSizeMultiplier={1}
-        style={{
-          fontSize: size * 0.34,
-          fontWeight: '800',
-          color: locked ? colors.card : colors.text,
-        }}
-      >
-        {letters ?? '?'}
-      </Text>
+      {letters ? (
+        <Text
+          maxFontSizeMultiplier={1}
+          style={{
+            fontSize: size * 0.34,
+            fontWeight: '800',
+            color: locked ? colors.card : colors.text,
+          }}
+        >
+          {letters}
+        </Text>
+      ) : null}
     </Pressable>
   );
 };
@@ -121,6 +131,9 @@ const styles = StyleSheet.create({
   round: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.card,
+    // See-through, so the map under it still shows.
+    backgroundColor: 'rgba(255, 255, 255, 0.7)',
   },
+  /** `colors.forest`, as see-through as the rest. */
+  locked: { backgroundColor: 'rgba(31, 61, 43, 0.75)' },
 });
