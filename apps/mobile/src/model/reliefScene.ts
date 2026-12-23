@@ -18,6 +18,23 @@ export type ReliefView =
       trailId: string | null;
     };
 
+/** What a tap on the 3D land landed on. */
+export type ReliefHit = { trailId: string | null; obstacleId: string | null };
+
+/** Where the camera looks, so the flat and 3D maps can stay on the same spot. */
+export type ReliefCamera = {
+  center: [number, number];
+  zoom: number;
+  bearing: number;
+};
+
+/** Things drawn on the flat map that the 3D map shows too. */
+export type ReliefMarks = {
+  obstacles: FeatureCollection;
+  groups: FeatureCollection;
+  tracks: FeatureCollection;
+};
+
 /** The truck this device is in. */
 export type ReliefTruck = {
   lon: number;

@@ -35,6 +35,7 @@ export const useHeading = (enabled: boolean) => {
   const where = whereabouts(match, now);
 
   return {
+    fix: match.fix,
     /** Null until the truck has moved. */
     course: match.facing.bearing,
     /** False once the position is too old or inaccurate to trust the heading. */

@@ -35,6 +35,35 @@ const collection = (features: Feature[]): FeatureCollection => ({
   features,
 });
 
+export const groupFeatures = (groups: PublishedGroup[], now: number) =>
+  collection(
+    groups.map(({ id, name, tag, trucks, lat, lon, at, simulated }) => ({
+      type: 'Feature' as const,
+      id,
+      properties: {
+        simulated,
+        trucks: String(trucks),
+        label: [name, tag, formatAge(at, now)].filter(Boolean).join('\n'),
+      },
+      geometry: { type: 'Point' as const, coordinates: [lon, lat] },
+    })),
+  );
+
+export const trackFeatures = (tracks: SavedTrack[]) =>
+  collection(
+    tracks
+      .filter(({ points }) => points.length > 1)
+      .map(({ id, points }) => ({
+        type: 'Feature' as const,
+        id,
+        properties: {},
+        geometry: {
+          type: 'LineString' as const,
+          coordinates: points.map(({ lon, lat }) => [lon, lat]),
+        },
+      })),
+  );
+
 type Props = {
   cameraRef: Ref<CameraRef>;
   members: Member[];
@@ -102,42 +131,11 @@ export const TrailMap = ({
     [members, now],
   );
 
-  const groupFeatures = useMemo(
-    () =>
-      collection(
-        publishedGroups.map(
-          ({ id, name, tag, trucks, lat, lon, at, simulated }) => ({
-            type: 'Feature' as const,
-            id,
-            properties: {
-              simulated,
-              trucks: String(trucks),
-              label: [name, tag, formatAge(at, now)].filter(Boolean).join('\n'),
-            },
-            geometry: { type: 'Point' as const, coordinates: [lon, lat] },
-          }),
-        ),
-      ),
+  const groups = useMemo(
+    () => groupFeatures(publishedGroups, now),
     [publishedGroups, now],
   );
-
-  const trackFeatures = useMemo(
-    () =>
-      collection(
-        tracks
-          .filter(({ points }) => points.length > 1)
-          .map(({ id, points }) => ({
-            type: 'Feature' as const,
-            id,
-            properties: {},
-            geometry: {
-              type: 'LineString' as const,
-              coordinates: points.map(({ lon, lat }) => [lon, lat]),
-            },
-          })),
-      ),
-    [tracks],
-  );
+  const scouted = useMemo(() => trackFeatures(tracks), [tracks]);
 
   return (
     <BaseMap
@@ -312,7 +310,7 @@ export const TrailMap = ({
             />
           </GeoJSONSource>
 
-          <GeoJSONSource id="scouted" data={trackFeatures}>
+          <GeoJSONSource id="scouted" data={scouted}>
             <Layer
               id="scouted-line"
               type="line"
@@ -357,7 +355,7 @@ export const TrailMap = ({
             ) : null}
           </GeoJSONSource>
 
-          <GeoJSONSource id="groups" data={groupFeatures}>
+          <GeoJSONSource id="groups" data={groups}>
             <Layer
               id="group-dots"
               type="circle"

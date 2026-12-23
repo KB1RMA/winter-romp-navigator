@@ -23,6 +23,8 @@ export type MapLayers = {
   trails: boolean;
   contours: boolean;
   water: boolean;
+  /** The land as a surface instead of flat. Missing in settings saved before the two shared a screen. */
+  threeD?: boolean;
 };
 
 export const photoYearOf = ({ photoYear }: MapLayers): PhotoYear =>

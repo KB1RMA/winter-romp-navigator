@@ -20,7 +20,7 @@ const Choice = ({
   label: string;
   icon: keyof typeof Ionicons.glyphMap;
   selected: boolean;
-  role: 'radio' | 'switch';
+  role: 'radio' | 'switch' | 'button';
   onPress: () => void;
 }) => (
   <Pressable
@@ -84,7 +84,17 @@ const PhotoYears = ({ selected }: { selected: PhotoYear }) => (
 
 type Props = {
   /** Offers to switch between the flat map and the 3D view, where a screen has both. */
-  view?: { threeD: boolean; onSwitch: () => void };
+  view?: {
+    threeD: boolean;
+    onSwitch: () => void;
+    /** What only the 3D view can change, offered while it shows. */
+    relief?: {
+      hills: string;
+      onHills: () => void;
+      measuring: boolean;
+      onMeasure: () => void;
+    };
+  };
 };
 
 /** Switches what the map shows. Buttons, not small switches: people wear gloves. */
@@ -113,6 +123,24 @@ export const LayerPicker = ({ view }: Props) => {
             onPress={() => {
               if (!view.threeD) view.onSwitch();
             }}
+          />
+        </View>
+      ) : null}
+      {view?.threeD && view.relief ? (
+        <View style={styles.row}>
+          <Choice
+            label={view.relief.hills}
+            icon="trending-up"
+            role="button"
+            selected={false}
+            onPress={view.relief.onHills}
+          />
+          <Choice
+            label="Speed stats"
+            icon="speedometer"
+            role="switch"
+            selected={view.relief.measuring}
+            onPress={view.relief.onMeasure}
           />
         </View>
       ) : null}

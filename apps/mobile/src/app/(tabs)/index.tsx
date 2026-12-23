@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { changeLayers } from '@/actions/mapActions';
 import {
   startSharing,
   stopRecording,
@@ -14,14 +15,15 @@ import { CornerCompass } from '@/components/Compass';
 import { KeepScreenOn } from '@/components/KeepScreenOn';
 import { LayerPicker } from '@/components/LayerPicker';
 import { MapFrame } from '@/components/MapFrame';
-import { ObstacleLayer } from '@/components/ObstacleLayer';
+import { obstacleFeatures, ObstacleLayer } from '@/components/ObstacleLayer';
 import { ObstacleSheet } from '@/components/ObstacleSheet';
+import { ReliefMap } from '@/components/ReliefMap';
 import { RoundButton } from '@/components/RoundButton';
 import { SimulationBanner } from '@/components/SimulationBanner';
-import { TrailMap } from '@/components/TrailMap';
+import { groupFeatures, trackFeatures, TrailMap } from '@/components/TrailMap';
 import { TrailSheet } from '@/components/TrailSheet';
 import { UnfinishedReport } from '@/components/UnfinishedReport';
-import { Body, Button, Card, colors } from '@/components/ui';
+import { Body, Button, Card, colors, showError } from '@/components/ui';
 import { useLive } from '@/hooks/liveContext';
 import { useAppState } from '@/hooks/useAppState';
 import { useLayout } from '@/hooks/useLayout';
@@ -30,15 +32,34 @@ import { useNow } from '@/hooks/useNow';
 import { useReports } from '@/hooks/useReports';
 import { useTracks } from '@/hooks/useTracks';
 import { formatAge } from '@/model/geo';
-import type { TrailProperties } from '@/model/trailMap';
+import {
+  type HillScale,
+  nextHillScale,
+  otherTrucks,
+  type ReliefCamera,
+} from '@/model/reliefScene';
+import { type TrailProperties, trails } from '@/model/trailMap';
 
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
   const { tablet, controls } = useLayout();
   const mapPadding = useMapPadding();
   const cameraRef = useRef<CameraRef>(null);
-  const { session, sharingUntil, recordingId } = useAppState();
-  const { group, connected, publishedGroups } = useLive();
+  const { session, sharingUntil, recordingId, layers, mapUp } = useAppState();
+  const { group, connected, publishedGroups, simulating } = useLive();
+  const threeD = Boolean(layers.threeD);
+  /** Where the map showing now is looking, so the other one can start there. */
+  const sightRef = useRef<ReliefCamera | null>(null);
+  const [start, setStart] = useState<ReliefCamera | null>(null);
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const [target, setTarget] = useState<{
+    center: [number, number];
+    at: number;
+  } | null>(null);
+  const [restarts, setRestarts] = useState(0);
+  const [northings, setNorthings] = useState(0);
+  const [hillScale, setHillScale] = useState<HillScale>(2);
+  const [measuring, setMeasuring] = useState(false);
   const tracks = useTracks();
   const now = useNow();
   const [showLayers, setShowLayers] = useState(false);
@@ -46,6 +67,7 @@ export default function MapScreen() {
   const {
     following,
     showUser,
+    truck,
     follow,
     stopFollowing,
     compass,
@@ -70,8 +92,42 @@ export default function MapScreen() {
 
   const flyTo = (center: [number, number]) => {
     stopFollowing();
-    cameraRef.current?.easeTo({ center, zoom: 16 });
+    if (threeD) setTarget({ center, at: (target?.at ?? 0) + 1 });
+    else cameraRef.current?.easeTo({ center, zoom: 16 });
   };
+
+  /** Swaps the ground under the same controls, looking at the same spot. */
+  const switchView = async (focus: string | null = null) => {
+    const sight = sightRef.current;
+
+    if (threeD) {
+      if (sight) cameraRef.current?.jumpTo({ ...sight, pitch: 0 });
+    } else {
+      setStart(sight);
+      setFocusId(focus);
+      setTarget(null);
+      setRestarts(0);
+      setNorthings(0);
+    }
+
+    await changeLayers({ threeD: !threeD });
+  };
+
+  const selectTrail = (selected: TrailProperties | null) => {
+    setTrail(selected);
+    setObstacleId(null);
+    setShowLayers(false);
+    setShowGroup(false);
+  };
+
+  const selectObstacle = (id: string) => {
+    setObstacleId(id);
+    setTrail(null);
+    setShowLayers(false);
+    setShowGroup(false);
+  };
+
+  const shownGroups = publishedGroups.filter(({ id }) => id !== group?.id);
 
   // A docked panel takes map away, so it only opens when asked for.
   const docked = controls !== 'overlay';
@@ -112,6 +168,15 @@ export default function MapScreen() {
     </>
   ) : null;
 
+  /** What the buttons and panels cover, so the 3D land is centered in what is left. */
+  const covered = {
+    top: insets.top + (group || simulating ? 56 : 0),
+    right: insets.right + (tablet ? 80 : 60),
+    bottom:
+      docked || !(trail || obstacle || showLayers) ? 0 : insets.bottom + 210,
+    left: controls === 'beside' && panelOpen ? 0 : insets.left,
+  };
+
   return (
     <>
       {tablet || sharingUntil || recordingId ? <KeepScreenOn /> : null}
@@ -124,19 +189,21 @@ export default function MapScreen() {
               cameraRef={cameraRef}
               members={others}
               // Its members are already on the map one by one.
-              publishedGroups={publishedGroups.filter(
-                ({ id }) => id !== group?.id,
-              )}
+              publishedGroups={shownGroups}
               tracks={tracks}
               selectedTrailId={trail?.id ?? null}
-              onSelectTrail={(selected) => {
-                setTrail(selected);
-                setObstacleId(null);
-                setShowLayers(false);
-                setShowGroup(false);
-              }}
+              onSelectTrail={selectTrail}
               showUser={showUser}
-              gestures={{ compass: false, onRegionIsChanging }}
+              gestures={{
+                compass: false,
+                onRegionIsChanging: (event) => {
+                  onRegionIsChanging(event);
+                },
+                onRegionDidChange: ({ nativeEvent }) => {
+                  const { center, zoom, bearing } = nativeEvent;
+                  if (!threeD) sightRef.current = { center, zoom, bearing };
+                },
+              }}
               following={following}
               onStopFollowing={stopFollowing}
               now={now}
@@ -144,14 +211,60 @@ export default function MapScreen() {
               <ObstacleLayer
                 obstacles={obstacles}
                 now={now}
-                onSelect={(id) => {
-                  setObstacleId(id);
-                  setTrail(null);
-                  setShowLayers(false);
-                  setShowGroup(false);
-                }}
+                onSelect={selectObstacle}
               />
             </TrailMap>
+            {/* Over the flat map, which keeps its place and shows until the hills are built. */}
+            {threeD ? (
+              <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+                <ReliefMap
+                  seamless
+                  view={
+                    following
+                      ? {
+                          kind: 'follow',
+                          northUp: mapUp === 'north',
+                          trailId: null,
+                          truck,
+                        }
+                      : focusId
+                        ? { kind: 'trail', trailId: focusId }
+                        : { kind: 'area' }
+                  }
+                  own={showUser ? truck : null}
+                  others={otherTrucks(others, now)}
+                  marks={{
+                    obstacles: obstacleFeatures(obstacles, now),
+                    groups: groupFeatures(shownGroups, now),
+                    tracks: trackFeatures(tracks),
+                  }}
+                  selectedTrailId={trail?.id ?? null}
+                  hillScale={hillScale}
+                  measuring={measuring}
+                  covered={covered}
+                  restarts={restarts}
+                  northings={northings}
+                  start={start}
+                  target={target}
+                  onStopFollowing={stopFollowing}
+                  onSight={(camera) => {
+                    sightRef.current = camera;
+                  }}
+                  onTurn={(bearing) => {
+                    compass.north.setValue(-bearing);
+                  }}
+                  onTap={({ trailId, obstacleId: tapped }) => {
+                    if (tapped) selectObstacle(tapped);
+                    else
+                      selectTrail(
+                        trails.features.find(
+                          ({ properties }) => properties.id === trailId,
+                        )?.properties ?? null,
+                      );
+                  }}
+                />
+              </View>
+            ) : null}
             {group && docked ? (
               <Pressable
                 accessibilityRole="button"
@@ -188,7 +301,14 @@ export default function MapScreen() {
             <SimulationBanner
               top={insets.top + (group ? (docked ? 64 : 52) : 8)}
             />
-            <CornerCompass {...compass} />
+            <CornerCompass
+              {...compass}
+              onChange={async () => {
+                const toNorth = mapUp === 'heading';
+                await compass.onChange();
+                if (threeD && toNorth) setNorthings((count) => count + 1);
+              }}
+            />
           </>
         }
         tools={
@@ -229,7 +349,11 @@ export default function MapScreen() {
               label="Show all trails"
               onPress={() => {
                 stopFollowing();
-                showAllTrails(cameraRef.current, mapPadding);
+
+                if (threeD) {
+                  setFocusId(null);
+                  setRestarts(restarts + 1);
+                } else showAllTrails(cameraRef.current, mapPadding);
               }}
             />
             <RoundButton
@@ -256,10 +380,19 @@ export default function MapScreen() {
               {showLayers ? (
                 <LayerPicker
                   view={{
-                    threeD: false,
+                    threeD,
                     onSwitch: () => {
-                      setShowLayers(false);
-                      router.push('/relief');
+                      switchView().catch(showError);
+                    },
+                    relief: {
+                      hills: `Hills ${String(hillScale)}×`,
+                      onHills: () => {
+                        setHillScale(nextHillScale(hillScale));
+                      },
+                      measuring,
+                      onMeasure: () => {
+                        setMeasuring(!measuring);
+                      },
                     },
                   }}
                 />
@@ -271,16 +404,24 @@ export default function MapScreen() {
               {trail ? (
                 <>
                   <TrailSheet trail={trail} />
-                  <Button
-                    label="See this trail in 3D"
-                    kind="secondary"
-                    onPress={() => {
-                      router.push({
-                        pathname: '/relief',
-                        params: { trail: trail.id },
-                      });
-                    }}
-                  />
+                  {threeD ? (
+                    <Button
+                      label="Practice this trail in 3D"
+                      kind="secondary"
+                      onPress={() => {
+                        router.push({
+                          pathname: '/relief',
+                          params: { practice: trail.id },
+                        });
+                      }}
+                    />
+                  ) : (
+                    <Button
+                      label="See this trail in 3D"
+                      kind="secondary"
+                      onPress={() => switchView(trail.id)}
+                    />
+                  )}
                   <Button
                     label="Practice driving this trail"
                     kind="secondary"

@@ -13,6 +13,10 @@ import {
   describeHills,
   type HillScale,
   type OtherTruck,
+  type ReliefCamera,
+  type ReliefHit,
+  type ReliefMarks,
+  type ReliefTruck,
   type ReliefView,
 } from '@/model/reliefScene';
 import { trails } from '@/model/trailMap';
@@ -28,7 +32,16 @@ type Props = {
   /** Goes up each time the view should start over. */
   restarts?: number;
   /** A tap on the land, not a drag. */
-  onTap?: () => void;
+  onTap?: (hit: ReliefHit) => void;
+  selectedTrailId?: string | null;
+  own?: ReliefTruck | null;
+  marks?: ReliefMarks | null;
+  start?: ReliefCamera | null;
+  target?: { center: [number, number]; at: number } | null;
+  onStopFollowing?: (() => void) | null;
+  onSight?: (camera: ReliefCamera) => void;
+  /** Stay unseen until built, so the flat map underneath shows through. */
+  seamless?: boolean;
   onTurn?: (bearing: number) => void;
   /** Goes up each time north should be put back at the top. */
   northings?: number;
@@ -58,6 +71,14 @@ export const ReliefMap = ({
   covered = NOTHING_COVERED,
   restarts = 0,
   onTap,
+  selectedTrailId = null,
+  own = null,
+  marks = null,
+  start = null,
+  target = null,
+  onStopFollowing = null,
+  onSight,
+  seamless = false,
   onTurn,
   northings = 0,
 }: Props) => {
@@ -69,7 +90,7 @@ export const ReliefMap = ({
   const load = useDeviceLoad(measuring);
 
   return (
-    <View style={styles.frame}>
+    <View style={[styles.frame, seamless && styles.clear]}>
       <ReliefScene
         view={view}
         others={others}
@@ -90,15 +111,24 @@ export const ReliefMap = ({
         onPace={(pace) => {
           logPace(pace);
         }}
-        onTap={() => {
-          onTap?.();
+        selectedTrailId={selectedTrailId}
+        own={own}
+        marks={marks}
+        start={start}
+        target={target}
+        onStopFollowing={onStopFollowing}
+        onSight={(camera) => {
+          onSight?.(camera);
+        }}
+        onTap={(hit) => {
+          onTap?.(hit);
         }}
         onTurn={(bearing) => {
           onTurn?.(bearing);
         }}
         northings={northings}
         dom={{
-          style: { flex: 1 },
+          style: { flex: 1, opacity: seamless && starts === 0 ? 0 : 1 },
           scrollEnabled: false,
           contentInsetAdjustmentBehavior: 'never',
         }}
@@ -108,6 +138,11 @@ export const ReliefMap = ({
           <Text style={styles.message}>
             {`The 3D view could not start. The flat map still works.\n${problem}`}
           </Text>
+        </View>
+      ) : starts === 0 && seamless ? (
+        <View pointerEvents="none" style={styles.building}>
+          <ActivityIndicator color={colors.card} />
+          <Text style={styles.fact}>Building the hills</Text>
         </View>
       ) : starts === 0 ? (
         <View style={styles.cover}>
@@ -157,6 +192,18 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: colors.card,
     textAlign: 'center',
+  },
+  clear: { backgroundColor: 'transparent' },
+  building: {
+    position: 'absolute',
+    alignSelf: 'center',
+    top: '45%',
+    flexDirection: 'row',
+    gap: 10,
+    backgroundColor: 'rgba(16,22,15,0.72)',
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
   },
   facts: {
     position: 'absolute',
