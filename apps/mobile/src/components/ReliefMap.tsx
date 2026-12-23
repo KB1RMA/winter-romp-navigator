@@ -10,7 +10,6 @@ import heights from '@/data/heights.json';
 import { isSurveyed } from '@/model/heightGrid';
 import { addPace, describePace, emptyPaceLog } from '@/model/pace';
 import {
-  describeHills,
   type HillScale,
   type OtherTruck,
   type ReliefCamera,
@@ -150,29 +149,34 @@ export const ReliefMap = ({
           <Text style={styles.message}>Building the hills</Text>
         </View>
       ) : null}
-      <View
-        pointerEvents="none"
-        style={[
-          styles.facts,
-          { top: covered.top + 10, left: covered.left + 10 },
-        ]}
-      >
-        <Text maxFontSizeMultiplier={1.3} style={styles.fact}>
-          {describeHills(hillScale)}
-        </Text>
-        {leavesSurvey(view) ? (
-          <Text maxFontSizeMultiplier={1.3} style={styles.fact}>
-            Ground beyond the survey is drawn level
-          </Text>
-        ) : null}
-        {measuring
-          ? describePace(paceLog, load, Math.max(starts - 1, 0)).map((line) => (
-              <Text key={line} maxFontSizeMultiplier={1.3} style={styles.fact}>
-                {line}
-              </Text>
-            ))
-          : null}
-      </View>
+      {leavesSurvey(view) || measuring ? (
+        <View
+          pointerEvents="none"
+          style={[
+            styles.facts,
+            { top: covered.top + 10, left: covered.left + 10 },
+          ]}
+        >
+          {leavesSurvey(view) ? (
+            <Text maxFontSizeMultiplier={1.3} style={styles.fact}>
+              Ground beyond the survey is drawn level
+            </Text>
+          ) : null}
+          {measuring
+            ? describePace(paceLog, load, Math.max(starts - 1, 0)).map(
+                (line) => (
+                  <Text
+                    key={line}
+                    maxFontSizeMultiplier={1.3}
+                    style={styles.fact}
+                  >
+                    {line}
+                  </Text>
+                ),
+              )
+            : null}
+        </View>
+      ) : null}
     </View>
   );
 };

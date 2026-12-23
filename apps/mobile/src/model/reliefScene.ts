@@ -78,9 +78,6 @@ export const stepHillScale = (scale: HillScale, step: 1 | -1): HillScale =>
 export const nextHillScale = (scale: HillScale): HillScale =>
   HILL_SCALES[(HILL_SCALES.indexOf(scale) + 1) % HILL_SCALES.length] ?? 1;
 
-export const describeHills = (scale: HillScale) =>
-  scale === 1 ? 'Hills at real height' : `Hills drawn ${String(scale)}× taller`;
-
 /**
  * - `one-way`: settled, so arrows may show
  * - `unconfirmed`: something is known but not settled, or the trail may be gone. Shown as a question mark, never an arrow
