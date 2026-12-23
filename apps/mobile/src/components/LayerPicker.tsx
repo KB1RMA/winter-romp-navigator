@@ -9,27 +9,26 @@ import {
   photoYearOf,
   photoYears,
 } from '@/model/mapLayers';
+import { type HillScale, stepHillScale } from '@/model/reliefScene';
 
 const Choice = ({
   label,
   icon,
   selected,
   role,
-  changes,
+  onPress,
 }: {
   label: string;
   icon: keyof typeof Ionicons.glyphMap;
   selected: boolean;
   role: 'radio' | 'switch';
-  changes: Partial<MapLayers>;
+  onPress: () => void;
 }) => (
   <Pressable
     accessibilityRole={role}
     accessibilityLabel={label}
     accessibilityState={{ checked: selected }}
-    onPress={() => {
-      changeLayers(changes).catch(showError);
-    }}
+    onPress={onPress}
     style={[styles.choice, selected && { backgroundColor: colors.forest }]}
   >
     <Ionicons
@@ -42,6 +41,44 @@ const Choice = ({
     </Text>
   </Pressable>
 );
+
+const change = (changes: Partial<MapLayers>) => () => {
+  changeLayers(changes).catch(showError);
+};
+
+/** One step flatter or taller. Faded at the end of the range. */
+const HillStep = ({
+  scale,
+  step,
+  onChange,
+}: {
+  scale: HillScale;
+  step: 1 | -1;
+  onChange: (scale: HillScale) => void;
+}) => {
+  const next = stepHillScale(scale, step);
+  const atEnd = next === scale;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={step < 0 ? 'Flatter hills' : 'Taller hills'}
+      accessibilityState={{ disabled: atEnd }}
+      disabled={atEnd}
+      onPress={() => {
+        onChange(next);
+      }}
+      style={[styles.choice, atEnd && { opacity: 0.4 }]}
+    >
+      <Ionicons
+        name={step < 0 ? 'remove' : 'add'}
+        size={22}
+        color={colors.forest}
+      />
+      <Text style={styles.label}>{step < 0 ? 'Less' : 'More'}</Text>
+    </Pressable>
+  );
+};
 
 /** Belongs to the Photo button above it, so it must not look like more map layers. */
 const PhotoYears = ({ selected }: { selected: PhotoYear }) => (
@@ -80,27 +117,92 @@ const PhotoYears = ({ selected }: { selected: PhotoYear }) => (
   </View>
 );
 
+type Props = {
+  /** Offers to switch between the flat map and the 3D view, where a screen has both. */
+  view?: {
+    threeD: boolean;
+    onSwitch: () => void;
+    /** What only the 3D view can change, offered while it shows. */
+    relief?: {
+      hills: HillScale;
+      onHills: (scale: HillScale) => void;
+      measuring: boolean;
+      onMeasure: () => void;
+    };
+  };
+};
+
 /** Switches what the map shows. Buttons, not small switches: people wear gloves. */
-export const LayerPicker = () => {
+export const LayerPicker = ({ view }: Props) => {
   const { layers } = useAppState();
   const { ground, trails, contours, water } = layers;
 
   return (
     <View style={styles.picker}>
+      {view ? (
+        <View style={styles.row}>
+          <Choice
+            label="Flat"
+            icon="map"
+            role="radio"
+            selected={!view.threeD}
+            onPress={() => {
+              if (view.threeD) view.onSwitch();
+            }}
+          />
+          <Choice
+            label="3D"
+            icon="cube"
+            role="radio"
+            selected={view.threeD}
+            onPress={() => {
+              if (!view.threeD) view.onSwitch();
+            }}
+          />
+        </View>
+      ) : null}
+      {view?.threeD && view.relief ? (
+        <>
+          <View style={[styles.row, { alignItems: 'center' }]}>
+            <HillStep
+              scale={view.relief.hills}
+              step={-1}
+              onChange={view.relief.onHills}
+            />
+            <Text style={[styles.label, styles.hills]}>
+              {`Hills ${String(view.relief.hills)}×`}
+            </Text>
+            <HillStep
+              scale={view.relief.hills}
+              step={1}
+              onChange={view.relief.onHills}
+            />
+          </View>
+          <View style={styles.row}>
+            <Choice
+              label="Speed stats"
+              icon="speedometer"
+              role="switch"
+              selected={view.relief.measuring}
+              onPress={view.relief.onMeasure}
+            />
+          </View>
+        </>
+      ) : null}
       <View style={styles.row}>
         <Choice
           label="Terrain"
           icon="triangle"
           role="radio"
           selected={ground === 'terrain'}
-          changes={{ ground: 'terrain' }}
+          onPress={change({ ground: 'terrain' })}
         />
         <Choice
           label="Photo"
           icon="image"
           role="radio"
           selected={ground === 'photo'}
-          changes={{ ground: 'photo' }}
+          onPress={change({ ground: 'photo' })}
         />
       </View>
       {ground === 'photo' ? (
@@ -112,21 +214,21 @@ export const LayerPicker = () => {
           icon="git-branch"
           role="switch"
           selected={trails}
-          changes={{ trails: !trails }}
+          onPress={change({ trails: !trails })}
         />
         <Choice
           label="Contours"
           icon="reorder-four"
           role="switch"
           selected={contours}
-          changes={{ contours: !contours }}
+          onPress={change({ contours: !contours })}
         />
         <Choice
           label="Water"
           icon="water"
           role="switch"
           selected={water}
-          changes={{ water: !water }}
+          onPress={change({ water: !water })}
         />
       </View>
     </View>
@@ -152,6 +254,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   label: { fontSize: 15, fontWeight: '700', color: colors.text },
+  hills: { flex: 1, textAlign: 'center' },
   years: {
     gap: 8,
     padding: 10,

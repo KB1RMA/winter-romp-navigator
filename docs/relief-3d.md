@@ -1,13 +1,10 @@
 # 3D view
 
-The land as a surface, from the lidar heights, with the relief or photo and the trails on top. It works with no signal. The flat map stays the default everywhere, driving included.
+The land as a surface, from the lidar heights, with the relief or photo and the trails on top. It works with no signal. The flat map stays the default.
 
-| Route                   | Shows                                                                 |
-| ----------------------- | --------------------------------------------------------------------- |
-| `/relief`               | The whole event area                                                  |
-| `/relief?trail=<id>`    | One trail                                                             |
-| `/relief?follow=truck`  | This truck, from just behind it. Asks for the location, like `/drive` |
-| `/relief?practice=<id>` | A practice drive on that trail                                        |
+On the map screen, **Flat / 3D** in the layers menu swaps the ground under the same buttons, panel and compass, looking at the same spot. The choice is remembered. The flat map stays underneath and shows until the hills are built.
+
+`/relief?practice=<id>` is a 3D practice drive on that trail.
 
 ## How it is drawn
 
@@ -45,15 +42,15 @@ The web view won because it needs no new graphics library, and the same style ru
 
 ## What keeps it honest
 
-- **Hill scale.** The land is gentle, so hills are drawn 2× taller unless changed. The factor is always on screen. It only stretches the picture: grades and distances in text come from the surveyed profiles.
+- **Hill scale.** The land is gentle, so hills are drawn 3× taller unless changed, from real height up to 5×. The choice is remembered. The factor shows in the layers menu, not on the map. It only stretches the picture: grades and distances in text come from the surveyed profiles.
 - **Directions.** Arrows only where the whole trail has a settled direction. Anything known but not settled, and any trail that may be gone, gets a yellow `?`.
 - **Positions.** The truck turns gray by the same rule as the driving view. Other trucks carry their age. Made-up ones are purple, under the practice bar or the simulation banner.
 - **Beyond the survey.** The ground eases to one level over about 400 m and the photo there is faded. A line on screen says so when the trail or truck is out there.
-- **Lock.** `app/_layout.tsx` covers `/relief` like any other route.
+- **Lock.** `app/_layout.tsx` covers `/relief` and the map like any other route.
 
 ## Measuring it on a real device
 
-The simulator uses the Mac's graphics, so its numbers say little. In a **release** build, open the 3D view and tap the speedometer button.
+The simulator uses the Mac's graphics, so its numbers say little. In a **release** build, choose 3D in the layers menu and turn on **Speed stats**.
 
 | Line                     | Meaning                                                                                         |
 | ------------------------ | ----------------------------------------------------------------------------------------------- |

@@ -10,11 +10,11 @@ import {
 } from './heightGrid.ts';
 import { addPace, describePace, emptyPaceLog } from './pace.ts';
 import {
-  describeHills,
   directionMark,
   HILL_SCALES,
   type HillScale,
   nextHillScale,
+  stepHillScale,
   otherTrucks,
   practiceOthers,
 } from './reliefScene.ts';
@@ -131,12 +131,18 @@ test('the view turns the short way and never slides across a jump', () => {
   assert.deepEqual(glide(from, away, 0.1), away);
 });
 
-test('the hill scale is always said, and comes back around', () => {
-  assert.equal(describeHills(2), 'Hills drawn 2× taller');
+test('the hill scale comes back around', () => {
   assert.equal(
     HILL_SCALES.reduce<HillScale>((scale) => nextHillScale(scale), 1),
     1,
   );
+});
+
+test('less and more hill stop at either end', () => {
+  assert.equal(stepHillScale(3, 1), 4);
+  assert.equal(stepHillScale(3, -1), 2);
+  assert.equal(stepHillScale(1, -1), 1);
+  assert.equal(stepHillScale(5, 1), 5);
 });
 
 test('speed readings add up over a long drive', () => {

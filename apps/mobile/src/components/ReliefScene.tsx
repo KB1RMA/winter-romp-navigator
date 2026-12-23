@@ -6,6 +6,7 @@ import {
   type GeoJSONSource,
   type ImageSource,
   type Map,
+  type MapMouseEvent,
   Marker,
 } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
@@ -17,6 +18,9 @@ import {
   boundsOf,
   type HillScale,
   type OtherTruck,
+  type ReliefCamera,
+  type ReliefHit,
+  type ReliefMarks,
   type ReliefTruck,
   type ReliefView,
   truckFeatures,
@@ -45,6 +49,23 @@ type Props = {
   onReady: () => void;
   onProblem: (message: string) => void;
   onPace: (pace: Pace) => void;
+  /** The chosen trail, outlined. Defaults to the one the view is about. */
+  selectedTrailId: string | null;
+  /** This truck, drawn while the view is not following it. */
+  own: ReliefTruck | null;
+  marks: ReliefMarks | null;
+  /** Where to start looking, instead of fitting all the trails. */
+  start: ReliefCamera | null;
+  /** Somewhere to move to. Goes there each time `at` changes. */
+  target: { center: [number, number]; at: number } | null;
+  /** Given where a drag may stop following. Without it, fingers do nothing while following. */
+  onStopFollowing: (() => void) | null;
+  onSight: (camera: ReliefCamera) => void;
+  onTap: (hit: ReliefHit) => void;
+  /** The way the camera faces, in degrees from north. */
+  onTurn: (bearing: number, pitch: number) => void;
+  /** Goes up each time north should be put back at the top. */
+  northings: number;
   dom?: DOMProps;
 };
 
@@ -56,6 +77,8 @@ const TILT = { area: 55, trail: 62, follow: 68 };
 const FOLLOW_ZOOM = { phone: 18, tablet: 18.4 };
 /** Where the truck sits, from the top. Low, to leave room for what is ahead. */
 const TRUCK_Y = 0.72;
+/** How far from a tap a trail or report still counts, in points. */
+const TOUCH = 16;
 
 const puckShape = ({ course, current }: ReliefTruck) => {
   const color = current ? '#D9480F' : '#868E96';
@@ -289,9 +312,65 @@ export default function ReliefScene(props: Props) {
   const map = useRelief(props, containerRef);
   const following = view.kind === 'follow';
   const trailId = view.kind === 'area' ? null : view.trailId;
+  const { selectedTrailId, own, marks, start, target, onSight } = props;
+  const stops = props.onStopFollowing;
   usePace(map, props.measuring, props.onPace);
   const size = useSize(map);
   useFollow(map, view, { tablet, covered }, size);
+
+  const { onTap } = props;
+  useEffect(() => {
+    if (!map) return;
+
+    // Only plain ids are sent: the event holds the map itself, which cannot be.
+    const tapped = ({ point }: MapMouseEvent) => {
+      // A gloved finger is wider than a line.
+      const near: [[number, number], [number, number]] = [
+        [point.x - TOUCH, point.y - TOUCH],
+        [point.x + TOUCH, point.y + TOUCH],
+      ];
+
+      const hit = (layer: string) => {
+        const id: unknown = map.queryRenderedFeatures(near, {
+          layers: [layer],
+        })[0]?.properties.id;
+
+        return typeof id === 'string' ? id : null;
+      };
+
+      const obstacleId = hit('obstacle-dots');
+
+      onTap({ obstacleId, trailId: obstacleId ? null : hit('trail-line') });
+    };
+
+    map.on('click', tapped);
+
+    return () => {
+      map.off('click', tapped);
+    };
+  }, [map, onTap]);
+
+  const { onTurn, northings } = props;
+  useEffect(() => {
+    if (!map) return;
+
+    const turned = () => {
+      onTurn(Math.round(map.getBearing()), Math.round(map.getPitch()));
+    };
+
+    turned();
+    map.on('rotate', turned);
+    map.on('pitch', turned);
+
+    return () => {
+      map.off('rotate', turned);
+      map.off('pitch', turned);
+    };
+  }, [map, onTurn]);
+
+  useEffect(() => {
+    if (northings > 0) map?.easeTo({ bearing: 0, duration: 400 });
+  }, [map, northings]);
 
   useEffect(() => {
     void map
@@ -321,9 +400,82 @@ export default function ReliefScene(props: Props) {
     map?.setTerrain({ source: 'heights', exaggeration: hillScale });
   }, [map, hillScale]);
 
+  const outlined = selectedTrailId ?? trailId;
   useEffect(() => {
-    map?.setPaintProperty('trail-casing', 'line-color', casingColor(trailId));
-  }, [map, trailId]);
+    map?.setPaintProperty('trail-casing', 'line-color', casingColor(outlined));
+  }, [map, outlined]);
+
+  useEffect(() => {
+    if (!map || !marks) return;
+    void map.getSource<GeoJSONSource>('obstacles')?.setData(marks.obstacles);
+    void map.getSource<GeoJSONSource>('groups')?.setData(marks.groups);
+    void map.getSource<GeoJSONSource>('scouted')?.setData(marks.tracks);
+  }, [map, marks]);
+
+  const ownLon = following ? undefined : own?.lon;
+  const ownLat = own?.lat;
+  const ownCourse = own?.course ?? null;
+  const ownCurrent = own?.current ?? false;
+  useEffect(() => {
+    if (!map || ownLon === undefined || ownLat === undefined) return;
+    const element = document.createElement('div');
+    element.innerHTML = puckShape({
+      lon: ownLon,
+      lat: ownLat,
+      course: ownCourse,
+      current: ownCurrent,
+    });
+    const puck = new Marker({
+      element,
+      rotationAlignment: 'map',
+      pitchAlignment: 'map',
+      opacityWhenCovered: '0.75',
+    })
+      .setLngLat([ownLon, ownLat])
+      .setRotation(ownCourse ?? 0)
+      .addTo(map);
+
+    return () => {
+      puck.remove();
+    };
+  }, [map, ownLon, ownLat, ownCourse, ownCurrent]);
+
+  useEffect(() => {
+    if (target) map?.easeTo({ center: target.center, zoom: 16 });
+  }, [map, target]);
+
+  useEffect(() => {
+    if (!map || following) return;
+
+    const seen = () => {
+      const { lng, lat } = map.getCenter();
+      onSight({
+        center: [lng, lat],
+        zoom: map.getZoom(),
+        bearing: map.getBearing(),
+      });
+    };
+
+    map.on('moveend', seen);
+
+    return () => {
+      map.off('moveend', seen);
+    };
+  }, [map, following, onSight]);
+
+  useEffect(() => {
+    if (!map || !following || !stops) return;
+
+    const dragged = () => {
+      stops();
+    };
+
+    map.on('dragstart', dragged);
+
+    return () => {
+      map.off('dragstart', dragged);
+    };
+  }, [map, following, stops]);
 
   useEffect(() => {
     if (!map) return;
@@ -335,13 +487,24 @@ export default function ReliefScene(props: Props) {
       map.doubleClickZoom,
     ];
     gestures.forEach((gesture) => {
-      if (following) gesture.disable();
+      if (following && !stops) gesture.disable();
       else gesture.enable();
     });
-  }, [map, following]);
+  }, [map, following, stops]);
 
+  const startedRef = useRef(false);
   useEffect(() => {
     if (!map || following) return;
+    const first = !startedRef.current;
+    startedRef.current = true;
+
+    // Carry on from where the flat map was looking.
+    if (first && start && !trailId) {
+      map.jumpTo({ ...start, pitch: TILT.area });
+
+      return;
+    }
+
     const line = trails.features.find(
       ({ properties }) => properties.id === trailId,
     )?.geometry.coordinates;
@@ -359,8 +522,9 @@ export default function ReliefScene(props: Props) {
       duration: 0,
     });
     // Only for a new subject, a turned screen or when asked, so it never undoes what fingers did.
+    // Ending a follow leaves the camera where it was, as on the flat map.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, following, trailId, restarts, size]);
+  }, [map, trailId, restarts, size]);
 
   return (
     <div

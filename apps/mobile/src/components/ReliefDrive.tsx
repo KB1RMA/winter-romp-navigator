@@ -23,6 +23,8 @@ type Props = {
   hillScale: HillScale;
   measuring?: boolean;
   covered?: { top: number; right: number; bottom: number; left: number };
+  onTap?: () => void;
+  onTurn?: (bearing: number, pitch: number) => void;
 };
 
 /**

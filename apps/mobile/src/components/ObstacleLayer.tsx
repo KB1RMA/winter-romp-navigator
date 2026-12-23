@@ -20,6 +20,38 @@ const FADED: ExpressionSpecification = [
   0.6,
 ];
 
+export const obstacleFeatures = (obstacles: Obstacle[], now: number) => ({
+  type: 'FeatureCollection' as const,
+  features: obstacles.map((obstacle) => {
+    const { id, point, onMap, reports } = obstacle;
+    const [latest] = reports;
+    const age = latest ? freshness(latest, now) : null;
+
+    return {
+      type: 'Feature' as const,
+      id,
+      properties: {
+        id,
+        reported: latest !== undefined,
+        minutes: latest ? minutesOld(latest, now) : 0,
+        freshness: age,
+        color:
+          latest && age !== 'old'
+            ? conditionStyles[latest.condition].color
+            : OLD_COLOR,
+        label: latest
+          ? [
+              // The map already names its own places.
+              ...(onMap ? [] : [obstacleName(trailNetwork, obstacle)]),
+              describeReport(latest, now),
+            ].join('\n')
+          : '',
+      },
+      geometry: { type: 'Point' as const, coordinates: point },
+    };
+  }),
+});
+
 type Props = {
   obstacles: Obstacle[];
   now: number;
@@ -31,37 +63,7 @@ export const ObstacleLayer = ({ obstacles, now, onSelect }: Props) => {
   const labels = Boolean(useGlyphs());
   const { tablet } = useLayout();
   const features = useMemo(
-    () => ({
-      type: 'FeatureCollection' as const,
-      features: obstacles.map((obstacle) => {
-        const { id, point, onMap, reports } = obstacle;
-        const [latest] = reports;
-        const age = latest ? freshness(latest, now) : null;
-
-        return {
-          type: 'Feature' as const,
-          id,
-          properties: {
-            id,
-            reported: latest !== undefined,
-            minutes: latest ? minutesOld(latest, now) : 0,
-            freshness: age,
-            color:
-              latest && age !== 'old'
-                ? conditionStyles[latest.condition].color
-                : OLD_COLOR,
-            label: latest
-              ? [
-                  // The map already names its own places.
-                  ...(onMap ? [] : [obstacleName(trailNetwork, obstacle)]),
-                  describeReport(latest, now),
-                ].join('\n')
-              : '',
-          },
-          geometry: { type: 'Point' as const, coordinates: point },
-        };
-      }),
-    }),
+    () => obstacleFeatures(obstacles, now),
     [obstacles, now],
   );
 

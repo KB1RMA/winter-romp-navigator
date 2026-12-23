@@ -1,5 +1,5 @@
 import type { FeatureCollection } from 'geojson';
-import type { StyleSpecification } from 'maplibre-gl';
+import type { ExpressionSpecification, StyleSpecification } from 'maplibre-gl';
 import { type MapLayers, photoYearOf } from '@/model/mapLayers';
 import { markDirections } from '@/model/reliefScene';
 import { contours, streams } from '@/model/terrain';
@@ -13,6 +13,16 @@ const FONT = ['Noto Sans Medium'];
 export const HAZE = '#AEBFC6';
 const SIMULATED = '#5F3DC4';
 const OLD = '#868E96';
+
+const FADED: ExpressionSpecification = [
+  'match',
+  ['get', 'freshness'],
+  'fresh',
+  1,
+  'aging',
+  0.75,
+  0.6,
+];
 
 const empty: FeatureCollection = { type: 'FeatureCollection', features: [] };
 const markedTrails = markDirections(trails, trailNetwork.trails);
@@ -91,6 +101,9 @@ export const reliefStyle = (
     arrows: { type: 'geojson', data: settledArrows },
     places: { type: 'geojson', data: places },
     trucks: { type: 'geojson', data: empty },
+    obstacles: { type: 'geojson', data: empty },
+    groups: { type: 'geojson', data: empty },
+    scouted: { type: 'geojson', data: empty },
   },
   layers: [
     {
@@ -253,6 +266,16 @@ export const reliefStyle = (
       },
     },
     {
+      id: 'scouted-line',
+      type: 'line',
+      source: 'scouted',
+      paint: {
+        'line-color': '#FFFFFF',
+        'line-width': 4,
+        'line-dasharray': [1.5, 1],
+      },
+    },
+    {
       id: 'place-dots',
       type: 'circle',
       source: 'places',
@@ -280,6 +303,83 @@ export const reliefStyle = (
         'text-color': '#FFF3BF',
         'text-halo-color': '#10160F',
         'text-halo-width': 1.5,
+      },
+    },
+    {
+      id: 'group-dots',
+      type: 'circle',
+      source: 'groups',
+      paint: {
+        'circle-radius': 16,
+        'circle-color': ['case', ['get', 'simulated'], SIMULATED, '#1864AB'],
+        'circle-stroke-color': '#FFFFFF',
+        'circle-stroke-width': 2.5,
+      },
+    },
+    {
+      id: 'group-counts',
+      type: 'symbol',
+      source: 'groups',
+      layout: {
+        'text-field': ['get', 'trucks'],
+        'text-font': FONT,
+        'text-size': 15,
+        'text-allow-overlap': true,
+      },
+      paint: { 'text-color': '#FFFFFF' },
+    },
+    {
+      id: 'group-names',
+      type: 'symbol',
+      source: 'groups',
+      layout: {
+        'text-field': ['get', 'label'],
+        'text-font': FONT,
+        'text-size': 13,
+        'text-variable-anchor': ['top', 'bottom', 'left', 'right'],
+        'text-radial-offset': 1.5,
+        'text-justify': 'auto',
+      },
+      paint: {
+        'text-color': '#FFFFFF',
+        'text-halo-color': ['case', ['get', 'simulated'], SIMULATED, '#1864AB'],
+        'text-halo-width': 2,
+      },
+    },
+    {
+      id: 'obstacle-dots',
+      type: 'circle',
+      source: 'obstacles',
+      filter: ['get', 'reported'],
+      paint: {
+        'circle-radius': 12,
+        'circle-color': ['get', 'color'],
+        'circle-opacity': FADED,
+        'circle-stroke-color': '#FFFFFF',
+        'circle-stroke-opacity': FADED,
+        'circle-stroke-width': 3,
+      },
+    },
+    {
+      id: 'obstacle-labels',
+      type: 'symbol',
+      source: 'obstacles',
+      minzoom: 13,
+      filter: ['get', 'reported'],
+      layout: {
+        'text-field': ['get', 'label'],
+        'text-font': FONT,
+        'text-size': 14,
+        'text-variable-anchor': ['top', 'bottom'],
+        'text-radial-offset': 1.2,
+        'symbol-sort-key': ['get', 'minutes'],
+        'text-optional': true,
+      },
+      paint: {
+        'text-color': '#FFFFFF',
+        'text-opacity': FADED,
+        'text-halo-color': ['get', 'color'],
+        'text-halo-width': 2,
       },
     },
     {
