@@ -92,7 +92,7 @@ const puckShape = ({ course, current }: ReliefTruck) => {
 };
 
 const useRelief = (
-  { layers, hillScale, readFile, onReady, onProblem }: Props,
+  { layers, hillScale, tablet, readFile, onReady, onProblem }: Props,
   containerRef: React.RefObject<HTMLDivElement | null>,
 ) => {
   const [map, setMap] = useState<Map | null>(null);
@@ -103,6 +103,7 @@ const useRelief = (
     const starting = startRelief(containerRef.current, readFile, {
       layers,
       hillScale,
+      tablet,
     });
     starting
       .then((started) => {

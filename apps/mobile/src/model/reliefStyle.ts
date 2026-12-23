@@ -31,6 +31,7 @@ export const groundUrl = (layers: MapLayers) =>
 export const reliefStyle = (
   layers: MapLayers,
   hillScale: number,
+  tablet = false,
 ): StyleSpecification => ({
   version: 8,
   glyphs: `${LOCAL}://glyphs/{fontstack}/{range}`,
@@ -102,7 +103,7 @@ export const reliefStyle = (
       paint: { 'raster-fade-duration': 0 },
     },
     ...terrainLayers,
-    ...trailLayers({ look: reliefLook }),
-    ...markLayers(reliefLook),
+    ...trailLayers({ look: reliefLook(tablet) }),
+    ...markLayers(reliefLook(tablet)),
   ],
 });

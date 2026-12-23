@@ -39,7 +39,8 @@ export type MapLook = {
 };
 
 const FLAT = {
-  casingWidth: [4, 12],
+  // Wide at the far end: the dark edge is what sets a trail apart from pale ground.
+  casingWidth: [6, 12],
   lineWidth: [2, 7],
   oneWayIcon: 0.35,
   arrowIcon: [0.22, 0.45],
@@ -58,17 +59,18 @@ export const flatLook = (driving: boolean, tablet: boolean): MapLook => {
   };
 };
 
-export const reliefLook: MapLook = {
-  casingWidth: [5, 16],
+export const reliefLook = (tablet: boolean): MapLook => ({
+  casingWidth: [6.5, 16],
   lineWidth: [2.5, 10],
   oneWayIcon: 0.45,
   arrowIcon: [0.25, 0.5],
-  nameSize: 15,
-  placeSize: 14,
+  // The same as the flat driving map on a tablet.
+  nameSize: tablet ? 22 : 15,
+  placeSize: tablet ? 22 : 14,
   uprightNames: true,
   truck: { radius: 11, stroke: 3, text: 15, offset: 1.2 },
   obstacle: { radius: 12, text: 14 },
-};
+});
 
 /** The chosen trail gets a white edge. */
 export const casingColor = (
@@ -115,6 +117,19 @@ const FADED: ExpressionSpecification = [
   0.6,
 ];
 
+const WATER = '#0B3D91';
+
+/**
+ * Easy and hard differ in lightness, so they can be told apart without telling red from green.
+ */
+const TRAIL_COLORS = {
+  easy: '#8CE99A',
+  moderate: '#339AF0',
+  hard: '#F03E3E',
+  unrated: '#FFE066',
+  frozen: '#B2EBF2',
+};
+
 /** Drawn over the ground and under the trails. */
 export const terrainLayers: LayerSpecification[] = [
   {
@@ -127,13 +142,24 @@ export const terrainLayers: LayerSpecification[] = [
       'line-width': ['case', ['get', 'index'], 2, 1],
     },
   },
+  // Water is the reverse of a trail, dark inside a pale edge, so it is never taken for one.
+  {
+    id: 'streams-edge',
+    type: 'line',
+    source: 'streams',
+    paint: {
+      'line-color': '#C5D9F0',
+      'line-opacity': 0.7,
+      'line-width': ['match', ['get', 'source'], 'usgs', 4.5, 3.5],
+    },
+  },
   {
     id: 'streams-likely',
     type: 'line',
     source: 'streams',
     filter: ['==', ['get', 'source'], 'lidar'],
     paint: {
-      'line-color': '#4DABF7',
+      'line-color': WATER,
       'line-width': 2,
       'line-dasharray': [2, 1.5],
     },
@@ -143,7 +169,7 @@ export const terrainLayers: LayerSpecification[] = [
     type: 'line',
     source: 'streams',
     filter: ['==', ['get', 'source'], 'usgs'],
-    paint: { 'line-color': '#228BE6', 'line-width': 3 },
+    paint: { 'line-color': WATER, 'line-width': 2.5 },
   },
 ];
 
@@ -206,17 +232,17 @@ export const trailLayers = ({
         'line-color': [
           'case',
           ['get', 'frozenOnly'],
-          '#B2EBF2',
+          TRAIL_COLORS.frozen,
           [
             'match',
             ['get', 'difficulty'],
             'easy',
-            '#37B24D',
+            TRAIL_COLORS.easy,
             'moderate',
-            '#339AF0',
+            TRAIL_COLORS.moderate,
             'hard',
-            '#FF5252',
-            '#FFC078',
+            TRAIL_COLORS.hard,
+            TRAIL_COLORS.unrated,
           ],
         ],
         'line-opacity': ['case', ['get', 'unconfirmed'], 0.55, 1],
@@ -458,7 +484,7 @@ export const switchedLayers = {
     'trail-names',
   ],
   contours: ['contours'],
-  water: ['streams-likely', 'streams-mapped'],
+  water: ['streams-edge', 'streams-likely', 'streams-mapped'],
 } satisfies Record<string, string[]>;
 
 /** Unchanged trails are thinner when seen from far out. */

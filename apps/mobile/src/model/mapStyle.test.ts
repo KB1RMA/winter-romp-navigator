@@ -8,7 +8,8 @@ const looks = [
   flatLook(false, true),
   flatLook(true, false),
   flatLook(true, true),
-  reliefLook,
+  reliefLook(false),
+  reliefLook(true),
 ];
 
 test('every map draws arrows only where settled, and ? where it is not', () => {
