@@ -44,6 +44,8 @@ export default function TrailStyleScreen() {
       {/* Beside or above the choices, so it stays in sight while they change. */}
       <ScrollView
         style={landscape ? styles.beside : styles.above}
+        // The header is see-through on iOS, so the preview must start below it.
+        contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[
           styles.preview,
           landscape && { paddingLeft: left + 12 },
