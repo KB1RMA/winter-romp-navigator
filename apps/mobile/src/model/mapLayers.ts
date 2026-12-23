@@ -1,4 +1,5 @@
 import type { HillScale } from './reliefScene';
+import type { TrailStyle } from './trailStyle';
 
 /**
  * The aerial photos, newest first. `feet` is how much ground one dot covers as bundled, so smaller is sharper.
@@ -29,6 +30,8 @@ export type MapLayers = {
   threeD?: boolean;
   /** How many times taller than real the 3D hills are drawn. Missing until someone changes it. */
   hillScale?: HillScale;
+  /** How trails are drawn. Missing until someone changes it. Read it through `resolveTrailStyle`. */
+  trailStyle?: TrailStyle;
 };
 
 export const photoYearOf = ({ photoYear }: MapLayers): PhotoYear =>

@@ -9,6 +9,13 @@ import type {
   LayerSpecification,
 } from 'maplibre-gl';
 import { changeColors } from './changeColors.ts';
+import {
+  lineScale,
+  standardTrailStyle,
+  textScale,
+  trailPalettes,
+  type TrailStyle,
+} from './trailStyle.ts';
 
 /** Matches the font bundled in assets/glyphs. */
 const FONT = ['Noto Sans Medium'];
@@ -32,6 +39,8 @@ export type MapLook = {
   arrowIcon: [number, number];
   nameSize: number;
   placeSize: number;
+  /** How much bigger than usual the other words and marks are drawn. */
+  textScale: number;
   /** Names kept upright along the trail. Text laid on a tilted, winding trail cannot be read. */
   uprightNames: boolean;
   truck: { radius: number; stroke: number; text: number; offset: number };
@@ -44,6 +53,7 @@ const FLAT = {
   lineWidth: [2, 7],
   oneWayIcon: 0.35,
   arrowIcon: [0.22, 0.45],
+  textScale: 1,
   truck: { radius: 9, stroke: 2.5, text: 13, offset: 1 },
 } satisfies Partial<MapLook>;
 
@@ -67,19 +77,51 @@ export const reliefLook = (tablet: boolean): MapLook => ({
   // The same as the flat driving map on a tablet.
   nameSize: tablet ? 22 : 15,
   placeSize: tablet ? 22 : 14,
+  textScale: 1,
   uprightNames: true,
   truck: { radius: 11, stroke: 3, text: 15, offset: 1.2 },
   obstacle: { radius: 12, text: 14 },
 });
 
-/** The chosen trail gets a white edge. */
+/** A map's sizes, with the trails as thick and the words and arrows as large as chosen. */
+export const styledLook = (look: MapLook, style: TrailStyle): MapLook => {
+  const line = lineScale[style.thickness];
+  const text = textScale[style.textSize];
+  const lineWidth: [number, number] = [
+    look.lineWidth[0] * line,
+    look.lineWidth[1] * line,
+  ];
+  // The dark edge keeps its width as the line grows.
+  const casingWidth: [number, number] = [
+    lineWidth[0] + look.casingWidth[0] - look.lineWidth[0],
+    lineWidth[1] + look.casingWidth[1] - look.lineWidth[1],
+  ];
+
+  return {
+    ...look,
+    lineWidth,
+    casingWidth,
+    oneWayIcon: look.oneWayIcon * text,
+    arrowIcon: [look.arrowIcon[0] * text, look.arrowIcon[1] * text],
+    nameSize: look.nameSize * text,
+    placeSize: look.placeSize * text,
+    textScale: text,
+    truck: { ...look.truck, text: look.truck.text * text },
+    obstacle: { ...look.obstacle, text: look.obstacle.text * text },
+  };
+};
+
+const EDGE = '#10160F';
+
+/** With a white edge chosen, the chosen trail has one. With a glow, every edge stays dark. */
 export const casingColor = (
   trailId: string | null,
+  highlight: TrailStyle['highlight'] = 'edge',
 ): ['case', ['==', ['get', 'id'], string], string, string] => [
   'case',
   ['==', ['get', 'id'], trailId ?? ''],
-  '#FFFFFF',
-  '#10160F',
+  highlight === 'edge' ? '#FFFFFF' : EDGE,
+  EDGE,
 ];
 
 const byZoom = (
@@ -118,17 +160,6 @@ const FADED: ExpressionSpecification = [
 ];
 
 const WATER = '#0B3D91';
-
-/**
- * Easy and hard differ in lightness, so they can be told apart without telling red from green.
- */
-const TRAIL_COLORS = {
-  easy: '#8CE99A',
-  moderate: '#339AF0',
-  hard: '#F03E3E',
-  unrated: '#FFE066',
-  frozen: '#B2EBF2',
-};
 
 /** Drawn over the ground and under the trails. */
 export const terrainLayers: LayerSpecification[] = [
@@ -174,7 +205,10 @@ export const terrainLayers: LayerSpecification[] = [
 ];
 
 type TrailOptions = {
+  /** Sizes, from `styledLook`. */
   look: MapLook;
+  /** Colors and the chosen trail's highlight. */
+  style?: TrailStyle;
   selectedTrailId?: string | null;
   /** A trail already named somewhere else on the screen. */
   unnamedTrailId?: string | null;
@@ -186,9 +220,11 @@ type TrailOptions = {
  */
 export const trailLayers = ({
   look,
+  style = standardTrailStyle,
   selectedTrailId = null,
   unnamedTrailId = null,
 }: TrailOptions): LayerSpecification[] => {
+  const colors = trailPalettes[style.colors];
   const oneWay: FilterSpecification = ['==', ['get', 'oneWay'], true];
   const unconfirmed: LayerSpecification = {
     id: 'trail-unconfirmed',
@@ -201,25 +237,43 @@ export const trailLayers = ({
       'symbol-spacing': 130,
       'text-field': '?',
       'text-font': FONT,
-      'text-size': 18,
+      'text-size': 18 * look.textScale,
       'text-rotation-alignment': 'viewport',
       'text-pitch-alignment': 'viewport',
     },
     paint: {
       'text-color': '#FFD43B',
-      'text-halo-color': '#10160F',
-      'text-halo-width': 2,
+      'text-halo-color': EDGE,
+      // Wide enough to stand out on a trail of the same yellow.
+      'text-halo-width': 3,
     },
   };
 
   return [
+    {
+      // Always there, unseen unless chosen: a layer added later would cover the trails.
+      id: 'trail-glow',
+      type: 'line',
+      source: 'trails',
+      filter: ['==', ['get', 'id'], selectedTrailId ?? ''],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': '#FFF200',
+        'line-opacity': style.highlight === 'glow' ? 0.9 : 0,
+        'line-width': byZoom(13, 18, [
+          look.casingWidth[0] + 12,
+          look.casingWidth[1] + 20,
+        ]),
+        'line-blur': byZoom(13, 18, [4, 8]),
+      },
+    },
     {
       id: 'trail-casing',
       type: 'line',
       source: 'trails',
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: {
-        'line-color': casingColor(selectedTrailId),
+        'line-color': casingColor(selectedTrailId, style.highlight),
         'line-width': byZoom(13, 18, look.casingWidth),
       },
     },
@@ -232,17 +286,17 @@ export const trailLayers = ({
         'line-color': [
           'case',
           ['get', 'frozenOnly'],
-          TRAIL_COLORS.frozen,
+          colors.frozen.color,
           [
             'match',
             ['get', 'difficulty'],
             'easy',
-            TRAIL_COLORS.easy,
+            colors.easy.color,
             'moderate',
-            TRAIL_COLORS.moderate,
+            colors.moderate.color,
             'hard',
-            TRAIL_COLORS.hard,
-            TRAIL_COLORS.unrated,
+            colors.hard.color,
+            colors.unrated.color,
           ],
         ],
         'line-opacity': ['case', ['get', 'unconfirmed'], 0.55, 1],
@@ -385,7 +439,7 @@ export const markLayers = (look: MapLook): LayerSpecification[] => [
     layout: {
       'text-field': ['get', 'label'],
       'text-font': FONT,
-      'text-size': 13,
+      'text-size': 13 * look.textScale,
       'text-variable-anchor': ['top', 'bottom', 'left', 'right'],
       'text-radial-offset': 1.5,
       'text-justify': 'auto',
@@ -476,6 +530,7 @@ export const markLayers = (look: MapLook): LayerSpecification[] => [
 /** Layers each map layer switch shows or hides. */
 export const switchedLayers = {
   trails: [
+    'trail-glow',
     'trail-casing',
     'trail-line',
     'trail-one-way',

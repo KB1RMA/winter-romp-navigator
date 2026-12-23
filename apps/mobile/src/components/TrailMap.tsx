@@ -13,12 +13,14 @@ import {
   flatLook,
   type MapMarks,
   markLayers,
+  styledLook,
   switchedLayers,
   trailLayers,
 } from '@/model/mapStyle';
 import { markDirections } from '@/model/reliefScene';
 import { places, type TrailProperties, trails } from '@/model/trailMap';
 import { settledArrows, trailNetwork } from '@/model/trailNetwork';
+import { resolveTrailStyle } from '@/model/trailStyle';
 
 const markedTrails = markDirections(trails, trailNetwork.trails);
 
@@ -56,9 +58,11 @@ export const TrailMap = ({
   const { layers, mapUp } = useAppState();
   const { tablet } = useLayout();
   const hidden = layers.trails ? [] : switchedLayers.trails;
-  const look = flatLook(driving, tablet);
+  const style = resolveTrailStyle(layers.trailStyle);
+  const look = styledLook(flatLook(driving, tablet), style);
   const forTrails = trailLayers({
     look,
+    style,
     selectedTrailId,
     // The driving view names the current trail on a card instead.
     unnamedTrailId: driving ? selectedTrailId : null,
