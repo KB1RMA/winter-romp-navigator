@@ -1,5 +1,6 @@
 import type {
   Announcement,
+  FlaggedGroup,
   GroupDetails,
   GroupState,
   GroupUpdate,
@@ -27,7 +28,11 @@ import {
 const configured: string | undefined = process.env.EXPO_PUBLIC_API_URL;
 if (!configured && !__DEV__)
   console.error('EXPO_PUBLIC_API_URL was not set for this build');
-export const BASE = `${configured ?? 'http://localhost:8787'}/v1`;
+const SERVER = configured ?? 'http://localhost:8787';
+export const BASE = `${SERVER}/v1`;
+/** The server's public pages, which the App Store listing links to as well. */
+export const pageUrl = (page: 'privacy' | 'terms' | 'support') =>
+  `${SERVER}/${page}`;
 const TIMEOUT_MS = 15_000;
 
 export class ApiError extends Error {
@@ -106,6 +111,32 @@ export const api = {
   checkEventCode: (eventCode: string) =>
     request<PublishedGroup[]>('GET', '/event/groups', { eventCode }),
   publishedGroups: () => request<PublishedGroup[]>('GET', '/event/groups'),
+  flagGroup: (groupId: string, reporter: string) =>
+    request<undefined>(
+      'POST',
+      `/event/groups/${encodeURIComponent(groupId)}/flag`,
+      { headers: { 'X-Reporter': reporter } },
+    ),
+  removeMember: (session: Session, memberId: string) =>
+    request<undefined>(
+      'DELETE',
+      `${group(session)}/members/${encodeURIComponent(memberId)}`,
+      { token: session.token },
+    ),
+  flaggedGroups: (key: string) =>
+    request<FlaggedGroup[]>('GET', '/organizer/groups/flagged', { token: key }),
+  keepGroup: (key: string, groupId: string) =>
+    request<undefined>(
+      'POST',
+      `/organizer/groups/${encodeURIComponent(groupId)}/keep`,
+      { token: key },
+    ),
+  removeGroup: (key: string, groupId: string) =>
+    request<undefined>(
+      'DELETE',
+      `/organizer/groups/${encodeURIComponent(groupId)}`,
+      { token: key },
+    ),
   announcements: () => request<Announcement[]>('GET', '/announcements'),
   registerDevice: (device: PushDevice) =>
     request<undefined>('POST', '/devices', { body: device }),

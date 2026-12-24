@@ -28,16 +28,19 @@ const messageIn = (body: string) => {
 
 export const reportApi = {
   /** Undefined if nothing changed since that version. */
-  feed: (version: number | null) =>
+  feed: async (version: number | null) =>
     request<ReportFeed | undefined>(
       'GET',
       version === null ? '/reports' : `/reports?version=${version}`,
+      // So the server can say which reports are by someone blocked here.
+      { headers: await reporter() },
     ),
   save: (id: string, report: NewReport) => send<SavedReport>('PUT', id, report),
   remove: (id: string) => send<undefined>('DELETE', id),
   confirm: (id: string, at: number) =>
     send<undefined>('PUT', `${id}/confirmation`, { at }),
   flag: (id: string) => send<undefined>('PUT', `${id}/flag`),
+  block: (id: string) => send<undefined>('PUT', `${id}/block`),
 
   sendPhoto: async (id: string, photo: File) => {
     const controller = new AbortController();

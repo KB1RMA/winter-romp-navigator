@@ -1,0 +1,151 @@
+import { Hono } from 'hono';
+
+// Optional, so the pages work before an address is set. Kept out of the repository:
+// `wrangler secret put SUPPORT_EMAIL`, or .dev.vars locally.
+type SupportSettings = { SUPPORT_EMAIL?: string };
+type PagesApp = { Bindings: Env & SupportSettings };
+
+const UPDATED = 'December 24, 2026';
+
+const ENTITIES: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
+
+const escape = (value: string) =>
+  value.replace(/[&<>"']/g, (character) => ENTITIES[character] ?? character);
+
+const contact = ({ SUPPORT_EMAIL }: SupportSettings) => {
+  if (!SUPPORT_EMAIL) return '<p>Ask the event organizers for help.</p>';
+  const address = escape(SUPPORT_EMAIL);
+
+  return `<p>Email <a href="mailto:${address}">${address}</a>.</p>`;
+};
+
+const list = (items: string[]) =>
+  `<ul>${items.map((item) => `<li>${item}</li>`).join('')}</ul>`;
+
+const page = (title: string, body: string) => `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title} - No Whining</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 17px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; overflow-wrap: anywhere; }
+  h1 { font-size: 1.6rem; }
+  h2 { font-size: 1.15rem; margin-top: 1.75rem; }
+  nav a { display: inline-block; padding: 0.75rem 1rem 0.75rem 0; }
+</style>
+</head>
+<body>
+<nav><a href="/privacy">Privacy</a> <a href="/terms">Terms</a> <a href="/support">Support</a></nav>
+<h1>${title}</h1>
+${body}
+</body>
+</html>`;
+
+const privacy = (env: SupportSettings) =>
+  page(
+    'Privacy policy',
+    `<p>Updated ${UPDATED}. No Whining is a trail map app for the Winter Romp off-road event. It has no ads and no analytics or tracking tools, and we do not sell your data. This version of the app has no accounts and does not ask for your email address.</p>
+
+<h2>What stays on your device</h2>
+<p>The map works without sending anything. The tracks you record and any record of where you have driven stay on your device and are not sent to our server. A track leaves your device only if you export or share it yourself. Deleting the app deletes them. Your own device backups may include app data.</p>
+
+<h2>Location</h2>
+<p>The app uses your location to show where you are. It can keep using it in the background while you are sharing with your group or recording a track, so that this still works with the screen off. Your location is sent to our server only when:</p>
+${list([
+  '<strong>You turn on sharing.</strong> The members of your group see your position, direction, speed and how old it is. Sharing is off until you turn it on, and turns itself off after 10 hours. Turning it off removes your position from the server, as soon as there is a connection. A position older than 12 hours is cleared.',
+  '<strong>You look for a group nearby, or ask to join one.</strong> Your position is used to check which groups are close, and is not saved.',
+  '<strong>You let people nearby join your group.</strong> A position rounded to about 100 meters is kept for up to about 10 minutes.',
+  '<strong>You report what a spot on a trail is like.</strong> The report holds the place and the time.',
+])}
+
+<h2>What we keep on the server, and for how long</h2>
+${list([
+  '<strong>Groups:</strong> the group’s name, tag and radio channel, and each member’s name, truck description and latest position. Leaving a group removes yours. A group is deleted about 5 days after it is started, or when its last member leaves.',
+  '<strong>Requests to join a group:</strong> your name and truck, for about 5 minutes. They are erased sooner if the group declines.',
+  '<strong>Trail reports:</strong> the condition, note, photo, place, time, any name you give a spot, and confirmations and flags. You can delete your own report at any time. Otherwise all of these are deleted 14 days after they arrive.',
+  '<strong>Blocks:</strong> who you blocked, recorded only as scrambled keys. A block is deleted once the blocked person has no reports left on the server.',
+  '<strong>Reported group names:</strong> that your app reported a group, until the group is deleted or organizers decide to keep it.',
+  '<strong>A random key</strong> made by your app, sent with reports, flags and blocks. We keep only a scrambled form of it, to know which are yours and to limit abuse.',
+  '<strong>Photos</strong> are resized and stripped of hidden details, such as where and when they were taken, before they are stored. What the picture itself shows, such as faces or license plates, remains.',
+  '<strong>Notification token:</strong> if you turn on notifications, the address Apple or Google gives your device so announcements can reach it. It is kept until Apple or Google tells us it no longer works.',
+])}
+
+<h2>Who can see it</h2>
+${list([
+  'Anyone who is in your group sees its members’ names, trucks and shared positions. People need the group code, or a member letting them in.',
+  'If your group is published, everyone at the event can see its name, tag, number of trucks and center point, but not who is in it. While a member lets people nearby join, people close by can see its name and tag.',
+  'Event organizers can see how many trucks in each group are sharing and on the trails, with the group’s name and tag, even if it is not published. They also review reported content.',
+  'Trail reports and their photos are visible to people at the event. They carry no name or group, but they do show that someone was at that place at that time.',
+])}
+
+<h2>Companies that help run the app</h2>
+<p>Cloudflare runs our server and storage. Its request logs include details such as your IP address and are kept for up to 7 days. Copies of databases kept for recovery can hold deleted data for up to 30 days more. Apple, or Google on Android, delivers notifications. We use your IP address briefly to limit abuse.</p>
+
+<h2>Your choices</h2>
+<p>You can use the map without sharing anything. You can turn off location, camera and notifications in your device’s settings. See <a href="/support">Support</a> for how to delete your data.</p>
+
+<h2>Contact</h2>
+${contact(env)}`,
+  );
+
+const terms = (env: SupportSettings) =>
+  page(
+    'Terms of use',
+    `<p>Updated ${UPDATED}. By using No Whining you agree to these terms.</p>
+
+<h2>What you may not post</h2>
+<p>This covers group names and tags, member names, truck descriptions, spot names, report notes and photos. Slurs and strong profanity are refused automatically. Do not post anything abusive, hateful, threatening or sexual, anything illegal, or anything about other people without their consent. There is no tolerance for objectionable content or abusive users.</p>
+
+<h2>Reporting and removal</h2>
+<p>You can flag a trail report, block whoever posted it, or report a group’s name to hide the group. A group’s leader can remove members. Organizers review what is reported within 24 hours during the event. Content that breaks these terms is removed.</p>
+
+<h2>The map and reports may be wrong</h2>
+<p>The map, trail directions, positions and reports can be wrong, old or missing. A report is one person’s opinion and never means a trail is open or safe. Obey posted signs, the law and the event organizers, and use your own judgment. You drive at your own risk.</p>
+
+<h2>Do not use the screen while driving</h2>
+<p>Set things up before you move. While you are driving, leave the screen alone or have a passenger use it.</p>
+
+<h2>Sharing your location</h2>
+<p>Only share a group code, or let someone in, if you want them to see where your group is.</p>
+
+<h2>No warranty</h2>
+<p>The app is provided as it is, without any warranty, and may stop working or change at any time. It is not an emergency service and cannot call for help. As far as the law allows, we are not liable for loss or damage from using it.</p>
+
+<h2>Contact</h2>
+${contact(env)}`,
+  );
+
+const support = (env: SupportSettings) =>
+  page(
+    'Support',
+    `<h2>Contact us</h2>
+${contact(env)}
+<p>For something offensive, open a trail report and choose “Flag this report” or “Block whoever posted this”. For a group’s name, on the Group tab choose “Groups on the map”, then “Report and hide”.</p>
+
+<h2>Delete your data</h2>
+${list([
+  '<strong>Your position:</strong> turn off location sharing.',
+  '<strong>Your name and truck in a group:</strong> on the Group tab, choose “Leave group”.',
+  '<strong>A trail report and its photo:</strong> open your report and choose “Delete this report”.',
+  '<strong>A recorded track:</strong> on the Scout tab, open it and choose “Delete track”.',
+  '<strong>Everything on your device:</strong> delete the app. This does not delete what is already on the server, so leave your group and delete your reports first.',
+  'Anything left on the server is removed on the schedule in the <a href="/privacy">privacy policy</a>. To have something removed sooner, contact us and say what it is, such as the group’s name or the report’s place and time.',
+])}
+
+<h2>Credits</h2>
+<p>Aerial photos: USDA National Agriculture Imagery Program (NAIP). Terrain: U.S. Geological Survey (USGS).</p>`,
+  );
+
+/** Public pages the App Store listing links to. Mounted at the site root, outside `/v1`. */
+export const pages = new Hono<PagesApp>()
+  .get('/privacy', (c) => c.html(privacy(c.env)))
+  .get('/terms', (c) => c.html(terms(c.env)))
+  .get('/support', (c) => c.html(support(c.env)));

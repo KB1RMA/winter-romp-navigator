@@ -32,6 +32,12 @@ export type AppState = {
   wrongWayAlert: WrongWayAlert;
   /** Whether the 3D view shows frames, memory and heat. For testing the app itself. */
   speedStats: boolean;
+  /** When they accepted the terms, before posting anything others can see. */
+  termsAcceptedAt: number | null;
+  /** They have read the warning about the driving view. */
+  driveNoticeSeen: boolean;
+  /** Public ids of groups this person reported, which they no longer see. */
+  hiddenGroups: string[];
 };
 
 const KEY = 'romp-state';
@@ -47,6 +53,9 @@ const initial: AppState = {
   mapUp: 'heading',
   wrongWayAlert: 'sound',
   speedStats: false,
+  termsAcceptedAt: null,
+  driveNoticeSeen: false,
+  hiddenGroups: [],
 };
 
 let state = initial;

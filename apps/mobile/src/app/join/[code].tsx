@@ -14,6 +14,7 @@ import {
 } from '@/components/form';
 import { ProfileSection } from '@/components/ProfileSection';
 import { SharingChoice } from '@/components/SharingSwitch';
+import { agreeToTerms } from '@/components/terms';
 import { useAppState } from '@/hooks/useAppState';
 
 const Confirm = ({
@@ -54,6 +55,7 @@ const Confirm = ({
           busyLabel="Joining…"
           disabled={!profile.name.trim() || !(known || typed.trim())}
           onPress={async () => {
+            if (!(await agreeToTerms())) return;
             await groupActions.joinGroup(code, known || typed.trim());
             onDone();
             if (share) await startSharing();

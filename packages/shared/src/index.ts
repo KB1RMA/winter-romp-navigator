@@ -195,6 +195,16 @@ export type OrganizerStats = {
   }[];
 };
 
+/** A group someone reported, or an organizer removed, as organizers see it. */
+export type FlaggedGroup = {
+  id: string;
+  name: string;
+  tag: string;
+  flags: number;
+  /** Hidden from people outside it for as long as it exists. */
+  removed: boolean;
+};
+
 export const NewAnnouncement = z.object({
   title: z.string().trim().min(1).max(80),
   body: z.string().trim().max(500).default(''),
@@ -223,4 +233,5 @@ export type PushDevice = z.infer<typeof PushDevice>;
 
 export * from './accounts.ts';
 export * from './jpeg.ts';
+export * from './language.ts';
 export * from './reports.ts';

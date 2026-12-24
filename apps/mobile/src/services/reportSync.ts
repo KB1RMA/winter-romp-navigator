@@ -41,6 +41,10 @@ const send = async (task: Task): Promise<string | null> => {
       await reportApi.flag(task.id);
 
       return null;
+    case 'block':
+      await reportApi.block(task.id);
+
+      return null;
   }
 };
 

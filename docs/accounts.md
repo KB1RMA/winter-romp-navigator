@@ -2,6 +2,8 @@
 
 People sign in with their email address, and the API matches them to their registration for the event. Access to the map can later be limited to registered attendees. **For now it is open to everyone, and signing in is optional.**
 
+**Sign-in is switched off in the app** (`SIGN_IN_ENABLED` in `model/features.ts`), so the first App Store version does not need a way in for reviewers or the registration list. Set `EXPO_PUBLIC_SIGN_IN=on` to work on it. Do not set access to `registered` while it is off.
+
 The API and the app screens are built. A deployed API needs [an email service](#setting-up-resend) before anyone can sign in. See [What is left](#what-is-left).
 
 ## What a registration is

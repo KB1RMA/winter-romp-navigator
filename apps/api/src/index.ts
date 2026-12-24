@@ -16,7 +16,8 @@ import { defineMiddleware } from 'hono/handler';
 import { HTTPException } from 'hono/http-exception';
 import { accounts, purge } from './accounts';
 import { bearer, caller, fail, parseBody } from './accounts/http';
-import { attendee, organizer } from './guards';
+import { attendee, organizer, reporter, requireAllowedText } from './guards';
+import { pages } from './pages';
 import { deliver, type PushJob, queueAnnouncement, saveDevice } from './push';
 import { reports } from './reports';
 import { purgePhotos } from './reports/photos';
@@ -26,7 +27,10 @@ import { allowsSimulation } from './simulation';
 export { EventHub } from './event-hub';
 export { GroupRoom } from './group-room';
 
-type App = { Bindings: Env; Variables: { memberId: string } };
+type App = {
+  Bindings: Env;
+  Variables: { memberId: string; author: string };
+};
 
 const room = (c: Context<App>) => {
   const code = c.req.param('code')?.toUpperCase() ?? '';
@@ -68,16 +72,19 @@ const member = defineMiddleware<App>(async (c, next) => {
   await next();
 });
 
-const app = new Hono<App>().basePath('/v1');
+const root = new Hono<App>();
+// For people and the App Store listing: privacy, terms and support.
+root.route('/', pages);
+const app = root.basePath('/v1');
 
-app.onError((error, c) => {
+root.onError((error, c) => {
   if (error instanceof HTTPException)
     return c.json({ error: error.message }, error.status);
   console.error(error);
 
   return c.json({ error: 'Something went wrong' }, 500);
 });
-app.notFound((c) => c.json({ error: 'Not found' }, 404));
+root.notFound((c) => c.json({ error: 'Not found' }, 404));
 
 app.get('/health', (c) => c.json({ ok: true }));
 
@@ -88,6 +95,13 @@ app.get('/event/groups', attendee, async (c) =>
     ...(allowsSimulation(c.env) ? await hub(c).simulatedGroups() : []),
   ]),
 );
+
+app.post('/event/groups/:id/flag', attendee, reporter, async (c) => {
+  if (!(await hub(c).flag(c.req.param('id'), c.var.author)))
+    throw fail(404, 'Group not found');
+
+  return c.body(null, 204);
+});
 
 app.get('/announcements', attendee, async (c) => {
   const { results } = await c.env.DB.prepare(
@@ -106,6 +120,7 @@ app.post('/devices', attendee, async (c) => {
 // Groups
 app.post('/groups', attendee, async (c) => {
   const { group, member } = await parseBody(c, CreateGroup);
+  requireAllowedText(group.name, group.tag, member.name, member.truck);
 
   const attempt = async (triesLeft: number) => {
     const code = randomCode();
@@ -125,6 +140,7 @@ app.post('/groups', attendee, async (c) => {
 
 app.post('/groups/:code/members', attendee, async (c) => {
   const details = await parseBody(c, MemberDetails);
+  requireAllowedText(details.name, details.truck);
   const membership = await room(c).join(details);
   if (membership) return c.json(membership, 201);
   const { success } = await c.env.GUESS_LIMIT.limit({
@@ -145,10 +161,9 @@ app.get('/groups/:code/simulated-members', member, async (c) => {
 });
 
 app.patch('/groups/:code', member, async (c) => {
-  const state = await room(c).update(
-    c.var.memberId,
-    await parseBody(c, GroupUpdate),
-  );
+  const changes = await parseBody(c, GroupUpdate);
+  requireAllowedText(changes.name, changes.tag);
+  const state = await room(c).update(c.var.memberId, changes);
   if (!state) throw fail(403, 'Only the group leader can change this');
 
   return c.json(state);
@@ -168,6 +183,16 @@ app.delete('/groups/:code/position', member, async (c) => {
 
 app.delete('/groups/:code/members/me', member, async (c) => {
   await room(c).leave(c.var.memberId);
+
+  return c.body(null, 204);
+});
+
+// After `me`, which still means leaving.
+app.delete('/groups/:code/members/:memberId', member, async (c) => {
+  const result = await room(c).remove(c.var.memberId, c.req.param('memberId'));
+  if (result === 'forbidden')
+    throw fail(403, 'Only the group leader can remove someone');
+  if (result === 'gone') throw fail(404, 'They are not in this group');
 
   return c.body(null, 204);
 });
@@ -206,6 +231,7 @@ app.post('/nearby', attendee, nearbyLimit, async (c) =>
 
 app.post('/nearby/:id/requests', attendee, nearbyLimit, async (c) => {
   const { member: details, position } = await parseBody(c, AskToJoin);
+  requireAllowedText(details.name, details.truck);
   const ticket = await (await nearbyRoom(c)).ask(details, position);
   // Being too far away looks the same, so this gives away nothing about where they are.
   if (ticket === 'closed') throw fail(404, 'Group not found');
@@ -239,6 +265,24 @@ app.get('/groups/:code/live', (c) => {
 app.get('/organizer/stats', organizer, async (c) =>
   c.json(await hub(c).stats()),
 );
+
+app.get('/organizer/groups/flagged', organizer, async (c) =>
+  c.json(await hub(c).flaggedGroups()),
+);
+
+app.post('/organizer/groups/:id/keep', organizer, async (c) => {
+  if (!(await hub(c).keep(c.req.param('id'))))
+    throw fail(404, 'Group not found');
+
+  return c.body(null, 204);
+});
+
+app.delete('/organizer/groups/:id', organizer, async (c) => {
+  if (!(await hub(c).hide(c.req.param('id'))))
+    throw fail(404, 'Group not found');
+
+  return c.body(null, 204);
+});
 
 app.get('/organizer/simulation', organizer, simulator, async (c) =>
   c.json(await hub(c).simulationStatus()),
@@ -290,7 +334,7 @@ app.route('/', accounts);
 app.route('/', reports);
 
 export default {
-  fetch: app.fetch,
+  fetch: root.fetch,
   // Batches hold one job each: see max_batch_size in wrangler.jsonc.
   queue: async ({ messages }, env) => {
     await Promise.all(messages.map(({ body }) => deliver(env, body)));

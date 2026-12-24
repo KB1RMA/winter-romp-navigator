@@ -260,10 +260,7 @@ export class GroupRoom extends DurableObject<Env> {
     changes: GroupUpdate,
   ): Promise<GroupState | null> {
     const settings = this.settings();
-    const isLeader = this.members().some(
-      ({ id, leader }) => leader && id === memberId,
-    );
-    if (!settings || !isLeader) return null;
+    if (!settings || !this.isLeader(memberId)) return null;
     this.saveSettings({
       ...settings,
       name: changes.name ?? settings.name,
@@ -276,6 +273,18 @@ export class GroupRoom extends DurableObject<Env> {
     await this.changed();
 
     return this.state();
+  }
+
+  /** The leader may put someone out, which to their phone is the same as leaving. */
+  async remove(
+    leaderId: string,
+    memberId: string,
+  ): Promise<'removed' | 'forbidden' | 'gone'> {
+    if (!this.isLeader(leaderId)) return 'forbidden';
+    if (!this.members().some(({ id }) => id === memberId)) return 'gone';
+    await this.leave(memberId);
+
+    return 'removed';
   }
 
   async leave(memberId: string) {
@@ -441,6 +450,10 @@ export class GroupRoom extends DurableObject<Env> {
       .exec<{ expires_at: number }>('SELECT expires_at FROM requests')
       .toArray()
       .map(({ expires_at: expiresAt }) => expiresAt);
+  }
+
+  private isLeader(memberId: string) {
+    return this.members().some(({ id, leader }) => leader && id === memberId);
   }
 
   private isFull() {

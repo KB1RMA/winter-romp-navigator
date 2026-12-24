@@ -4,6 +4,7 @@ import type { LngLat } from '@/model/geo';
 import { type Obstacle, toReported } from '@/model/obstacles';
 import {
   addReport,
+  block,
   confirm,
   editReport,
   flag,
@@ -89,6 +90,12 @@ export const reportActions = {
   },
   flag: async (id: string) => {
     await changeReports((state) => flag(state, id, Date.now()));
+    syncSoon();
+  },
+
+  /** Hides it, and everything else by whoever wrote it. */
+  block: async (id: string) => {
+    await changeReports((state) => block(state, id, Date.now()));
     syncSoon();
   },
 

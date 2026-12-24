@@ -27,6 +27,9 @@ if (process.env.ROMP_MAP_REQUIRED && !useOfficial)
   throw new Error(
     'data/romp.gpx is missing, and this build needs the real map',
   );
+// Without it the app would look for the server on the phone itself.
+if (process.env.ROMP_MAP_REQUIRED && !process.env.EXPO_PUBLIC_API_URL)
+  throw new Error('EXPO_PUBLIC_API_URL is not set for this store build');
 
 const current = gpxToMap(
   read(useOfficial ? official : path('../data/sample.gpx')),

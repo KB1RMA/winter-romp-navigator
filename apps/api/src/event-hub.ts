@@ -1,4 +1,5 @@
 import type {
+  FlaggedGroup,
   Member,
   NearbyFix,
   NearbyGroup,
@@ -19,6 +20,9 @@ import {
 
 /** A truck that has gone quiet this long no longer counts. */
 export const FRESH_MS = 15 * 60_000;
+
+/** One person cannot hide someone else's group. */
+const FLAGS_TO_HIDE = 2;
 
 /** Apple rejects tokens over an hour old, and senders that make them more than every 20 minutes. */
 const APPLE_TOKEN_MS = 40 * 60_000;
@@ -82,9 +86,21 @@ const publish = (
 export class EventHub extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
-    ctx.storage.sql.exec(
-      'CREATE TABLE IF NOT EXISTS groups (id TEXT PRIMARY KEY, report TEXT NOT NULL)',
-    );
+    ctx.storage.sql.exec(`
+      CREATE TABLE IF NOT EXISTS groups (id TEXT PRIMARY KEY, report TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS group_flags (
+        group_id TEXT NOT NULL,
+        author TEXT NOT NULL,
+        PRIMARY KEY (group_id, author)
+      );
+      -- What organizers decided. The kept name and tag go once the group changes either.
+      CREATE TABLE IF NOT EXISTS moderation (
+        group_id TEXT PRIMARY KEY,
+        removed INTEGER NOT NULL DEFAULT 0,
+        kept_name TEXT,
+        kept_tag TEXT
+      );
+    `);
   }
 
   report(report: GroupReport) {
@@ -93,14 +109,81 @@ export class EventHub extends DurableObject<Env> {
       report.id,
       JSON.stringify(report),
     );
+    this.ctx.storage.sql.exec(
+      `UPDATE moderation SET kept_name = NULL, kept_tag = NULL
+       WHERE group_id = ? AND (kept_name <> ? OR kept_tag <> ?)`,
+      report.id,
+      report.name,
+      report.tag,
+    );
   }
 
   remove(id: string) {
     this.ctx.storage.sql.exec('DELETE FROM groups WHERE id = ?', id);
+    this.ctx.storage.sql.exec('DELETE FROM group_flags WHERE group_id = ?', id);
+    this.ctx.storage.sql.exec('DELETE FROM moderation WHERE group_id = ?', id);
+  }
+
+  /** False when there is no such group. */
+  flag(id: string, author: string): boolean {
+    if (!this.has(id)) return false;
+    // Nothing is added while what an organizer kept is still there.
+    this.ctx.storage.sql.exec(
+      `INSERT INTO group_flags (group_id, author)
+       SELECT ?1, ?2 WHERE NOT EXISTS (
+         SELECT 1 FROM moderation WHERE group_id = ?1 AND kept_name IS NOT NULL
+       )
+       ON CONFLICT DO NOTHING`,
+      id,
+      author,
+    );
+
+    return true;
+  }
+
+  /** Clears the flags, and ignores new ones until the name or tag changes. */
+  keep(id: string): boolean {
+    const group = this.groups().find((other) => other.id === id);
+    if (!group) return false;
+    this.ctx.storage.sql.exec('DELETE FROM group_flags WHERE group_id = ?', id);
+    this.ctx.storage.sql.exec(
+      `INSERT INTO moderation (group_id, kept_name, kept_tag) VALUES (?, ?, ?)
+       ON CONFLICT (group_id) DO UPDATE
+       SET kept_name = excluded.kept_name, kept_tag = excluded.kept_tag`,
+      id,
+      group.name,
+      group.tag,
+    );
+
+    return true;
+  }
+
+  /** Hides the group from people outside it for as long as it exists. */
+  hide(id: string): boolean {
+    if (!this.has(id)) return false;
+    this.ctx.storage.sql.exec(
+      `INSERT INTO moderation (group_id, removed) VALUES (?, 1)
+       ON CONFLICT (group_id) DO UPDATE SET removed = 1`,
+      id,
+    );
+
+    return true;
+  }
+
+  flaggedGroups(): FlaggedGroup[] {
+    const moderated = this.moderated();
+
+    return this.groups()
+      .flatMap(({ id, name, tag }) => {
+        const found = moderated.get(id);
+
+        return found ? [{ id, name, tag, ...found }] : [];
+      })
+      .sort((a, b) => b.flags - a.flags);
   }
 
   publishedGroups(): PublishedGroup[] {
-    return fresh(this.groups())
+    return fresh(this.visibleGroups())
       .filter(({ published }) => published)
       .map((group) => publish(group, false));
   }
@@ -151,7 +234,7 @@ export class EventHub extends DurableObject<Env> {
   }
 
   nearbyGroups(fix: NearbyFix): NearbyGroup[] {
-    return this.groups()
+    return this.visibleGroups()
       .filter(({ nearby }) => nearby && isOpenTo(nearby, fix))
       .map(({ id, name, tag }) => ({ id, name, tag }));
   }
@@ -209,6 +292,41 @@ export class EventHub extends DurableObject<Env> {
       .exec<{ report: string }>('SELECT report FROM groups')
       .toArray()
       .map(({ report }) => JSON.parse(report) as GroupReport);
+  }
+
+  private has(id: string) {
+    return this.groups().some((group) => group.id === id);
+  }
+
+  /** Groups with any flag, and those an organizer removed. */
+  private moderated(): Map<string, { flags: number; removed: boolean }> {
+    const rows = this.ctx.storage.sql
+      .exec<{ id: string; flags: number; removed: number }>(
+        `SELECT group_id AS id, SUM(flag) AS flags, MAX(removed) AS removed FROM (
+           SELECT group_id, 1 AS flag, 0 AS removed FROM group_flags
+           UNION ALL
+           SELECT group_id, 0, 1 FROM moderation WHERE removed = 1
+         ) GROUP BY group_id`,
+      )
+      .toArray();
+
+    return new Map(
+      rows.map(({ id, flags, removed }) => [
+        id,
+        { flags, removed: removed === 1 },
+      ]),
+    );
+  }
+
+  /** What people outside a group may be shown. */
+  private visibleGroups(): GroupReport[] {
+    const moderated = this.moderated();
+
+    return this.groups().filter(({ id }) => {
+      const found = moderated.get(id);
+
+      return !found || (!found.removed && found.flags < FLAGS_TO_HIDE);
+    });
   }
 
   private async simulation(): Promise<Simulation | null> {

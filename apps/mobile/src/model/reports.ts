@@ -29,6 +29,8 @@ export type ReportState = {
   own: OwnReport[];
   confirmed: Reaction[];
   flagged: Reaction[];
+  /** Reports whose author this person blocked. The server knows their others. */
+  blocked: Reaction[];
   /** Reports whose photo is stored on this device. */
   photos: string[];
   /** They were told who sees a report before making the first one. */
@@ -42,6 +44,7 @@ export const noReports: ReportState = {
   own: [],
   confirmed: [],
   flagged: [],
+  blocked: [],
   photos: [],
   noticeSeen: false,
   photoFor: null,
@@ -196,49 +199,66 @@ export const flag = (state: ReportState, reportId: string, at: number) => ({
   flagged: react(state.flagged, reportId, at),
 });
 
+export const block = (state: ReportState, reportId: string, at: number) => ({
+  ...state,
+  blocked: react(state.blocked, reportId, at),
+});
+
+/** Everything by people this person blocked, including what has not reached the server yet. */
+export const blockedIds = ({ feed, blocked }: ReportState) =>
+  new Set([
+    ...blocked.map(({ reportId }) => reportId),
+    ...(feed?.blocked ?? []),
+  ]);
+
 /** The next thing to send, leaving out what was already tried. Reports go before their photos. */
 export type Task =
   | { type: 'delete' | 'photo'; key: string; id: string }
   | { type: 'report'; key: string; id: string; report: NewReport }
-  | { type: 'confirm' | 'flag'; key: string; id: string; at: number };
+  | { type: 'confirm' | 'flag' | 'block'; key: string; id: string; at: number };
 
 export const tasks = ({
   feed,
   own,
   confirmed,
   flagged,
-}: ReportState): Task[] => [
-  ...own.flatMap(({ id, report, sent, photo, deleting, problem }): Task[] => {
-    if (deleting) return [{ type: 'delete', key: `delete:${id}`, id }];
-    if (!sent)
-      return problem
-        ? []
-        : [
-            {
-              type: 'report',
-              // Changing the note makes it something new to send.
-              key: `report:${id}:${JSON.stringify(report)}`,
-              id,
-              report,
-            },
-          ];
+  blocked,
+}: ReportState): Task[] => {
+  const reactions = { confirm: confirmed, flag: flagged, block: blocked };
 
-    // Without anywhere to store it, sending would only use up signal.
-    return photo === 'waiting' && feed?.photos !== false
-      ? [{ type: 'photo', key: `photo:${id}`, id }]
-      : [];
-  }),
-  ...(['confirm', 'flag'] as const).flatMap((type) =>
-    (type === 'confirm' ? confirmed : flagged)
-      .filter(({ sent }) => !sent)
-      .map(({ reportId, at }) => ({
-        type,
-        key: `${type}:${reportId}:${at}`,
-        id: reportId,
-        at,
-      })),
-  ),
-];
+  return [
+    ...own.flatMap(({ id, report, sent, photo, deleting, problem }): Task[] => {
+      if (deleting) return [{ type: 'delete', key: `delete:${id}`, id }];
+      if (!sent)
+        return problem
+          ? []
+          : [
+              {
+                type: 'report',
+                // Changing the note makes it something new to send.
+                key: `report:${id}:${JSON.stringify(report)}`,
+                id,
+                report,
+              },
+            ];
+
+      // Without anywhere to store it, sending would only use up signal.
+      return photo === 'waiting' && feed?.photos !== false
+        ? [{ type: 'photo', key: `photo:${id}`, id }]
+        : [];
+    }),
+    ...(['confirm', 'flag', 'block'] as const).flatMap((type) =>
+      reactions[type]
+        .filter(({ sent }) => !sent)
+        .map(({ reportId, at }) => ({
+          type,
+          key: `${type}:${reportId}:${at}`,
+          id: reportId,
+          at,
+        })),
+    ),
+  ];
+};
 
 const markSent = (
   reactions: Reaction[],
@@ -280,6 +300,11 @@ export const taskDone = (
         ...state,
         flagged: markSent(state.flagged, { reportId: task.id, at: task.at }),
       };
+    case 'block':
+      return {
+        ...state,
+        blocked: markSent(state.blocked, { reportId: task.id, at: task.at }),
+      };
   }
 };
 
@@ -289,7 +314,7 @@ export const taskRefused = (
   task: Task,
   { message, missing }: { message: string; missing: boolean },
 ): ReportState => {
-  if (task.type === 'confirm' || task.type === 'flag')
+  if (task.type === 'confirm' || task.type === 'flag' || task.type === 'block')
     return taskDone(state, task);
   // An organizer may have removed it meanwhile.
   if (task.type === 'delete' || missing) return forgetReport(state, task.id);
@@ -315,14 +340,19 @@ export const takeFeed = (state: ReportState, feed: ReportFeed): ReportState => {
     ),
     confirmed: state.confirmed.filter(stillListed),
     flagged: state.flagged.filter(stillListed),
+    blocked: state.blocked.filter(stillListed),
   };
 };
 
 const PHOTOS_KEPT = 40;
 
 /** Which photos belong on this device, and which of them still have to be fetched. */
-export const photosWanted = ({ feed, own, flagged, photos }: ReportState) => {
-  const hidden = new Set(flagged.map(({ reportId }) => reportId));
+export const photosWanted = (state: ReportState) => {
+  const { feed, own, flagged, photos } = state;
+  const hidden = new Set([
+    ...flagged.map(({ reportId }) => reportId),
+    ...blockedIds(state),
+  ]);
   const theirs = (feed?.reports ?? [])
     .filter(({ id, photo }) => photo && !hidden.has(id))
     .slice(0, PHOTOS_KEPT)

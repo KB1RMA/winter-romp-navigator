@@ -1,6 +1,7 @@
 import {
   cleanJpeg,
   type FlaggedReport,
+  LANGUAGE_REFUSAL,
   PHOTO_MAX_BYTES,
   type ReportFeed,
   type SavedReport,
@@ -100,6 +101,7 @@ beforeEach(async () => {
   limit.mockResolvedValue({ success: true });
   await env.DB.batch([
     env.DB.prepare('DELETE FROM reports'),
+    env.DB.prepare('DELETE FROM report_blocks'),
     env.DB.prepare('DELETE FROM obstacles'),
     env.DB.prepare(
       "UPDATE settings SET value = CAST(value AS INTEGER) + 1 WHERE key = 'reports_version'",
@@ -351,6 +353,81 @@ describe('confirming, flagging and removing', () => {
     expect((await organize('DELETE', `/${id}`)).status).toBe(204);
     expect(await find(id)).toBeUndefined();
     expect(await env.PHOTOS.head(photoKey(id))).toBeNull();
+  });
+});
+
+describe('blocking', () => {
+  const block = (as: string, id: string) => act(as, 'PUT', `${id}/block`);
+  const blockedFor = async (as?: string) =>
+    (await (await call('GET', '/reports', as ? { as } : {})).json<ReportFeed>())
+      .blocked;
+  const blocks = async () =>
+    env.DB.prepare('SELECT COUNT(*) AS n FROM report_blocks').first<number>(
+      'n',
+    );
+
+  it('lists what the blocked author wrote, only to whoever blocked them', async () => {
+    const [first, second] = [await send(ANN), await send(ANN)];
+    await send(CAT);
+    const { version } = await feed();
+    expect((await block(BEN, first.id)).status).toBe(204);
+    expect((await block(BEN, first.id)).status).toBe(204);
+    // Phones that were up to date hear about it.
+    expect((await call('GET', `/reports?version=${version}`)).status).toBe(200);
+    expect((await blockedFor(BEN))?.sort()).toEqual(
+      [first.id, second.id].sort(),
+    );
+    expect(await blockedFor(CAT)).toEqual([]);
+    expect(await blockedFor()).toBeUndefined();
+    const later = await send(ANN);
+    expect(await blockedFor(BEN)).toContain(later.id);
+    const text = await (await call('GET', '/reports', { as: BEN })).text();
+    expect(text).not.toMatch(/author|[0-9a-f]{64}/);
+  });
+
+  it('flags the report too', async () => {
+    const { id } = await send(ANN, { note: 'Rude' });
+    await block(BEN, id);
+    expect(await find(id)).toMatchObject({ flagged: false });
+    await block(CAT, id);
+    expect(await find(id)).toMatchObject({ note: '', flagged: true });
+  });
+
+  it('needs someone else’s report', async () => {
+    const { id } = await send(ANN);
+    expect((await block(ANN, id)).status).toBe(409);
+    expect((await block(BEN, newId())).status).toBe(404);
+    expect((await call('PUT', `/reports/${id}/block`)).status).toBe(400);
+    expect(await blocks()).toBe(0);
+  });
+
+  it('forgets a block once its author has no reports left', async () => {
+    const { id } = await send(ANN);
+    await block(BEN, id);
+    await purge(env.DB);
+    expect(await blocks()).toBe(1);
+    await act(ANN, 'DELETE', id);
+    await purge(env.DB);
+    expect(await blocks()).toBe(0);
+  });
+});
+
+describe('language', () => {
+  it('is refused in notes and obstacle names', async () => {
+    const refused = [
+      await send(ANN, { note: 'This is shit' }),
+      await send(ANN, {
+        obstacle: { id: newId(), name: 'Fuck hill', ...SPOT },
+      }),
+    ];
+    expect(refused.map(({ status }) => status)).toEqual([400, 400]);
+    expect(await refused[0]!.response.json()).toEqual({
+      error: LANGUAGE_REFUSAL,
+    });
+    expect((await feed()).reports).toEqual([]);
+    expect(
+      (await send(ANN, { note: 'Spicy climb, retarded timing' })).status,
+    ).toBe(200);
   });
 });
 

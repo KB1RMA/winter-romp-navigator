@@ -77,6 +77,8 @@ export type ReportFeed = {
   obstacles: AddedObstacle[];
   /** Newest first, a few for each obstacle. */
   reports: Report[];
+  /** Ids of reports by people this device blocked. Only sent to a device that says who it is. */
+  blocked?: string[];
 };
 
 /** What organizers see: the hidden note and obstacle name too. */

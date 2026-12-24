@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, Stack } from 'expo-router';
+import { Redirect, router, Stack } from 'expo-router';
 import { Pressable } from 'react-native';
 import { colors } from '@/components/ui';
+import { SIGN_IN_ENABLED } from '@/model/features';
 
 const CloseButton = () => (
   <Pressable
@@ -22,6 +23,9 @@ const CloseButton = () => (
 );
 
 export default function AccountLayout() {
+  // A link must not reach a sign-in that is switched off.
+  if (!SIGN_IN_ENABLED) return <Redirect href="/" />;
+
   return (
     <Stack screenOptions={{ headerTintColor: colors.forest }}>
       <Stack.Screen

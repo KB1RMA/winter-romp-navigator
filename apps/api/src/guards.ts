@@ -1,9 +1,10 @@
+import { isAllowedText, LANGUAGE_REFUSAL } from '@romp/shared';
 import type { Context } from 'hono';
 import { defineMiddleware } from 'hono/handler';
 import { mayAttend } from './accounts/access';
-import { bearer, fail, wrongGuess } from './accounts/http';
+import { bearer, caller, fail, wrongGuess } from './accounts/http';
 import { authenticate } from './accounts/sessions';
-import { secretsMatch } from './security';
+import { hashToken, secretsMatch } from './security';
 
 type App = { Bindings: Env };
 
@@ -39,3 +40,34 @@ export const organizer = defineMiddleware<App>(async (c, next) => {
     await requireSecret(c, bearer(c), c.env.ADMIN_TOKEN, 'Wrong organizer key');
   await next();
 });
+
+/**
+ * Each app makes up a random key and sends it with everything it reports or writes about
+ * others. Only its hash is kept, and nobody else ever sees that either.
+ */
+export const reporterHash = async (c: Pick<Context, 'req'>) => {
+  const key = c.req.header('X-Reporter') ?? '';
+
+  return /^[0-9a-f]{64}$/.test(key) ? hashToken(key) : null;
+};
+
+export const reporter = defineMiddleware<{
+  Bindings: Env;
+  Variables: { author: string };
+}>(async (c, next) => {
+  const author = await reporterHash(c);
+  if (!author) throw fail(400, 'Invalid request');
+  // A device can make up another key, so its network is limited as well.
+  const { success } = await c.env.GUESS_LIMIT.limit({
+    key: `report:${caller(c)}`,
+  });
+  if (!success) throw fail(429, 'Too many reports, wait a minute');
+  c.set('author', author);
+  await next();
+});
+
+/** For words other people will see. */
+export const requireAllowedText = (...texts: (string | undefined)[]) => {
+  if (!texts.every((text) => isAllowedText(text ?? '')))
+    throw fail(400, LANGUAGE_REFUSAL);
+};
