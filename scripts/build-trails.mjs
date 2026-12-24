@@ -28,7 +28,8 @@ if (process.env.ROMP_MAP_REQUIRED && !useOfficial)
     'data/romp.gpx is missing, and this build needs the real map',
   );
 // Without it the app would look for the server on the phone itself.
-if (process.env.ROMP_MAP_REQUIRED && !process.env.EXPO_PUBLIC_API_URL)
+// Only the app's store builds set this: the web app needs the map, but no address.
+if (process.env.ROMP_API_REQUIRED && !process.env.EXPO_PUBLIC_API_URL)
   throw new Error('EXPO_PUBLIC_API_URL is not set for this store build');
 
 const current = gpxToMap(

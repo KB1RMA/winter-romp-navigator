@@ -56,7 +56,7 @@ The app asks once a minute. An answer of "nothing new" reads two rows, which kee
 ## Privacy and abuse
 
 - Reports carry no names, groups or accounts. The app says who will see a report before the first one, because it shows that someone was at a place at a time.
-- Each app makes up a random key and sends it when it writes (`X-Reporter`). The server keeps only its hash, to know who may delete a report, and never gives it out. The hash does link one device's reports to each other in the database.
+- Each app makes up a random key and sends it (`X-Reporter`) when it writes, and each time it asks for reports. The server keeps only its hash, to know who may delete a report, and never gives it out. The hash does link one device's reports to each other in the database.
 - **Language**: a short list of slurs and strong profanity (`packages/shared/src/language.ts`) is refused in notes and obstacle names, and in group and member names. It matches whole words only, so it is easy to get around. Flags and blocks are for the rest.
 - **Blocking** (`PUT /reports/:id/block`) is kept as a pair of key hashes: who blocked, and whom. It cannot be undone, and goes once the blocked author has no reports left. It hides reports, not the name they gave an obstacle. Because the answer lists every report by that author, whoever blocks learns that those came from one device.
 - One device can send 20 reports an hour. Making up another key gets around that, so each network is also limited to 60 changes a minute.
