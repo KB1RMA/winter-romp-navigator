@@ -45,8 +45,15 @@ export default function MapScreen() {
   const { tablet, controls } = useLayout();
   const mapPadding = useMapPadding();
   const cameraRef = useRef<CameraRef>(null);
-  const { session, sharingUntil, recordingId, layers, mapUp, speedStats } =
-    useAppState();
+  const {
+    session,
+    sharingUntil,
+    recordingId,
+    layers,
+    mapUp,
+    speedStats,
+    demoMode,
+  } = useAppState();
   const { group, connected, simulating } = useLive();
   const threeD = Boolean(layers.threeD);
   // The driving view has a 3D map of its own, and two at once could run the device short of memory.
@@ -473,8 +480,17 @@ export default function MapScreen() {
                         }}
                       />
                     </View>
-                    <View style={styles.trailAction}>
-                      {threeD ? (
+                    {threeD ? null : (
+                      <View style={styles.trailAction}>
+                        <Button
+                          label="See in 3D"
+                          kind="secondary"
+                          onPress={() => switchView(trail.id)}
+                        />
+                      </View>
+                    )}
+                    {demoMode && threeD ? (
+                      <View style={styles.trailAction}>
                         <Button
                           label="3D drive"
                           kind="secondary"
@@ -485,23 +501,19 @@ export default function MapScreen() {
                             });
                           }}
                         />
-                      ) : (
+                      </View>
+                    ) : null}
+                    {demoMode ? (
+                      <View style={styles.trailAction}>
                         <Button
-                          label="See in 3D"
+                          label="Practice"
                           kind="secondary"
-                          onPress={() => switchView(trail.id)}
+                          onPress={() => {
+                            openDrive(trail.id);
+                          }}
                         />
-                      )}
-                    </View>
-                    <View style={styles.trailAction}>
-                      <Button
-                        label="Practice"
-                        kind="secondary"
-                        onPress={() => {
-                          openDrive(trail.id);
-                        }}
-                      />
-                    </View>
+                      </View>
+                    ) : null}
                   </View>
                 </>
               ) : null}

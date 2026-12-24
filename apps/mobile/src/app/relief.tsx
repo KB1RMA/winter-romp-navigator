@@ -65,15 +65,15 @@ const useNorth = () => {
 };
 
 /**
- * A practice drive in 3D: `/relief?practice=<trail id>`. Looking around in 3D happens on the map screen.
+ * A practice drive in 3D, in demo mode only: `/relief?practice=<trail id>`. Looking around in 3D happens on the map screen.
  */
 export default function ReliefScreen() {
   const { practice } = useLocalSearchParams<{ practice?: string }>();
-  const { layers, speedStats } = useAppState();
+  const { layers, speedStats, demoMode } = useAppState();
   const hillScale = layers.hillScale ?? DEFAULT_HILL_SCALE;
   const [showLayers, setShowLayers] = useState(false);
 
-  if (practice === undefined) return <Redirect href="/" />;
+  if (practice === undefined || !demoMode) return <Redirect href="/" />;
 
   return (
     <>

@@ -18,4 +18,6 @@ export const changeTrailStyle = (changes: Partial<TrailStyle>) => {
 export const changeSpeedStats = (speedStats: boolean) =>
   setState({ speedStats });
 
+export const changeDemoMode = (demoMode: boolean) => setState({ demoMode });
+
 export const changeMapUp = (mapUp: MapUp) => setState({ mapUp });

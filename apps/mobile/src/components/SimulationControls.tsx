@@ -16,14 +16,17 @@ const MINUTES = [15, 30, 60].map((minutes) => ({
   label: `${minutes} min`,
 }));
 
-/** Starts and stops made-up groups. Shows nothing on servers that don't allow it. */
+/**
+ * Starts and stops made-up groups. Shows nothing on servers that don't allow it. Starting one needs demo mode, but a
+ * running one can always be stopped.
+ */
 export const SimulationControls = ({
   organizerKey,
 }: {
   organizerKey: string;
 }) => {
   const { refresh } = useLive();
-  const { session } = useAppState();
+  const { session, demoMode } = useAppState();
   const now = useNow();
   const { allowed, status, checkAgain } = useSimulation(organizerKey);
   const [groups, setGroups] = useState(4);
@@ -60,6 +63,8 @@ export const SimulationControls = ({
         />
       </Section>
     );
+
+  if (!demoMode) return null;
 
   return (
     <Section

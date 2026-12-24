@@ -158,7 +158,7 @@ Pure functions in `apps/mobile/src/model`, tested with made-up drives in `naviga
 - On iOS, `modules/map-tilt` adds a tilt gesture that works with the fingers apart. MapLibre's own loses to the first hint of a pinch. It hands the tilting back to MapLibre by a private method name; if an update renames that, the map falls back to MapLibre's gesture. Android has a setting for this, not changed yet: `shoveGestureDetector.maxShoveAngle`, 20 degrees.
 - Gestures are judged by how the map moved, not by counting fingers: over the map, iOS tells React Native about only one of them.
 
-`/drive?practice=<trail id>` drives a made-up truck, for trying the view away from the event. It replaces GPS inside `useDrive` only, so its positions cannot reach sharing or recording. A purple bar marks it the whole time; tapping it shows its buttons.
+`/drive?practice=<trail id>` drives a made-up truck, for trying the view away from the event. It is offered only in demo mode, a switch under Developer in Map settings that is off until someone turns it on. Demo mode is also needed to start a simulation. It replaces GPS inside `useDrive` only, so its positions cannot reach sharing or recording. A purple bar marks it the whole time; tapping it shows its buttons.
 
 - It plays the event as it is: 3 to 5 trucks close together at walking pace, slower on slopes. At the foot of a steep hill or on rough ground a truck may stop, slide back and try again, and everyone behind waits.
 - `practice.ts` moves every truck one second at a time. The same trail always plays the same way, so a drive can be repeated and tested.

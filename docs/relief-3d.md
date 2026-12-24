@@ -6,7 +6,7 @@ On the map screen, **Flat / 3D** in the layers menu swaps the ground under the s
 
 The driving view offers the same choice, and it is the same setting: choosing 3D in either place chooses it in both. In 3D it keeps the driving view's cards and buttons. Dragging, pinching and tilting behave as on the flat map: the view stays put until **Back to my truck**. The map screen drops its own 3D map while the driving view is over it, so only one is in memory.
 
-`/relief?practice=<id>` is a 3D practice drive on that trail.
+`/relief?practice=<id>` is a 3D practice drive on that trail, in demo mode only.
 
 ## How it is drawn
 
@@ -65,7 +65,7 @@ The simulator uses the Mac's graphics, so its numbers say little. In a **release
 | `Heat`                   | From the system. `hot` means it is slowing the device down                                      |
 | `restarted`              | Times the system stopped the web view. Anything above 0 on a drive is a problem                 |
 
-To judge it for driving, start a practice drive, tap **Faster**, and leave it for an hour on the windshield mount and charger. It is good enough if the worst second stays above 24 fps, heat stays below `hot` and it never restarts.
+To judge it for driving, turn on demo mode, start a practice drive, tap **Faster**, and leave it for an hour on the windshield mount and charger. It is good enough if the worst second stays above 24 fps, heat stays below `hot` and it never restarts.
 
 ## Not checked yet
 

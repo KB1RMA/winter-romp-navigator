@@ -48,10 +48,12 @@ const STOPPED_SPEED = 0.7;
 /**
  * For a phone or tablet mounted in the truck: what trail this is, and what is coming up.
  *
- * `/drive?practice=<trail id>` drives a made-up truck instead. An unknown id picks a trail.
+ * `/drive?practice=<trail id>` drives a made-up truck instead, in demo mode only. An unknown id picks a trail.
  */
 export default function DriveScreen() {
-  const { practice } = useLocalSearchParams<{ practice?: string }>();
+  const params = useLocalSearchParams<{ practice?: string }>();
+  const { demoMode } = useAppState();
+  const practice = demoMode ? params.practice : undefined;
   const locked = useLocked();
   if (locked) return <LockedScreen />;
 
@@ -68,7 +70,7 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
   const now = useNow();
   const marks = useMapMarks({ now, practiceTrucks: practice?.trucks ?? null });
   // One choice of flat or 3D for the map and the driving view.
-  const { layers, speedStats, driveNoticeSeen } = useAppState();
+  const { layers, speedStats, driveNoticeSeen, demoMode } = useAppState();
   useDriveNotice(driveNoticeSeen);
   const threeD = Boolean(layers.threeD);
   /** How far the 3D camera leans over the land, for the compass. */
@@ -103,7 +105,7 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
   const nowCard = (
     <>
       <NowCard where={where} ahead={ahead} problem={problem} away={away} />
-      {away ? (
+      {away && demoMode ? (
         <Button
           label="Try a practice drive"
           kind="secondary"
