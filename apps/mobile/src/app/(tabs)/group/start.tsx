@@ -12,6 +12,7 @@ import {
 import { ProfileSection } from '@/components/ProfileSection';
 import { RadioFields } from '@/components/RadioFields';
 import { SharingChoice } from '@/components/SharingSwitch';
+import { agreeToTerms } from '@/components/terms';
 import { VisibilitySwitch } from '@/components/VisibilitySwitch';
 import { useAppState } from '@/hooks/useAppState';
 import { CHANNEL_NOTE, draftRadio, readRadio } from '@/model/radio';
@@ -64,6 +65,7 @@ const StartGroup = () => {
           label="Start group"
           disabled={!profile.name.trim() || !name.trim()}
           onPress={async () => {
+            if (!(await agreeToTerms())) return;
             await groupActions.createGroup({
               name,
               tag,

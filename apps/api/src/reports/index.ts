@@ -8,12 +8,18 @@ import {
   type SavedReport,
 } from '@romp/shared';
 import { type Context, Hono } from 'hono';
-import { defineMiddleware } from 'hono/handler';
-import { caller, fail, parseBody } from '../accounts/http';
-import { attendee, organizer } from '../guards';
-import { hashToken } from '../security';
+import { fail, parseBody } from '../accounts/http';
+import {
+  attendee,
+  organizer,
+  reporter,
+  reporterHash,
+  requireAllowedText,
+} from '../guards';
 import { PHOTO_STORAGE_BYTES, photoKey, photosOf } from './photos';
 import {
+  blockAuthor,
+  blockedReports,
   confirmReport,
   deleteReport,
   feedVersion,
@@ -37,22 +43,6 @@ const reportId = (c: Context<ReportsApp>) => {
 
   return id;
 };
-
-/**
- * Each app makes up a random key and sends it with everything it writes. Only its hash is
- * kept, and nobody else ever sees that either.
- */
-const reporter = defineMiddleware<ReportsApp>(async (c, next) => {
-  const key = c.req.header('X-Reporter') ?? '';
-  if (!/^[0-9a-f]{64}$/.test(key)) throw fail(400, 'Invalid request');
-  // A device can make up another key, so its network is limited as well.
-  const { success } = await c.env.GUESS_LIMIT.limit({
-    key: `report:${caller(c)}`,
-  });
-  if (!success) throw fail(429, 'Too many reports, wait a minute');
-  c.set('author', await hashToken(key));
-  await next();
-});
 
 const findReport = async (c: Context<ReportsApp>) => {
   const id = reportId(c);
@@ -109,16 +99,24 @@ reports.get('/reports', attendee, async (c) => {
   // Most phones are up to date most of the time.
   if (c.req.query('version') === String(version)) return c.body(null, 204);
 
+  const blocker = await reporterHash(c);
+
   return c.json<ReportFeed>({
     version,
     photos,
     ...(await reportFeed(c.env.DB, version)),
+    // Apart from the rest, which is the same for everyone and worked out once.
+    ...(blocker ? { blocked: await blockedReports(c.env.DB, blocker) } : {}),
   });
 });
 
 reports.put('/reports/:id', attendee, reporter, async (c) => {
   const id = reportId(c);
   const report = await parseBody(c, NewReport);
+  requireAllowedText(
+    report.note,
+    'name' in report.obstacle ? report.obstacle.name : undefined,
+  );
   const before = await reportOf(c.env.DB, id);
   if (before && before.author !== c.var.author)
     throw fail(403, 'Only whoever reported this can change it');
@@ -175,6 +173,15 @@ reports.put('/reports/:id/confirmation', attendee, reporter, async (c) => {
 
 reports.put('/reports/:id/flag', attendee, reporter, async (c) => {
   await flagReport(c.env.DB, (await findReport(c)).id, c.var.author);
+
+  return c.body(null, 204);
+});
+
+reports.put('/reports/:id/block', attendee, reporter, async (c) => {
+  const { id, author } = await findReport(c);
+  if (author === c.var.author)
+    throw fail(409, 'This is your own report, so there is nobody to block');
+  await blockAuthor(c.env.DB, id, c.var.author);
 
   return c.body(null, 204);
 });

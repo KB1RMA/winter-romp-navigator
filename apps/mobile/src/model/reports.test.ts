@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import type { NewReport, Report, ReportFeed } from '@romp/shared';
 import {
   addReport,
+  block,
+  blockedIds,
   confirm,
   describeConfirmations,
   describeReport,
@@ -195,4 +197,18 @@ test('holds on to a photo the server has nowhere to store', () => {
   const list = feed(listed('a'));
   assert.deepEqual(types(takeFeed(sent, { ...list, photos: false })), []);
   assert.deepEqual(types(takeFeed(sent, list)), ['photo']);
+});
+
+test('hides a blocked person at once, and what else the server says is theirs', () => {
+  const state = block(takeFeed(noReports, feed(listed('a', true))), 'a', NOW);
+  assert.deepEqual(types(state), ['block']);
+  assert.deepEqual([...blockedIds(state)], ['a']);
+  assert.deepEqual(photosWanted(state).fetch, []);
+  const sent = taskDone(state, first(state));
+  const newer = takeFeed(sent, {
+    ...feed(listed('a', true), listed('b', true)),
+    blocked: ['a', 'b'],
+  });
+  assert.deepEqual([...blockedIds(newer)], ['a', 'b']);
+  assert.deepEqual(photosWanted(newer).fetch, []);
 });

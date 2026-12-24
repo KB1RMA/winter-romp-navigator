@@ -26,7 +26,7 @@ const SIMULATED_MEMBERS_POLL_MS = 5_000;
 
 /** Everything that arrives from the server while the app is open. */
 export const LiveProvider = ({ children }: { children: ReactNode }) => {
-  const { session, eventCode, joinRequest } = useAppState();
+  const { session, eventCode, joinRequest, hiddenGroups } = useAppState();
   const waiting = joinRequest?.status === 'pending';
   const foreground = useForeground();
   const [group, setGroup] = useState<GroupState | null>(null);
@@ -134,7 +134,9 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
           : null,
       connected,
       simulating,
-      publishedGroups,
+      publishedGroups: publishedGroups.filter(
+        ({ id }) => !hiddenGroups.includes(id),
+      ),
       announcements,
       refresh,
     }),
@@ -145,6 +147,7 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
       connected,
       simulating,
       publishedGroups,
+      hiddenGroups,
       announcements,
       refresh,
     ],

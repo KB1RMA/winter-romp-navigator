@@ -2,8 +2,10 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { Condition } from '@romp/shared';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { aboutActions } from '@/actions/aboutActions';
 import { newSpot, reportActions } from '@/actions/reportActions';
 import { conditionStyles } from '@/components/conditionStyles';
+import { TERMS_SUMMARY } from '@/components/terms';
 import { Button, colors, showError } from '@/components/ui';
 import { useLayout } from '@/hooks/useLayout';
 import { useReports } from '@/hooks/useReports';
@@ -40,7 +42,14 @@ const Notice = () => (
       So it shows that someone was here now. Reports are deleted two weeks
       later.
     </Text>
-    <Button label="OK" onPress={reportActions.noticeSeen} />
+    <Text style={styles.text}>{TERMS_SUMMARY}</Text>
+    <Button
+      label="I agree"
+      onPress={async () => {
+        await aboutActions.acceptTerms();
+        await reportActions.noticeSeen();
+      }}
+    />
   </>
 );
 

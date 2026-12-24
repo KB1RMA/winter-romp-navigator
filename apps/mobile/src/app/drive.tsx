@@ -34,6 +34,7 @@ import { useLocked } from '@/hooks/useAccount';
 import { useAppState } from '@/hooks/useAppState';
 import { useLive } from '@/hooks/liveContext';
 import { useDrive } from '@/hooks/useDrive';
+import { useDriveNotice } from '@/hooks/useDriveNotice';
 import { useDriveView } from '@/hooks/useDriveView';
 import { useDriveLayout } from '@/hooks/useDriveLayout';
 import { useForeground } from '@/hooks/useForeground';
@@ -67,7 +68,8 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
   const now = useNow();
   const marks = useMapMarks({ now, practiceTrucks: practice?.trucks ?? null });
   // One choice of flat or 3D for the map and the driving view.
-  const { layers, speedStats } = useAppState();
+  const { layers, speedStats, driveNoticeSeen } = useAppState();
+  useDriveNotice(driveNoticeSeen);
   const threeD = Boolean(layers.threeD);
   /** How far the 3D camera leans over the land, for the compass. */
   const [tilt] = useState(() => new Animated.Value(0));

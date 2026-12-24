@@ -1,2 +1,4 @@
 EVENT_CODE=romp
 ADMIN_TOKEN=local-organizer-key
+# Shown on the public privacy and support pages. Set it on the server before submitting the app.
+# SUPPORT_EMAIL=help@example.com

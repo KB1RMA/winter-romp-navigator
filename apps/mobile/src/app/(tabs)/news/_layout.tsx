@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack } from 'expo-router';
 import { Pressable } from 'react-native';
 import { colors } from '@/components/ui';
+import { SIGN_IN_ENABLED } from '@/model/features';
 
 const AccountButton = () => (
   <Pressable
@@ -26,7 +27,10 @@ export default function NewsLayout() {
     <Stack screenOptions={{ headerTintColor: colors.forest }}>
       <Stack.Screen
         name="index"
-        options={{ title: 'News', headerRight: AccountButton }}
+        options={{
+          title: 'News',
+          ...(SIGN_IN_ENABLED ? { headerRight: AccountButton } : {}),
+        }}
       />
       <Stack.Screen name="organizer" options={{ title: 'Organizers' }} />
     </Stack>

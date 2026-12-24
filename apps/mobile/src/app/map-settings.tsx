@@ -6,6 +6,7 @@ import {
   changeTrailStyle,
 } from '@/actions/mapActions';
 import { changeWrongWayAlert } from '@/actions/warningActions';
+import { AboutSection } from '@/components/AboutSection';
 import {
   ActionRow,
   Form,
@@ -152,6 +153,7 @@ export default function MapSettingsScreen() {
             }}
           />
         </Section>
+        <AboutSection />
         <Section title="Developer">
           <SwitchRow
             label="3D speed stats"

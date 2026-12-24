@@ -1,6 +1,7 @@
 import { groupActions } from '@/actions/groupActions';
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { AboutSection } from '@/components/AboutSection';
 import { EventGate } from '@/components/EventGate';
 import {
   ActionRow,
@@ -104,6 +105,16 @@ const WaysToJoin = () => {
           }}
         />
       </Section>
+      <Section>
+        <ActionRow
+          label="Groups on the map"
+          opens
+          onPress={() => {
+            router.push('/group/others');
+          }}
+        />
+      </Section>
+      <AboutSection />
     </>
   );
 };

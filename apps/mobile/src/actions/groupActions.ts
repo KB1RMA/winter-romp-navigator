@@ -7,6 +7,7 @@ import type {
 import { ApiError, api } from '@/services/api';
 import { findNearbyFix, forgetGroup, startSharing } from '@/services/location';
 import { getState, setState } from '@/storage/appState';
+import { getReporterKey } from '@/storage/reportStore';
 
 const enter = ({ group, memberId, token }: Membership) =>
   setState({
@@ -130,6 +131,19 @@ export const groupActions = {
   closeNearby: () => api.closeNearby(currentSession()),
   admit: (requestId: string) => api.admit(currentSession(), requestId),
   decline: (requestId: string) => api.decline(currentSession(), requestId),
+
+  /** Hides it here at once, and tells the server. Without signal they can report it again. */
+  reportGroup: async (groupId: string) => {
+    const { hiddenGroups } = getState();
+    await api.flagGroup(groupId, await getReporterKey());
+    await setState({ hiddenGroups: [...new Set([...hiddenGroups, groupId])] });
+  },
+  removeMember: (memberId: string) =>
+    api.removeMember(currentSession(), memberId),
+
+  // Organizers
+  keepGroup: (key: string, groupId: string) => api.keepGroup(key, groupId),
+  removeGroup: (key: string, groupId: string) => api.removeGroup(key, groupId),
 
   updateGroup: (changes: GroupUpdate) =>
     api.updateGroup(currentSession(), changes),

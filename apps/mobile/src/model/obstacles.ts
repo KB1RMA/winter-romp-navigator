@@ -8,7 +8,7 @@ import {
 import { trailsAt, visitsTo } from './alongTrail.ts';
 import { distanceMeters, type LngLat } from './geo.ts';
 import type { Network } from './network.ts';
-import type { ReportState } from './reports.ts';
+import { blockedIds, type ReportState } from './reports.ts';
 import type { Whereabouts } from './trailMatch.ts';
 
 export type ObstacleReport = Report & {
@@ -46,12 +46,9 @@ const ON_TRAIL_M = 30;
 export const reportedId = (obstacle: ReportedObstacle) =>
   'placeId' in obstacle ? placeObstacleId(obstacle.placeId) : obstacle.id;
 
-const allReports = ({
-  feed,
-  own,
-  confirmed,
-  flagged,
-}: ReportState): ObstacleReport[] => {
+const allReports = (state: ReportState): ObstacleReport[] => {
+  const { feed, own, confirmed, flagged } = state;
+  const blocked = blockedIds(state);
   const mine = new Map(own.map((report) => [report.id, report]));
   const confirmations = new Map(
     confirmed.map((reaction) => [reaction.reportId, reaction]),
@@ -105,7 +102,7 @@ const allReports = ({
     );
 
   return [...unlisted, ...listed]
-    .filter(({ id }) => !mine.get(id)?.deleting)
+    .filter(({ id }) => !mine.get(id)?.deleting && !blocked.has(id))
     .sort((a, b) => b.at - a.at);
 };
 

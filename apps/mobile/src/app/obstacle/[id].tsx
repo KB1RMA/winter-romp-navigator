@@ -119,6 +119,19 @@ const ReportSection = ({
           }}
         />
       )}
+      {mine ? null : (
+        <ActionRow
+          label="Block whoever posted this"
+          onPress={() => {
+            ask(
+              'Block this person?',
+              'You will no longer see this or their other reports, and the organizers are told about this one.',
+              'Block',
+              () => reportActions.block(id),
+            );
+          }}
+        />
+      )}
       {key && !mine ? (
         <ActionRow
           label="Remove for everyone"

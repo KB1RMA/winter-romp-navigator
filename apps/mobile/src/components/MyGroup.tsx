@@ -1,6 +1,7 @@
 import { RNHostView } from '@expo/ui';
 import { groupActions } from '@/actions/groupActions';
 import type { GroupState } from '@romp/shared';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Share, StyleSheet, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
@@ -144,6 +145,53 @@ const Requests = ({ requests }: Pick<GroupState, 'requests'>) =>
     </Section>
   ));
 
+/** Leaders can put someone out. Folded away, so nobody does it by a stray tap. */
+const RemoveMembers = ({ members }: { members: GroupState['members'] }) => {
+  const [open, setOpen] = useState(false);
+  if (members.length === 0) return null;
+
+  return (
+    <Section
+      footer={
+        open ? 'They can join again if they still have the group code.' : ''
+      }
+    >
+      {open ? (
+        members.map(({ id, name }) => (
+          <ActionRow
+            key={id}
+            label={`Remove ${name}`}
+            danger
+            onPress={() => {
+              Alert.alert(
+                `Remove ${name}?`,
+                'They stop seeing your group right away.',
+                [
+                  { text: 'Cancel', style: 'cancel' },
+                  {
+                    text: 'Remove',
+                    style: 'destructive',
+                    onPress: () => {
+                      groupActions.removeMember(id).catch(showError);
+                    },
+                  },
+                ],
+              );
+            }}
+          />
+        ))
+      ) : (
+        <ActionRow
+          label="Remove a member"
+          onPress={() => {
+            setOpen(true);
+          }}
+        />
+      )}
+    </Section>
+  );
+};
+
 const NearbySwitch = ({ nearby }: Pick<GroupState, 'nearby'>) => {
   // Finding this phone can take a few seconds, so show that the tap worked.
   const [opening, setOpening] = useState(false);
@@ -222,10 +270,26 @@ export const MyGroup = ({
           />
         ))}
       </Section>
+      {me?.leader ? (
+        <RemoveMembers
+          members={group.members.filter(
+            (member) => member.id !== memberId && !member.simulated,
+          )}
+        />
+      ) : null}
       <Requests requests={group.requests} />
       <NearbySwitch nearby={group.nearby} />
       <Visibility group={group} leader={me?.leader ?? false} />
       {me?.leader ? <LeaderSettings group={group} /> : null}
+      <Section>
+        <ActionRow
+          label="Groups on the map"
+          opens
+          onPress={() => {
+            router.push('/group/others');
+          }}
+        />
+      </Section>
       <Section>
         <ActionRow
           label="Leave group"

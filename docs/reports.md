@@ -43,10 +43,13 @@ All under `/v1`. "Attendee" is the same check as `GET /event/groups`.
 | `PUT`, `GET /reports/:id/photo`    | Author, attendee | Stores or returns the photo                                      |
 | `PUT /reports/:id/confirmation`    | Attendee         | "Still like this", counted once per device                       |
 | `PUT /reports/:id/flag`            | Attendee         | Flags it                                                         |
+| `PUT /reports/:id/block`           | Attendee         | Blocks whoever wrote it, and flags it                            |
 | `GET /organizer/reports`           | Organizer        | Flagged reports, with what is hidden from others                 |
 | `GET /organizer/reports/:id/photo` | Organizer        | A photo, hidden or not                                           |
 | `POST /organizer/reports/:id/keep` | Organizer        | Clears the flags, and ignores new ones until the author edits it |
 | `DELETE /organizer/reports/:id`    | Organizer        | Removes any report                                               |
+
+A device that sends `X-Reporter` with `GET /reports` also gets `blocked`: the ids of reports by people it blocked, for the app to leave out.
 
 The app asks once a minute. An answer of "nothing new" reads two rows, which keeps D1 within its free limits.
 
@@ -54,6 +57,8 @@ The app asks once a minute. An answer of "nothing new" reads two rows, which kee
 
 - Reports carry no names, groups or accounts. The app says who will see a report before the first one, because it shows that someone was at a place at a time.
 - Each app makes up a random key and sends it when it writes (`X-Reporter`). The server keeps only its hash, to know who may delete a report, and never gives it out. The hash does link one device's reports to each other in the database.
+- **Language**: a short list of slurs and strong profanity (`packages/shared/src/language.ts`) is refused in notes and obstacle names, and in group and member names. It matches whole words only, so it is easy to get around. Flags and blocks are for the rest.
+- **Blocking** (`PUT /reports/:id/block`) is kept as a pair of key hashes: who blocked, and whom. It cannot be undone, and goes once the blocked author has no reports left. It hides reports, not the name they gave an obstacle. Because the answer lists every report by that author, whoever blocks learns that those came from one device.
 - One device can send 20 reports an hour. Making up another key gets around that, so each network is also limited to 60 changes a minute.
 - **Flags**: whoever flags a report stops seeing its note and photo at once. Two flags hide them from everyone until an organizer looks. The condition stays visible, because it is one of five fixed words and may be a warning that others need.
 - Reports, flags, photos and added spots are deleted 14 days after they arrive, by the daily job. An event is shorter than that, so nothing is left after it.

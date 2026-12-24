@@ -248,16 +248,42 @@ export const confirmReport = (
     nextVersion(db),
   ]);
 
+const addFlag = (db: D1Database, id: string, author: string) =>
+  db
+    .prepare(
+      `INSERT INTO report_flags (report_id, author) SELECT id, ? FROM reports WHERE id = ?
+       ON CONFLICT DO NOTHING`,
+    )
+    .bind(author, id);
+
 export const flagReport = (db: D1Database, id: string, author: string) =>
+  db.batch([addFlag(db, id, author), nextVersion(db)]);
+
+/** Blocks whoever wrote this report, and flags it. */
+export const blockAuthor = (db: D1Database, id: string, blocker: string) =>
   db.batch([
     db
       .prepare(
-        `INSERT INTO report_flags (report_id, author) SELECT id, ? FROM reports WHERE id = ?
+        `INSERT INTO report_blocks (blocker, blocked) SELECT ?, author FROM reports WHERE id = ?
          ON CONFLICT DO NOTHING`,
       )
-      .bind(author, id),
+      .bind(blocker, id),
+    addFlag(db, id, blocker),
     nextVersion(db),
   ]);
+
+/** Ids only: who wrote them stays here. */
+export const blockedReports = async (db: D1Database, blocker: string) => {
+  const { results } = await db
+    .prepare(
+      `SELECT id FROM reports
+       WHERE author IN (SELECT blocked FROM report_blocks WHERE blocker = ?)`,
+    )
+    .bind(blocker)
+    .all<{ id: string }>();
+
+  return results.map(({ id }) => id);
+};
 
 /** What is stored in photos now, in bytes. */
 export const photoBytes = async (db: D1Database) =>
@@ -304,5 +330,8 @@ export const keepReport = (db: D1Database, id: string) =>
 export const expireReports = (db: D1Database, now: number) => [
   db.prepare('DELETE FROM reports WHERE received_at < ?').bind(now - KEPT_MS),
   forgetUnusedObstacles(db),
+  db.prepare(
+    'DELETE FROM report_blocks WHERE blocked NOT IN (SELECT author FROM reports)',
+  ),
   nextVersion(db),
 ];

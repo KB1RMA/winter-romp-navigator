@@ -10,20 +10,39 @@ scripts          Turns GPX and older maps into the bundled map data
 
 ## API
 
-| Piece                      | Job                                                                        |
-| -------------------------- | -------------------------------------------------------------------------- |
-| Worker (`index.ts`)        | Checks access and validates input, then routes                             |
-| `GroupRoom` Durable Object | One per group: members, positions and their WebSockets                     |
-| `EventHub` Durable Object  | One per event: which groups are published or open nearby, and truck counts |
-| D1                         | Announcements, device tokens, accounts and trail reports                   |
-| R2                         | Photos in trail reports. Optional                                          |
-| Queue                      | Sends push notifications, a few devices at a time                          |
+| Piece                      | Job                                                                      |
+| -------------------------- | ------------------------------------------------------------------------ |
+| Worker (`index.ts`)        | Checks access and validates input, then routes                           |
+| `GroupRoom` Durable Object | One per group: members, positions and their WebSockets                   |
+| `EventHub` Durable Object  | One per event: published and nearby groups, truck counts and group flags |
+| D1                         | Announcements, device tokens, accounts and trail reports                 |
+| R2                         | Photos in trail reports. Optional                                        |
+| Queue                      | Sends push notifications, a few devices at a time                        |
 
 Access has three levels: an event code for attendees, a token per group member, and one organizer key. Tokens are stored as hashes, and requests are rate-limited to slow down guessing.
 
 Members get updates over a WebSocket. Published groups and announcements are polled every 15 seconds, which is simpler and quick enough.
 
 Positions are deleted after 12 hours and groups after 5 days. A truck counts as on the trails if its last position is under 15 minutes old and inside `TRAIL_BOUNDS`. The count covers only people sharing their location, so it is a minimum and not a safety check that everyone is out.
+
+## Moderation
+
+What people type is seen by others, so it can be filtered, reported and blocked.
+
+- **Filter**: group and member names, trucks, report notes and names of added obstacles are refused with 400 if they contain a word on the list in `packages/shared/src/language.ts`.
+- **Removing someone**: the group leader can put a member out, which closes their connection as leaving does. They can still come back with the code.
+- **Flagging a group**: two flags from different devices hide it from `GET /event/groups` and `POST /nearby`. Members see no change. `EventHub` keeps the flags, and forgets them when the group ends.
+- **Reports** can be flagged and their authors blocked: see [reports.md](reports.md).
+
+| Request                                  | From      | Does                                                              |
+| ---------------------------------------- | --------- | ----------------------------------------------------------------- |
+| `DELETE /groups/:code/members/:memberId` | Leader    | Removes a member                                                  |
+| `POST /event/groups/:id/flag`            | Attendee  | Flags a group. Sends `X-Reporter`, as reports do                  |
+| `GET /organizer/groups/flagged`          | Organizer | Groups with any flag, and those removed                           |
+| `POST /organizer/groups/:id/keep`        | Organizer | Clears the flags, and ignores new ones until name or tag changes  |
+| `DELETE /organizer/groups/:id`           | Organizer | Hides the group from outsiders for as long as it exists, for good |
+
+Simulated groups cannot be flagged: the server answers 404.
 
 ## Radio
 

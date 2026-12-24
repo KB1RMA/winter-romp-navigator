@@ -1,16 +1,21 @@
 import { router } from 'expo-router';
 import { EventGate } from '@/components/EventGate';
 import { ActionRow, Form, Paragraph, Section } from '@/components/form';
+import { useAppState } from '@/hooks/useAppState';
 import { useNearbyGroups } from '@/hooks/useNearbyGroups';
 
 const NearbyGroups = () => {
   const { result, lookAgain } = useNearbyGroups();
+  const { hiddenGroups } = useAppState();
+  const groups = (result?.groups ?? []).filter(
+    ({ id }) => !hiddenGroups.includes(id),
+  );
 
   return (
     <Form>
-      {result?.groups.length ? (
+      {groups.length ? (
         <Section footer="Someone in the group lets you in.">
-          {result.groups.map(({ id, name, tag }) => (
+          {groups.map(({ id, name, tag }) => (
             <ActionRow
               key={id}
               label={name}
