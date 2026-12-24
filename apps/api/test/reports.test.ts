@@ -301,6 +301,18 @@ describe('confirming, flagging and removing', () => {
     expect((await act(ANN, 'DELETE', id)).status).toBe(404);
   });
 
+  // They may be deleting their account, after the event code changed.
+  it('lets authors delete with a session alone, but not without one', async () => {
+    const { id } = await send(ANN);
+    const remove = (options: Options) =>
+      call('DELETE', `/reports/${id}`, { event: 'old-code', ...options });
+    expect((await remove({ as: ANN, session: '' })).status).toBe(403);
+    expect((await remove({ as: BEN })).status).toBe(403);
+    expect(await find(id)).toBeDefined();
+    expect((await remove({ as: ANN })).status).toBe(204);
+    expect(await find(id)).toBeUndefined();
+  });
+
   it('hides words and photo after two flags, but never the condition', async () => {
     const obstacle = { id: newId(), name: 'Rude name', ...SPOT };
     const { id } = await send(ANN, {

@@ -153,7 +153,7 @@ The answer repeats the address. That person becomes an administrator when they n
 
 The first four belong to the library. `test/auth-schema.test.ts` fails when an update of it needs a migration. An address that is not proven is stored as a placeholder ending in `.invalid`, which matches nobody.
 
-`users`, `emails`, `identities`, `sessions`, `sign_in_codes`, `links` and `access_requests` are from before, and stay only until no server runs the version that used them. Then a migration can drop them.
+`users`, `emails`, `identities`, `sessions`, `sign_in_codes`, `links` and `access_requests` are from before, and stay only until no server runs the version that used them. The daily cleanup empties `users` and `sign_in_codes`, and with them the rest, so remove those two lines from `src/accounts/purge.ts` in the migration that drops them.
 
 **An email match is worked out, not stored.** A user has every registration under their proven address, plus those in `registration_links`. A corrected address in the next import takes effect at once, and links made by hand survive it.
 
@@ -282,7 +282,7 @@ All under `/v1`. "Session" and "Administrator" mean `Authorization: Bearer <sess
 | `DELETE /admin/administrators/:id`                     | Organizer key | Removes one                                                               |
 | `PUT /admin/access`                                    | Organizer key | Sets `open` or `registered`                                               |
 
-`/account`, outside `/v1`, is the same for browsers: sign in, sign out and delete the account, without scripts.
+`/account`, outside `/v1`, is the same for browsers: sign in, sign out and delete the account, without scripts. `/account/connect` is where the app's browser confirms which account a provider is being connected to.
 
 Email addresses and names stay out of URLs, which end up in logs.
 

@@ -39,7 +39,7 @@ All under `/v1`. "Attendee" is the same check as `GET /event/groups`.
 | ---------------------------------- | ---------------- | ---------------------------------------------------------------- |
 | `GET /reports?version=`            | Attendee         | The latest reports, or 204 if nothing changed since `version`    |
 | `PUT /reports/:id`                 | Attendee         | Adds a report. Sent again by its author, it changes the note     |
-| `DELETE /reports/:id`              | Author           | Deletes it and its photo                                         |
+| `DELETE /reports/:id`              | Author           | Deletes it and its photo. Needs no event code or registration    |
 | `PUT`, `GET /reports/:id/photo`    | Author, attendee | Stores or returns the photo                                      |
 | `PUT /reports/:id/confirmation`    | Attendee         | "Still like this", counted once per device                       |
 | `PUT /reports/:id/flag`            | Attendee         | Flags it                                                         |
