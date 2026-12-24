@@ -144,7 +144,7 @@ ${list([
 <p>Aerial photos: USDA National Agriculture Imagery Program (NAIP). Terrain: U.S. Geological Survey (USGS).</p>`,
   );
 
-/** Public pages the App Store listing links to. Mounted at the site root, outside `/v1`. */
+/** Public pages the store listings link to. Mounted at the site root, outside `/v1`. */
 export const pages = new Hono<PagesApp>()
   .get('/privacy', (c) => c.html(privacy(c.env)))
   .get('/terms', (c) => c.html(terms(c.env)))

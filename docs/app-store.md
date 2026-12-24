@@ -1,6 +1,6 @@
 # App Store submission
 
-What to enter in App Store Connect for the first review of No Whining, and what is left to do. Apple's rules were checked on December 24, 2026; App Store Connect is the authority if it disagrees.
+What to enter in App Store Connect for the first review of No Whining, and what is left to do. Apple's rules were checked on December 24, 2026; App Store Connect is the authority if it disagrees. For Android, see [Google Play submission](play-store.md).
 
 **Never commit event codes, group codes, keys, email addresses or names.** This repository is public. Put them only in App Store Connect and Cloudflare.
 
