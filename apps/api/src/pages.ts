@@ -52,7 +52,7 @@ ${body}
 const privacy = (env: SupportSettings) =>
   page(
     'Privacy policy',
-    `<p>Updated ${UPDATED}. No Whining is a trail map app for the Winter Romp off-road event. It has no ads and no analytics or tracking tools, and we do not sell your data. This version of the app has no accounts and does not ask for your email address.</p>
+    `<p>Updated ${UPDATED}. No Whining is a trail map app for the Winter Romp off-road event. It has no ads or tracking, we add no analytics of our own, and we do not sell your data. This version of the app has no accounts and does not ask for your email address.</p>
 
 <h2>What stays on your device</h2>
 <p>The map works without sending anything. The tracks you record and any record of where you have driven stay on your device and are not sent to our server. A track leaves your device only if you export or share it yourself. Deleting the app deletes them. Your own device backups may include app data.</p>
@@ -87,7 +87,7 @@ ${list([
 ])}
 
 <h2>Companies that help run the app</h2>
-<p>Cloudflare runs our server and storage. Its request logs include details such as your IP address and are kept for up to 7 days. Copies of databases kept for recovery can hold deleted data for up to 30 days more. Apple, or Google on Android, delivers notifications. We use your IP address briefly to limit abuse.</p>
+<p>Cloudflare runs our server and storage. Its request logs include details such as your IP address and are kept for up to 7 days. Copies of databases kept for recovery can hold deleted data for up to 30 days more. Apple, or Google on Android, delivers notifications. On Android, Google’s barcode scanner, which reads group QR codes, and its notification service send Google technical details, such as the device model, app version, an identifier for the installation and errors, for diagnostics and usage statistics. We use your IP address briefly to limit abuse.</p>
 
 <h2>Your choices</h2>
 <p>You can use the map without sharing anything. You can turn off location, camera and notifications in your device’s settings. See <a href="/support">Support</a> for how to delete your data.</p>

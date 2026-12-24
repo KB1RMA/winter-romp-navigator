@@ -9,7 +9,8 @@ The [App Store guide](app-store.md) has what both stores share: asking the organ
 1. **Ask the organizer** as in [Before you submit](app-store.md#before-you-submit). Testers get the map with the app, so until permission is granted, test only with people who may see it.
 2. **Open a developer account** (a one-time fee) and finish identity verification.
 3. **Plan for the testing period.** A personal account created after November 13, 2023 cannot publish to everyone until a closed test has had at least **12 testers opted in for 14 days in a row**, and then Google approves a production access request (usually within 7 days). A tester who leaves and rejoins starts their 14 days again, so invite more than 12. Organization accounts are not covered by this rule.
-4. **Create the app** in Play Console: name No Whining, app (not game), free, English (United States).
+4. **Verify an Android phone** (new personal accounts): sign in to the Play Console app on a real, unrooted phone with Android 10 or later.
+5. **Create the app** in Play Console: name No Whining, app (not game), free, English (United States).
 
 If the 14 days do not fit before the event, a closed test can itself be how attendees get the app: they join by an email list or Google Group and install from Play.
 
@@ -30,18 +31,14 @@ The description names Winter Romp, so it needs the organizer's permission.
 
 Use made-up names, trucks and group codes, and no real map until permission is granted.
 
-| Asset              | Requirement                                                                 |
-| ------------------ | --------------------------------------------------------------------------- |
-| App icon           | 512 x 512 PNG, up to 1 MB                                                   |
-| Feature graphic    | 1024 x 500 JPEG or PNG without transparency. **Not made yet**               |
-| Phone screenshots  | 2 to 8, PNG or JPEG, 9:16 or 16:9, each side 320 to 3840 px                 |
-| Tablet screenshots | At least 4, each side 1080 to 7680 px, for both the 7 inch and 10 inch sets |
+| Asset              | Requirement                                                               |
+| ------------------ | ------------------------------------------------------------------------- |
+| App icon           | 512 x 512, 32-bit PNG with alpha, up to 1 MB                              |
+| Feature graphic    | 1024 x 500 JPEG or PNG without transparency. **Not made yet**             |
+| Phone screenshots  | 2 to 8, PNG or JPEG, 9:16 or 16:9, each side 320 to 3840 px               |
+| Tablet screenshots | 4 or more recommended, each side 1080 to 7680 px, 7 inch and 10 inch sets |
 
-Make the icon from the app's own, and don't commit it:
-
-```bash
-sips -z 512 512 apps/mobile/assets/icon.png --out play-icon.png
-```
+**The app's icons are still Expo's template artwork** (`apps/mobile/assets/icon.png` and the `android-icon-*` files). Replace them before submitting to either store, then add a white-on-transparent notification icon: `icon` on the `expo-notifications` plugin and `androidForegroundServiceIcon` on `expo-location` in `app.json`.
 
 ## App content
 
@@ -56,7 +53,18 @@ sips -z 512 512 apps/mobile/assets/icon.png --out play-icon.png
 
 **App access instructions:**
 
-> No account is needed. The trail map works without any code. Enter event code `<event code>` on the Group or News tab, then join group `<group code>` on the Group tab. To try the driving view anywhere: on the Map tab, tap a trail, then "Practice driving this trail". To report or block: open a report on the map. To report a group name: Group tab > "Groups on the map" > "Report and hide".
+> No account is needed. The trail map works without any code. Enter event code `<event code>` on the Group or News tab, then join group `<group code>` on the Group tab, or start your own group there. To try the driving view anywhere: on the Map tab, tap a trail, then "Practice driving this trail". To report or block: open a report on the map. To report a group name: Group tab > "Groups on the map" > "Report and hide".
+
+Google requires these details to work at any time, and reviews again for new releases. A group is deleted about 5 days after it starts, so put a fresh group code here before every submission and [keep the demo alive](app-store.md#keep-the-demo-alive).
+
+### Precise location declaration
+
+Every app that asks for precise location (`ACCESS_FINE_LOCATION`) has to [declare why](https://support.google.com/googleplay/android-developer/answer/17033915). The form is due to open in December 2026, and compliance is mandatory from January 27, 2027.
+
+| Field                    | Draft                                                                                                                                                                                               |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Use cases                | Live tracking, navigation, search nearby                                                                                                                                                            |
+| Why coarse is not enough | Trails and junctions are too close together for an approximate position. The group map, one-way warnings, recorded tracks and finding people standing nearby all need the precise one, continuously |
 
 ## Data safety
 
@@ -66,28 +74,31 @@ Keep this in step with `apps/api/src/pages.ts` and the [App Privacy answers](app
 - Encrypted in transit: **yes**
 - Users can ask for data to be deleted: **yes** (`<API address>/support`)
 
-| Data type                         | What it is                                                   |
-| --------------------------------- | ------------------------------------------------------------ |
-| Location: precise and approximate | Shared positions, nearby search, and where a report was made |
-| Personal info: name               | The name a person types for their group                      |
-| Photos and videos: photos         | Photos in trail reports                                      |
-| App activity: other user content  | Group names and tags, truck descriptions, notes, spot names  |
-| Device or other IDs               | Notification token, and the app's random reporting key       |
+| Data type                             | What it is                                                                  | Purpose                      |
+| ------------------------------------- | --------------------------------------------------------------------------- | ---------------------------- |
+| Location: precise and approximate     | Shared positions, nearby search, and where a report was made                | App functionality            |
+| Personal info: name                   | The name a person types for their group                                     | App functionality            |
+| Photos and videos: photos             | Photos in trail reports                                                     | App functionality            |
+| App activity: other user content      | Group names and tags, truck descriptions, notes, spot names                 | App functionality            |
+| App info and performance: diagnostics | Performance and error details sent by Google's barcode scanner              | Analytics                    |
+| Device or other IDs                   | Notification token, the app's random reporting key, Google installation IDs | App functionality, analytics |
 
-For every type: **collected, not shared**, **optional**, purpose **app functionality**, and not processed only in memory. Cloudflare and Firebase work on our behalf, and what other users see is shown because the person chose to share it, which Google does not count as sharing. Recorded tracks and driving history stay on the device.
+For every type: **collected, not shared**, **optional**, and not processed only in memory. Cloudflare and Firebase work on our behalf. What other users see is sent because the person chose to share it, which falls under Google's exemption for [user-initiated actions](https://support.google.com/googleplay/android-developer/answer/10787469). Recorded tracks and driving history stay on the device.
+
+The scanner and notification libraries are Google's. Check their current disclosures before submitting: [ML Kit](https://developers.google.com/ml-kit/android-data-disclosure) and [Firebase](https://firebase.google.com/docs/android/play-data-disclosure).
 
 ## Foreground service declaration
 
 The app keeps location running with a `location` foreground service while someone shares with their group or records a track. It does **not** ask for background location (`ACCESS_BACKGROUND_LOCATION`), so that separate declaration does not apply.
 
-| Field                 | Draft                                                                                                                                                                                                |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Use case              | User-initiated location sharing                                                                                                                                                                      |
-| Description           | After the user turns on group sharing or starts recording a track, location updates continue with the screen off or in another app. A notification says so. Sharing turns itself off after 10 hours. |
-| If delayed or stopped | The group sees an old position, or the recorded track has gaps, while trucks are moving                                                                                                              |
-| Video                 | A link showing the switch being turned on, the notification, the screen locked, a second device updating, and it being turned off                                                                    |
+| Field                 | Draft                                                                                                                                                                                                                                                        |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Use case              | User-initiated location sharing                                                                                                                                                                                                                              |
+| Description           | After the user turns on group sharing or starts recording a track (ride tracking), location updates continue with the screen off or in another app. An ongoing notification says so once notifications are allowed. Sharing turns itself off after 10 hours. |
+| If delayed or stopped | The group sees an old position, or the recorded track has gaps, while trucks are moving                                                                                                                                                                      |
+| Video                 | A link showing sharing turned on, the notification, the screen locked, a second device updating and sharing turned off, then a track recording started and stopped                                                                                           |
 
-Before recording, turn on event announcements in the app: on Android 13 and later the sharing notification stays out of the notification shade until notifications are allowed.
+Before recording the video, turn on event announcements in the app: on Android 13 and later the notification stays out of the notification shade until notifications are allowed.
 
 ## User-generated content
 
@@ -103,7 +114,7 @@ Google's policy asks for terms accepted before posting, in-app reporting and blo
 npx eas-cli@latest build --platform android --profile production
 ```
 
-4. Add a Google service account key for uploads with `npx eas-cli@latest credentials --platform android` (see [Expo's guide](https://docs.expo.dev/submit/android/)). Keep the key file out of the repository.
+4. Add a Google service account key for uploads with `npx eas-cli@latest credentials --platform android` (see [Expo's guide](https://docs.expo.dev/submit/android/)). **Save the key file outside the repository.** Git ignores it only if its name contains `service-account`, and Google's downloads usually don't.
 
 ```bash
 npx eas-cli@latest submit --platform android --profile production
@@ -111,12 +122,15 @@ npx eas-cli@latest submit --platform android --profile production
 
 This uploads a draft to the **internal testing** track; finish the release in Play Console. If Google refuses the first upload through the API, upload that `.aab` by hand once.
 
+5. **Start the closed test.** Internal testing does not count toward the 12 testers. In Play Console, promote the build to a closed testing track, add the testers and send them the opt-in link. Keep those testers off the internal list: someone opted in there [cannot join the closed test](https://support.google.com/googleplay/android-developer/answer/9845334) until they opt out.
+
 ## Test on real devices
 
 Before the closed test, on a phone and a tablet:
 
 - Share with the screen locked for at least 30 minutes, and check the age of the position on a second device. Phone makers' battery savers can stop it.
 - Record a track the same way.
+- While recording with the screen locked, leave the group or let sharing time out, then open the app: the notification should change to "Recording your track".
 - Receive an announcement.
 - Join by QR code, post a report with a photo, flag it and block its author.
 - Check the app with the system's dark theme on. `userInterfaceStyle` is not enforced on Android without `expo-system-ui`.
