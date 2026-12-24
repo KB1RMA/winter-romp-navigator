@@ -7,9 +7,9 @@ import {
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import { startRelief } from '@/components/reliefEngine';
 import type { MapLayers } from '@/model/mapLayers';
+import { historyLayers } from '@/model/mapStyle';
 import { casingColor, groundUrl, switchedLayers } from '@/model/reliefStyle';
 import { history } from '@/model/trailHistory';
-import { historyLayers } from './historyLayers';
 import { loadFile } from './mapFiles';
 
 /** How far from a tap a trail still counts, in pixels. */

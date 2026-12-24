@@ -7,23 +7,22 @@ import {
   type ImageSource,
   type Map,
   type MapMouseEvent,
+  type MapTouchEvent,
   Marker,
 } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
 import { type ReadFile, startRelief } from '@/components/reliefEngine';
 import { glide, type Pose } from '@/model/glide';
 import type { MapLayers } from '@/model/mapLayers';
+import type { MapMarks } from '@/model/mapStyle';
 import type { Pace } from '@/model/pace';
 import {
   boundsOf,
   type HillScale,
-  type OtherTruck,
   type ReliefCamera,
   type ReliefHit,
-  type ReliefMarks,
   type ReliefTruck,
   type ReliefView,
-  truckFeatures,
 } from '@/model/reliefScene';
 import {
   casingColor,
@@ -32,10 +31,11 @@ import {
   switchedLayers,
 } from '@/model/reliefStyle';
 import { trailBounds, trails } from '@/model/trailMap';
+import { TRUCK_Y } from '@/model/driveView';
 
 type Props = {
   view: ReliefView;
-  others: OtherTruck[];
+  marks: MapMarks;
   layers: MapLayers;
   hillScale: HillScale;
   tablet: boolean;
@@ -53,7 +53,6 @@ type Props = {
   selectedTrailId: string | null;
   /** This truck, drawn while the view is not following it. */
   own: ReliefTruck | null;
-  marks: ReliefMarks | null;
   /** Where to start looking, instead of fitting all the trails. */
   start: ReliefCamera | null;
   /** Somewhere to move to. Goes there each time `at` changes. */
@@ -62,6 +61,10 @@ type Props = {
   onStopFollowing: (() => void) | null;
   onSight: (camera: ReliefCamera) => void;
   onTap: (hit: ReliefHit) => void;
+  /** How far the driver has pinched and tilted away from the start, while following. */
+  zoomBy: number;
+  pitchBy: number;
+  onAdjust: (zoomBy: number, pitchBy: number) => void;
   /** The way the camera faces, in degrees from north. */
   onTurn: (bearing: number, pitch: number) => void;
   /** Goes up each time north should be put back at the top. */
@@ -75,8 +78,6 @@ const GLIDE_MS = 1_000;
 const GLIDE_FRAME_MS = 1_000 / 30 - 4;
 const TILT = { area: 55, trail: 62, follow: 68 };
 const FOLLOW_ZOOM = { phone: 18, tablet: 18.4 };
-/** Where the truck sits, from the top. Low, to leave room for what is ahead. */
-const TRUCK_Y = 0.72;
 /** How far from a tap a trail or report still counts, in points. */
 const TOUCH = 16;
 
@@ -222,8 +223,16 @@ const usePace = (
 const useFollow = (
   map: Map | null,
   view: ReliefView,
-  { tablet, covered }: Pick<Props, 'tablet' | 'covered'>,
+  {
+    tablet,
+    covered,
+    zoomBy,
+    pitchBy,
+    onAdjust,
+  }: Pick<Props, 'tablet' | 'covered' | 'zoomBy' | 'pitchBy' | 'onAdjust'>,
   size: string,
+  /** Whether fingers may move the map while it follows. */
+  touchable: boolean,
 ) => {
   const following = view.kind === 'follow';
   const truck = following ? view.truck : null;
@@ -231,6 +240,67 @@ const useFollow = (
   const { lon, lat, course = null, current = false } = truck ?? {};
   const shownRef = useRef<Pose | null>(null);
   const markerRef = useRef<Marker | null>(null);
+  const heldRef = useRef(false);
+  /** Kept here as well as in the app, so the next frame after a pinch does not undo it. */
+  const movedRef = useRef({ zoomBy, pitchBy });
+
+  useEffect(() => {
+    movedRef.current = { zoomBy, pitchBy };
+  }, [zoomBy, pitchBy]);
+
+  // Moving the camera cancels a drag that is just starting, so it waits while fingers are down.
+  useEffect(() => {
+    if (!map || !following || !touchable) return;
+
+    const hold = () => {
+      heldRef.current = true;
+    };
+
+    const release = ({ originalEvent }: MapTouchEvent) => {
+      heldRef.current = originalEvent.touches.length > 0;
+    };
+
+    const home = tablet ? FOLLOW_ZOOM.tablet : FOLLOW_ZOOM.phone;
+
+    // Only fingers count: the camera also moves itself.
+    const moved = ({ originalEvent }: { originalEvent?: unknown }) => {
+      if (!originalEvent) return;
+      movedRef.current = {
+        zoomBy: map.getZoom() - home,
+        pitchBy: map.getPitch() - TILT.follow,
+      };
+    };
+
+    const settled = (event: { originalEvent?: unknown }) => {
+      if (!event.originalEvent) return;
+      moved(event);
+      onAdjust(movedRef.current.zoomBy, movedRef.current.pitchBy);
+    };
+
+    // A pinch must not also turn the view.
+    map.touchZoomRotate.disableRotation();
+    map.on('zoom', moved);
+    map.on('pitch', moved);
+    map.on('zoomend', settled);
+    map.on('pitchend', settled);
+    map.on('touchstart', hold);
+    map.on('touchend', release);
+    map.on('touchcancel', release);
+
+    return () => {
+      map.touchZoomRotate.enableRotation();
+      map.off('zoom', moved);
+      map.off('pitch', moved);
+      map.off('zoomend', settled);
+      map.off('pitchend', settled);
+      map.off('touchstart', hold);
+      map.off('touchend', release);
+      map.off('touchcancel', release);
+      heldRef.current = false;
+    };
+    // The callback is a new one on every update from the app, and always does the same.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, following, touchable, tablet]);
 
   useEffect(() => {
     if (!map || !following) return;
@@ -267,11 +337,11 @@ const useFollow = (
     const to = { lon, lat, bearing: course ?? shownRef.current?.bearing ?? 0 };
     const from = shownRef.current ?? to;
     const height = map.getContainer().clientHeight;
+    const truckY = northUp ? TRUCK_Y.north : TRUCK_Y.heading;
+    const home = tablet ? FOLLOW_ZOOM.tablet : FOLLOW_ZOOM.phone;
     const camera = {
-      zoom: tablet ? FOLLOW_ZOOM.tablet : FOLLOW_ZOOM.phone,
-      pitch: TILT.follow,
       padding: {
-        top: Math.max(height * (2 * TRUCK_Y - 1), covered.top),
+        top: Math.max(height * (2 * truckY - 1), covered.top),
         right: 0,
         bottom: 0,
         left: 0,
@@ -291,7 +361,14 @@ const useFollow = (
         shownRef.current = pose;
         drawnAt = now;
         puck.setLngLat(center).setRotation(pose.bearing).addTo(map);
-        map.jumpTo({ ...camera, center, bearing: northUp ? 0 : pose.bearing });
+        if (!heldRef.current)
+          map.jumpTo({
+            ...camera,
+            zoom: home + movedRef.current.zoomBy,
+            pitch: TILT.follow + movedRef.current.pitchBy,
+            center,
+            bearing: northUp ? 0 : pose.bearing,
+          });
       }
 
       if (share < 1) frame = requestAnimationFrame(tick);
@@ -302,12 +379,24 @@ const useFollow = (
     return () => {
       cancelAnimationFrame(frame);
     };
-  }, [map, following, lon, lat, course, northUp, tablet, covered.top, size]);
+  }, [
+    map,
+    following,
+    lon,
+    lat,
+    course,
+    northUp,
+    tablet,
+    covered.top,
+    size,
+    zoomBy,
+    pitchBy,
+  ]);
 };
 
 /** The land in 3D. Runs in a web view of its own, and only ever shows what the app hands it. */
 export default function ReliefScene(props: Props) {
-  const { view, others, layers, hillScale, tablet, covered, restarts } = props;
+  const { view, layers, hillScale, tablet, covered, restarts } = props;
   const containerRef = useRef<HTMLDivElement>(null);
   const map = useRelief(props, containerRef);
   const following = view.kind === 'follow';
@@ -316,7 +405,21 @@ export default function ReliefScene(props: Props) {
   const stops = props.onStopFollowing;
   usePace(map, props.measuring, props.onPace);
   const size = useSize(map);
-  useFollow(map, view, { tablet, covered }, size);
+  useFollow(
+    map,
+    view,
+    {
+      tablet,
+      covered,
+      zoomBy: props.zoomBy,
+      pitchBy: props.pitchBy,
+      onAdjust: props.onAdjust,
+    },
+    size,
+    Boolean(props.onStopFollowing),
+  );
+  // Only a chosen trail moves the camera: the one being driven is just outlined.
+  const subject = view.kind === 'trail' ? view.trailId : null;
 
   const { onTap } = props;
   useEffect(() => {
@@ -373,10 +476,10 @@ export default function ReliefScene(props: Props) {
   }, [map, northings]);
 
   useEffect(() => {
-    void map
-      ?.getSource<GeoJSONSource>('trucks')
-      ?.setData(truckFeatures(others));
-  }, [map, others]);
+    Object.entries(marks).forEach(([source, data]) => {
+      void map?.getSource<GeoJSONSource>(source)?.setData(data);
+    });
+  }, [map, marks]);
 
   const ground = groundUrl(layers);
   useEffect(() => {
@@ -404,13 +507,6 @@ export default function ReliefScene(props: Props) {
   useEffect(() => {
     map?.setPaintProperty('trail-casing', 'line-color', casingColor(outlined));
   }, [map, outlined]);
-
-  useEffect(() => {
-    if (!map || !marks) return;
-    void map.getSource<GeoJSONSource>('obstacles')?.setData(marks.obstacles);
-    void map.getSource<GeoJSONSource>('groups')?.setData(marks.groups);
-    void map.getSource<GeoJSONSource>('scouted')?.setData(marks.tracks);
-  }, [map, marks]);
 
   const ownLon = following ? undefined : own?.lon;
   const ownLat = own?.lat;
@@ -466,7 +562,11 @@ export default function ReliefScene(props: Props) {
   useEffect(() => {
     if (!map || !following || !stops) return;
 
-    const dragged = () => {
+    const dragged = ({ originalEvent }: { originalEvent?: unknown }) => {
+      // Two fingers are a pinch or a tilt, which keep following.
+      const touches =
+        originalEvent instanceof TouchEvent ? originalEvent.touches.length : 0;
+      if (touches > 1) return;
       stops();
     };
 
@@ -499,14 +599,14 @@ export default function ReliefScene(props: Props) {
     startedRef.current = true;
 
     // Carry on from where the flat map was looking.
-    if (first && start && !trailId) {
+    if (first && start && !subject) {
       map.jumpTo({ ...start, pitch: TILT.area });
 
       return;
     }
 
     const line = trails.features.find(
-      ({ properties }) => properties.id === trailId,
+      ({ properties }) => properties.id === subject,
     )?.geometry.coordinates;
     map.setPadding({ top: 0, right: 0, bottom: 0, left: 0 });
     map.fitBounds(line ? boundsOf(line) : trailBounds, {
@@ -524,7 +624,7 @@ export default function ReliefScene(props: Props) {
     // Only for a new subject, a turned screen or when asked, so it never undoes what fingers did.
     // Ending a follow leaves the camera where it was, as on the flat map.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, trailId, restarts, size]);
+  }, [map, subject, restarts, size]);
 
   return (
     <div

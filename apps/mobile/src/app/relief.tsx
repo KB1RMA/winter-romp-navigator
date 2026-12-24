@@ -8,6 +8,7 @@ import { CornerCompass } from '@/components/Compass';
 import { NowCard } from '@/components/DriveCards';
 import { KeepScreenOn } from '@/components/KeepScreenOn';
 import { LayerPicker } from '@/components/LayerPicker';
+import { useMapMarks } from '@/components/mapMarks';
 import { MapFrame } from '@/components/MapFrame';
 import { PracticeBar } from '@/components/PracticeBar';
 import { ReliefDrive } from '@/components/ReliefDrive';
@@ -18,14 +19,9 @@ import { useAppState } from '@/hooks/useAppState';
 import { useDrive } from '@/hooks/useDrive';
 import { useLayout } from '@/hooks/useLayout';
 import { useNow } from '@/hooks/useNow';
-import {
-  DEFAULT_HILL_SCALE,
-  type HillScale,
-  nextHillScale,
-} from '@/model/reliefScene';
+import { DEFAULT_HILL_SCALE, nextHillScale } from '@/model/reliefScene';
 
 type Settings = {
-  hillScale: HillScale;
   measuring: boolean;
   /** Buttons every 3D view has. */
   tools: ReactNode;
@@ -86,7 +82,6 @@ export default function ReliefScreen() {
       <Follow
         key={practice}
         practiceTrailId={practice}
-        hillScale={hillScale}
         measuring={measuring}
         layerPicker={
           showLayers ? (
@@ -137,7 +132,6 @@ export default function ReliefScreen() {
 
 const Follow = ({
   practiceTrailId,
-  hillScale,
   measuring,
   tools,
   layerPicker,
@@ -151,6 +145,7 @@ const Follow = ({
   const { fix, course, where, ahead, current, problem, away, practice } =
     useDrive(practiceTrailId);
   const covered = useCovered();
+  const marks = useMapMarks({ now, practiceTrucks: practice?.trucks ?? null });
 
   return (
     <>
@@ -163,10 +158,8 @@ const Follow = ({
               course={course}
               current={current}
               trailId={where.status === 'on' ? where.trailId : null}
-              now={now}
-              practiceTrucks={practice?.trucks ?? null}
+              marks={marks}
               northUp={northUp}
-              hillScale={hillScale}
               measuring={measuring}
               covered={covered}
               onTap={closeMenus}

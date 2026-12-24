@@ -1,11 +1,6 @@
 import { ReliefMap } from '@/components/ReliefMap';
-import { useLive } from '@/hooks/liveContext';
-import { useAppState } from '@/hooks/useAppState';
-import {
-  type HillScale,
-  otherTrucks,
-  practiceOthers,
-} from '@/model/reliefScene';
+import type { DriveView } from '@/model/driveView';
+import type { MapMarks } from '@/model/mapStyle';
 import type { Fix } from '@/model/trailMatch';
 
 type Props = {
@@ -15,54 +10,53 @@ type Props = {
   /** False once the position is too old or inaccurate to call current. */
   current: boolean;
   trailId: string | null;
-  now: number;
-  /** Made-up trucks in a practice drive. Null shows the real group. */
-  practiceTrucks: { number: number; lon: number; lat: number }[] | null;
+  marks: MapMarks;
   /** North at the top, instead of the way the truck points. */
   northUp: boolean;
-  hillScale: HillScale;
+  /** The driving view can also look around or show the whole area. */
+  mode?: DriveView['mode'];
+  /** Goes up to fit the whole area again. */
+  restarts?: number;
   measuring?: boolean;
   covered?: { top: number; right: number; bottom: number; left: number };
   onTap?: () => void;
   onTurn?: (bearing: number, pitch: number) => void;
+  /** Given where a drag may stop following. */
+  onStopFollowing?: () => void;
+  /** How far the driver has pinched and tilted away from the start, while following. */
+  zoomBy?: number;
+  pitchBy?: number;
+  onAdjust?: (zoomBy: number, pitchBy: number) => void;
+  /** Stay unseen until built, so the flat map underneath shows through. */
+  seamless?: boolean;
 };
 
 /**
- * The land in 3D from just behind the truck. Takes what `useDrive` returns, as `DriveMap` does, so the driving view can
- * offer it in place of the flat map.
+ * The land in 3D from just behind the truck. Takes what `useDrive` returns, as `DriveMap` does, so the driving view
+ * offers it in place of the flat map.
  */
 export const ReliefDrive = ({
   fix,
   course,
   current,
   trailId,
-  now,
-  practiceTrucks,
   northUp,
+  mode = 'following',
   ...map
 }: Props) => {
-  const { session } = useAppState();
-  const { group } = useLive();
+  const following = mode === 'following';
+  const truck = fix && { lon: fix.lon, lat: fix.lat, course, current };
 
   return (
     <ReliefMap
       {...map}
-      view={{
-        kind: 'follow',
-        northUp,
-        trailId,
-        truck: fix && { lon: fix.lon, lat: fix.lat, course, current },
-      }}
-      others={
-        practiceTrucks
-          ? practiceOthers(practiceTrucks)
-          : otherTrucks(
-              (group?.members ?? []).filter(
-                ({ id }) => id !== session?.memberId,
-              ),
-              now,
-            )
+      view={
+        following
+          ? { kind: 'follow', northUp, trailId, truck }
+          : { kind: 'area' }
       }
+      selectedTrailId={trailId}
+      own={following ? null : truck}
     />
   );
 };

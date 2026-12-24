@@ -9,7 +9,11 @@ import {
   photoYearOf,
   photoYears,
 } from '@/model/mapLayers';
-import { type HillScale, stepHillScale } from '@/model/reliefScene';
+import {
+  DEFAULT_HILL_SCALE,
+  type HillScale,
+  stepHillScale,
+} from '@/model/reliefScene';
 
 const Choice = ({
   label,
@@ -124,8 +128,6 @@ type Props = {
     onSwitch: () => void;
     /** What only the 3D view can change, offered while it shows. */
     relief?: {
-      hills: HillScale;
-      onHills: (scale: HillScale) => void;
       measuring: boolean;
       onMeasure: () => void;
     };
@@ -136,6 +138,11 @@ type Props = {
 export const LayerPicker = ({ view }: Props) => {
   const { layers } = useAppState();
   const { ground, trails, contours, water } = layers;
+  const hills = layers.hillScale ?? DEFAULT_HILL_SCALE;
+
+  const onHills = (hillScale: HillScale) => {
+    changeLayers({ hillScale }).catch(showError);
+  };
 
   return (
     <View style={styles.picker}>
@@ -164,19 +171,11 @@ export const LayerPicker = ({ view }: Props) => {
       {view?.threeD && view.relief ? (
         <>
           <View style={[styles.row, { alignItems: 'center' }]}>
-            <HillStep
-              scale={view.relief.hills}
-              step={-1}
-              onChange={view.relief.onHills}
-            />
+            <HillStep scale={hills} step={-1} onChange={onHills} />
             <Text style={[styles.label, styles.hills]}>
-              {`Hills ${String(view.relief.hills)}×`}
+              {`Hills ${String(hills)}×`}
             </Text>
-            <HillStep
-              scale={view.relief.hills}
-              step={1}
-              onChange={view.relief.onHills}
-            />
+            <HillStep scale={hills} step={1} onChange={onHills} />
           </View>
           <View style={styles.row}>
             <Choice

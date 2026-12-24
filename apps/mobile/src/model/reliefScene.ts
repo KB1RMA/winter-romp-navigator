@@ -28,13 +28,6 @@ export type ReliefCamera = {
   bearing: number;
 };
 
-/** Things drawn on the flat map that the 3D map shows too. */
-export type ReliefMarks = {
-  obstacles: FeatureCollection;
-  groups: FeatureCollection;
-  tracks: FeatureCollection;
-};
-
 /** The truck this device is in. */
 export type ReliefTruck = {
   lon: number;
@@ -147,10 +140,11 @@ export const otherTrucks = (members: Member[], now: number): OtherTruck[] =>
 
 export const practiceOthers = (
   trucks: { number: number; lon: number; lat: number }[],
+  now: number,
 ): OtherTruck[] =>
   trucks.map(({ number, lon, lat }) => ({
     id: `practice-${String(number)}`,
-    label: `Practice ${String(number)}`,
+    label: `Practice ${String(number)}\n${formatAge(now, now)}`,
     lon,
     lat,
     simulated: true,

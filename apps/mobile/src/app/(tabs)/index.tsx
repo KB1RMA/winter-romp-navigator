@@ -1,7 +1,7 @@
 import type { CameraRef } from '@maplibre/maplibre-react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { router, useIsFocused, usePathname } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { changeLayers } from '@/actions/mapActions';
@@ -15,12 +15,12 @@ import { CornerCompass } from '@/components/Compass';
 import { KeepScreenOn } from '@/components/KeepScreenOn';
 import { LayerPicker } from '@/components/LayerPicker';
 import { MapFrame } from '@/components/MapFrame';
-import { obstacleFeatures, ObstacleLayer } from '@/components/ObstacleLayer';
+import { useMapMarks } from '@/components/mapMarks';
 import { ObstacleSheet } from '@/components/ObstacleSheet';
 import { ReliefMap } from '@/components/ReliefMap';
 import { RoundButton } from '@/components/RoundButton';
 import { SimulationBanner } from '@/components/SimulationBanner';
-import { groupFeatures, trackFeatures, TrailMap } from '@/components/TrailMap';
+import { TrailMap } from '@/components/TrailMap';
 import { TrailSheet } from '@/components/TrailSheet';
 import { UnfinishedReport } from '@/components/UnfinishedReport';
 import { Body, Button, Card, colors, showError } from '@/components/ui';
@@ -32,11 +32,7 @@ import { useNow } from '@/hooks/useNow';
 import { useReports } from '@/hooks/useReports';
 import { useTracks } from '@/hooks/useTracks';
 import { formatAge } from '@/model/geo';
-import {
-  DEFAULT_HILL_SCALE,
-  otherTrucks,
-  type ReliefCamera,
-} from '@/model/reliefScene';
+import { type ReliefCamera } from '@/model/reliefScene';
 import { type TrailProperties, trails } from '@/model/trailMap';
 
 export default function MapScreen() {
@@ -45,8 +41,16 @@ export default function MapScreen() {
   const mapPadding = useMapPadding();
   const cameraRef = useRef<CameraRef>(null);
   const { session, sharingUntil, recordingId, layers, mapUp } = useAppState();
-  const { group, connected, publishedGroups, simulating } = useLive();
+  const { group, connected, simulating } = useLive();
   const threeD = Boolean(layers.threeD);
+  // The driving view has a 3D map of its own, and two at once could run the device short of memory.
+  const focused = useIsFocused();
+  const pathname = usePathname();
+  const [underDrive, setUnderDrive] = useState(false);
+  if (!underDrive && pathname === '/drive') setUnderDrive(true);
+  if (underDrive && focused) setUnderDrive(false);
+  /** The way the flat map faces, for the compass when the driving view switches back to it. */
+  const flatBearingRef = useRef(0);
   /** Where the map showing now is looking, so the other one can start there. */
   const sightRef = useRef<ReliefCamera | null>(null);
   const [start, setStart] = useState<ReliefCamera | null>(null);
@@ -57,10 +61,10 @@ export default function MapScreen() {
   } | null>(null);
   const [restarts, setRestarts] = useState(0);
   const [northings, setNorthings] = useState(0);
-  const hillScale = layers.hillScale ?? DEFAULT_HILL_SCALE;
   const [measuring, setMeasuring] = useState(false);
   const tracks = useTracks();
   const now = useNow();
+  const marks = useMapMarks({ now, tracks });
   const [showLayers, setShowLayers] = useState(false);
   const [showGroup, setShowGroup] = useState(false);
   const {
@@ -74,7 +78,7 @@ export default function MapScreen() {
   } = useMapCompass(cameraRef);
   const [trail, setTrail] = useState<TrailProperties | null>(null);
 
-  const { obstacles, find } = useReports();
+  const { find } = useReports();
   const [obstacleId, setObstacleId] = useState<string | null>(null);
   const obstacle = obstacleId ? find(obstacleId) : null;
 
@@ -88,6 +92,24 @@ export default function MapScreen() {
   const sharingForReal = others.filter(
     ({ position, simulated }) => position && !simulated,
   ).length;
+
+  const { north, tilt } = compass;
+  useEffect(() => {
+    if (threeD) return;
+    north.setValue(-flatBearingRef.current);
+    tilt.setValue(0);
+  }, [threeD, north, tilt]);
+
+  /** Remembers where the map was looking, since the 3D one is built again on the way back. */
+  const openDrive = (practice?: string) => {
+    setStart(sightRef.current);
+    setFocusId(null);
+    setNorthings(0);
+    router.push({
+      pathname: '/drive',
+      params: practice ? { practice } : {},
+    });
+  };
 
   const flyTo = (center: [number, number]) => {
     stopFollowing();
@@ -127,8 +149,6 @@ export default function MapScreen() {
     setShowLayers(false);
     setShowGroup(false);
   };
-
-  const shownGroups = publishedGroups.filter(({ id }) => id !== group?.id);
 
   // A docked panel takes map away, so it only opens when asked for.
   const docked = controls !== 'overlay';
@@ -188,12 +208,10 @@ export default function MapScreen() {
               // A fresh map fits the trails to the new shape after rotating.
               key={controls}
               cameraRef={cameraRef}
-              members={others}
-              // Its members are already on the map one by one.
-              publishedGroups={shownGroups}
-              tracks={tracks}
+              marks={marks}
               selectedTrailId={trail?.id ?? null}
               onSelectTrail={selectTrail}
+              onSelectObstacle={selectObstacle}
               showUser={showUser}
               gestures={{
                 compass: false,
@@ -203,21 +221,15 @@ export default function MapScreen() {
                 },
                 onRegionDidChange: ({ nativeEvent }) => {
                   const { center, zoom, bearing } = nativeEvent;
+                  flatBearingRef.current = bearing;
                   if (!threeD) sightRef.current = { center, zoom, bearing };
                 },
               }}
               following={following}
               onStopFollowing={stopFollowing}
-              now={now}
-            >
-              <ObstacleLayer
-                obstacles={obstacles}
-                now={now}
-                onSelect={selectObstacle}
-              />
-            </TrailMap>
+            />
             {/* Over the flat map, which keeps its place and shows until the hills are built. */}
-            {threeD ? (
+            {threeD && !underDrive ? (
               <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
                 <ReliefMap
                   seamless
@@ -234,14 +246,8 @@ export default function MapScreen() {
                         : { kind: 'area' }
                   }
                   own={showUser ? truck : null}
-                  others={otherTrucks(others, now)}
-                  marks={{
-                    obstacles: obstacleFeatures(obstacles, now),
-                    groups: groupFeatures(shownGroups, now),
-                    tracks: trackFeatures(tracks),
-                  }}
+                  marks={marks}
                   selectedTrailId={trail?.id ?? null}
-                  hillScale={hillScale}
                   measuring={measuring}
                   covered={covered}
                   restarts={restarts}
@@ -320,7 +326,7 @@ export default function MapScreen() {
               icon="car-sport"
               label="Driving view"
               onPress={() => {
-                router.push('/drive');
+                openDrive();
               }}
             />
             <RoundButton
@@ -388,10 +394,6 @@ export default function MapScreen() {
                       switchView().catch(showError);
                     },
                     relief: {
-                      hills: hillScale,
-                      onHills: (scale) => {
-                        changeLayers({ hillScale: scale }).catch(showError);
-                      },
                       measuring,
                       onMeasure: () => {
                         setMeasuring(!measuring);
@@ -429,10 +431,7 @@ export default function MapScreen() {
                     label="Practice driving this trail"
                     kind="secondary"
                     onPress={() => {
-                      router.push({
-                        pathname: '/drive',
-                        params: { practice: trail.id },
-                      });
+                      openDrive(trail.id);
                     }}
                   />
                 </>

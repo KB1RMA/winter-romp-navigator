@@ -2,10 +2,10 @@
  * What the map in the driving view shows, and how fingers change it.
  *
  * Pinching only changes how close the map is, and tilting how flat it lies. Any other movement stops following the
- * truck, so the driver can look around. Once the truck drives on, a map nobody is touching goes back to it: a stray glove fixes itself.
+ * truck, so the driver can look around. Either way it stays as the fingers left it until the driver restores it.
  */
 import { distanceMeters, type LngLat } from './geo.ts';
-import { angleBetween, type Fix } from './trailMatch.ts';
+import { angleBetween } from './trailMatch.ts';
 
 /** What the camera sees. */
 export type Sight = {
@@ -31,17 +31,10 @@ export type DriveView = {
   adjusted: boolean;
   /** Whether fingers are on the map now. */
   touching: boolean;
-  /** When and where the truck was at the last touch. */
-  touched: { at: number; fix: Fix | null };
 };
 
 export const MIN_ZOOM = 11;
 export const MAX_ZOOM = 19;
-/** Long enough to read the map between touches. */
-export const RETURN_MS = 10_000;
-/** Far enough that GPS drift or a slide back does not count as driving on. */
-const RETURN_M = 15;
-const MOVING_MPS = 0.5;
 /** Less than these is a tap, a bump or an untidy pinch. */
 const MOVED_POINTS = 12;
 const ZOOMED = 0.1;
@@ -51,6 +44,9 @@ const TILTED_DEGREES = 3;
 const WORLD_M = 40_075_017;
 const TILE_POINTS = 512;
 
+/** Where the truck sits, from the top of the map. Low, to leave room for what is ahead. North up, that can be any way. */
+export const TRUCK_Y: Record<MapUp, number> = { heading: 0.62, north: 0.54 };
+
 export const startView = (zoom: number): DriveView => ({
   mode: 'following',
   zoom,
@@ -58,7 +54,6 @@ export const startView = (zoom: number): DriveView => ({
   pitch: { heading: 55, north: 0 },
   adjusted: false,
   touching: false,
-  touched: { at: 0, fix: null },
 });
 
 /**
@@ -84,23 +79,22 @@ export const readGesture = ({
     : 'tap';
 };
 
-export const touchView = (
-  view: DriveView,
-  at: number,
-  fix: Fix | null,
-): DriveView => ({ ...view, touching: true, touched: { at, fix } });
+export const touchView = (view: DriveView): DriveView => ({
+  ...view,
+  touching: true,
+});
 
 export const releaseView = (
   view: DriveView,
   gesture: Gesture | null,
   up: MapUp,
-  at: number,
-  fix: Fix | null,
+  /** Whether there is a truck to stop following. */
+  located: boolean,
 ): DriveView => {
-  const released = { ...view, touching: false, touched: { at, fix } };
+  const released = { ...view, touching: false };
   if (view.mode === 'area' && gesture) return { ...released, adjusted: true };
   // Before the first position there is nothing to stop following.
-  if (view.mode !== 'following' || !gesture || !fix) return released;
+  if (view.mode !== 'following' || !gesture || !located) return released;
   const did = readGesture(gesture);
   if (did === 'look') return { ...released, mode: 'looking' };
 
@@ -139,24 +133,12 @@ export const headingLetters = (course: number | null, current: boolean) =>
     ? null
     : (POINTS[Math.round((((course % 360) + 360) % 360) / 45) % 8] ?? null);
 
-/**
- * Whether the map should go back to the truck by itself: untouched for a while, and the truck has driven on.
- *
- * Something resting on the screen counts as untouched, since `touched` only moves on with the fingers.
- */
-export const shouldReturn = (
-  { mode, touching, touched }: DriveView,
-  fix: Fix | null,
-  current: boolean,
-  now: number,
-) => {
-  if (mode === 'area' || (mode === 'following' && !touching)) return false;
-  if (!current || !fix || now - touched.at < RETURN_MS) return false;
-  if (fix.speed !== null && fix.speed < MOVING_MPS) return false;
-  if (!touched.fix) return true;
-
-  return (
-    distanceMeters([touched.fix.lon, touched.fix.lat], [fix.lon, fix.lat]) >=
-    Math.max(RETURN_M, fix.accuracy ?? 0)
-  );
-};
+/** Whether fingers have moved the view from how it starts, so there is something to restore. */
+export const isMoved = (
+  { mode, zoom, pitch }: DriveView,
+  up: MapUp,
+  home: number,
+) =>
+  mode === 'looking' ||
+  (mode === 'following' &&
+    (zoom !== home || pitch[up] !== startView(home).pitch[up]));

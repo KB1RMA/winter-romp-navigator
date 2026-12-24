@@ -7,12 +7,11 @@ import {
 } from 'react-native';
 import { useAppState } from '@/hooks/useAppState';
 import { useLayout } from '@/hooks/useLayout';
-import { useNow } from '@/hooks/useNow';
 import {
   angleOnScreen,
   type Gesture,
+  isMoved,
   releaseView,
-  shouldReturn,
   type Sight,
   startView,
   touchView,
@@ -20,16 +19,13 @@ import {
 import type { Fix } from '@/model/trailMatch';
 
 const ZOOM = { phone: 17, tablet: 17.4 };
-const TICK_MS = 1_000;
 
 /** What the driving map shows. Spread `touches` on the view around the map. */
-export const useDriveView = (fix: Fix | null, current: boolean) => {
+export const useDriveView = (fix: Fix | null) => {
   const { tablet } = useLayout();
   const { mapUp: up } = useAppState();
-  const now = useNow(TICK_MS);
-  const [view, setView] = useState(() =>
-    startView(tablet ? ZOOM.tablet : ZOOM.phone),
-  );
+  const home = tablet ? ZOOM.tablet : ZOOM.phone;
+  const [view, setView] = useState(() => startView(home));
   /** Where north is on the screen, in degrees. Outside React, since it changes with every frame. */
   const [north] = useState(() => new Animated.Value(0));
   /** What the camera sees now, and what fingers have done to it since they came down. */
@@ -38,24 +34,16 @@ export const useDriveView = (fix: Fix | null, current: boolean) => {
     gesture: null,
   });
 
-  if (shouldReturn(view, fix, current, now))
-    setView({ ...view, mode: 'following', touching: false });
-
   const touch = () => {
-    const at = Date.now();
-    setView((before) =>
-      // Moves arrive many times a second; one a second is plenty for the timer.
-      before.touching && at - before.touched.at < TICK_MS
-        ? before
-        : touchView(before, at, fix),
-    );
+    // Moves arrive many times a second, and one is enough to hold the camera.
+    setView((before) => (before.touching ? before : touchView(before)));
   };
 
   const release = ({ nativeEvent }: GestureResponderEvent) => {
     if (nativeEvent.touches.length > 0) return;
     const { gesture: finished, seen } = sightRef.current;
     sightRef.current = { seen, gesture: null };
-    setView((before) => releaseView(before, finished, up, Date.now(), fix));
+    setView((before) => releaseView(before, finished, up, fix !== null));
   };
 
   return {
@@ -91,6 +79,34 @@ export const useDriveView = (fix: Fix | null, current: boolean) => {
             { start: gesture?.start ?? seen ?? latest, latest }
           : gesture,
       };
+    },
+    /** A drag on the 3D map, whose touches never reach `touches`. */
+    look: () => {
+      setView((before) =>
+        before.mode === 'following'
+          ? { ...before, mode: 'looking', touching: false }
+          : before,
+      );
+    },
+    /** A pinch or tilt on the 3D map, as the change from how far and how flat it starts. */
+    adjust: (zoomBy: number, pitchBy: number) => {
+      setView((before) => ({
+        ...before,
+        zoom: home + zoomBy,
+        pitch: { ...before.pitch, [up]: startView(home).pitch[up] + pitchBy },
+      }));
+    },
+    zoomBy: view.zoom - home,
+    pitchBy: view.pitch[up] - startView(home).pitch[up],
+    moved: isMoved(view, up, home),
+    /** Back to the truck, as close and tilted as at the start. */
+    restore: () => {
+      setView(startView(home));
+    },
+    /** Puts the compass back to what the flat map shows, after the 3D one turned it. */
+    faceFlat: () => {
+      const { seen } = sightRef.current;
+      north.setValue(seen ? angleOnScreen(0, seen) : 0);
     },
     follow: () => {
       setView((before) => ({ ...before, mode: 'following', touching: false }));

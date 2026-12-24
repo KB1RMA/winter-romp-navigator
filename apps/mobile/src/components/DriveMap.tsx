@@ -12,16 +12,18 @@ import {
   useMapPadding,
 } from '@/components/BaseMap';
 import { TrailMap } from '@/components/TrailMap';
-import { useLive } from '@/hooks/liveContext';
-import { useAppState } from '@/hooks/useAppState';
 import { useLayout } from '@/hooks/useLayout';
-import { angleOnScreen, type DriveView, type MapUp } from '@/model/driveView';
+import {
+  angleOnScreen,
+  type DriveView,
+  type MapUp,
+  TRUCK_Y,
+} from '@/model/driveView';
+import type { MapMarks } from '@/model/mapStyle';
 import type { Fix } from '@/model/trailMatch';
 
 /** Positions arrive about once a second, so the map glides from each to the next. */
 const GLIDE_MS = 1_000;
-/** Where the truck sits, from the top of the map. Low, to leave room for what is ahead. North up, that can be any way. */
-const TRUCK_Y = { heading: 0.74, north: 0.54 };
 
 const TRUCK_COLOR = '#D9480F';
 const OLD_COLOR = '#868E96';
@@ -44,9 +46,7 @@ type Props = {
   /** False once the position is too old or inaccurate to call current. */
   current: boolean;
   trailId: string | null;
-  now: number;
-  /** Made-up trucks in a practice drive. Null shows the real group. */
-  practiceTrucks: { number: number; lon: number; lat: number }[] | null;
+  marks: MapMarks;
   /** A tap on the map or a trail, not a drag. */
   onTap: () => void;
 };
@@ -96,15 +96,12 @@ export const DriveMap = ({
   course,
   current,
   trailId,
-  now,
-  practiceTrucks,
+  marks,
   onTap,
 }: Props) => {
   const cameraRef = useRef<CameraRef>(null);
   const { landscape } = useLayout();
   const padding = useMapPadding();
-  const { session } = useAppState();
-  const { group, publishedGroups } = useLive();
   const [height, setHeight] = useState(0);
   const { lon, lat } = fix ?? {};
   const area = mode === 'area';
@@ -178,37 +175,12 @@ export const DriveMap = ({
           doubleTapZoom: mode !== 'following',
           onRegionIsChanging: onSight,
         }}
-        members={
-          practiceTrucks?.map(({ number, lon, lat }) => ({
-            id: `practice-${String(number)}`,
-            name: `Practice ${String(number)}`,
-            truck: '',
-            leader: false,
-            simulated: true,
-            position: {
-              lon,
-              lat,
-              accuracy: null,
-              heading: null,
-              speed: null,
-              at: now,
-              source: 'app' as const,
-            },
-          })) ??
-          (group?.members ?? []).filter(({ id }) => id !== session?.memberId)
-        }
-        publishedGroups={
-          practiceTrucks
-            ? []
-            : publishedGroups.filter(({ id }) => id !== group?.id)
-        }
-        tracks={[]}
+        marks={marks}
         selectedTrailId={trailId}
         onSelectTrail={onTap}
         showUser={false}
         following={false}
         onStopFollowing={() => undefined}
-        now={now}
       >
         {steering ? null : (
           <GeoJSONSource id="truck" data={truck}>
