@@ -6,7 +6,7 @@ A companion app for the Winter Romp: the trail map with one-way directions, wher
 - **Groups**: join with a QR code, link or code, or ask a group standing next to you, and see each other live. A group can say which GMRS/FRS channel or ham frequency it uses. A group can also publish itself to everyone at the event.
 - **News**: announcements, sent as push notifications. Organizers also see how many trucks are on the trails.
 - **Scout**: record a trail, mark its direction and difficulty, and export it as GPX.
-- **Driving view**: for a phone or tablet on the windshield. Shows the trail you are on, the next junction and one-way warnings. A practice drive lets you try it from home.
+- **Driving view**: for a phone or tablet on the windshield. Shows the trail you are on, the next junction and one-way warnings. To try it from home, turn on demo mode in Map settings, which adds practice drives.
 - **Reports**: what an obstacle is like right now, with a note or photo. Works without signal and sends later.
 - **3D view**: the hills themselves, from lidar, for the whole area or one trail. It can also follow a truck. See [docs/relief-3d.md](docs/relief-3d.md).
 - **Trails**: every trail in a list, with its facts, reports, the years you drove it and the first map that had it. The [web map](docs/web.md) also shows each year's map.
@@ -24,7 +24,7 @@ npm run dev -w apps/api
 npm run ios -w apps/mobile
 ```
 
-Use `npm run android -w apps/mobile` for Android. To see other groups on the map, unlock Organizer tools on the News tab and start a simulation. It works locally and on the test backend, never for the real event. On a real device, set `EXPO_PUBLIC_API_URL` to your computer's address (see `apps/mobile/.env.example`). The local event code is `romp`; the organizer key is in `.dev.vars`.
+Use `npm run android -w apps/mobile` for Android. To see other groups on the map, turn on demo mode in Map settings, then unlock Organizer tools on the News tab and start a simulation. It works locally and on the test backend, never for the real event. On a real device, set `EXPO_PUBLIC_API_URL` to your computer's address (see `apps/mobile/.env.example`). The local event code is `romp`; the organizer key is in `.dev.vars`.
 
 Before opening a pull request, run `npm run lint`, `npm run type:check` and `npm test`.
 

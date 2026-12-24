@@ -1,6 +1,6 @@
-import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useCallback, useState } from 'react';
 import { Animated } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { changeLayers } from '@/actions/mapActions';
@@ -65,15 +65,24 @@ const useNorth = () => {
 };
 
 /**
- * A practice drive in 3D: `/relief?practice=<trail id>`. Looking around in 3D happens on the map screen.
+ * A practice drive in 3D, in demo mode only: `/relief?practice=<trail id>`. Looking around in 3D happens on the map screen.
  */
 export default function ReliefScreen() {
   const { practice } = useLocalSearchParams<{ practice?: string }>();
-  const { layers, speedStats } = useAppState();
+  const { layers, speedStats, demoMode } = useAppState();
   const hillScale = layers.hillScale ?? DEFAULT_HILL_SCALE;
   const [showLayers, setShowLayers] = useState(false);
 
-  if (practice === undefined) return <Redirect href="/" />;
+  const offered = practice !== undefined && demoMode;
+
+  // Not `Redirect`: replacing this screen would put a second map on top of the one underneath.
+  useFocusEffect(
+    useCallback(() => {
+      if (!offered) router.dismissTo('/');
+    }, [offered]),
+  );
+
+  if (!offered) return null;
 
   return (
     <>

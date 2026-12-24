@@ -38,6 +38,8 @@ export type AppState = {
   driveNoticeSeen: boolean;
   /** Public ids of groups this person reported, which they no longer see. */
   hiddenGroups: string[];
+  /** Offers what runs on made-up positions: practice drives and starting a simulation. */
+  demoMode: boolean;
 };
 
 const KEY = 'romp-state';
@@ -56,6 +58,7 @@ const initial: AppState = {
   termsAcceptedAt: null,
   driveNoticeSeen: false,
   hiddenGroups: [],
+  demoMode: false,
 };
 
 let state = initial;
