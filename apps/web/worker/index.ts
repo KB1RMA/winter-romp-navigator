@@ -1,11 +1,18 @@
 import { createRemoteJWKSet } from 'jose';
 import { signedIn } from './access.ts';
+import { isForApi, toApi, visitorOf } from './members.ts';
 
 type Env = {
   ASSETS: Fetcher;
   /** Secrets, set once per Worker. Without both, nothing is served. */
   ACCESS_TEAM_DOMAIN?: string;
   ACCESS_AUD?: string;
+  /**
+   * "on" also lets in registered and approved people, and administrators, who sign in the way
+   * they do in the app. Needs API, a service binding to that Worker. See docs/web.md.
+   */
+  MEMBERS?: string;
+  API?: Fetcher;
   /** Only `npm run preview` sets this. Never put it in wrangler.jsonc. */
   ACCESS_OFF?: string;
 };
@@ -47,20 +54,38 @@ const serve = async (request: Request, env: Env) => {
   return response;
 };
 
+const allowedByAccess = async (request: Request, env: Env) => {
+  const { ACCESS_TEAM_DOMAIN: teamDomain, ACCESS_AUD: audience } = env;
+
+  return teamDomain && audience
+    ? signedIn(request, { teamDomain, audience }, keysOf(teamDomain))
+    : false;
+};
+
+const forMembers = async (request: Request, env: Env, api: Fetcher) => {
+  if (isForApi(request)) return api.fetch(toApi(request));
+  const visitor = await visitorOf(request, api);
+  if (visitor === 'member') return serve(request, env);
+  if (visitor === 'stranger')
+    return refuse(
+      403,
+      'This map is for people registered for the event. In the app, you can ask to join.',
+    );
+
+  return request.headers.get('Sec-Fetch-Mode') === 'navigate'
+    ? Response.redirect(new URL('/account', request.url).href, 303)
+    : refuse(403, 'Sign in to see this map.');
+};
+
 export default {
   fetch: async (request, env) => {
     if (env.ACCESS_OFF === 'true') return serve(request, env);
-    const { ACCESS_TEAM_DOMAIN: teamDomain, ACCESS_AUD: audience } = env;
-    if (!teamDomain || !audience)
-      return refuse(503, 'Cloudflare Access is not set up for this site yet.');
-    const allowed = await signedIn(
-      request,
-      { teamDomain, audience },
-      keysOf(teamDomain),
-    );
+    if (await allowedByAccess(request, env)) return serve(request, env);
+    if (env.MEMBERS === 'on' && env.API)
+      return forMembers(request, env, env.API);
 
-    return allowed
-      ? serve(request, env)
-      : refuse(403, 'Sign in through Cloudflare Access to see this map.');
+    return env.ACCESS_TEAM_DOMAIN && env.ACCESS_AUD
+      ? refuse(403, 'Sign in through Cloudflare Access to see this map.')
+      : refuse(503, 'Cloudflare Access is not set up for this site yet.');
   },
 } satisfies ExportedHandler<Env>;

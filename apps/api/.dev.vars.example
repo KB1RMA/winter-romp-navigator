@@ -1,4 +1,15 @@
 EVENT_CODE=romp
 ADMIN_TOKEN=local-organizer-key
+# Signs sessions. Any 32 characters or more locally; `openssl rand -base64 32` on a server.
+AUTH_SECRET=local-only-secret-that-is-long-enough
 # Shown on the public privacy and support pages. Set it on the server before submitting the app.
 # SUPPORT_EMAIL=help@example.com
+# Ways to sign in besides email. Each appears once all of its settings are there: see docs/accounts.md.
+# GOOGLE_CLIENT_ID=
+# GOOGLE_CLIENT_SECRET=
+# FACEBOOK_APP_ID=
+# FACEBOOK_APP_SECRET=
+# APPLE_SERVICE_ID=
+# APPLE_TEAM_ID=
+# APPLE_KEY_ID=
+# APPLE_KEY=

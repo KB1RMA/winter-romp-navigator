@@ -3,11 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { stdin, stdout } from 'node:process';
 import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
-import type {
-  ImportSummary,
-  SignedIn,
-  SignInStarted,
-} from '../../../packages/shared/src/accounts.ts';
+import type { ImportSummary } from '../../../packages/shared/src/accounts.ts';
 import { eventYear } from '../src/accounts/event-year.ts';
 import { readRegistrations } from './registrations-csv.ts';
 
@@ -89,13 +85,16 @@ const run = async (token: string) => {
 };
 
 try {
-  const { requestId } = await (
-    await call('POST', '/sign-in', { body: { email: values.email } })
-  ).json<SignInStarted>();
-  const code = await prompt.question(`Code sent to ${values.email}: `);
-  const { token } = await (
-    await call('POST', '/sign-in/verify', { body: { requestId, code } })
-  ).json<SignedIn>();
+  const { email } = values;
+  await call('POST', '/auth/email-otp/send-verification-otp', {
+    body: { email, type: 'sign-in' },
+  });
+  const otp = await prompt.question(`Code sent to ${email}: `);
+  const { headers } = await call('POST', '/auth/sign-in/email-otp', {
+    body: { email, otp },
+  });
+  const token = headers.get('set-auth-token');
+  if (!token) throw new Error('The server did not start a session');
 
   try {
     await run(token);

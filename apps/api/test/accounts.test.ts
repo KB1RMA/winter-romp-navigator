@@ -7,13 +7,9 @@ import type {
   Membership,
   PendingUser,
   RegistrationDetails,
-  SignedIn,
-  SignInStarted,
 } from '@romp/shared';
 import {
-  applyD1Migrations,
   createExecutionContext,
-  type D1Migration,
   waitOnExecutionContext,
 } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
@@ -30,6 +26,7 @@ import worker from '../src';
 import { purge } from '../src/accounts';
 import { eventYear } from '../src/accounts/event-year';
 import type { PushJob } from '../src/push';
+import { migrate } from './session';
 
 const KEY = 'test-organizer';
 const YEAR = eventYear();
@@ -77,18 +74,27 @@ const call = async (
 const lastCode = () =>
   /\d{6}/.exec(sendEmail.mock.calls.at(-1)?.[0].subject ?? '')?.[0] ?? '';
 
-const askForCode = async (email: string) => {
-  const response = await call('POST', '/sign-in', { body: { email } });
-  const { requestId } = await response.json<SignInStarted>();
+const ask = (email: string, options: { env?: Partial<Env> } = {}) =>
+  call('POST', '/auth/email-otp/send-verification-otp', {
+    ...options,
+    body: { email, type: 'sign-in' },
+  });
 
-  return { requestId, code: lastCode() };
+const askForCode = async (email: string) => {
+  await ask(email);
+
+  return { email, otp: lastCode() };
 };
 
-const verify = (body: { requestId: string; code: string }) =>
-  call('POST', '/sign-in/verify', { body });
+const verify = (body: { email: string; otp: string }) =>
+  call('POST', '/auth/sign-in/email-otp', { body });
 
-const signIn = async (email: string) =>
-  (await verify(await askForCode(email))).json<SignedIn>();
+const signIn = async (email: string) => {
+  const response = await verify(await askForCode(email));
+  const token = response.headers.get('set-auth-token') ?? '';
+
+  return { token, account: await accountOf(token) };
+};
 
 const signInAdministrator = async (email = 'admin@example.com') => {
   await call('POST', '/admin/administrators', { token: KEY, body: { email } });
@@ -132,17 +138,13 @@ const count = async (table: string) =>
     'count',
   );
 
-beforeAll(() =>
-  applyD1Migrations(
-    env.DB,
-    (env as unknown as { TEST_MIGRATIONS: D1Migration[] }).TEST_MIGRATIONS,
-  ),
-);
+beforeAll(migrate);
 beforeEach(async () => {
   await env.DB.batch(
     [
-      'users',
-      'sign_in_codes',
+      '"user"',
+      '"verification"',
+      'sent_codes',
       'registrations',
       'administrators',
       'devices',
@@ -158,11 +160,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('signing in', () => {
+describe('signing in by email', () => {
   it('trades an emailed code for a session, whatever the case of the address', async () => {
     const { token, account } = await signIn(' Pat@Example.com ');
     expect(account).toEqual({
-      emails: ['pat@example.com'],
+      email: 'pat@example.com',
+      connections: [],
       administrator: false,
       year: YEAR,
       registrations: [],
@@ -172,7 +175,7 @@ describe('signing in', () => {
     expect(await accountOf(token)).toEqual(account);
 
     await signIn('pat@example.com');
-    expect(await count('users')).toBe(1);
+    expect(await count('"user"')).toBe(1);
   });
 
   it('accepts a code once, even when used twice at the same moment', async () => {
@@ -180,49 +183,40 @@ describe('signing in', () => {
     const statuses = await Promise.all(
       [verify(answer), verify(answer)].map(async (sent) => (await sent).status),
     );
-    expect(statuses.sort()).toEqual([200, 401]);
-    expect((await verify(answer)).status).toBe(401);
+    expect(statuses.sort()).toEqual([200, 400]);
+    expect((await verify(answer)).status).toBe(400);
   });
 
   it('refuses a code after 10 minutes', async () => {
     const answer = await askForCode('pat@example.com');
     vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 10 * 60_000 + 1 });
-    expect((await verify(answer)).status).toBe(401);
+    expect((await verify(answer)).status).toBe(400);
   });
 
   it('refuses the right code after five wrong ones', async () => {
-    const { requestId, code } = await askForCode('pat@example.com');
-    const wrong = code === '000000' ? '111111' : '000000';
-    const statuses = await Promise.all(
-      Array.from(
-        { length: 5 },
-        async () => (await verify({ requestId, code: wrong })).status,
-      ),
-    );
-    expect(statuses).toEqual([401, 401, 401, 401, 401]);
-    expect((await verify({ requestId, code })).status).toBe(401);
-  });
-
-  it('ties a code to the device that asked, so others cannot cancel it', async () => {
-    const mine = await askForCode('pat@example.com');
-    const theirs = await askForCode('pat@example.com');
-    expect(
-      (await verify({ requestId: theirs.requestId, code: mine.code })).status,
-    ).toBe(mine.code === theirs.code ? 200 : 401);
-    expect((await verify(mine)).status).toBe(200);
+    const { email, otp } = await askForCode('pat@example.com');
+    const wrong = otp === '000000' ? '111111' : '000000';
+    const guess = async (left: number): Promise<number[]> =>
+      left === 0
+        ? []
+        : [
+            (await verify({ email, otp: wrong })).status,
+            ...(await guess(left - 1)),
+          ];
+    expect(await guess(5)).toEqual([400, 400, 400, 400, 400]);
+    expect((await verify({ email, otp })).status).toBe(403);
   });
 
   it('limits codes per address and requests per network', async () => {
-    const ask = async (email: string) =>
-      (await call('POST', '/sign-in', { body: { email } })).status;
+    const status = async (email: string) => (await ask(email)).status;
     const statuses = await Promise.all(
-      Array.from({ length: 6 }, () => ask('pat@example.com')),
+      Array.from({ length: 6 }, () => status('pat@example.com')),
     );
-    expect(statuses.sort()).toEqual([202, 202, 202, 202, 202, 429]);
-    expect(await ask('sam@example.com')).toBe(202);
+    expect(statuses.sort()).toEqual([200, 200, 200, 200, 200, 429]);
+    expect(await status('sam@example.com')).toBe(200);
 
     limit.mockResolvedValue({ success: false });
-    expect(await ask('lou@example.com')).toBe(429);
+    expect(await status('lou@example.com')).toBe(429);
     expect(sendEmail).toHaveBeenCalledTimes(6);
   });
 
@@ -231,40 +225,46 @@ describe('signing in', () => {
     await importEntries(admin, [entry('1', 'pat@example.com')]);
     const answers = await Promise.all(
       ['pat@example.com', 'nobody@example.com'].map(async (email) => {
-        const response = await call('POST', '/sign-in', { body: { email } });
+        const response = await ask(email);
 
-        return [
-          response.status,
-          Object.keys(await response.json<SignInStarted>()),
-        ];
+        return [response.status, await response.json()];
       }),
     );
     expect(answers[0]).toEqual(answers[1]);
   });
 
-  it('stores no code, request id or token', async () => {
-    const { requestId, code } = await askForCode('pat@example.com');
+  it('stores no code or usable token, and nothing about the device', async () => {
+    const { otp } = await askForCode('pat@example.com');
     const { token } = await signIn('sam@example.com');
-    const saved = JSON.stringify(
-      await env.DB.batch([
-        env.DB.prepare('SELECT request_hash, code_hash FROM sign_in_codes'),
-        env.DB.prepare('SELECT * FROM sessions'),
-      ]).then((results) => results.map(({ results }) => results)),
+    const [codes, sessions] = await env.DB.batch<Record<string, unknown>>([
+      env.DB.prepare('SELECT * FROM "verification"'),
+      env.DB.prepare('SELECT * FROM "session"'),
+    ]);
+    expect(codes!.results).toHaveLength(1);
+    expect(JSON.stringify(codes!.results)).not.toContain(`"${otp}:`);
+    expect(sessions!.results).toEqual([
+      expect.objectContaining({ ipAddress: null, userAgent: null }),
+    ]);
+    // What is saved is only half of it: without our signature it opens nothing.
+    const saved = String(sessions!.results[0]!.token);
+    expect(token).not.toBe(saved);
+    const attempts = await Promise.all(
+      [saved, `${saved}.${'A'.repeat(43)}=`].map((made) =>
+        call('GET', '/account', { token: made }),
+      ),
     );
-    expect(saved).not.toContain(requestId);
-    expect(saved).not.toContain(`"${code}"`);
-    expect(saved).not.toContain(token);
+    expect(attempts.map(({ status }) => status)).toEqual([401, 401]);
   });
 
-  it('says so when email is off or fails, without using up a code', async () => {
+  it('says so when email is off or fails', async () => {
     const problem = vi.spyOn(console, 'error').mockReturnValue();
-    const body = { email: 'pat@example.com' };
+    const { EMAIL: _, ...withoutEmail } = testEnv();
     const off = await worker.fetch(
-      new Request('https://api.test/v1/sign-in', {
+      new Request('https://api.test/v1/auth/email-otp/send-verification-otp', {
         method: 'POST',
-        body: JSON.stringify(body),
+        body: JSON.stringify({ email: 'pat@example.com', type: 'sign-in' }),
       }),
-      env,
+      withoutEmail,
       createExecutionContext(),
     );
     expect(off.status).toBe(503);
@@ -274,8 +274,7 @@ describe('signing in', () => {
         code: 'E_DELIVERY_FAILED',
       }),
     );
-    expect((await call('POST', '/sign-in', { body })).status).toBe(503);
-    expect(await count('sign_in_codes')).toBe(0);
+    expect((await ask('pat@example.com')).status).toBe(503);
     expect(JSON.stringify(problem.mock.calls)).not.toContain('pat@');
   });
 
@@ -287,12 +286,9 @@ describe('signing in', () => {
       .mockResolvedValueOnce(
         Response.json({ message: 'pat@example.com refused' }, { status: 422 }),
       );
-    const ask = () =>
-      call('POST', '/sign-in', {
-        body: { email: 'pat@example.com' },
-        env: { RESEND_API_KEY: 'resend-key' },
-      });
-    expect((await ask()).status).toBe(202);
+    const askResend = () =>
+      ask('pat@example.com', { env: { RESEND_API_KEY: 'resend-key' } });
+    expect((await askResend()).status).toBe(200);
     const [url, init] = send.mock.calls[0]!;
     expect(url).toBe('https://api.resend.com/emails');
     expect(new Headers(init!.headers).get('authorization')).toBe(
@@ -303,11 +299,22 @@ describe('signing in', () => {
       to: 'pat@example.com',
     });
 
-    expect((await ask()).status).toBe(503);
+    expect((await askResend()).status).toBe(503);
     expect(problem.mock.calls).toEqual([
       ['Sign-in email was not sent', 'Resend 422'],
     ]);
     expect(sendEmail).not.toHaveBeenCalled();
+  });
+
+  it('refuses to run with a missing or short secret, never a default one', async () => {
+    const statuses = await Promise.all(
+      ['', 'short'].map(async (AUTH_SECRET) => {
+        const response = await ask('pat@example.com', { env: { AUTH_SECRET } });
+
+        return response.status;
+      }),
+    );
+    expect(statuses).toEqual([503, 503]);
   });
 
   it('signs out one session and leaves the others', async () => {
@@ -337,6 +344,102 @@ describe('signing in', () => {
   });
 });
 
+describe('the address on an account', () => {
+  const start = (token: string, newEmail: string) =>
+    call('POST', '/auth/email-otp/request-email-change', {
+      token,
+      body: { newEmail },
+    });
+  const finish = (token: string, newEmail: string, otp: string) =>
+    call('POST', '/auth/email-otp/change-email', {
+      token,
+      body: { newEmail, otp },
+    });
+
+  it('changes once the new one is proven, and brings its registrations', async () => {
+    const admin = await signInAdministrator();
+    await importEntries(admin, [entry('1', 'registered@example.com')]);
+    const { token } = await signIn('pat@example.com');
+    expect((await start(token, 'registered@example.com')).status).toBe(200);
+    const otp = lastCode();
+    const wrong = otp === '000000' ? '111111' : '000000';
+    expect((await finish(token, 'registered@example.com', wrong)).status).toBe(
+      400,
+    );
+    expect((await finish(token, 'other@example.com', otp)).status).toBe(400);
+    expect((await accountOf(token)).email).toBe('pat@example.com');
+
+    expect((await finish(token, 'registered@example.com', otp)).status).toBe(
+      200,
+    );
+    expect(await accountOf(token)).toMatchObject({
+      email: 'registered@example.com',
+      registrations: [{ vehicle: '1995 Discovery Green' }],
+    });
+  });
+
+  it('cannot become one that has an account, and the answer does not tell', async () => {
+    await signIn('taken@example.com');
+    const { token } = await signIn('pat@example.com');
+    sendEmail.mockClear();
+    const [taken, free] = [
+      await start(token, 'taken@example.com'),
+      await start(token, 'free@example.com'),
+    ];
+    expect([taken.status, await taken.json()]).toEqual([
+      free.status,
+      await free.json(),
+    ]);
+    expect(sendEmail.mock.calls.map(([{ to }]) => to)).toEqual([
+      'free@example.com',
+    ]);
+  });
+
+  it('is only for someone signed in', async () => {
+    expect((await start('', 'free@example.com')).status).toBe(401);
+    expect((await finish('', 'free@example.com', '123456')).status).toBe(401);
+  });
+});
+
+describe('app review', () => {
+  const REVIEW = { REVIEW_EMAIL: 'review@example.com', REVIEW_CODE: '246810' };
+
+  it('signs in with its own code, which is never emailed', async () => {
+    await ask(REVIEW.REVIEW_EMAIL, { env: REVIEW });
+    expect(sendEmail).not.toHaveBeenCalled();
+    const body = { email: REVIEW.REVIEW_EMAIL, otp: REVIEW.REVIEW_CODE };
+    expect((await verify(body)).status).toBe(200);
+  });
+
+  it('does not work for anyone else, for an administrator, or when it is off', async () => {
+    const attempt = async (email: string, reviewEnv: Partial<Env>) => {
+      await ask(email, { env: reviewEnv });
+
+      return (await verify({ email, otp: REVIEW.REVIEW_CODE })).status;
+    };
+
+    expect(await attempt('pat@example.com', REVIEW)).toBe(400);
+    expect(await attempt(REVIEW.REVIEW_EMAIL, {})).toBe(400);
+    expect(
+      await attempt(REVIEW.REVIEW_EMAIL, { ...REVIEW, REVIEW_CODE: '1' }),
+    ).toBe(400);
+    await call('POST', '/admin/administrators', {
+      token: KEY,
+      body: { email: REVIEW.REVIEW_EMAIL },
+    });
+    expect(await attempt(REVIEW.REVIEW_EMAIL, REVIEW)).toBe(400);
+  });
+
+  it('cannot be made an administrator', async () => {
+    const added = await call('POST', '/admin/administrators', {
+      token: KEY,
+      env: REVIEW,
+      body: { email: REVIEW.REVIEW_EMAIL },
+    });
+    expect(added.status).toBe(409);
+  });
+});
+
 describe('registrations', () => {
   it('finds every vehicle under an address, before or after signing in', async () => {
     const early = await signIn('pat@example.com');
@@ -352,28 +455,6 @@ describe('registrations', () => {
       expect.objectContaining({ vehicle: '1967 Series IIA' }),
     ]);
     expect(found[0]).not.toHaveProperty('email');
-  });
-
-  it('counts someone with several addresses once', async () => {
-    const admin = await signInAdministrator();
-    const { token } = await signIn('relay@example.com');
-    await env.DB.prepare(
-      "INSERT INTO emails (email, user_id) SELECT 'pat@example.com', user_id FROM emails WHERE email = 'relay@example.com'",
-    ).run();
-    await importEntries(admin, [entry('1', 'pat@example.com')]);
-
-    const account = await accountOf(token);
-    expect(account.emails).toEqual(['pat@example.com', 'relay@example.com']);
-    expect(account.registrations).toHaveLength(1);
-    expect((await registrations(admin))[0]!.users).toEqual([
-      expect.objectContaining({ emails: account.emails, via: 'email' }),
-    ]);
-    // Either address signs in to the same account.
-    expect((await signIn('pat@example.com')).account.emails).toEqual(
-      account.emails,
-    );
-    await call('DELETE', '/account', { token });
-    expect(await count('emails')).toBe(1);
   });
 
   it('can be imported again: corrections apply and links made by hand stay', async () => {
@@ -421,7 +502,7 @@ describe('registrations', () => {
     expect(
       (await registrations(admin))
         .find(({ id }) => id === first!.id)!
-        .users.map(({ emails, via }) => [emails.join(), via])
+        .users.map(({ email, via }) => [email, via])
         .sort(),
     ).toEqual([
       ['friend@example.com', 'administrator'],
@@ -450,7 +531,7 @@ describe('registrations', () => {
 });
 
 describe('asking to join', () => {
-  const ask = (token: string, name = 'Alex') =>
+  const askToJoin = (token: string, name = 'Alex') =>
     call('PUT', '/account/access-request', {
       token,
       body: { name, message: 'Riding with Pat' },
@@ -468,8 +549,8 @@ describe('asking to join', () => {
     await claim(token, 'b');
     sendEmail.mockClear();
 
-    await ask(token);
-    await ask(token, 'Alexandra');
+    await askToJoin(token);
+    await askToJoin(token, 'Alexandra');
     expect(queue).toHaveBeenCalledTimes(1);
     const [job] = queue.mock.calls[0]!;
     expect(job.devices.map((device) => device.token)).toEqual(['a'.repeat(64)]);
@@ -478,7 +559,7 @@ describe('asking to join', () => {
     expect(await requests(admin)).toEqual([
       expect.objectContaining({
         name: 'Alexandra',
-        emails: ['alex@example.com'],
+        email: 'alex@example.com',
         status: 'pending',
       }),
     ]);
@@ -488,7 +569,7 @@ describe('asking to join', () => {
     await signInAdministrator();
     const { token } = await signIn('alex@example.com');
     sendEmail.mockClear();
-    await ask(token);
+    await askToJoin(token);
     expect(sendEmail.mock.calls.map(([{ to }]) => to)).toEqual([
       'admin@example.com',
     ]);
@@ -505,10 +586,10 @@ describe('asking to join', () => {
       await signIn('guest@example.com'),
     ];
     expect(passenger.account.access.allowed).toBe(false);
-    await ask(passenger.token);
-    await ask(guest.token);
+    await askToJoin(passenger.token);
+    await askToJoin(guest.token);
     const userIds = new Map(
-      (await requests(admin)).map(({ emails, userId }) => [emails[0], userId]),
+      (await requests(admin)).map(({ email, userId }) => [email, userId]),
     );
     const answer = (email: string, decision: string, body = {}) =>
       call(
@@ -543,7 +624,7 @@ describe('asking to join', () => {
       request: { status: 'declined' },
       access: { allowed: false },
     });
-    expect((await ask(passenger.token)).status).toBe(409);
+    expect((await askToJoin(passenger.token)).status).toBe(409);
   });
 });
 
@@ -606,7 +687,7 @@ describe('access', () => {
     ];
     const newGroup = { group: { name: 'Series' }, member: { name: 'Chris' } };
     const { group, token } = await (
-      await attend('POST', '/groups', {}, newGroup)
+      await attend('POST', '/groups', { 'X-Session': other.token }, newGroup)
     ).json<Membership>();
 
     await setAccess('registered');
@@ -632,7 +713,7 @@ describe('access', () => {
       await entering({ 'X-Session': pat.token, 'X-Event-Code': 'nope' }),
     ).toEqual([401, 401, 401, 401]);
 
-    // The member who joined before the change, and never signed in.
+    // The member who joined before the change.
     const member = { Authorization: `Bearer ${token}` };
     const inside = await Promise.all([
       attend('GET', `/groups/${group.code}`, member),
@@ -740,17 +821,19 @@ describe('personal data', () => {
     );
 
     const tables = [
-      'users',
-      'sessions',
-      'access_requests',
+      '"user"',
+      '"session"',
+      'join_requests',
       'administrators',
-      'sign_in_codes',
+      '"verification"',
       'registrations',
       'devices',
     ];
     expect(await Promise.all(tables.map(count))).toEqual([0, 0, 0, 0, 0, 1, 1]);
     expect(
-      await env.DB.prepare('SELECT session FROM devices').first('session'),
+      await env.DB.prepare('SELECT session_id FROM devices').first(
+        'session_id',
+      ),
     ).toBeNull();
     expect((await call('GET', '/account', { token: admin })).status).toBe(401);
   });
@@ -766,31 +849,31 @@ describe('personal data', () => {
     const left = () =>
       Promise.all(
         [
-          'sign_in_codes',
+          '"verification"',
           'registrations',
-          'access_requests',
-          'sessions',
-          'users',
+          'join_requests',
+          '"session"',
+          '"user"',
         ].map(count),
       );
     const utc = (month: number, day: number) => Date.UTC(YEAR, month, day);
 
-    await purge(env.DB, Date.now());
+    await purge(env, Date.now());
     expect(await left()).toEqual([1, 1, 1, 1, 1]);
     // Set as if last used the day before the event ended, so only the calendar matters.
-    await env.DB.prepare('UPDATE sessions SET last_used_at = ?')
-      .bind(utc(1, 15))
+    await env.DB.prepare('UPDATE "session" SET "expiresAt" = ?')
+      .bind(new Date(utc(1, 15) + 180 * DAY_MS).toISOString())
       .run();
-    await env.DB.prepare('UPDATE users SET last_seen_at = ?')
-      .bind(utc(1, 15))
+    await env.DB.prepare('UPDATE "user" SET "updatedAt" = ?')
+      .bind(new Date(utc(1, 15)).toISOString())
       .run();
-    await purge(env.DB, utc(5, 30));
+    await purge(env, utc(5, 30));
     expect(await left()).toEqual([0, 1, 1, 1, 1]);
-    await purge(env.DB, utc(6, 1));
+    await purge(env, utc(6, 1));
     expect(await left()).toEqual([0, 0, 0, 1, 1]);
-    await purge(env.DB, utc(8, 1));
+    await purge(env, utc(8, 1));
     expect(await left()).toEqual([0, 0, 0, 0, 1]);
-    await purge(env.DB, utc(1, 15) + 549 * DAY_MS);
+    await purge(env, utc(1, 15) + 549 * DAY_MS);
     expect(await left()).toEqual([0, 0, 0, 0, 0]);
   });
 

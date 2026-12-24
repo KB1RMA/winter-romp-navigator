@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { escape, list, page } from './page';
 
 // Optional, so the pages work before an address is set. Kept out of the repository:
 // `wrangler secret put SUPPORT_EMAIL`, or .dev.vars locally.
@@ -7,47 +8,12 @@ type PagesApp = { Bindings: Env & SupportSettings };
 
 const UPDATED = 'December 24, 2026';
 
-const ENTITIES: Record<string, string> = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#39;',
-};
-
-const escape = (value: string) =>
-  value.replace(/[&<>"']/g, (character) => ENTITIES[character] ?? character);
-
 const contact = ({ SUPPORT_EMAIL }: SupportSettings) => {
   if (!SUPPORT_EMAIL) return '<p>Ask the event organizers for help.</p>';
   const address = escape(SUPPORT_EMAIL);
 
   return `<p>Email <a href="mailto:${address}">${address}</a>.</p>`;
 };
-
-const list = (items: string[]) =>
-  `<ul>${items.map((item) => `<li>${item}</li>`).join('')}</ul>`;
-
-const page = (title: string, body: string) => `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title} - No Whining</title>
-<style>
-  :root { color-scheme: light dark; }
-  body { font: 17px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; overflow-wrap: anywhere; }
-  h1 { font-size: 1.6rem; }
-  h2 { font-size: 1.15rem; margin-top: 1.75rem; }
-  nav a { display: inline-block; padding: 0.75rem 1rem 0.75rem 0; }
-</style>
-</head>
-<body>
-<nav><a href="/privacy">Privacy</a> <a href="/terms">Terms</a> <a href="/support">Support</a></nav>
-<h1>${title}</h1>
-${body}
-</body>
-</html>`;
 
 const privacy = (env: SupportSettings) =>
   page(

@@ -16,6 +16,9 @@ import { defineMiddleware } from 'hono/handler';
 import { HTTPException } from 'hono/http-exception';
 import { accounts, purge } from './accounts';
 import { bearer, caller, fail, parseBody } from './accounts/http';
+import type { User } from './accounts/sessions';
+import { signIn } from './accounts/sign-in';
+import { accountPages } from './accounts/web';
 import { attendee, organizer, reporter, requireAllowedText } from './guards';
 import { pages } from './pages';
 import { deliver, type PushJob, queueAnnouncement, saveDevice } from './push';
@@ -29,7 +32,12 @@ export { GroupRoom } from './group-room';
 
 type App = {
   Bindings: Env;
-  Variables: { memberId: string; author: string };
+  Variables: {
+    memberId: string;
+    author: string;
+    user: User;
+    session: string;
+  };
 };
 
 const room = (c: Context<App>) => {
@@ -72,14 +80,15 @@ const member = defineMiddleware<App>(async (c, next) => {
   await next();
 });
 
-const root = new Hono<App>();
-// For people and the App Store listing: privacy, terms and support.
+export const root = new Hono<App>();
+// For people and the store listings: privacy, terms, support, and an account without the app.
 root.route('/', pages);
+root.route('/', accountPages);
 const app = root.basePath('/v1');
 
 root.onError((error, c) => {
   if (error instanceof HTTPException)
-    return c.json({ error: error.message }, error.status);
+    return c.json({ error: error.message, reason: error.cause }, error.status);
   console.error(error);
 
   return c.json({ error: 'Something went wrong' }, 500);
@@ -112,7 +121,7 @@ app.get('/announcements', attendee, async (c) => {
 });
 
 app.post('/devices', attendee, async (c) => {
-  await saveDevice(c.env.DB, await parseBody(c, PushDevice));
+  await saveDevice(c.env.DB, await parseBody(c, PushDevice), c.var.session);
 
   return c.body(null, 204);
 });
@@ -330,6 +339,7 @@ app.post('/organizer/announcements', organizer, async (c) => {
   return c.json(announcement, 201);
 });
 
+app.route('/', signIn);
 app.route('/', accounts);
 app.route('/', reports);
 
@@ -340,6 +350,6 @@ export default {
     await Promise.all(messages.map(({ body }) => deliver(env, body)));
   },
   scheduled: async (_event, env) => {
-    await Promise.all([purge(env.DB), purgePhotos(env.PHOTOS)]);
+    await Promise.all([purge(env), purgePhotos(env.PHOTOS)]);
   },
 } satisfies ExportedHandler<Env, PushJob>;

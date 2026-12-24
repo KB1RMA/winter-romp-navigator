@@ -9,6 +9,7 @@ import {
 } from '@romp/shared';
 import { type Context, Hono } from 'hono';
 import { fail, parseBody } from '../accounts/http';
+import type { User } from '../accounts/sessions';
 import {
   attendee,
   organizer,
@@ -33,7 +34,10 @@ import {
   setPhoto,
 } from './store';
 
-type ReportsApp = { Bindings: Env; Variables: { author: string } };
+type ReportsApp = {
+  Bindings: Env;
+  Variables: { author: string; user: User; session: string };
+};
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 

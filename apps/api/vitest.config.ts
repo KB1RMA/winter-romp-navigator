@@ -21,9 +21,11 @@ export default defineConfig({
           REAL_EVENT_VARS: readConfig({ config: './wrangler.jsonc' }).vars,
           EVENT_CODE: 'test-event',
           ADMIN_TOKEN: 'test-organizer',
+          AUTH_SECRET: 'test-secret-that-is-long-enough-to-use',
           APNS_KEY: apple.privateKey,
           APNS_KEY_ID: 'TESTKEY123',
           APNS_TEAM_ID: 'TESTTEAM12',
+          TEST_SIGN_IN_KEY: apple.privateKey,
           FCM_SERVICE_ACCOUNT: JSON.stringify({
             project_id: 'test-project',
             client_email: 'push@test-project.example',

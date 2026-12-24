@@ -7,9 +7,7 @@ import {
   type SavedReport,
 } from '@romp/shared';
 import {
-  applyD1Migrations,
   createExecutionContext,
-  type D1Migration,
   waitOnExecutionContext,
 } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
@@ -26,6 +24,7 @@ import worker from '../src';
 import { purge } from '../src/accounts';
 import { photoKey, purgePhotos } from '../src/reports/photos';
 import { jpeg, segment } from './jpeg';
+import { signedInDatabase } from './session';
 
 const DAY_MS = 24 * 60 * 60_000;
 const ANN = 'a'.repeat(64);
@@ -41,6 +40,7 @@ type Options = {
   as?: string;
   key?: string;
   event?: string;
+  session?: string;
   env?: Partial<Env>;
 };
 
@@ -52,6 +52,7 @@ const call = async (method: string, path: string, options: Options = {}) => {
       method,
       headers: {
         'X-Event-Code': options.event ?? 'test-event',
+        'X-Session': options.session ?? session,
         ...(options.as ? { 'X-Reporter': options.as } : {}),
         ...(options.key ? { Authorization: `Bearer ${options.key}` } : {}),
       },
@@ -91,12 +92,10 @@ const organize = (method: string, path: string) =>
 const addPhoto = (as: string, id: string, options: Options = {}) =>
   call('PUT', `/reports/${id}/photo`, { as, bytes: jpeg(), ...options });
 
-beforeAll(() =>
-  applyD1Migrations(
-    env.DB,
-    (env as unknown as { TEST_MIGRATIONS: D1Migration[] }).TEST_MIGRATIONS,
-  ),
-);
+let session = '';
+beforeAll(async () => {
+  session = await signedInDatabase();
+});
 beforeEach(async () => {
   limit.mockResolvedValue({ success: true });
   await env.DB.batch([
@@ -404,10 +403,10 @@ describe('blocking', () => {
   it('forgets a block once its author has no reports left', async () => {
     const { id } = await send(ANN);
     await block(BEN, id);
-    await purge(env.DB);
+    await purge(env);
     expect(await blocks()).toBe(1);
     await act(ANN, 'DELETE', id);
-    await purge(env.DB);
+    await purge(env);
     expect(await blocks()).toBe(0);
   });
 });
@@ -490,7 +489,7 @@ describe('photos', () => {
     const { id } = await send(ANN, { obstacle: { id: newId(), ...SPOT } });
     await addPhoto(ANN, id);
     const cleanUp = (now: number) =>
-      Promise.all([purge(env.DB, now), purgePhotos(env.PHOTOS, now)]);
+      Promise.all([purge(env, now), purgePhotos(env.PHOTOS, now)]);
     await cleanUp(Date.now() + 13 * DAY_MS);
     expect(await find(id)).toMatchObject({ photo: true });
     await cleanUp(Date.now() + 15 * DAY_MS);
