@@ -1,5 +1,5 @@
 import { accountActions } from '@/actions/accountActions';
-import type { Account } from '@romp/shared';
+import { type Account, PROVIDER_NAMES } from '@romp/shared';
 import { router } from 'expo-router';
 import { Alert } from 'react-native';
 import {
@@ -12,6 +12,7 @@ import {
 } from '@/components/form';
 import { showError } from '@/components/ui';
 import { useAccount } from '@/hooks/useAccount';
+import { useSignInOptions } from '@/hooks/useSignInOptions';
 
 const signIn = () => {
   router.push('/account/sign-in');
@@ -89,10 +90,41 @@ const Registrations = ({
   </>
 );
 
+const Connections = ({ email, connections }: Account) => {
+  const { data } = useSignInOptions();
+  const connected = connections.map(({ provider }) => provider);
+  const available = (data?.providers ?? []).filter(
+    (provider) => !connected.includes(provider),
+  );
+  if (connections.length + available.length === 0) return null;
+
+  return (
+    <Section title="Ways to sign in">
+      {connections.map(({ id, provider }) => (
+        <ActionRow
+          key={id}
+          label={`Disconnect ${PROVIDER_NAMES[provider]}`}
+          danger
+          // Otherwise there would be no way back in.
+          disabled={!email && connections.length < 2}
+          onPress={() => accountActions.disconnect(id)}
+        />
+      ))}
+      {available.map((provider) => (
+        <ActionRow
+          key={provider}
+          label={`Connect ${PROVIDER_NAMES[provider]}`}
+          onPress={() => accountActions.connect(provider)}
+        />
+      ))}
+    </Section>
+  );
+};
+
 const confirmDelete = () => {
   Alert.alert(
     'Delete your account?',
-    "This can't be undone. Your event registration stays with the organizers.",
+    "This can't be undone. You also leave your group, and reports from this device are removed. Your event registration stays with the organizers.",
     [
       { text: 'Cancel', style: 'cancel' },
       {
@@ -107,18 +139,22 @@ const confirmDelete = () => {
 };
 
 export default function AccountScreen() {
-  const { account, ended, open } = useAccount();
+  const { account, ended, signedIn } = useAccount();
+
+  if (!account && signedIn)
+    return (
+      <Form>
+        <Section title="You're signed in" footer="This needs a signal.">
+          <ActionRow label="Load my account" onPress={accountActions.refresh} />
+          <ActionRow label="Sign out" onPress={accountActions.signOut} />
+        </Section>
+      </Form>
+    );
 
   if (!account)
     return (
       <Form>
-        <Section
-          footer={
-            open
-              ? 'Signing in is optional. The map, groups and news work without it.'
-              : 'Use the email address you registered with.'
-          }
-        >
+        <Section footer="Groups, news and reports need an account. The trail map works without one.">
           <Paragraph>
             Sign in to match this device with your Winter Romp registration.
           </Paragraph>
@@ -131,11 +167,27 @@ export default function AccountScreen() {
 
   return (
     <Form>
-      <Section title="Email">
-        {account.emails.map((email) => (
-          <InfoRow key={email} title={email} />
-        ))}
+      <Section
+        title="Email"
+        {...(account.email
+          ? {}
+          : {
+              footer:
+                'Add the address you registered with to match your registration.',
+            })}
+      >
+        {account.email ? <InfoRow title={account.email} /> : null}
+        {ended ? null : (
+          <ActionRow
+            label={account.email ? 'Change address' : 'Add an address'}
+            opens
+            onPress={() => {
+              router.push('/account/email');
+            }}
+          />
+        )}
       </Section>
+      {ended ? null : <Connections {...account} />}
       {ended ? (
         <Section footer="You were signed out after a long time without using your account.">
           <ActionRow label="Sign in again" opens onPress={signIn} />

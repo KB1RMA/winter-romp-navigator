@@ -6,7 +6,6 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { accountReady, getAccountState } from '@/storage/accountState';
 import { accountApi } from './accountApi';
-import { ApiError, api } from './api';
 
 Notifications.setNotificationHandler({
   handleNotification: () =>
@@ -36,17 +35,10 @@ const thisDevice = async (): Promise<PushDevice> => {
 };
 
 const register = async () => {
-  const device = await thisDevice();
   await accountReady;
   const { token } = getAccountState();
-  if (!token) return api.registerDevice(device);
-
-  return accountApi.claimDevice(token, device).catch((error: unknown) => {
-    // The sign-in ended. Announcements must still arrive.
-    if (error instanceof ApiError && error.status === 401)
-      return api.registerDevice(device);
-    throw error;
-  });
+  // A device registered before a sign-in ended still gets announcements.
+  if (token) await accountApi.claimDevice(token, await thisDevice());
 };
 
 export const notificationsAllowed = async () =>

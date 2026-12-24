@@ -14,7 +14,9 @@ import {
 } from '@/components/form';
 import { ProfileSection } from '@/components/ProfileSection';
 import { SharingChoice } from '@/components/SharingSwitch';
+import { SignInSection } from '@/components/SignInSection';
 import { agreeToTerms } from '@/components/terms';
+import { useAccount } from '@/hooks/useAccount';
 import { useAppState } from '@/hooks/useAppState';
 
 const Confirm = ({
@@ -74,6 +76,7 @@ export default function JoinScreen() {
   }>();
   const router = useRouter();
   const { session } = useAppState();
+  const { signedIn } = useAccount();
   const groupCode = code.toUpperCase();
 
   const showGroup = () => {
@@ -97,6 +100,8 @@ export default function JoinScreen() {
             )}
             <ActionRow label="Go to my group" onPress={showGroup} />
           </Section>
+        ) : !signedIn ? (
+          <SignInSection />
         ) : (
           <Confirm
             key={groupCode}

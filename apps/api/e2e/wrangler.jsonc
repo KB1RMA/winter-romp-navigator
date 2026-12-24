@@ -1,0 +1,69 @@
+{
+  // The API for end-to-end tests, with pretend providers. Never deployed: worker.ts answers only
+  // on this computer, and nothing here is a secret. See docs/accounts.md > Testing.
+  "$schema": "../../../node_modules/wrangler/config-schema.json",
+  "name": "winter-romp-api-e2e",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": {
+    "TRAIL_BOUNDS": "-69.4730,44.6010,-69.4560,44.6210",
+    "APNS_TOPIC": "me.winterromp.navigator",
+    "SIMULATION": "on",
+    "EVENT_CODE": "e2e-event",
+    "ADMIN_TOKEN": "e2e-organizer",
+    "AUTH_SECRET": "only-for-end-to-end-tests-on-one-computer",
+    "EMAIL_FROM": "e2e@example.com",
+    "RESEND_API_KEY": "pretend",
+    "REVIEW_EMAIL": "review@example.com",
+    "REVIEW_CODE": "246810",
+    "GOOGLE_CLIENT_ID": "pretend-google",
+    "GOOGLE_CLIENT_SECRET": "pretend",
+    "FACEBOOK_APP_ID": "pretend-facebook",
+    "FACEBOOK_APP_SECRET": "pretend",
+    "APPLE_SERVICE_ID": "pretend-apple",
+    "APPLE_TEAM_ID": "PRETENDTEA",
+    "APPLE_KEY_ID": "PRETENDKEY",
+    // worker.ts makes one up.
+    "APPLE_KEY": "",
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "GROUP_ROOM", "class_name": "GroupRoom" },
+      { "name": "EVENT_HUB", "class_name": "EventHub" },
+    ],
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["GroupRoom", "EventHub"] },
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "winter-romp-e2e",
+      "database_id": "00000000-0000-0000-0000-00000000e2e0",
+      "migrations_dir": "../migrations",
+    },
+  ],
+  "r2_buckets": [
+    { "binding": "PHOTOS", "bucket_name": "winter-romp-photos-e2e" },
+  ],
+  "queues": {
+    "producers": [{ "binding": "PUSH_QUEUE", "queue": "winter-romp-push-e2e" }],
+    "consumers": [{ "queue": "winter-romp-push-e2e", "max_batch_size": 1 }],
+  },
+  // Every test comes from the same address.
+  "ratelimits": [
+    {
+      "name": "GUESS_LIMIT",
+      "namespace_id": "1005",
+      "simple": { "limit": 1000, "period": 60 },
+    },
+    {
+      "name": "SIGN_IN_LIMIT",
+      "namespace_id": "1006",
+      "simple": { "limit": 1000, "period": 60 },
+    },
+  ],
+}

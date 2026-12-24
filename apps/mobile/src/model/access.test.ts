@@ -12,7 +12,8 @@ const open: Access = { mode: 'open', allowed: true };
 const refused: Access = { mode: 'registered', allowed: false };
 const registered: Access = { mode: 'registered', allowed: true };
 const account = (access: Access): Account => ({
-  emails: ['pat@example.com'],
+  email: 'pat@example.com',
+  connections: [],
   administrator: false,
   year: 2027,
   registrations: [],

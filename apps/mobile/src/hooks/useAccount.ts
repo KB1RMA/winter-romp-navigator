@@ -1,7 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { accountActions } from '@/actions/accountActions';
-import { SIGN_IN_ENABLED } from '@/model/features';
-import { accessOf, isLocked } from '@/model/access';
+import { isLocked } from '@/model/access';
 import { getAccountState, subscribeToAccount } from '@/storage/accountState';
 import { useAppState } from './useAppState';
 import { useForeground } from './useForeground';
@@ -12,8 +11,8 @@ export const useAccount = () => {
 
   return {
     account: saved.account,
+    signedIn: saved.token !== null,
     ended: saved.account !== null && saved.token === null,
-    open: accessOf(saved)?.mode !== 'registered',
   };
 };
 
@@ -22,14 +21,10 @@ export const useLocked = () => {
   const saved = useSyncExternalStore(subscribeToAccount, getAccountState);
   const { session, recordingId } = useAppState();
 
-  // Without a way to sign in, locking would leave no way back.
-  return (
-    SIGN_IN_ENABLED &&
-    isLocked(saved, {
-      inGroup: session !== null,
-      recording: recordingId !== null,
-    })
-  );
+  return isLocked(saved, {
+    inGroup: session !== null,
+    recording: recordingId !== null,
+  });
 };
 
 /** Checks the account whenever the app is opened. */

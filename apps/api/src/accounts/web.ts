@@ -24,7 +24,7 @@ const originOf = (c: Page) => new URL(c.req.url).origin;
 const cookies = (c: Page) =>
   new Headers({ cookie: c.req.header('Cookie') ?? '' });
 
-const visitor = (c: Page) => sessionOf(c.env, cookies(c));
+const visitor = (c: Page) => sessionOf(c.env, cookies(c), originOf(c));
 
 const field = async (c: Page, name: string) => {
   const value = (await c.req.parseBody())[name];

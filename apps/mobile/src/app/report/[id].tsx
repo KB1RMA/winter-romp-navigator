@@ -41,7 +41,7 @@ const Editor = ({ own }: { own: OwnReport }) => {
             ? 'Sent. Other people can see it.'
             : canSend
               ? `${saved} It is sent when there is signal.`
-              : `${saved} Enter the event code on the Group tab to send it.`)
+              : `${saved} To send it, sign in and enter the event code on the Group tab.`)
         }
       >
         <InfoRow

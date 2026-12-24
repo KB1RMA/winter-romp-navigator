@@ -1,16 +1,15 @@
 import { groupActions } from '@/actions/groupActions';
 import { type ReactNode, useState } from 'react';
+import { useAccount } from '@/hooks/useAccount';
 import { useAppState } from '@/hooks/useAppState';
 import { Form, PrimaryButton, Section, TextRow } from './form';
+import { SignInSection } from './SignInSection';
 
-/** Group and event features need the code organizers hand out. The map never does. */
-export const EventGate = ({ children }: { children: ReactNode }) => {
-  const { eventCode } = useAppState();
+const EnterEventCode = () => {
   const [code, setCode] = useState('');
-  if (eventCode) return children;
 
   return (
-    <Form>
+    <>
       <Section footer="Organizers give this to registered attendees. The trail map works without it.">
         <TextRow
           label="Event code"
@@ -27,6 +26,15 @@ export const EventGate = ({ children }: { children: ReactNode }) => {
           disabled={!code.trim()}
         />
       </Section>
-    </Form>
+    </>
   );
+};
+
+/** Group and event features need an account and the code organizers hand out. The map never does. */
+export const EventGate = ({ children }: { children: ReactNode }) => {
+  const { eventCode } = useAppState();
+  const { signedIn } = useAccount();
+  if (eventCode && signedIn) return children;
+
+  return <Form>{signedIn ? <EnterEventCode /> : <SignInSection />}</Form>;
 };

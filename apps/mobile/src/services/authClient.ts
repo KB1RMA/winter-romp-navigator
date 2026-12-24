@@ -1,0 +1,84 @@
+import { expoClient } from '@better-auth/expo/client';
+import type { Provider } from '@romp/shared';
+import { createAuthClient } from 'better-auth/client';
+import { emailOTPClient } from 'better-auth/client/plugins';
+import { sessionIn, SIGNED_IN_URL } from '@/model/signIn';
+import { ApiError, BASE, NO_CONNECTION } from './api';
+
+/**
+ * The library's cookies, for as long as one sign-in takes. What lasts is the session, and
+ * storage/accountState.ts is the only place that keeps it.
+ */
+const jar = new Map<string, string>();
+const storage = {
+  getItem: (key: string) => jar.get(key) ?? null,
+  setItem: (key: string, value: string) => {
+    jar.set(key, value);
+  },
+  getItemAsync: (key: string) => Promise.resolve(jar.get(key) ?? null),
+  setItemAsync: (key: string, value: string) => {
+    jar.set(key, value);
+
+    return Promise.resolve();
+  },
+};
+
+const client = createAuthClient({
+  baseURL: `${BASE}/auth`,
+  fetchOptions: { timeout: 15_000 },
+  plugins: [
+    expoClient({ scheme: 'romp', storage, disableCache: true }),
+    emailOTPClient(),
+  ],
+});
+
+type Answer = {
+  error: { message?: string | undefined; status: number } | null;
+};
+
+/** The library returns what the server refuses, and throws when there is no signal. */
+const ask = async (asking: Promise<Answer>) => {
+  const { error } = await asking.catch(() => {
+    throw new ApiError(NO_CONNECTION, 0);
+  });
+  if (error)
+    throw new ApiError(error.message ?? 'Something went wrong', error.status);
+};
+
+const as = (token: string) => ({
+  headers: { Authorization: `Bearer ${token}` },
+});
+
+const session = async () => sessionIn(await client.getCookie());
+
+/** Signing in, all of it through the Better Auth library. See docs/accounts.md. */
+export const authClient = {
+  sendCode: (email: string) =>
+    ask(client.emailOtp.sendVerificationOtp({ email, type: 'sign-in' })),
+  /** Returns the new session. */
+  finishWithCode: async (email: string, otp: string) => {
+    jar.clear();
+    await ask(client.signIn.emailOtp({ email, otp }));
+
+    return session();
+  },
+  /** Opens the provider in a browser. Null if they closed it, or were told there what went wrong. */
+  signInWith: async (provider: Provider) => {
+    jar.clear();
+    await ask(client.signIn.social({ provider, callbackURL: SIGNED_IN_URL }));
+
+    return session();
+  },
+  /** Resolves when the browser closes, whether or not it worked. */
+  connect: (token: string, provider: Provider) => {
+    jar.clear();
+
+    return ask(
+      client.linkSocial({ provider, callbackURL: SIGNED_IN_URL }, as(token)),
+    );
+  },
+  sendChangeCode: (token: string, newEmail: string) =>
+    ask(client.emailOtp.requestEmailChange({ newEmail }, as(token))),
+  changeEmail: (token: string, newEmail: string, otp: string) =>
+    ask(client.emailOtp.changeEmail({ newEmail, otp }, as(token))),
+};

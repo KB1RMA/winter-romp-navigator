@@ -6,7 +6,7 @@ import type { SavedAccount } from '@/model/access';
 export type AccountState = SavedAccount & { token: string | null };
 
 const TOKEN_KEY = 'account-token';
-const KEY = 'romp-account';
+const KEY = 'romp-account-2';
 
 let state: AccountState = { token: null, account: null, access: null };
 const listeners = new Set<() => void>();

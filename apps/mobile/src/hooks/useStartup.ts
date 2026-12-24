@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { resumeLocation } from '@/services/location';
 import { refreshPushToken } from '@/services/push';
+import { accountReady } from '@/storage/accountState';
 import { ready } from '@/storage/appState';
 
 /** True once saved state is loaded. Picks up sharing or recording that was running before. */
 export const useStartup = () => {
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
-    ready
+    Promise.all([ready, accountReady])
       .then(async () => {
         setLoaded(true);
         await Promise.all([resumeLocation(), refreshPushToken()]);

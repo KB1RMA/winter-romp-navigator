@@ -8,7 +8,7 @@ export type User = {
   administrator: boolean;
 };
 
-/** Reading a session does not depend on where the server was reached. */
+/** Reading a session from a token does not depend on where the server was reached. */
 const ANY_ORIGIN = 'https://sessions.invalid';
 
 /** Never let a placeholder address out: see `identity` in ./providers.ts. */
@@ -21,12 +21,16 @@ const isAdministrator = async (db: D1Database, email: string) =>
     .bind(email)
     .first()) !== null;
 
-/** Whoever a request's headers belong to, whether the session is in a cookie or a token. */
+/**
+ * Whoever a request's headers belong to, whether the session is in a cookie or a token. A
+ * cookie's name depends on whether the origin is on HTTPS.
+ */
 export const sessionOf = async (
   env: Env,
   headers: Headers,
+  origin = ANY_ORIGIN,
 ): Promise<{ user: User; session: string } | null> => {
-  const found = await createAuth(env, ANY_ORIGIN, {
+  const found = await createAuth(env, origin, {
     withProviders: false,
   }).api.getSession({ headers });
   if (!found) return null;
@@ -70,10 +74,12 @@ export const connectionsOf = async (db: D1Database, userId: string) => {
 export const deleteUser = async (env: Env, { id, email }: User) => {
   await env.DB.batch([
     env.DB.prepare('DELETE FROM administrators WHERE email = ?').bind(email),
-    // Codes not used yet, which are kept next to the address they went to.
+    // Codes not used yet, which are kept next to the address they went to. Not LIKE: D1 takes
+    // patterns of 50 bytes at most, and this is longer.
     env.DB.prepare(
-      `DELETE FROM "verification" WHERE "identifier" = ? OR "identifier" LIKE ?`,
-    ).bind(`sign-in-otp-${email ?? ''}`, `change-email-otp-${id}:%`),
+      `DELETE FROM "verification"
+       WHERE "identifier" = ?1 OR substr("identifier", 1, length(?2)) = ?2`,
+    ).bind(`sign-in-otp-${email ?? ''}`, `change-email-otp-${id}:`),
   ]);
   const { internalAdapter } = await createAuth(env, ANY_ORIGIN, {
     withProviders: false,

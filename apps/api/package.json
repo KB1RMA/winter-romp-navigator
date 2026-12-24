@@ -8,6 +8,9 @@
     "deploy:test": "node scripts/ensure-bucket.ts --env test && wrangler d1 migrations apply DB --env test --remote && wrangler deploy --env test --secrets-file .dev.vars.test",
     "registrations": "node scripts/import-registrations.ts",
     "test": "vitest run",
+    "test:e2e": "playwright test -c e2e/playwright.config.ts",
+    "e2e:server": "node e2e/serve.ts api",
+    "check:bundle": "node scripts/check-bundle.ts",
     "type:check": "wrangler types && tsc --noEmit"
   },
   "dependencies": {
@@ -17,6 +20,7 @@
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.13.2",
+    "@playwright/test": "~1.65.1",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2",
     "wrangler": "^4.177.0"
