@@ -83,14 +83,18 @@ To correct another road, add a line to `romp-traced.geojson` with its `trailId`.
 
 Aerial photos are public domain, from the USGS National Map. Terrain comes from lidar: see [terrain.md](terrain.md).
 
+## Map settings
+
+The layer picker holds what people change while looking at a map: flat or 3D, the ground and photo year, and which layers show. What is set once is on `/map-settings`, which opens from the picker: trail style, hill height, the wrong-way warning and speed stats. Put a new setting there unless its effect has to be seen on the map while choosing.
+
 ## Trail style
 
 `model/mapStyle.ts` holds what every map draws: flat, driving, 3D and web.
 
-- Arrows are drawn only on trails that run one way for their whole length. Where something is known but not settled, the trail gets a `?`. No setting turns either off.
-- People choose line thickness, colors, dimming, word and arrow size, and how the chosen trail stands out. `model/trailStyle.ts` holds the choices and `/trail-style` changes them. The screen opens from the layer picker.
+- Arrows are drawn only on trails that run one way for their whole length. Where something is known but not settled, the trail gets a `?`. No setting turns either off or makes them appear later.
+- People choose line thickness, colors, dimming, word and arrow size, how far out markings appear, and how the chosen trail stands out. `model/trailStyle.ts` holds the choices and `/map-settings` changes them.
 - The choices are saved in `MapLayers.trailStyle`, which older settings lack. `resolveTrailStyle` fills in whatever is missing or unknown.
-- Changes apply to running maps. 3D uses `applyTrailStyle`, which only sets properties: a layer removed and added again would cover those above. A layer that only some choices show, such as the glow, is always there.
+- Changes apply to running maps. 3D uses `applyTrailStyle`, which only sets properties and zoom ranges: a layer removed and added again would cover those above. A layer that only some choices show, such as the glow, is always there.
 - Dimming darkens the ground pictures, never anything drawn over them.
 - Frozen-only trails keep a color of their own, even when every other trail has the same one.
 - Purple means simulated and gray means old in every style, so trails use neither.

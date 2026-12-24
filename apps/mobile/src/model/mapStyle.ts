@@ -11,6 +11,7 @@ import type {
 import { changeColors } from './changeColors.ts';
 import {
   lineScale,
+  markingLead,
   standardTrailStyle,
   textScale,
   trailPalettes,
@@ -226,12 +227,13 @@ export const trailLayers = ({
   unnamedTrailId = null,
 }: TrailOptions): LayerSpecification[] => {
   const colors = trailPalettes[style.colors];
+  const lead = markingLead[style.markings];
   const oneWay: FilterSpecification = ['==', ['get', 'oneWay'], true];
   const unconfirmed: LayerSpecification = {
     id: 'trail-unconfirmed',
     type: 'symbol',
     source: 'trails',
-    minzoom: 14,
+    minzoom: 14 - lead,
     filter: ['==', ['get', 'mark'], 'unconfirmed'],
     layout: {
       'symbol-placement': 'line',
@@ -308,7 +310,7 @@ export const trailLayers = ({
       id: 'trail-one-way',
       type: 'symbol',
       source: 'trails',
-      minzoom: 14,
+      minzoom: 14 - lead,
       // `oneWay` means the line itself was drawn in the right direction.
       filter: ['all', oneWay, ['==', ['get', 'mark'], 'one-way']],
       layout: {
@@ -325,7 +327,7 @@ export const trailLayers = ({
       id: 'arrows',
       type: 'symbol',
       source: 'arrows',
-      minzoom: 13.5,
+      minzoom: 13.5 - lead,
       layout: {
         'icon-image': 'one-way',
         'icon-size': byZoom(13.5, 16, look.arrowIcon),
@@ -336,12 +338,11 @@ export const trailLayers = ({
         'icon-ignore-placement': true,
       },
     },
-    unconfirmed,
     {
       id: 'trail-names',
       type: 'symbol',
       source: 'trails',
-      minzoom: look.uprightNames ? 14 : 14.5,
+      minzoom: (look.uprightNames ? 14 : 14.5) - lead,
       filter: ['!=', ['get', 'id'], unnamedTrailId ?? ''],
       layout: {
         'text-field': ['get', 'name'],
@@ -365,6 +366,8 @@ export const trailLayers = ({
         'text-halo-width': 1.5,
       },
     },
+    // Last, so it is placed first: where a name wants the same spot, the name gives way.
+    unconfirmed,
   ];
 };
 

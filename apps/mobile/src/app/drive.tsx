@@ -29,7 +29,6 @@ import { useMapMarks } from '@/components/mapMarks';
 import { ReliefDrive } from '@/components/ReliefDrive';
 import { RoundButton } from '@/components/RoundButton';
 import { SimulationBanner } from '@/components/SimulationBanner';
-import { WrongWayAlertPicker } from '@/components/WrongWayAlertPicker';
 import { Button, colors, showError } from '@/components/ui';
 import { useLocked } from '@/hooks/useAccount';
 import { useAppState } from '@/hooks/useAppState';
@@ -68,9 +67,8 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
   const now = useNow();
   const marks = useMapMarks({ now, practiceTrucks: practice?.trucks ?? null });
   // One choice of flat or 3D for the map and the driving view.
-  const { layers } = useAppState();
+  const { layers, speedStats } = useAppState();
   const threeD = Boolean(layers.threeD);
-  const [measuring, setMeasuring] = useState(false);
   /** How far the 3D camera leans over the land, for the compass. */
   const [tilt] = useState(() => new Animated.Value(0));
   /** Goes up to fit the whole area in 3D again. */
@@ -177,7 +175,7 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
               trailId={where.status === 'on' ? where.trailId : null}
               marks={marks}
               northUp={view.up === 'north'}
-              measuring={measuring}
+              measuring={speedStats}
               covered={{
                 top: top + (practice || simulating ? 56 : 0),
                 right: (landscape ? insets.right : 0) + (tablet ? 80 : 64),
@@ -311,17 +309,10 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
               style={styles.picker}
               contentContainerStyle={{ gap: 8 }}
             >
-              <WrongWayAlertPicker />
               <LayerPicker
                 view={{
                   threeD,
                   onSwitch: switchView,
-                  relief: {
-                    measuring,
-                    onMeasure: () => {
-                      setMeasuring(!measuring);
-                    },
-                  },
                 }}
               />
             </ScrollView>

@@ -10,11 +10,6 @@ import {
   photoYearOf,
   photoYears,
 } from '@/model/mapLayers';
-import {
-  DEFAULT_HILL_SCALE,
-  type HillScale,
-  stepHillScale,
-} from '@/model/reliefScene';
 
 const Choice = ({
   label,
@@ -51,74 +46,36 @@ const change = (changes: Partial<MapLayers>) => () => {
   changeLayers(changes).catch(showError);
 };
 
-/** One step flatter or taller. Faded at the end of the range. */
-const HillStep = ({
-  scale,
-  step,
-  onChange,
-}: {
-  scale: HillScale;
-  step: 1 | -1;
-  onChange: (scale: HillScale) => void;
-}) => {
-  const next = stepHillScale(scale, step);
-  const atEnd = next === scale;
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={step < 0 ? 'Flatter hills' : 'Taller hills'}
-      accessibilityState={{ disabled: atEnd }}
-      disabled={atEnd}
-      onPress={() => {
-        onChange(next);
-      }}
-      style={[styles.choice, atEnd && { opacity: 0.4 }]}
-    >
-      <Ionicons
-        name={step < 0 ? 'remove' : 'add'}
-        size={22}
-        color={colors.forest}
-      />
-      <Text style={styles.label}>{step < 0 ? 'Less' : 'More'}</Text>
-    </Pressable>
-  );
-};
-
 /** Belongs to the Photo button above it, so it must not look like more map layers. */
 const PhotoYears = ({ selected }: { selected: PhotoYear }) => (
-  <View style={styles.years}>
-    <Text style={styles.label}>Photo year</Text>
-    <View accessibilityRole="radiogroup" style={styles.pills}>
-      {photoYears.map(({ year, feet }) => {
-        const checked = year === selected;
-        const color = checked ? colors.card : colors.text;
+  <View
+    accessibilityRole="radiogroup"
+    accessibilityLabel="Photo year"
+    style={styles.years}
+  >
+    {photoYears.map(({ year, feet }) => {
+      const checked = year === selected;
 
-        return (
-          <Pressable
-            key={year}
-            accessibilityRole="radio"
-            accessibilityLabel={`${year} photo, ${String(feet)} feet per dot`}
-            accessibilityState={{ checked }}
-            onPress={() => {
-              changeLayers({ photoYear: year }).catch(showError);
-            }}
-            style={[styles.pill, checked && { backgroundColor: colors.orange }]}
+      return (
+        <Pressable
+          key={year}
+          accessibilityRole="radio"
+          accessibilityLabel={`${year} photo, ${String(feet)} feet per dot`}
+          accessibilityState={{ checked }}
+          onPress={() => {
+            changeLayers({ photoYear: year }).catch(showError);
+          }}
+          style={[styles.pill, checked && { backgroundColor: colors.orange }]}
+        >
+          <Text
+            maxFontSizeMultiplier={1.2}
+            style={[styles.label, checked && { color: colors.card }]}
           >
-            <Text maxFontSizeMultiplier={1.2} style={[styles.label, { color }]}>
-              {year}
-            </Text>
-            <Text maxFontSizeMultiplier={1.2} style={{ fontSize: 13, color }}>
-              {`${String(feet)} ft`}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
-    <Text style={styles.note}>
-      Feet of ground per dot: smaller is sharper. 2023 is from November, with
-      most leaves down. The rest are summer.
-    </Text>
+            {year}
+          </Text>
+        </Pressable>
+      );
+    })}
   </View>
 );
 
@@ -127,23 +84,13 @@ type Props = {
   view?: {
     threeD: boolean;
     onSwitch: () => void;
-    /** What only the 3D view can change, offered while it shows. */
-    relief?: {
-      measuring: boolean;
-      onMeasure: () => void;
-    };
   };
 };
 
-/** Switches what the map shows. Buttons, not small switches: people wear gloves. */
+/** Switches what the map shows while looking at it. Buttons, not small switches: people wear gloves. */
 export const LayerPicker = ({ view }: Props) => {
   const { layers } = useAppState();
   const { ground, trails, contours, water } = layers;
-  const hills = layers.hillScale ?? DEFAULT_HILL_SCALE;
-
-  const onHills = (hillScale: HillScale) => {
-    changeLayers({ hillScale }).catch(showError);
-  };
 
   return (
     <View style={styles.picker}>
@@ -168,26 +115,6 @@ export const LayerPicker = ({ view }: Props) => {
             }}
           />
         </View>
-      ) : null}
-      {view?.threeD && view.relief ? (
-        <>
-          <View style={[styles.row, { alignItems: 'center' }]}>
-            <HillStep scale={hills} step={-1} onChange={onHills} />
-            <Text style={[styles.label, styles.hills]}>
-              {`Hills ${String(hills)}×`}
-            </Text>
-            <HillStep scale={hills} step={1} onChange={onHills} />
-          </View>
-          <View style={styles.row}>
-            <Choice
-              label="Speed stats"
-              icon="speedometer"
-              role="switch"
-              selected={view.relief.measuring}
-              onPress={view.relief.onMeasure}
-            />
-          </View>
-        </>
       ) : null}
       <View style={styles.row}>
         <Choice
@@ -234,12 +161,12 @@ export const LayerPicker = ({ view }: Props) => {
       <Pressable
         accessibilityRole="button"
         onPress={() => {
-          router.push('/trail-style');
+          router.push('/map-settings');
         }}
         style={styles.more}
       >
-        <Ionicons name="color-palette" size={22} color={colors.forest} />
-        <Text style={styles.label}>Trail style</Text>
+        <Ionicons name="settings" size={22} color={colors.forest} />
+        <Text style={styles.label}>Map settings</Text>
       </Pressable>
     </View>
   );
@@ -274,24 +201,15 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   label: { fontSize: 15, fontWeight: '700', color: colors.text },
-  hills: { flex: 1, textAlign: 'center' },
-  years: {
-    gap: 8,
-    padding: 10,
-    borderRadius: 10,
-    backgroundColor: '#FFF4E6',
-  },
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  years: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   pill: {
     flexGrow: 1,
     minWidth: 48,
-    minHeight: 52,
-    borderRadius: 26,
+    minHeight: 48,
+    borderRadius: 24,
     borderWidth: 1.5,
     borderColor: colors.orange,
-    backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  note: { fontSize: 13, color: colors.text },
 });

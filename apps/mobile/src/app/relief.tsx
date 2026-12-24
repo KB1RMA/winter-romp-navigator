@@ -69,9 +69,8 @@ const useNorth = () => {
  */
 export default function ReliefScreen() {
   const { practice } = useLocalSearchParams<{ practice?: string }>();
-  const { layers } = useAppState();
+  const { layers, speedStats } = useAppState();
   const hillScale = layers.hillScale ?? DEFAULT_HILL_SCALE;
-  const [measuring, setMeasuring] = useState(false);
   const [showLayers, setShowLayers] = useState(false);
 
   if (practice === undefined) return <Redirect href="/" />;
@@ -82,7 +81,7 @@ export default function ReliefScreen() {
       <Follow
         key={practice}
         practiceTrailId={practice}
-        measuring={measuring}
+        measuring={speedStats}
         layerPicker={
           showLayers ? (
             <LayerPicker view={{ threeD: true, onSwitch: close }} />
@@ -113,14 +112,6 @@ export default function ReliefScreen() {
                 changeLayers({ hillScale: nextHillScale(hillScale) }).catch(
                   showError,
                 );
-              }}
-            />
-            <RoundButton
-              icon="speedometer"
-              label="Show speed and memory"
-              selected={measuring}
-              onPress={() => {
-                setMeasuring(!measuring);
               }}
             />
           </>

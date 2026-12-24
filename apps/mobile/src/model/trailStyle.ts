@@ -80,6 +80,12 @@ export const trailStyleOptions = {
     { value: 'edge', label: 'White edge' },
     { value: 'glow', label: 'Bright glow' },
   ],
+  // There is no "closer in": it could hide a one-way arrow or a ? from someone driving.
+  markings: [
+    { value: 'normal', label: 'Normal' },
+    { value: 'farther', label: 'From farther out' },
+    { value: 'farthest', label: 'From farthest out' },
+  ],
 } as const;
 
 type Options = typeof trailStyleOptions;
@@ -93,6 +99,7 @@ export const standardTrailStyle: TrailStyle = {
   background: 'normal',
   textSize: 'normal',
   highlight: 'edge',
+  markings: 'normal',
 };
 
 /** Each sets every option, which can then be changed one by one. */
@@ -141,6 +148,7 @@ export const resolveTrailStyle = (
     background: pick('background'),
     textSize: pick('textSize'),
     highlight: pick('highlight'),
+    markings: pick('markings'),
   };
 };
 
@@ -162,6 +170,13 @@ export const textScale: Record<TrailStyle['textSize'], number> = {
   normal: 1,
   large: 1.25,
   extra: 1.5,
+};
+
+/** How many zoom levels sooner than usual names, arrows and question marks appear. */
+export const markingLead: Record<TrailStyle['markings'], number> = {
+  normal: 0,
+  farther: 1,
+  farthest: 2,
 };
 
 /** How bright the ground pictures stay. Trails and marks are never dimmed. */

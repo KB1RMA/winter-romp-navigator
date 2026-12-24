@@ -40,7 +40,8 @@ export default function MapScreen() {
   const { tablet, controls } = useLayout();
   const mapPadding = useMapPadding();
   const cameraRef = useRef<CameraRef>(null);
-  const { session, sharingUntil, recordingId, layers, mapUp } = useAppState();
+  const { session, sharingUntil, recordingId, layers, mapUp, speedStats } =
+    useAppState();
   const { group, connected, simulating } = useLive();
   const threeD = Boolean(layers.threeD);
   // The driving view has a 3D map of its own, and two at once could run the device short of memory.
@@ -61,7 +62,6 @@ export default function MapScreen() {
   } | null>(null);
   const [restarts, setRestarts] = useState(0);
   const [northings, setNorthings] = useState(0);
-  const [measuring, setMeasuring] = useState(false);
   const tracks = useTracks();
   const now = useNow();
   const marks = useMapMarks({ now, tracks });
@@ -254,7 +254,7 @@ export default function MapScreen() {
                   own={showUser ? truck : null}
                   marks={marks}
                   selectedTrailId={trail?.id ?? null}
-                  measuring={measuring}
+                  measuring={speedStats}
                   covered={covered}
                   restarts={restarts}
                   northings={northings}
@@ -398,12 +398,6 @@ export default function MapScreen() {
                     threeD,
                     onSwitch: () => {
                       switchView().catch(showError);
-                    },
-                    relief: {
-                      measuring,
-                      onMeasure: () => {
-                        setMeasuring(!measuring);
-                      },
                     },
                   }}
                 />

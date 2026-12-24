@@ -4,6 +4,15 @@ import type { Ahead } from './lookAhead.ts';
 /** How a phone or tablet warns: with sound and vibration, vibration only, or not at all. */
 export type WrongWayAlert = 'sound' | 'vibrate' | 'off';
 
+export const wrongWayAlertOptions: readonly {
+  value: WrongWayAlert;
+  label: string;
+}[] = [
+  { value: 'sound', label: 'Sound + vibrate' },
+  { value: 'vibrate', label: 'Vibrate only' },
+  { value: 'off', label: 'Off' },
+];
+
 /** Long enough not to nag, short enough that it is not forgotten. */
 export const REPEAT_MS = 10_000;
 

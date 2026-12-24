@@ -74,6 +74,8 @@ export const applyTrailStyle = (
     Object.entries(layer.layout ?? {}).forEach(([name, value]) => {
       map.setLayoutProperty(layer.id, name as LayoutName, value as LayoutValue);
     });
+    if ('minzoom' in layer)
+      map.setLayerZoomRange(layer.id, layer.minzoom ?? 0, layer.maxzoom ?? 24);
     if (layer.id === 'trail-glow' && 'filter' in layer)
       map.setFilter(layer.id, layer.filter);
   });

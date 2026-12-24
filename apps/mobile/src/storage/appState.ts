@@ -30,6 +30,8 @@ export type AppState = {
   mapUp: MapUp;
   /** How to warn when driving a one-way trail the wrong way. */
   wrongWayAlert: WrongWayAlert;
+  /** Whether the 3D view shows frames, memory and heat. For testing the app itself. */
+  speedStats: boolean;
 };
 
 const KEY = 'romp-state';
@@ -44,6 +46,7 @@ const initial: AppState = {
   layers: defaultLayers,
   mapUp: 'heading',
   wrongWayAlert: 'sound',
+  speedStats: false,
 };
 
 let state = initial;

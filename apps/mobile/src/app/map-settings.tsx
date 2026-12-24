@@ -1,11 +1,24 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { changeTrailStyle } from '@/actions/mapActions';
-import { ActionRow, Form, PickerRow, Section } from '@/components/form';
+import {
+  changeLayers,
+  changeSpeedStats,
+  changeTrailStyle,
+} from '@/actions/mapActions';
+import { changeWrongWayAlert } from '@/actions/warningActions';
+import {
+  ActionRow,
+  Form,
+  PickerRow,
+  Section,
+  SwitchRow,
+} from '@/components/form';
 import { TrailStylePreview } from '@/components/TrailStylePreview';
 import { colors, showError } from '@/components/ui';
 import { useAppState } from '@/hooks/useAppState';
 import { useLayout } from '@/hooks/useLayout';
+import { photoYears } from '@/model/mapLayers';
+import { DEFAULT_HILL_SCALE, HILL_SCALES } from '@/model/reliefScene';
 import {
   quickStyleOf,
   quickStyles,
@@ -14,14 +27,29 @@ import {
   type TrailStyle,
   trailStyleOptions,
 } from '@/model/trailStyle';
+import { wrongWayAlertOptions } from '@/model/wrongWay';
 
 const change = (changes: Partial<TrailStyle>) => {
   changeTrailStyle(changes).catch(showError);
 };
 
-/** How trails are drawn on every map, and what their colors mean. */
-export default function TrailStyleScreen() {
-  const { layers } = useAppState();
+/** No iPad has a vibration motor. */
+const cannotVibrate = Platform.OS === 'ios' && Platform.isPad;
+
+const hillOptions = HILL_SCALES.map((value) => ({
+  value,
+  label: `${String(value)}×`,
+}));
+
+const photoNote = `Photo years, in feet of ground per dot (smaller is sharper): ${photoYears
+  .map(({ year, feet }) => `${year} ${String(feet)} ft`)
+  .join(
+    ', ',
+  )}. 2023 is from November, with most leaves down. The rest are summer.`;
+
+/** Everything about the maps that is set once. What changes while looking at a map is in the layer picker. */
+export default function MapSettingsScreen() {
+  const { layers, wrongWayAlert, speedStats } = useAppState();
   const { landscape } = useLayout();
   const { left } = useSafeAreaInsets();
   const style = resolveTrailStyle(layers.trailStyle);
@@ -80,14 +108,55 @@ export default function TrailStyleScreen() {
           {row('colors', 'Colors')}
           {row('highlight', 'Current trail')}
         </Section>
-        <Section title="Map">
-          {row('background', 'Background')}
-          {row('textSize', 'Names and arrows')}
-        </Section>
         <Section>
           <ActionRow
-            label="Reset to standard"
+            label="Reset trail style"
             onPress={() => changeTrailStyle(standardTrailStyle)}
+          />
+        </Section>
+        <Section
+          title="Map"
+          footer={`Markings are trail names, arrows and ? marks. The preview does not show this. Hill height only changes the 3D view. ${photoNote}`}
+        >
+          {row('background', 'Background')}
+          {row('textSize', 'Name and arrow size')}
+          {row('markings', 'Markings appear')}
+          <PickerRow<number>
+            label="3D hill height"
+            value={layers.hillScale ?? DEFAULT_HILL_SCALE}
+            options={hillOptions}
+            onChange={(value) => {
+              const hillScale = HILL_SCALES.find((scale) => scale === value);
+              if (hillScale) changeLayers({ hillScale }).catch(showError);
+            }}
+          />
+        </Section>
+        <Section
+          title="Driving"
+          {...(cannotVibrate
+            ? {
+                footer:
+                  'An iPad cannot vibrate, so with vibrate only, just the red card warns.',
+              }
+            : {})}
+        >
+          <PickerRow<string>
+            label="Wrong-way warning"
+            value={wrongWayAlert}
+            options={wrongWayAlertOptions}
+            onChange={(value) => {
+              const chosen = wrongWayAlertOptions.find(
+                (option) => option.value === value,
+              );
+              if (chosen) changeWrongWayAlert(chosen.value).catch(showError);
+            }}
+          />
+        </Section>
+        <Section title="Developer">
+          <SwitchRow
+            label="3D speed stats"
+            value={speedStats}
+            onChange={changeSpeedStats}
           />
         </Section>
       </Form>

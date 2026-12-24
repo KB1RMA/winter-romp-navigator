@@ -89,6 +89,32 @@ test('every style draws the arrows and question marks', () => {
   });
 });
 
+test('markings can only appear sooner than usual, never later', () => {
+  const zooms = (markings: 'normal' | 'farther' | 'farthest') =>
+    trailLayers({
+      look: reliefLook(false),
+      style: { ...standardTrailStyle, markings },
+    }).flatMap((layer) => ('minzoom' in layer ? [layer.minzoom ?? 0] : []));
+  const usual = zooms('normal');
+
+  assert.equal(usual.length, 4);
+  assert.deepEqual(
+    zooms('farther'),
+    usual.map((zoom) => zoom - 1),
+  );
+  assert.deepEqual(
+    zooms('farthest'),
+    usual.map((zoom) => zoom - 2),
+  );
+});
+
+test('a trail name never takes the place of a question mark', () => {
+  // Where symbols collide, the later layer wins.
+  const ids = trailLayers({ look: reliefLook(false) }).map(({ id }) => id);
+
+  assert.ok(ids.indexOf('trail-unconfirmed') > ids.indexOf('trail-names'));
+});
+
 test('frozen only trails never look like the others', () => {
   Object.values(trailPalettes).forEach(({ frozen, ...others }) => {
     assert.ok(
@@ -108,6 +134,6 @@ test('the legend explains every color once', () => {
   );
 });
 
-test('the trail style screen is locked with the rest of the map', () => {
-  assert.equal(isHidden('trail-style', true), true);
+test('the map settings screen is locked with the rest of the map', () => {
+  assert.equal(isHidden('map-settings', true), true);
 });
