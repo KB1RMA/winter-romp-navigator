@@ -71,6 +71,14 @@
     "plugins": [
       "./plugins/without-background-fetch",
       "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/android-icon-foreground.png",
+          "imageWidth": 200,
+          "backgroundColor": "#1F3D2B"
+        }
+      ],
       "expo-asset",
       [
         "expo-secure-store",
