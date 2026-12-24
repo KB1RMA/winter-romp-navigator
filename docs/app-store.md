@@ -44,7 +44,7 @@ Content rights: the app contains third-party content (the trail map, USDA and US
 > Join with a QR code, a link or a code, and see each other on the map. Sharing is off until you turn it on, and turns itself off. Every position shows how old it is.
 >
 > DRIVING VIEW
-> For a mounted phone or tablet: the trail you are on, the next junction and one-way warnings. Try a practice drive from home.
+> For a mounted phone or tablet: the trail you are on, the next junction and one-way warnings. To try it from home, turn on Demo mode in Map settings.
 >
 > TRAIL REPORTS
 > Say what an obstacle is like right now, with a note or photo. Reports save without signal and send later.
@@ -69,7 +69,7 @@ Paste into **App Review Information > Notes**, filling in the placeholders. Leav
 >
 > The trail map works without any code.
 >
-> PRACTICE DRIVE (works anywhere): on the Map tab, tap a trail, then "Practice driving this trail". It drives a made-up truck, clearly marked, so you do not need to be at the event.
+> PRACTICE DRIVE (works anywhere): on the Map tab, tap the layers button, then "Map settings", and turn on "Demo mode" under Developer. Go back, tap a trail, then "Practice". It drives a made-up truck, clearly marked, so you do not need to be at the event.
 >
 > BACKGROUND LOCATION: used only after the user turns on group sharing or starts recording a track. Trucks drive for hours with the screen locked or another app open, and the group must still see them (or the track must keep recording). iOS shows its location indicator. Sharing turns itself off after 10 hours. Recorded tracks stay on the device.
 >
@@ -99,7 +99,7 @@ Record on a real device, with made-up names, away from anything that identifies 
 3. A second device joins with the QR code; both see each other.
 4. Turn on sharing, allow location, lock the screen, move, and show the second device updating with the position's age.
 5. Turn sharing off; the position disappears.
-6. Practice drive, including a one-way warning.
+6. Turn on Demo mode in Map settings, then a practice drive, including a one-way warning.
 7. Post a report with a photo. On the other device, flag it, then block its author.
 8. Publish the group, then report and hide it from the other device.
 9. As leader, remove a member.
@@ -150,7 +150,7 @@ PNG or JPEG without transparency, up to 10 for each size. **Use made-up names, t
 
 Apple's page also says 6.5 inch screenshots are required when 6.9 inch ones are not provided. If App Store Connect asks, add a 6.9 inch set (1320 x 2868).
 
-Suggested: map, group on the map, driving view in a practice drive, a trail report, news.
+Suggested: map, group on the map, driving view in a practice drive (turn on Demo mode first), a trail report, news.
 
 ## Export compliance
 
