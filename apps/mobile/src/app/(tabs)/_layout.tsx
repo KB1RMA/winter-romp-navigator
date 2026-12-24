@@ -15,6 +15,10 @@ export default function TabLayout() {
           md="map"
         />
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="trails">
+        <NativeTabs.Trigger.Label>Trails</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="list.bullet" md="list" />
+      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="group">
         <NativeTabs.Trigger.Label>Group</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon

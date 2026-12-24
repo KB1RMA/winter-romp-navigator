@@ -34,3 +34,20 @@ export const formatAge = (at: number, now: number) => {
 
   return `${Math.floor(minutes / 60)} hr ago`;
 };
+
+/** The box around a line, as [west, south, east, north], never smaller than `meters` across. */
+export const boundsAround = (
+  line: LngLat[],
+  meters: number,
+): [number, number, number, number] => {
+  const lons = line.map(([lon]) => lon);
+  const lats = line.map(([, lat]) => lat);
+  const [west, east] = [Math.min(...lons), Math.max(...lons)];
+  const [south, north] = [Math.min(...lats), Math.max(...lats)];
+  const tall = meters / 111_195;
+  const wide = tall / Math.cos(radians(south));
+  const padX = Math.max(0, wide - (east - west)) / 2;
+  const padY = Math.max(0, tall - (north - south)) / 2;
+
+  return [west - padX, south - padY, east + padX, north + padY];
+};

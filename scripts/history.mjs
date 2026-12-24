@@ -70,6 +70,41 @@ export const lastSeen = (trail, maps) =>
     )
     .at(-1)?.year ?? null;
 
+/** A line drawn this much the same on an older map, under the same name, is the same trail moved. */
+const MOVED = NEW;
+
+/** What the yearly maps say about one trail: which had it, its old names, and when it moved. */
+export const mapRecord = (trail, maps, history) => {
+  const name = normalize(trail.properties.name);
+  const named = ({ properties }) => normalize(properties.name) === name;
+  const mapYears = maps
+    .filter(({ trails }) => {
+      const covered = coverage(lineOf(trail), trails.map(lineOf), TOLERANCE_M);
+
+      return covered >= SAME || (covered >= MOVED && trails.some(named));
+    })
+    .map(({ year }) => year);
+  const formerNames = maps
+    .flatMap(({ trails }) => trails)
+    .filter(
+      (other) =>
+        !named(other) && shares(trail, other).every((shared) => shared >= SAME),
+    )
+    .map(({ properties }) => properties.name);
+  const rerouted = history
+    .filter(({ trails }) =>
+      trails.features.some(
+        (other) =>
+          named(other) &&
+          other.properties.change === 'rerouted' &&
+          shares(trail, other).some((shared) => shared >= MOVED),
+      ),
+    )
+    .map(({ year }) => year);
+
+  return { mapYears, formerNames: [...new Set(formerNames)], rerouted };
+};
+
 /** Takes `[{ year, trails }]`, oldest first. */
 export const trailHistory = (maps) =>
   maps.map(({ year, trails }, index) => {
