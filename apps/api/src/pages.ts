@@ -73,7 +73,7 @@ ${list([
   '<strong>Trail reports:</strong> the condition, note, photo, place, time, any name you give a spot, and confirmations and flags. You can delete your own report at any time. Otherwise all of these are deleted 14 days after they arrive.',
   '<strong>Blocks:</strong> who you blocked, recorded only as scrambled keys. A block is deleted once the blocked person has no reports left on the server.',
   '<strong>Reported group names:</strong> that your app reported a group, until the group is deleted or organizers decide to keep it.',
-  '<strong>A random key</strong> made by your app, sent with reports, flags and blocks. We keep only a scrambled form of it, to know which are yours and to limit abuse.',
+  '<strong>A random key</strong> made by your app, sent with reports, flags and blocks, and whenever the app asks for the latest trail reports, so that people you blocked can be left out. We keep only a scrambled form of it, to know what is yours and to limit abuse.',
   '<strong>Photos</strong> are resized and stripped of hidden details, such as where and when they were taken, before they are stored. What the picture itself shows, such as faces or license plates, remains.',
   '<strong>Notification token:</strong> if you turn on notifications, the address Apple or Google gives your device so announcements can reach it. It is kept until Apple or Google tells us it no longer works.',
 ])}

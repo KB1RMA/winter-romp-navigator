@@ -12,6 +12,7 @@ import {
   TextRow,
 } from '@/components/form';
 import { ReportPhoto } from '@/components/ReportPhoto';
+import { agreeToTerms } from '@/components/terms';
 import { useNow } from '@/hooks/useNow';
 import { useReports } from '@/hooks/useReports';
 import { obstacleName, reportedId } from '@/model/obstacles';
@@ -61,12 +62,16 @@ const Editor = ({ own }: { own: OwnReport }) => {
               <ActionRow
                 label="Take a photo"
                 busyLabel="Preparing the photo…"
-                onPress={() => reportActions.takePhoto(id)}
+                onPress={async () => {
+                  if (await agreeToTerms()) await reportActions.takePhoto(id);
+                }}
               />
               <ActionRow
                 label="Choose a photo"
                 busyLabel="Preparing the photo…"
-                onPress={() => reportActions.choosePhoto(id)}
+                onPress={async () => {
+                  if (await agreeToTerms()) await reportActions.choosePhoto(id);
+                }}
               />
             </>
           ) : null}
@@ -97,8 +102,11 @@ const Editor = ({ own }: { own: OwnReport }) => {
             if (
               note.trim() !== report.note ||
               name.trim() !== (savedName ?? '')
-            )
+            ) {
+              if (!(await agreeToTerms())) return;
               await reportActions.edit(id, { note, name });
+            }
+
             router.back();
           }}
         />

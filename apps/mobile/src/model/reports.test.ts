@@ -212,3 +212,11 @@ test('hides a blocked person at once, and what else the server says is theirs', 
   assert.deepEqual([...blockedIds(newer)], ['a', 'b']);
   assert.deepEqual(photosWanted(newer).fetch, []);
 });
+
+test('keeps a block to send after its report leaves the list', () => {
+  const state = block(takeFeed(noReports, feed(listed('a'))), 'a', NOW);
+  const newer = takeFeed(state, feed(listed('b')));
+  assert.deepEqual(types(newer), ['block']);
+  const sent = taskDone(newer, first(newer));
+  assert.deepEqual(takeFeed(sent, feed(listed('b'))).blocked, []);
+});

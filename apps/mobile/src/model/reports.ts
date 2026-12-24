@@ -340,7 +340,10 @@ export const takeFeed = (state: ReportState, feed: ReportFeed): ReportState => {
     ),
     confirmed: state.confirmed.filter(stillListed),
     flagged: state.flagged.filter(stillListed),
-    blocked: state.blocked.filter(stillListed),
+    // One not sent yet stays, or the server would never hear of it.
+    blocked: state.blocked.filter(
+      (reaction) => !reaction.sent || stillListed(reaction),
+    ),
   };
 };
 
