@@ -32,6 +32,7 @@ import { SimulationBanner } from '@/components/SimulationBanner';
 import { Button, colors, showError } from '@/components/ui';
 import { useLocked } from '@/hooks/useAccount';
 import { useAppState } from '@/hooks/useAppState';
+import { useBackCloses } from '@/hooks/useBackCloses';
 import { useLive } from '@/hooks/liveContext';
 import { useDrive } from '@/hooks/useDrive';
 import { useDriveNotice } from '@/hooks/useDriveNotice';
@@ -82,6 +83,9 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
   const foreground = useForeground();
   useWrongWayAlert(foreground && isWrongWay(ahead?.direction ?? null, current));
   const [showLayers, setShowLayers] = useState(false);
+  useBackCloses(showLayers, () => {
+    setShowLayers(false);
+  });
   const [spot, setSpot] = useState<RememberedSpot | null>(null);
   // Without a speed, assume the truck is moving, so nothing invites typing.
   const stopped = current && (fix?.speed ?? Infinity) < STOPPED_SPEED;

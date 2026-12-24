@@ -12,6 +12,7 @@ import {
   Section,
   SwitchRow,
   TextRow,
+  rowPadding,
 } from '@/components/form';
 import { showError } from '@/components/ui';
 import { useTracks } from '@/hooks/useTracks';
@@ -48,7 +49,7 @@ const Editor = ({ track }: { track: SavedTrack }) => {
           }}
           maxLength={60}
         />
-        <Row alignment="center">
+        <Row alignment="center" modifiers={rowPadding}>
           <Text textStyle={{ fontSize: 17 }}>Difficulty</Text>
           <Spacer flexible />
           <Picker
