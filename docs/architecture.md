@@ -83,6 +83,19 @@ To correct another road, add a line to `romp-traced.geojson` with its `trailId`.
 
 Aerial photos are public domain, from the USGS National Map. Terrain comes from lidar: see [terrain.md](terrain.md).
 
+## Trail style
+
+`model/mapStyle.ts` holds what every map draws: flat, driving, 3D and web.
+
+- Arrows are drawn only on trails that run one way for their whole length. Where something is known but not settled, the trail gets a `?`. No setting turns either off.
+- People choose line thickness, colors, dimming, word and arrow size, and how the chosen trail stands out. `model/trailStyle.ts` holds the choices and `/trail-style` changes them. The screen opens from the layer picker.
+- The choices are saved in `MapLayers.trailStyle`, which older settings lack. `resolveTrailStyle` fills in whatever is missing or unknown.
+- Changes apply to running maps. 3D uses `applyTrailStyle`, which only sets properties: a layer removed and added again would cover those above. A layer that only some choices show, such as the glow, is always there.
+- Dimming darkens the ground pictures, never anything drawn over them.
+- Frozen-only trails keep a color of their own, even when every other trail has the same one.
+- Purple means simulated and gray means old in every style, so trails use neither.
+- The web map has no settings screen and uses the standard style.
+
 ## Driving view logic
 
 Pure functions in `apps/mobile/src/model`, tested with made-up drives in `navigation.test.ts`:
@@ -106,7 +119,7 @@ Pure functions in `apps/mobile/src/model`, tested with made-up drives in `naviga
 `/drive` is a full screen outside the tabs. `useDrive` feeds positions through the logic above once a second, and `DriveMap` moves the camera to match.
 
 - MapLibre Native has no 3D terrain, so the view is a tilted map over lidar shading, not real hills. Real hills have a view of their own: see [relief-3d.md](relief-3d.md).
-- Arrows are drawn only on trails that run one way for their whole length, so the map never disagrees with the cards.
+- As on every map, the view never disagrees with the cards about direction: see [Trail style](#trail-style).
 - Hidden layers stay mounted. One added again later would cover the trails. The terrain and photo share one layer and swap its picture, since each takes up to 64 MB of memory unpacked.
 - `course` is the way the truck last moved, and `facing` the way it points. The view follows `facing`, so sliding back down a hill does not spin the map.
 - iOS fits an area to the current tilt, so the map is flattened before it shows the whole event.
