@@ -64,7 +64,11 @@ const serve =
 export const startRelief = async (
   container: HTMLElement,
   readFile: ReadFile,
-  { layers, hillScale }: { layers: MapLayers; hillScale: number },
+  {
+    layers,
+    hillScale,
+    tablet = false,
+  }: { layers: MapLayers; hillScale: number; tablet?: boolean },
 ) => {
   const [worker, packed] = await Promise.all([
     readFile('worker').then(toBytes),
@@ -84,7 +88,7 @@ export const startRelief = async (
   const [northwest, , southeast] = aerialCorners.wide;
   const map = new ReliefMap({
     container,
-    style: reliefStyle(layers, hillScale),
+    style: reliefStyle(layers, hillScale, tablet),
     // Where to look until there is a position to follow.
     bounds: trailBounds,
     attributionControl: false,

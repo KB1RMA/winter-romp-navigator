@@ -36,7 +36,10 @@ import { useLive } from '@/hooks/liveContext';
 import { useDrive } from '@/hooks/useDrive';
 import { useDriveView } from '@/hooks/useDriveView';
 import { useDriveLayout } from '@/hooks/useDriveLayout';
+import { useForeground } from '@/hooks/useForeground';
 import { useNow } from '@/hooks/useNow';
+import { useWrongWayAlert } from '@/hooks/useWrongWayAlert';
+import { isWrongWay } from '@/model/wrongWay';
 
 /** Meters per second. GPS rarely reports exactly zero. */
 const STOPPED_SPEED = 0.7;
@@ -64,14 +67,16 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
   const now = useNow();
   const marks = useMapMarks({ now, practiceTrucks: practice?.trucks ?? null });
   // One choice of flat or 3D for the map and the driving view.
-  const { layers } = useAppState();
+  const { layers, speedStats } = useAppState();
   const threeD = Boolean(layers.threeD);
-  const [measuring, setMeasuring] = useState(false);
   /** How far the 3D camera leans over the land, for the compass. */
   const [tilt] = useState(() => new Animated.Value(0));
   /** Goes up to fit the whole area in 3D again. */
   const [restarts, setRestarts] = useState(0);
   const view = useDriveView(fix);
+  // Also while another screen, such as the trail style, covers this one: the truck is still moving.
+  const foreground = useForeground();
+  useWrongWayAlert(foreground && isWrongWay(ahead?.direction ?? null, current));
   const [showLayers, setShowLayers] = useState(false);
   const [spot, setSpot] = useState<RememberedSpot | null>(null);
   // Without a speed, assume the truck is moving, so nothing invites typing.
@@ -170,7 +175,7 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
               trailId={where.status === 'on' ? where.trailId : null}
               marks={marks}
               northUp={view.up === 'north'}
-              measuring={measuring}
+              measuring={speedStats}
               covered={{
                 top: top + (practice || simulating ? 56 : 0),
                 right: (landscape ? insets.right : 0) + (tablet ? 80 : 64),
@@ -300,17 +305,14 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
               },
             ]}
           >
-            <ScrollView style={styles.picker}>
+            <ScrollView
+              style={styles.picker}
+              contentContainerStyle={{ gap: 8 }}
+            >
               <LayerPicker
                 view={{
                   threeD,
                   onSwitch: switchView,
-                  relief: {
-                    measuring,
-                    onMeasure: () => {
-                      setMeasuring(!measuring);
-                    },
-                  },
                 }}
               />
             </ScrollView>

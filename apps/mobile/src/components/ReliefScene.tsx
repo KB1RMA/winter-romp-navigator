@@ -25,12 +25,14 @@ import {
   type ReliefView,
 } from '@/model/reliefScene';
 import {
-  casingColor,
+  applyTrailStyle,
   groundUrl,
   HAZE,
   switchedLayers,
+  WIDE_BRIGHTNESS,
 } from '@/model/reliefStyle';
 import { trailBounds, trails } from '@/model/trailMap';
+import { resolveTrailStyle, type TrailStyle } from '@/model/trailStyle';
 import { TRUCK_Y } from '@/model/driveView';
 
 type Props = {
@@ -92,7 +94,7 @@ const puckShape = ({ course, current }: ReliefTruck) => {
 };
 
 const useRelief = (
-  { layers, hillScale, readFile, onReady, onProblem }: Props,
+  { layers, hillScale, tablet, readFile, onReady, onProblem }: Props,
   containerRef: React.RefObject<HTMLDivElement | null>,
 ) => {
   const [map, setMap] = useState<Map | null>(null);
@@ -103,6 +105,7 @@ const useRelief = (
     const starting = startRelief(containerRef.current, readFile, {
       layers,
       hillScale,
+      tablet,
     });
     starting
       .then((started) => {
@@ -504,9 +507,17 @@ export default function ReliefScene(props: Props) {
   }, [map, hillScale]);
 
   const outlined = selectedTrailId ?? trailId;
+  // Every update from the app is a new object, so compare what was chosen, not the object.
+  const chosen = JSON.stringify(resolveTrailStyle(layers.trailStyle));
   useEffect(() => {
-    map?.setPaintProperty('trail-casing', 'line-color', casingColor(outlined));
-  }, [map, outlined]);
+    if (!map) return;
+    applyTrailStyle(map, {
+      style: JSON.parse(chosen) as TrailStyle,
+      tablet,
+      selectedTrailId: outlined,
+      wideBrightness: WIDE_BRIGHTNESS,
+    });
+  }, [map, chosen, tablet, outlined]);
 
   const ownLon = following ? undefined : own?.lon;
   const ownLat = own?.lat;

@@ -46,7 +46,7 @@ The web view won because it needs no new graphics library, and the same style ru
 
 ## What keeps it honest
 
-- **Hill scale.** The land is gentle, so hills are drawn 3× taller unless changed, from real height up to 5×. The choice is remembered. The factor shows in the layers menu, not on the map. It only stretches the picture: grades and distances in text come from the surveyed profiles.
+- **Hill scale.** The land is gentle, so hills are drawn 3× taller unless changed, from real height up to 5×. The choice is remembered. The factor shows in Map settings, not on the map. It only stretches the picture: grades and distances in text come from the surveyed profiles.
 - **Directions.** Arrows only where the whole trail has a settled direction. Anything known but not settled, and any trail that may be gone, gets a yellow `?`.
 - **Positions.** The truck turns gray by the same rule as the driving view. Other trucks carry their age. Made-up ones are purple, under the practice bar or the simulation banner.
 - **Beyond the survey.** The ground eases to one level over about 400 m and the photo there is faded. A line on screen says so when the trail or truck is out there.
@@ -54,7 +54,7 @@ The web view won because it needs no new graphics library, and the same style ru
 
 ## Measuring it on a real device
 
-The simulator uses the Mac's graphics, so its numbers say little. In a **release** build, choose 3D in the layers menu and turn on **Speed stats**.
+The simulator uses the Mac's graphics, so its numbers say little. In a **release** build, turn on **3D speed stats** in Map settings, then choose 3D in the layers menu.
 
 | Line                     | Meaning                                                                                         |
 | ------------------------ | ----------------------------------------------------------------------------------------------- |

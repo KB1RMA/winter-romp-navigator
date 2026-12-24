@@ -4,12 +4,11 @@
  *
  * Many names share the same ground, such as a hill on a longer trail. Ways out that run together count as one.
  */
+import { END_GAP_M } from './connect.mjs';
 import { toMeters } from './geometry.mjs';
 
 /** Lines this close run on the same ground. */
 const TOUCH_M = 8;
-/** Hand-drawn trails stop a little short of, or past, the trail they join. */
-const END_GAP_M = 25;
 const SAMPLE_M = 3;
 /** A stretch shared for longer than this has a junction at each end. */
 const SHARED_M = 40;
@@ -126,11 +125,10 @@ const contacts = (a, b) => {
   const near = samplesOf(a)
     .map((at) => ({ at, ...renameAt(locate(pointAt(a, at), b)) }))
     .filter(({ distance }) => distance <= TOUCH_M);
-  const together = runsOf(
-    near,
-    (last, next) => next.at - last.at > SHARED_M,
-  ).flatMap((run) =>
-    run.at(-1).at - run[0].at > SHARED_M
+  const runs = runsOf(near, (last, next) => next.at - last.at > SHARED_M);
+  const isShared = (run) => run.at(-1).at - run[0].at > SHARED_M;
+  const together = runs.flatMap((run) =>
+    isShared(run)
       ? [run[0], run.at(-1)]
       : [
           run.reduce((best, next) =>
@@ -142,9 +140,18 @@ const contacts = (a, b) => {
     .map((at) => ({ at, ...renameAt(locate(pointAt(a, at), b)) }))
     .filter(({ distance }) => distance <= END_GAP_M);
 
-  return [...together, ...ends, ...intersections(a, b)].map(
-    ({ at, otherAt }) => ({ at, otherAt }),
+  // Lines on the same ground weave across each other, or share points, without a junction there.
+  const crossings = intersections(a, b).filter(
+    ({ at }) =>
+      !runs.some(
+        (run) => isShared(run) && at > run[0].at && at < run.at(-1).at,
+      ),
   );
+
+  return [...together, ...ends, ...crossings].map(({ at, otherAt }) => ({
+    at,
+    otherAt,
+  }));
 };
 
 const renameAt = ({ at, distance }) => ({ otherAt: at, distance });

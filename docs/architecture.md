@@ -73,13 +73,32 @@ A position has a `source` (`app`, `aprs` or `mesh`). Only `app` is used today. A
 
 `npm run trails` builds one file from several maps:
 
-1. **Merge** (`merge.mjs`): the current GPX decides lines and names. The 2021 map adds difficulty, warnings and arrows where its lines run along the same path. Trails only on the 2021 map stay, marked unconfirmed.
-2. **Check**: if a recorded drive passes an arrow the wrong way, or runs 30 m against a trail's arrows, those arrows are hidden and the trail is marked disputed.
-3. **History** (`history.mjs`): each year is compared with the one before by where trails run, not by name.
+1. **Tidy** (`connect.mjs`): the GPX was drawn by hand. Lines in `data/romp-traced.geojson`, traced from the 2023 photo, replace the stretches they cover, and trail ends up to 25 m short of another trail are joined to it. Names and directions do not change, and the history keeps the lines as drawn.
+2. **Merge** (`merge.mjs`): the current GPX decides lines and names. The 2021 map adds difficulty, warnings and arrows where its lines run along the same path. Trails only on the 2021 map stay, marked unconfirmed.
+3. **Check**: if a recorded drive passes an arrow the wrong way, or runs 30 m against a trail's arrows, those arrows are hidden and the trail is marked disputed.
+4. **History** (`history.mjs`): each year is compared with the one before by where trails run, not by name.
+5. **Network** (`network.mjs`): where trails meet, the ways out of each junction, and grades. It goes in `navigation.generated.json`, which git ignores like the trails.
 
-4. **Network** (`network.mjs`): where trails meet, the ways out of each junction, and grades. It goes in `navigation.generated.json`, which git ignores like the trails.
+To correct another road, add a line to `romp-traced.geojson` with its `trailId`. Trace only what the photo clearly shows.
 
 Aerial photos are public domain, from the USGS National Map. Terrain comes from lidar: see [terrain.md](terrain.md).
+
+## Map settings
+
+The layer picker holds what people change while looking at a map: flat or 3D, the ground and photo year, and which layers show. What is set once is on `/map-settings`, which opens from the picker: trail style, hill height, the wrong-way warning and speed stats. Put a new setting there unless its effect has to be seen on the map while choosing.
+
+## Trail style
+
+`model/mapStyle.ts` holds what every map draws: flat, driving, 3D and web.
+
+- Arrows are drawn only on trails that run one way for their whole length. Where something is known but not settled, the trail gets a `?`. No setting turns either off or makes them appear later.
+- People choose line thickness, colors, dimming, word and arrow size, how far out markings appear, and how the chosen trail stands out. `model/trailStyle.ts` holds the choices and `/map-settings` changes them.
+- The choices are saved in `MapLayers.trailStyle`, which older settings lack. `resolveTrailStyle` fills in whatever is missing or unknown.
+- Changes apply to running maps. 3D uses `applyTrailStyle`, which only sets properties and zoom ranges: a layer removed and added again would cover those above. A layer that only some choices show, such as the glow, is always there.
+- Dimming darkens the ground pictures, never anything drawn over them.
+- Frozen-only trails keep a color of their own, even when every other trail has the same one.
+- Purple means simulated and gray means old in every style, so trails use neither.
+- The web map has no settings screen and uses the standard style.
 
 ## Driving view logic
 
@@ -104,7 +123,7 @@ Pure functions in `apps/mobile/src/model`, tested with made-up drives in `naviga
 `/drive` is a full screen outside the tabs. `useDrive` feeds positions through the logic above once a second, and `DriveMap` moves the camera to match.
 
 - MapLibre Native has no 3D terrain, so the view is a tilted map over lidar shading, not real hills. Real hills have a view of their own: see [relief-3d.md](relief-3d.md).
-- Arrows are drawn only on trails that run one way for their whole length, so the map never disagrees with the cards.
+- As on every map, the view never disagrees with the cards about direction: see [Trail style](#trail-style).
 - Hidden layers stay mounted. One added again later would cover the trails. The terrain and photo share one layer and swap its picture, since each takes up to 64 MB of memory unpacked.
 - `course` is the way the truck last moved, and `facing` the way it points. The view follows `facing`, so sliding back down a hill does not spin the map.
 - iOS fits an area to the current tilt, so the map is flattened before it shows the whole event.

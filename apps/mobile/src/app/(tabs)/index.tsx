@@ -40,7 +40,8 @@ export default function MapScreen() {
   const { tablet, controls } = useLayout();
   const mapPadding = useMapPadding();
   const cameraRef = useRef<CameraRef>(null);
-  const { session, sharingUntil, recordingId, layers, mapUp } = useAppState();
+  const { session, sharingUntil, recordingId, layers, mapUp, speedStats } =
+    useAppState();
   const { group, connected, simulating } = useLive();
   const threeD = Boolean(layers.threeD);
   // The driving view has a 3D map of its own, and two at once could run the device short of memory.
@@ -61,12 +62,13 @@ export default function MapScreen() {
   } | null>(null);
   const [restarts, setRestarts] = useState(0);
   const [northings, setNorthings] = useState(0);
-  const [measuring, setMeasuring] = useState(false);
   const tracks = useTracks();
   const now = useNow();
   const marks = useMapMarks({ now, tracks });
   const [showLayers, setShowLayers] = useState(false);
   const [showGroup, setShowGroup] = useState(false);
+  /** Measured, since an upright phone's panel is as tall as what is in it. */
+  const [overlayHeight, setOverlayHeight] = useState(0);
   const {
     following,
     showUser,
@@ -189,12 +191,14 @@ export default function MapScreen() {
     </>
   ) : null;
 
+  /** An upright phone's panel that someone opened, which moves the buttons into a row above it. */
+  const overlayOpen = !docked && Boolean(trail || obstacle || showLayers);
+
   /** What the buttons and panels cover, so the 3D land is centered in what is left. */
   const covered = {
     top: insets.top + (group || simulating ? 56 : 0),
-    right: insets.right + (tablet ? 80 : 60),
-    bottom:
-      docked || !(trail || obstacle || showLayers) ? 0 : insets.bottom + 210,
+    right: insets.right + (overlayOpen ? 0 : tablet ? 80 : 60),
+    bottom: overlayOpen ? insets.bottom + overlayHeight : 0,
     left: controls === 'beside' && panelOpen ? 0 : insets.left,
   };
 
@@ -202,6 +206,8 @@ export default function MapScreen() {
     <>
       {tablet || sharingUntil || recordingId ? <KeepScreenOn /> : null}
       <MapFrame
+        open={overlayOpen}
+        onCover={setOverlayHeight}
         map={
           <>
             <TrailMap
@@ -248,7 +254,7 @@ export default function MapScreen() {
                   own={showUser ? truck : null}
                   marks={marks}
                   selectedTrailId={trail?.id ?? null}
-                  measuring={measuring}
+                  measuring={speedStats}
                   covered={covered}
                   restarts={restarts}
                   northings={northings}
@@ -392,12 +398,6 @@ export default function MapScreen() {
                     threeD,
                     onSwitch: () => {
                       switchView().catch(showError);
-                    },
-                    relief: {
-                      measuring,
-                      onMeasure: () => {
-                        setMeasuring(!measuring);
-                      },
                     },
                   }}
                 />
