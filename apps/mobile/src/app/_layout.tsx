@@ -49,6 +49,10 @@ export default function RootLayout() {
           options={{ headerShown: false, gestureEnabled: false }}
         />
         <Stack.Screen
+          name="trail-style"
+          options={{ title: 'Trail style', headerBackTitle: 'Back' }}
+        />
+        <Stack.Screen
           name="join/[code]"
           options={{ title: 'Join a group', presentation: 'modal' }}
         />

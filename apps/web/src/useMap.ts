@@ -7,9 +7,14 @@ import {
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import { startRelief } from '@/components/reliefEngine';
 import type { MapLayers } from '@/model/mapLayers';
-import { historyLayers } from '@/model/mapStyle';
-import { casingColor, groundUrl, switchedLayers } from '@/model/reliefStyle';
+import { casingColor, historyLayers } from '@/model/mapStyle';
+import {
+  groundUrl,
+  switchedLayers,
+  WIDE_BRIGHTNESS,
+} from '@/model/reliefStyle';
 import { history } from '@/model/trailHistory';
+import { groundBrightness, resolveTrailStyle } from '@/model/trailStyle';
 import { loadFile } from './mapFiles';
 
 /** How far from a tap a trail still counts, in pixels. */
@@ -150,10 +155,11 @@ export const useMap = (
     // Past the survey the flat photo keeps its color; in 3D that ground is level, so it stays faded.
     const faded = threeD || layers.ground === 'terrain';
     map.setPaintProperty('photo-wide', 'raster-saturation', faded ? -0.85 : 0);
+    const style = resolveTrailStyle(layers.trailStyle);
     map.setPaintProperty(
       'photo-wide',
       'raster-brightness-max',
-      faded ? 0.7 : 1,
+      (faded ? WIDE_BRIGHTNESS : 1) * groundBrightness[style.background],
     );
 
     const show = (ids: string[], shown: boolean) => {

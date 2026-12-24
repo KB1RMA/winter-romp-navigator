@@ -109,6 +109,22 @@ test('a named hill on a longer trail shares its way out', () => {
   ]);
 });
 
+test('lines weaving over the same ground meet only at the ends of it', () => {
+  const { junctions } = buildNetwork(
+    map([
+      trail('main', MAIN),
+      trail('weave', [
+        [2, 100],
+        [-2, 150],
+        [2, 200],
+        [-2, 250],
+        [2, 300],
+      ]),
+    ]),
+  );
+  assert.equal(junctions.length, 2);
+});
+
 test('only a settled direction gets a way to drive', () => {
   const marked = (id, properties, arrows) =>
     buildNetwork(map([trail(id, MAIN, properties)], arrows)).trails[0].oneWay;

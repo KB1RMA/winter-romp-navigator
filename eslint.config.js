@@ -134,7 +134,7 @@ export default [
       ],
       '@typescript-eslint/no-require-imports': [
         'error',
-        { allow: ['\\.(jpg|png|pbf|bin|pmtiles)$'] },
+        { allow: ['\\.(jpg|png|pbf|bin|pmtiles|wav)$'] },
       ],
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/switch-exhaustiveness-check': 'error',

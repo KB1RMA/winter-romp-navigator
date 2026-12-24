@@ -29,6 +29,7 @@ import { useMapMarks } from '@/components/mapMarks';
 import { ReliefDrive } from '@/components/ReliefDrive';
 import { RoundButton } from '@/components/RoundButton';
 import { SimulationBanner } from '@/components/SimulationBanner';
+import { WrongWayAlertPicker } from '@/components/WrongWayAlertPicker';
 import { Button, colors, showError } from '@/components/ui';
 import { useLocked } from '@/hooks/useAccount';
 import { useAppState } from '@/hooks/useAppState';
@@ -36,7 +37,10 @@ import { useLive } from '@/hooks/liveContext';
 import { useDrive } from '@/hooks/useDrive';
 import { useDriveView } from '@/hooks/useDriveView';
 import { useDriveLayout } from '@/hooks/useDriveLayout';
+import { useForeground } from '@/hooks/useForeground';
 import { useNow } from '@/hooks/useNow';
+import { useWrongWayAlert } from '@/hooks/useWrongWayAlert';
+import { isWrongWay } from '@/model/wrongWay';
 
 /** Meters per second. GPS rarely reports exactly zero. */
 const STOPPED_SPEED = 0.7;
@@ -72,6 +76,9 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
   /** Goes up to fit the whole area in 3D again. */
   const [restarts, setRestarts] = useState(0);
   const view = useDriveView(fix);
+  // Also while another screen, such as the trail style, covers this one: the truck is still moving.
+  const foreground = useForeground();
+  useWrongWayAlert(foreground && isWrongWay(ahead?.direction ?? null, current));
   const [showLayers, setShowLayers] = useState(false);
   const [spot, setSpot] = useState<RememberedSpot | null>(null);
   // Without a speed, assume the truck is moving, so nothing invites typing.
@@ -300,7 +307,11 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
               },
             ]}
           >
-            <ScrollView style={styles.picker}>
+            <ScrollView
+              style={styles.picker}
+              contentContainerStyle={{ gap: 8 }}
+            >
+              <WrongWayAlertPicker />
               <LayerPicker
                 view={{
                   threeD,

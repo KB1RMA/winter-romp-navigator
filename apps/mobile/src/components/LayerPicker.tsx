@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { changeLayers } from '@/actions/mapActions';
 import { colors, showError } from '@/components/ui';
@@ -230,6 +231,16 @@ export const LayerPicker = ({ view }: Props) => {
           onPress={change({ water: !water })}
         />
       </View>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => {
+          router.push('/trail-style');
+        }}
+        style={styles.more}
+      >
+        <Ionicons name="color-palette" size={22} color={colors.forest} />
+        <Text style={styles.label}>Trail style</Text>
+      </Pressable>
     </View>
   );
 };
@@ -251,6 +262,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
+  },
+  more: {
+    minHeight: 52,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: colors.line,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
   },
   label: { fontSize: 15, fontWeight: '700', color: colors.text },
   hills: { flex: 1, textAlign: 'center' },

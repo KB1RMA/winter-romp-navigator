@@ -1,5 +1,6 @@
 // Turns the Romp maps into the data bundled in the app.
 //   data/romp.gpx           the current map; decides where trails run
+//   data/romp-traced.geojson  roads traced from the aerial photo, to correct that map's lines
 //   data/romp-2021.geojson  older map with directions, difficulty and warnings
 //   data/romp-2022.geojson, romp-2023.geojson  maps in between, for the trail history
 //   data/romp-drives.geojson  recorded drives, used to check those directions
@@ -7,6 +8,7 @@
 // Without them it uses a made-up sample (for CI and new contributors).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { tidyTrails } from './connect.mjs';
 import { readElevation } from './elevation.mjs';
 import { lastSeen, trailHistory } from './history.mjs';
 import { mergeMaps } from './merge.mjs';
@@ -39,8 +41,12 @@ const optional = (name) => {
 };
 
 const older = optional('romp-2021.geojson');
+// The history below compares the maps as drawn, so it keeps the untidied lines.
 const { unplacedArrows, ...map } = mergeMaps(
-  current,
+  {
+    ...current,
+    trails: tidyTrails(current.trails, optional('romp-traced.geojson')),
+  },
   older,
   optional('romp-drives.geojson'),
 );

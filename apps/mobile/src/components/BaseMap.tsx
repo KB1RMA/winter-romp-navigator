@@ -28,6 +28,7 @@ import { MAX_ZOOM, MIN_ZOOM } from '@/model/driveView';
 import { photoYearOf, SHARP_YEAR } from '@/model/mapLayers';
 import { switchedLayers, terrainLayers } from '@/model/mapStyle';
 import { contours, streams } from '@/model/terrain';
+import { groundBrightness, resolveTrailStyle } from '@/model/trailStyle';
 import { aerialCorners, trailBounds } from '@/model/trailMap';
 
 /** Keeps the trails clear of the tab bar, notch and anything else over the map. */
@@ -85,6 +86,9 @@ export const BaseMap = ({
   const { layers } = useAppState();
   const terrain = layers.ground === 'terrain';
   const photoYear = photoYearOf(layers);
+  // Only the ground pictures dim, never anything drawn over them.
+  const brightness =
+    groundBrightness[resolveTrailStyle(layers.trailStyle).background];
   const padding = useMapPadding(covered);
 
   const mapStyle = useMemo<StyleSpecification>(
@@ -142,7 +146,7 @@ export const BaseMap = ({
               'raster-fade-duration': 0,
               // Beyond the lidar, the photo fades back so the terrain stands out.
               'raster-saturation': terrain ? -0.85 : 0,
-              'raster-brightness-max': terrain ? 0.7 : 1,
+              'raster-brightness-max': (terrain ? 0.7 : 1) * brightness,
             }}
           />
         </ImageSource>
@@ -155,7 +159,10 @@ export const BaseMap = ({
           <Layer
             id="ground"
             type="raster"
-            paint={{ 'raster-fade-duration': 0 }}
+            paint={{
+              'raster-fade-duration': 0,
+              'raster-brightness-max': brightness,
+            }}
           />
         </ImageSource>
         {photoTiles ? (
@@ -165,7 +172,10 @@ export const BaseMap = ({
               id="sharp-photo"
               type="raster"
               layout={visible(!terrain && photoYear === SHARP_YEAR)}
-              paint={{ 'raster-fade-duration': 0 }}
+              paint={{
+                'raster-fade-duration': 0,
+                'raster-brightness-max': brightness,
+              }}
             />
           </RasterSource>
         ) : null}

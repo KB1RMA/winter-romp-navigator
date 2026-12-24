@@ -32,14 +32,7 @@ export const changeLabels: Record<TrailChange, string> = {
   same: 'Unchanged',
 };
 
-export const changeColors: Record<TrailChange, string> = {
-  new: '#51CF66',
-  rerouted: '#FFD43B',
-  renamed: '#74C0FC',
-  split: '#74C0FC',
-  dropped: '#FF6B6B',
-  same: '#CED4DA',
-};
+export { changeColors } from './changeColors';
 
 /** Trails that differ from the year before, grouped by kind of change. */
 export const changesIn = ({ trails }: YearMap) =>
