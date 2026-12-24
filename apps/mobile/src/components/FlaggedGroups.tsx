@@ -1,4 +1,6 @@
+import { Alert } from 'react-native';
 import { ActionRow, InfoRow, Paragraph, Section } from '@/components/form';
+import { showError } from '@/components/ui';
 import { groupActions } from '@/actions/groupActions';
 import { useFlaggedGroups } from '@/hooks/useFlaggedGroups';
 
@@ -44,9 +46,24 @@ export const FlaggedGroups = ({ organizerKey }: { organizerKey: string }) => {
               <ActionRow
                 label="Remove from the map"
                 danger
-                onPress={async () => {
-                  await groupActions.removeGroup(organizerKey, id);
-                  await refresh();
+                onPress={() => {
+                  Alert.alert(
+                    `Remove ${name}?`,
+                    "People outside the group won't see it again for as long as it exists. This can't be undone.",
+                    [
+                      { text: 'Cancel', style: 'cancel' },
+                      {
+                        text: 'Remove',
+                        style: 'destructive',
+                        onPress: () => {
+                          groupActions
+                            .removeGroup(organizerKey, id)
+                            .then(refresh)
+                            .catch(showError);
+                        },
+                      },
+                    ],
+                  );
                 }}
               />
             </>

@@ -7,6 +7,7 @@ import { newSpot, reportActions } from '@/actions/reportActions';
 import { conditionStyles } from '@/components/conditionStyles';
 import { TERMS_SUMMARY } from '@/components/terms';
 import { Button, colors, showError } from '@/components/ui';
+import { useAppState } from '@/hooks/useAppState';
 import { useLayout } from '@/hooks/useLayout';
 import { useReports } from '@/hooks/useReports';
 import { formatAhead } from '@/model/driveText';
@@ -57,6 +58,7 @@ const Notice = () => (
 export const ReportPicker = ({ about, at, onReported }: Props) => {
   const { tablet } = useLayout();
   const { obstacles, noticeSeen } = useReports();
+  const { termsAcceptedAt } = useAppState();
   // Settled once, so that buttons never move under a finger.
   const [{ choices, suggested }] = useState(() => {
     if ('obstacle' in about) return { choices: [], suggested: about.obstacle };
@@ -80,7 +82,8 @@ export const ReportPicker = ({ about, at, onReported }: Props) => {
   const [choosing, setChoosing] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  if (!noticeSeen) return <Notice />;
+  // Someone may have read the notice before it asked them to agree.
+  if (!noticeSeen || termsAcceptedAt === null) return <Notice />;
 
   if (choosing)
     return (
