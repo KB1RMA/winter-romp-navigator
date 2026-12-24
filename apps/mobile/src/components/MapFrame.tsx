@@ -1,5 +1,10 @@
 import type { ReactElement, ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import {
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@/components/ui';
 import { useLayout } from '@/hooks/useLayout';
@@ -15,10 +20,30 @@ type Props = {
   panel: ReactElement | null;
   /** What stays on a docked map whether or not the panel is open. Not shown over an upright phone. */
   pinned?: ReactNode;
+  /**
+   * Over an upright phone, puts the buttons in a row, which leaves the height to the panel. For a panel someone opened.
+   * A docked map takes no notice.
+   */
+  open?: boolean;
+  /** How far up an upright phone's buttons and panel reach from the bottom safe area, in points. */
+  onCover?: (height: number) => void;
 };
 
-export const MapFrame = ({ map, tools, panel, pinned }: Props) => {
+/** Below the top safe area, enough to clear the compass and the banners beside it. */
+const TOP_CLEAR = 96;
+/** The most of the screen an open panel takes, so some map always shows. */
+const PANEL_SHARE = 0.6;
+
+export const MapFrame = ({
+  map,
+  tools,
+  panel,
+  pinned,
+  open = false,
+  onCover,
+}: Props) => {
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const { tablet, controls } = useLayout();
 
   if (controls === 'overlay') {
@@ -26,13 +51,34 @@ export const MapFrame = ({ map, tools, panel, pinned }: Props) => {
       <View style={styles.frame}>
         {map}
         <View
-          style={[styles.overlay, { bottom: insets.bottom + 12 }]}
+          style={[
+            styles.overlay,
+            styles.bounded,
+            { top: insets.top + TOP_CLEAR, bottom: insets.bottom + 12 },
+          ]}
           pointerEvents="box-none"
         >
-          <View style={styles.tools} pointerEvents="box-none">
-            {tools}
+          <View
+            style={styles.stack}
+            pointerEvents="box-none"
+            onLayout={({ nativeEvent }) => {
+              onCover?.(Math.round(nativeEvent.layout.height) + 12);
+            }}
+          >
+            <View
+              style={open ? styles.toolRow : styles.tools}
+              pointerEvents="box-none"
+            >
+              {tools}
+            </View>
+            <ScrollView
+              style={[styles.scroll, { maxHeight: height * PANEL_SHARE }]}
+              contentContainerStyle={styles.stackGap}
+              keyboardShouldPersistTaps="handled"
+            >
+              {panel}
+            </ScrollView>
           </View>
-          {panel}
         </View>
       </View>
     );
@@ -101,6 +147,18 @@ const styles = StyleSheet.create({
   frame: { flex: 1, backgroundColor: '#3E4A3C' },
   overlay: { position: 'absolute', left: 12, right: 12, bottom: 12, gap: 10 },
   tools: { alignSelf: 'flex-end', gap: 10 },
+  /** Holds the buttons and panel at the bottom, and never lets them past its top. */
+  bounded: { justifyContent: 'flex-end' },
+  stack: { flexShrink: 1, gap: 10 },
+  stackGap: { gap: 10 },
+  /** Six buttons just fit across a 375 point phone. A narrower one wraps them. */
+  toolRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
+    gap: 6,
+  },
+  scroll: { flexGrow: 0, flexShrink: 1 },
   /** One column of round buttons is taller than a phone on its side. */
   twoColumns: {
     flexDirection: 'row',

@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { MemberDetails, Position } from '@romp/shared';
 import type { MapUp } from '@/model/driveView';
 import { defaultLayers, type MapLayers } from '@/model/mapLayers';
+import type { WrongWayAlert } from '@/model/wrongWay';
 
 export type Session = { code: string; memberId: string; token: string };
 
@@ -27,6 +28,8 @@ export type AppState = {
   layers: MapLayers;
   /** Which way is up on the driving map. */
   mapUp: MapUp;
+  /** How to warn when driving a one-way trail the wrong way. */
+  wrongWayAlert: WrongWayAlert;
 };
 
 const KEY = 'romp-state';
@@ -40,6 +43,7 @@ const initial: AppState = {
   lastSent: null,
   layers: defaultLayers,
   mapUp: 'heading',
+  wrongWayAlert: 'sound',
 };
 
 let state = initial;
