@@ -28,7 +28,10 @@ export default function AccountLayout() {
         name="index"
         options={{ title: 'Account', headerRight: CloseButton }}
       />
-      <Stack.Screen name="sign-in" options={{ title: 'Sign in' }} />
+      <Stack.Screen
+        name="sign-in"
+        options={{ title: 'Sign in', headerRight: CloseButton }}
+      />
       <Stack.Screen name="email" options={{ title: 'Email address' }} />
       <Stack.Screen name="ask" options={{ title: 'Ask to join' }} />
       <Stack.Screen
