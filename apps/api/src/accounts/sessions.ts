@@ -1,5 +1,7 @@
-import type { Connection } from '@romp/shared';
+import { type Connection, isRelay } from '@romp/shared';
 import { createAuth } from './auth';
+import { emailSender } from './email';
+import { type ConnectedAccount, revokeLater } from './providers';
 
 export type User = {
   id: string;
@@ -29,10 +31,10 @@ export const sessionOf = async (
   env: Env,
   headers: Headers,
   origin = ANY_ORIGIN,
-): Promise<{ user: User; session: string } | null> => {
-  const found = await createAuth(env, origin, {
+): Promise<{ user: User; session: string; renewed: Headers } | null> => {
+  const { response: found, headers: renewed } = await createAuth(env, origin, {
     withProviders: false,
-  }).api.getSession({ headers });
+  }).api.getSession({ headers, returnHeaders: true });
   if (!found) return null;
   const { id, email: address, emailVerified } = found.user;
   const email = emailVerified ? address : null;
@@ -44,6 +46,8 @@ export const sessionOf = async (
       administrator: email !== null && (await isAdministrator(env.DB, email)),
     },
     session: found.session.id,
+    // For browsers: a cookie that lasts as long as the session, which each use makes longer.
+    renewed,
   };
 };
 
@@ -68,12 +72,39 @@ export const connectionsOf = async (db: D1Database, userId: string) => {
 };
 
 /**
+ * Disconnects a provider, unless that could leave no way in. A relay address does not count as
+ * one: it gets our codes only while Apple knows our sending domain. All in one statement, so two
+ * at the same moment cannot remove the last two.
+ */
+export const disconnect = async (
+  env: Env,
+  { id, email }: User,
+  connectionId: string,
+) => {
+  const getsCodes =
+    email !== null && !isRelay(email) && emailSender(env) !== null;
+  const removed = await env.DB.prepare(
+    `DELETE FROM "account" WHERE "id" = ?1 AND "userId" = ?2
+       AND (?3 OR (SELECT COUNT(*) FROM "account" WHERE "userId" = ?2) > 1)
+     RETURNING "providerId", "accountId", "refreshToken"`,
+  )
+    .bind(connectionId, id, getsCodes ? 1 : 0)
+    .first<ConnectedAccount>();
+  if (removed) revokeLater(env, removed);
+
+  return removed !== null;
+};
+
+/**
  * Sessions, links, requests and connections go with the user, and the library tells the
  * providers. The organizer's registrations stay.
  */
 export const deleteUser = async (env: Env, { id, email }: User) => {
   await env.DB.batch([
     env.DB.prepare('DELETE FROM administrators WHERE email = ?').bind(email),
+    env.DB.prepare(
+      'DELETE FROM devices WHERE session_id IN (SELECT "id" FROM "session" WHERE "userId" = ?)',
+    ).bind(id),
     // Codes not used yet, which are kept next to the address they went to. Not LIKE: D1 takes
     // patterns of 50 bytes at most, and this is longer.
     env.DB.prepare(

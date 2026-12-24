@@ -77,9 +77,7 @@
     },
     "android": {
       "package": "me.winterromp.navigator",
-      "blockedPermissions": [
-        "android.permission.SYSTEM_ALERT_WINDOW"
-      ],
+      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
       "adaptiveIcon": {
         "backgroundColor": "#0E1A24",
         "foregroundImage": "./assets/android-icon-foreground.png",

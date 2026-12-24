@@ -29,14 +29,16 @@ So an email address does not identify one person or one vehicle. Someone may reg
 | Google        | Google says it is verified **and** runs it: Gmail, or an organization on Google. For others it only knows that it was checked once |
 | Facebook      | Never. Facebook does not say whether an address was confirmed, so we do not ask for it                                             |
 
-Registrations and administrators are found by address, so only a proven one counts. Without one, the account works, and the person can add the address they registered with. They prove it with a code. They can also connect more ways to sign in, and disconnect all but the last.
+Registrations and administrators are found by address, so only a proven one counts. Without one, the account works, and the person can add the address they registered with. They prove it with a code. They can also connect more ways to sign in. The last one can be disconnected only if there is an address that gets our codes, and an Apple relay address does not count as one.
 
-Two ways to sign in become one account only when both prove the same address, or when someone connects them on purpose.
+Two ways to sign in become one account only when both prove the same address, or when someone connects them on purpose. Before that, a page names the account, because anyone could send their own link to someone else.
 
 ### Rules the code keeps
 
 - **Only listed endpoints of the library are open** (`src/accounts/sign-in.ts`), and only the fields we check get through.
 - A code is six digits, works once, for 10 minutes and five guesses, and is stored encrypted. An address gets five an hour, and a network asks for 10 a minute. The answer is the same for every address.
+- The endpoints that sign someone in take only JSON, which a form on another website cannot send.
+- The app's browser is passed on only to a sign-in the app itself started. It gets no session of its own.
 - A session ends after 180 days without use. The app keeps it in the device's secure storage and sends it in a header. Browsers keep it in a cookie that scripts cannot read.
 - Names, pictures, IP addresses and the providers' tokens are not kept. The exception is Apple's refresh token, encrypted, because Apple wants it revoked when an account is deleted.
 - **`AUTH_SECRET` signs sessions and encrypts codes.** The API refuses to sign anyone in when it is missing or short. Changing it signs everyone out.
@@ -59,6 +61,7 @@ Each button appears once all of its secrets are set. Set them from `apps/api` wi
 | [Facebook](https://developers.facebook.com/apps)                   | `<API address>/v1/auth/callback/facebook` | `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`                         |
 
 - **Apple:** turn on Sign in with Apple for the app's identifier, then make a **Services ID** that belongs to it, with the API's domain and return address. `APPLE_SERVICE_ID` is that ID, not the app's bundle identifier: iPhone, Android and the web all go through Apple's page. Make a key for Sign in with Apple, which is separate from the push key, and set it with `npx wrangler secret put APPLE_KEY < AuthKey_XXXXXXXXXX.p8`.
+  For codes to reach people who chose "Hide My Email", also add the domain and address in `EMAIL_FROM` under **Sign in with Apple for Email Communication** ([Apple's steps](https://developer.apple.com/help/account/capabilities/configure-private-email-relay-service)). Without it Apple drops those emails, and they can sign in only with Apple.
 - **Google:** make an OAuth client of type **Web application**, for the phone apps too. The only scopes are `openid` and `email`. Publish the consent screen, or only listed testers can sign in.
 - **Facebook:** add Facebook Login. Only `public_profile` is used. Before the app can go live, Facebook wants a privacy policy (`<API address>/privacy`) and a data deletion address (`<API address>/account`).
 - **If the web map lets members in** (see [web.md](web.md#let-members-in)), register the same three addresses on its domain too.
@@ -67,7 +70,7 @@ Each button appears once all of its secrets are set. Set them from `apps/api` wi
 
 ### A way in for app reviewers
 
-Apple's and Google's reviewers cannot read our email. Set the secrets `REVIEW_EMAIL`, an address you made up for them, and `REVIEW_CODE`, six random digits. That address then signs in with that code, and nothing is emailed. It works for one address only, never for an administrator, and guesses are limited as for any code. Delete both secrets when no review is running.
+Apple's and Google's reviewers cannot read our email. Set the secrets `REVIEW_EMAIL`, an address you made up for them, and `REVIEW_CODE`, six random digits. That address then signs in with that code, and nothing is emailed. It works for one address only, never for an administrator, and guesses are limited as for any code. If access is set to `registered`, also [import a registration](#importing-registrations) with that address. Approving a request is not enough: reviewers test deleting the account, which deletes the approval with it. Delete both secrets when no review is running.
 
 ### Sending email
 
@@ -233,18 +236,18 @@ Turn it on before the event rather than during it, so that people without access
 
 ## Personal data
 
-| Data                                                   | Who sees it                                | Deleted                                                              |
-| ------------------------------------------------------ | ------------------------------------------ | -------------------------------------------------------------------- |
-| Email address, and ids from Apple, Google and Facebook | The person; administrators see the address | With the account, or after 18 months without use                     |
-| Administrator's email address                          | Holders of the organizer key               | When they are removed, or with their account                         |
-| Registration: email, name, vehicle, party size         | People linked to it, administrators        | July 1 after the event                                               |
-| Request to join: name and message                      | The person, administrators                 | July 1 after the event, or with the account                          |
-| Session and device                                     | Nobody                                     | At sign-out (the device stays, for announcements), or after 180 days |
-| Sign-in code                                           | Nobody                                     | Within a day or so of asking                                         |
+| Data                                                   | Who sees it                                | Deleted                                                                                |
+| ------------------------------------------------------ | ------------------------------------------ | -------------------------------------------------------------------------------------- |
+| Email address, and ids from Apple, Google and Facebook | The person; administrators see the address | With the account, or after 18 months without use                                       |
+| Administrator's email address                          | Holders of the organizer key               | When they are removed, or when they delete their account. Never for lack of use        |
+| Registration: email, name, vehicle, party size         | People linked to it, administrators        | July 1 after the event                                                                 |
+| Request to join: name and message                      | The person, administrators                 | July 1 after the event, or with the account                                            |
+| Session and device                                     | Nobody                                     | At sign-out (the device stays, for announcements), after 180 days, or with the account |
+| Sign-in code                                           | Nobody                                     | Within a day or so of asking                                                           |
 
 People linked to a registration see its name, vehicle and party size, but not its email address. A daily job does the timed deletions. Cloudflare's database backups keep deleted rows for 7 more days, or 30 on the paid plan.
 
-**Deleting an account** happens in the app and takes effect at once, as [Apple](https://developer.apple.com/support/offering-account-deletion-in-your-app) and [Google](https://support.google.com/googleplay/android-developer/answer/13327111) require. It removes the user, sessions, connections, links, request, codes and any administrator role, and tells Apple and Facebook. The app first leaves the group and takes back the reports made on that device. The organizer's registration entry stays until July 1, and the app says so. The same can be done without the app at `<API address>/account`, which Google requires.
+**Deleting an account** happens in the app and takes effect at once, as [Apple](https://developer.apple.com/support/offering-account-deletion-in-your-app) and [Google](https://support.google.com/googleplay/android-developer/answer/13327111) require. It removes the user, sessions and their phones' notification tokens, connections, links, request, codes and any administrator role, and tells Apple and Facebook. The app first leaves the group, withdraws a request to join one, and takes back the reports made on that device. If any of that fails, the account stays and the person can try again, because reports cannot be deleted without one. The organizer's registration entry stays until July 1, and the app says so. The same can be done without the app at `<API address>/account`, which Google requires.
 
 The server checks for a session before it accepts a report or lets someone join a group, but does not store who it was. Accounts stay unconnected to groups, positions and [trail reports](reports.md), so nobody can look up where a person has been.
 
@@ -252,32 +255,32 @@ The server checks for a session before it accepts a report or lets someone join 
 
 All under `/v1`. "Session" and "Administrator" mean `Authorization: Bearer <session token>`.
 
-| Request                                                | From          | Does                                               |
-| ------------------------------------------------------ | ------------- | -------------------------------------------------- |
-| `GET /sign-in/options`                                 | Anyone        | The ways to sign in this server is set up for      |
-| `POST /auth/email-otp/send-verification-otp`           | Anyone        | Emails a code                                      |
-| `POST /auth/sign-in/email-otp`                         | Anyone        | Trades the code for a session                      |
-| `POST /auth/sign-in/social`                            | Anyone        | Starts a sign-in with a provider                   |
-| `GET /auth/expo-authorization-proxy`                   | Anyone        | Sends the app's browser on to the provider         |
-| `GET`, `POST /auth/callback/:provider`                 | Anyone        | Where the provider sends them back                 |
-| `POST /auth/link-social`, `/auth/unlink-account`       | Session       | Connects or disconnects a provider                 |
-| `POST /auth/email-otp/request-email-change`            | Session       | Emails a code to a new address                     |
-| `POST /auth/email-otp/change-email`                    | Session       | Changes to that address                            |
-| `GET /access`                                          | Anyone        | The setting, and whether the caller has access     |
-| `GET /account`                                         | Session       | Email, registrations and request                   |
-| `DELETE /account`                                      | Session       | Deletes the account                                |
-| `DELETE /account/session`                              | Session       | Signs out                                          |
-| `PUT /account/device`                                  | Session       | Says this phone is theirs                          |
-| `PUT /account/access-request`                          | Session       | Asks to join, or edits a pending request           |
-| `GET /admin/access-requests`                           | Administrator | This year's requests                               |
-| `POST /admin/access-requests/:userId/approve`          | Administrator | Approves, and links a registration if one is given |
-| `POST /admin/access-requests/:userId/decline`          | Administrator | Declines                                           |
-| `GET /admin/registrations`                             | Administrator | This year's registrations, and who is linked       |
-| `POST /admin/registrations/import`                     | Administrator | Imports, or previews with `dryRun`                 |
-| `PUT`, `DELETE /admin/registrations/:id/links/:userId` | Administrator | Links or unlinks by hand                           |
-| `GET`, `POST /admin/administrators`                    | Organizer key | Lists or adds administrators                       |
-| `DELETE /admin/administrators/:id`                     | Organizer key | Removes one                                        |
-| `PUT /admin/access`                                    | Organizer key | Sets `open` or `registered`                        |
+| Request                                                | From          | Does                                                                      |
+| ------------------------------------------------------ | ------------- | ------------------------------------------------------------------------- |
+| `GET /sign-in/options`                                 | Anyone        | The ways to sign in this server is set up for                             |
+| `POST /auth/email-otp/send-verification-otp`           | Anyone        | Emails a code                                                             |
+| `POST /auth/sign-in/email-otp`                         | Anyone        | Trades the code for a session                                             |
+| `POST /auth/sign-in/social`                            | Anyone        | Starts a sign-in with a provider                                          |
+| `GET /auth/expo-authorization-proxy`                   | Anyone        | Sends the app's browser on to the provider, for a sign-in the app started |
+| `GET`, `POST /auth/callback/:provider`                 | Anyone        | Where the provider sends them back                                        |
+| `POST /auth/link-social`, `/auth/unlink-account`       | Session       | Connects or disconnects a provider                                        |
+| `POST /auth/email-otp/request-email-change`            | Session       | Emails a code to a new address                                            |
+| `POST /auth/email-otp/change-email`                    | Session       | Changes to that address                                                   |
+| `GET /access`                                          | Anyone        | The setting, and whether the caller has access                            |
+| `GET /account`                                         | Session       | Email, registrations and request                                          |
+| `DELETE /account`                                      | Session       | Deletes the account                                                       |
+| `DELETE /account/session`                              | Session       | Signs out                                                                 |
+| `PUT /account/device`                                  | Session       | Says this phone is theirs                                                 |
+| `PUT /account/access-request`                          | Session       | Asks to join, or edits a pending request                                  |
+| `GET /admin/access-requests`                           | Administrator | This year's requests                                                      |
+| `POST /admin/access-requests/:userId/approve`          | Administrator | Approves, and links a registration if one is given                        |
+| `POST /admin/access-requests/:userId/decline`          | Administrator | Declines                                                                  |
+| `GET /admin/registrations`                             | Administrator | This year's registrations, and who is linked                              |
+| `POST /admin/registrations/import`                     | Administrator | Imports, or previews with `dryRun`                                        |
+| `PUT`, `DELETE /admin/registrations/:id/links/:userId` | Administrator | Links or unlinks by hand                                                  |
+| `GET`, `POST /admin/administrators`                    | Organizer key | Lists or adds administrators                                              |
+| `DELETE /admin/administrators/:id`                     | Organizer key | Removes one                                                               |
+| `PUT /admin/access`                                    | Organizer key | Sets `open` or `registered`                                               |
 
 `/account`, outside `/v1`, is the same for browsers: sign in, sign out and delete the account, without scripts.
 
@@ -290,7 +293,7 @@ Signing in is tested for real, against pretend providers, without a switch in th
 - **Unit and API tests** (`npm test`) run the Worker with stand-ins for the providers' servers.
 - **End-to-end tests** (`npm run test:e2e -w apps/api`) sign in through a browser as the app, the account page and the web map do.
 
-`apps/api/e2e/worker.ts` is **a Worker of its own** that wraps the real one unchanged. It replaces what is outside: the three providers and the email service. The pretend providers check the one-time code, the return address and PKCE, and sign their tokens, so the real code has to get those right. It answers only on `localhost`, reaches nothing on the internet, and has no deploy command. `npm run check:bundle -w apps/api` builds what would be deployed and fails if any of it is in there. CI runs all of these.
+`apps/api/e2e/worker.ts` is **a Worker of its own** that wraps the real one unchanged. It replaces what is outside: the three providers and the email service. The pretend providers check the one-time code, the return address and PKCE, and sign their tokens, so the real code has to get those right. It answers only on `localhost`, reaches nothing on the internet, and has no deploy command. `npm run check:bundle -w apps/api` builds both Workers as a deploy does, and fails if one contains a file from `e2e/` or `test/`, or a setting such as `LOG_EMAILS`. CI runs all of these, and every deployment runs the last.
 
 To try the app against it, with people to sign in as and no credentials:
 
@@ -308,7 +311,7 @@ What this cannot show: that the providers' own settings are right, and how their
 
 ## What is left
 
-1. **Set `AUTH_SECRET`** on each server, before deploying this version: `openssl rand -base64 32 | npx wrangler secret put AUTH_SECRET`.
+1. **Set `AUTH_SECRET`** on each server, before deploying this version. Deployment stops before touching the database if it is missing: `openssl rand -base64 32 | npx wrangler secret put AUTH_SECRET`.
 2. **[Set up Resend](#setting-up-resend)** and the [providers](#setting-up-apple-google-and-facebook), then try each on a real iPhone, a real Android phone and the web.
 3. **Decide** who the administrators are, and [add the first one](#adding-the-first-administrator).
 4. **Agree with the organizer** on sharing registrations and telling attendees.

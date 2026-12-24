@@ -84,10 +84,38 @@ test('does not take the word of a provider for an address it does not run', asyn
 test('deletes an account for good', async ({ page, request }) => {
   await signInWithCode(page, request, 'robin@example.com');
   const cookies = await page.context().cookies(API);
+  // Nothing happens until they say they mean it.
+  await press(page, 'Delete my account');
+  await expect(page.getByText('Email: robin@example.com')).toBeVisible();
+  await page.getByLabel('I want to delete my account for good').check();
   await press(page, 'Delete my account');
   await expect(page.getByText('Your account is deleted')).toBeVisible();
 
   await page.context().addCookies(cookies);
+  await page.goto(`${API}/account`);
+  await expect(page.getByLabel('Email address')).toBeVisible();
+});
+
+test('another website cannot sign a visitor in to its own account', async ({
+  page,
+  request,
+}) => {
+  const email = 'taken@example.com';
+  await request.post(`${API}/v1/auth/email-otp/send-verification-otp`, {
+    data: { email, type: 'sign-in' },
+  });
+  const otp = await codeSentTo(request, email);
+  // A form that sends text which happens to be JSON: {"email":…,"otp":…,"x":"="}
+  const name = `{"email":"${email}","otp":"${otp}","x":"`;
+  await page.goto('http://127.0.0.1:8788/privacy');
+  await page.setContent(
+    `<form method="post" enctype="text/plain" action="${API}/v1/auth/sign-in/email-otp"><input type="hidden" name='${name}' value='"}'><button>Go</button></form>`,
+  );
+  const [response] = await Promise.all([
+    page.waitForResponse(/sign-in\/email-otp/),
+    press(page, 'Go'),
+  ]);
+  expect(response.status()).toBe(400);
   await page.goto(`${API}/account`);
   await expect(page.getByLabel('Email address')).toBeVisible();
 });

@@ -1,19 +1,17 @@
 import type { Provider } from '@romp/shared';
 import { signedOut, withAnonymousAccess } from '@/model/access';
-import { removeReport } from '@/model/reports';
 import { accountApi } from '@/services/accountApi';
 import { ApiError, api } from '@/services/api';
 import { authClient } from '@/services/authClient';
 import { forgetGroup } from '@/services/location';
 import { refreshPushToken } from '@/services/push';
-import { syncReports } from '@/services/reportSync';
+import { takeBackReports } from '@/services/reportSync';
 import {
-  accountReady,
   getAccountState,
+  reloadToken,
   setAccountState,
 } from '@/storage/accountState';
-import { getState } from '@/storage/appState';
-import { changeReports, getReportState } from '@/storage/reportStore';
+import { getState, setState } from '@/storage/appState';
 
 const hasEnded = (error: unknown) =>
   error instanceof ApiError && error.status === 401;
@@ -35,7 +33,7 @@ const signedIn = async <T>(run: (token: string) => Promise<T>): Promise<T> => {
 
 /** Asks the server again. With no signal it fails, and everything stays as it was. */
 const refresh = async () => {
-  await accountReady;
+  await reloadToken();
   const { token } = getAccountState();
 
   if (token) {
@@ -59,27 +57,31 @@ const enter = async (token: string) => {
   await refresh();
 };
 
-/** Carries on if the server refuses, but not if it could not be reached. */
-const unlessRefused = (error: unknown) => {
-  if (!(error instanceof ApiError) || error.status === 0) throw error;
+/** What it says once a group or request is gone. */
+const GONE = [401, 403, 404, 409];
+
+/** Carries on if there is nothing left to leave, but not if the server was busy or out of reach. */
+const unlessGone = (error: unknown) => {
+  if (!(error instanceof ApiError) || !GONE.includes(error.status)) throw error;
   console.warn(error);
 };
 
 /** What this device posted is not tied to the account on the server, so it goes first. */
 const removeTraces = async () => {
-  const { session } = getState();
+  const { session, joinRequest } = getState();
 
   if (session) {
-    await api.leaveGroup(session).catch(unlessRefused);
+    await api.leaveGroup(session).catch(unlessGone);
     await forgetGroup();
   }
 
-  const { own } = getReportState();
-  if (own.length === 0) return;
-  await changeReports((state) =>
-    own.reduce((before, { id }) => removeReport(before, id), state),
-  );
-  await syncReports().catch(unlessRefused);
+  // Otherwise a member could still let them in, name and truck included.
+  if (joinRequest?.status === 'pending') {
+    await api.cancelRequest(joinRequest).catch(unlessGone);
+    await setState({ joinRequest: null });
+  }
+
+  await takeBackReports();
 };
 
 /** Everything someone can do with their account. */

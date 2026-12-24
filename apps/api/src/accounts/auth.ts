@@ -60,6 +60,10 @@ type AuthSettings = {
   fixedCode?: string | undefined;
 };
 
+/** The generated type says it is always there, but someone has to set it first. */
+export const hasSecret = ({ AUTH_SECRET }: Partial<Env>) =>
+  (AUTH_SECRET?.length ?? 0) >= MIN_SECRET_LENGTH;
+
 /**
  * Better Auth, which does all of the signing in. `origin` is where this server was reached.
  * See docs/accounts.md for what is set here and why.
@@ -69,8 +73,7 @@ export const createAuth = (
   origin: string,
   { withProviders = true, fixedCode }: AuthSettings = {},
 ) => {
-  if (env.AUTH_SECRET.length < MIN_SECRET_LENGTH)
-    throw fail(503, 'Signing in is not set up yet');
+  if (!hasSecret(env)) throw fail(503, 'Signing in is not set up yet');
 
   return betterAuth({
     appName: 'No Whining',
@@ -102,8 +105,6 @@ export const createAuth = (
         // For connecting on purpose. Addresses that are not proven never match anyone's.
         trustedProviders: availableProviders(env),
         allowDifferentEmails: true,
-        // ./sign-in.ts makes sure there is still a way in.
-        allowUnlinkingAll: true,
       },
     },
     socialProviders: withProviders ? socialProviders(env) : {},

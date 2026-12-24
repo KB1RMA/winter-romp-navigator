@@ -38,7 +38,7 @@ export const availableProviders = (env: Env): Provider[] => [
 ];
 
 /** Apple has no fixed secret: each is a token signed with our key. */
-const appleSecret = ({
+const signAppleSecret = ({
   serviceId,
   teamId,
   keyId,
@@ -59,6 +59,17 @@ const appleSecret = ({
     },
   );
 };
+
+/** A key that cannot be read stops only Apple's sign-in, which the library refuses without a secret. */
+const appleSecret = (settings: NonNullable<ReturnType<typeof appleSettings>>) =>
+  signAppleSecret(settings).catch((error: unknown) => {
+    console.error(
+      'APPLE_KEY cannot be used',
+      error instanceof Error ? error.message : 'unknown',
+    );
+
+    return '';
+  });
 
 const isTrue = (value: unknown) => value === true || value === 'true';
 
@@ -145,7 +156,7 @@ export const socialProviders = (
   };
 };
 
-type ConnectedAccount = {
+export type ConnectedAccount = {
   providerId: string;
   accountId: string;
   refreshToken?: string | null | undefined;

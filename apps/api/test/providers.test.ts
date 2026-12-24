@@ -21,6 +21,7 @@ import {
   fakeProviders,
 } from '../e2e/providers';
 import worker from '../src';
+import { purge } from '../src/accounts';
 import { googleVouches } from '../src/accounts/providers';
 import { migrate, sessionFor } from './session';
 
@@ -45,6 +46,7 @@ const APPLE: Claims = {
   email: 'relay@privaterelay.appleid.com',
   email_verified: 'true',
 };
+const APPLE_USER = '{"name":{"firstName":"Pat"},"email":"pat@example.com"}';
 const FACEBOOK: Claims = { sub: '1234567', email: 'pat@gmail.com' };
 
 const toProviders = vi.fn<(request: Request) => void>();
@@ -74,7 +76,10 @@ const call = (
   fetchWorker(
     new Request(`${ORIGIN}/v1${path}`, {
       method,
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
       body: body === undefined ? null : JSON.stringify(body),
     }),
   );
@@ -84,6 +89,29 @@ const cookiesOf = (response: Response) =>
     .getSetCookie()
     .map((cookie) => cookie.split(';')[0])
     .join('; ');
+
+const proxied = (authorizationURL: string) =>
+  fetchWorker(
+    new Request(
+      `${ORIGIN}/v1/auth/expo-authorization-proxy?${new URLSearchParams({ authorizationURL }).toString()}`,
+    ),
+  );
+
+/** The app's browser starts at our server, which gives it a cookie to come back with. */
+const openInBrowser = async (url: string) => {
+  const first = await proxied(url);
+  const location = first.headers.get('Location') ?? '';
+
+  return location.startsWith('/account/connect')
+    ? fetchWorker(
+        new Request(ORIGIN + location, {
+          method: 'POST',
+          headers: { Origin: ORIGIN },
+          body: new URLSearchParams(),
+        }),
+      )
+    : first;
+};
 
 /** Everything between the app asking and the browser coming back to it. */
 const through = async (
@@ -104,18 +132,15 @@ const through = async (
     },
   );
   const { url } = await started.json<{ url: string }>();
-  // The app's browser starts at our server, which gives it a cookie to come back with.
-  const proxy = await fetchWorker(
-    new Request(
-      `${ORIGIN}/v1/auth/expo-authorization-proxy?${new URLSearchParams({ authorizationURL: url }).toString()}`,
-    ),
-  );
+  const opened = await openInBrowser(url);
   const state = new URL(url).searchParams.get('state') ?? '';
   const answer = new URLSearchParams({
     code: code ?? codeFor(url, claims),
     state,
+    // Apple sends this the first time.
+    ...(provider === 'apple' ? { user: APPLE_USER } : {}),
   });
-  const headers = { Cookie: cookies ?? cookiesOf(proxy) };
+  const headers = { Cookie: cookies ?? cookiesOf(opened) };
   const callback = `${ORIGIN}/v1/auth/callback/${provider}`;
   // Apple posts its answer from its own page, where our cookie does not go along.
   const returned =
@@ -128,6 +153,7 @@ const through = async (
           }),
         )
       : null;
+  expect(returned?.headers.get('location') ?? '').not.toContain('user');
   const response = await fetchWorker(
     new Request(
       returned?.headers.get('location') ?? `${callback}?${answer.toString()}`,
@@ -135,7 +161,11 @@ const through = async (
     ),
   );
 
-  return { url: new URL(url), to: response.headers.get('location') ?? '' };
+  return {
+    url: new URL(url),
+    to: response.headers.get('location') ?? '',
+    cookies: response.headers.getSetCookie(),
+  };
 };
 
 const sessionIn = (to: string) =>
@@ -230,8 +260,10 @@ describe('signing in with a provider', () => {
   );
 
   it('sends the app back to itself, and nowhere else', async () => {
-    const { to } = await through('google', GOOGLE);
+    const { to, cookies } = await through('google', GOOGLE);
     expect(to).toMatch(/^romp:\/\/\/account\?cookie=/);
+    // Otherwise whoever uses that browser next would have the account as well.
+    expect(cookies).toEqual([]);
     const elsewhere = await Promise.all(
       ['https://evil.example/', 'evil://account', '//evil.example'].map(
         (callbackURL) =>
@@ -399,6 +431,70 @@ describe('connecting and disconnecting', () => {
     );
   });
 
+  it('names the account first, because anyone can pass on the link', async () => {
+    const token = await sessionFor('pat@example.com');
+    const started = await call('POST', '/auth/link-social', {
+      token,
+      body: { provider: 'google', callbackURL: 'romp://signed-in' },
+    });
+    const { url } = await started.json<{ url: string }>();
+    const sent = await proxied(url);
+    expect(sent.headers.getSetCookie()).toEqual([]);
+    const location = sent.headers.get('Location') ?? '';
+    expect(location).toMatch(/^\/account\/connect\?/);
+
+    const asked = await fetchWorker(new Request(ORIGIN + location));
+    expect(asked.headers.getSetCookie()).toEqual([]);
+    expect(asked.headers.get('Content-Security-Policy')).toContain(
+      "frame-ancestors 'none'",
+    );
+    const text = await asked.text();
+    expect(text).toContain('pat@example.com');
+    expect(text).not.toContain('http-equiv');
+
+    const forged = await fetchWorker(
+      new Request(ORIGIN + location, {
+        method: 'POST',
+        headers: { Origin: 'https://evil.example' },
+        body: new URLSearchParams(),
+      }),
+    );
+    expect(forged.status).toBe(403);
+    expect(forged.headers.getSetCookie()).toEqual([]);
+  });
+
+  it('leads only to a sign-in the app started', async () => {
+    const start = async (callbackURL: string) => {
+      const response = await call('POST', '/auth/sign-in/social', {
+        body: { provider: 'facebook', callbackURL },
+      });
+
+      return new URL((await response.json<{ url: string }>()).url);
+    };
+
+    const real = await start('romp://signed-in');
+    const elsewhere = new URL('https://www.facebook.com/l.php');
+    elsewhere.search = real.search;
+    const unknown = new URL(real);
+    unknown.searchParams.set('state', 'made-up');
+    const refused = await Promise.all(
+      [
+        elsewhere.href,
+        unknown.href,
+        (await start('/account')).href,
+        'https://evil.example/',
+        '',
+      ].map(proxied),
+    );
+    refused.forEach((response) => {
+      expect(response.headers.get('Location')).toBe(
+        '/account/problem?error=state_mismatch',
+      );
+      expect(response.headers.getSetCookie()).toEqual([]);
+    });
+    expect((await proxied(real.href)).headers.get('Location')).toBe(real.href);
+  });
+
   it('does not take a sign-in away from someone else', async () => {
     const first = await signIn('google', GOOGLE);
     const { to } = await through('google', GOOGLE, {
@@ -408,23 +504,51 @@ describe('connecting and disconnecting', () => {
     expect((await accountOf(first)).connections).toHaveLength(1);
   });
 
+  const disconnect = async (
+    token: string,
+    provider: Provider,
+    changes: Partial<Env> = {},
+  ) => {
+    const { connections } = await accountOf(token);
+    const { id } = connections.find((one) => one.provider === provider)!;
+
+    return fetchWorker(
+      new Request(`${ORIGIN}/v1/auth/unlink-account`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ accountId: id }),
+      }),
+      changes,
+    );
+  };
+
+  const WITH_EMAIL = { LOG_EMAILS: 'true' };
+
   it('never removes the only way in', async () => {
     const token = await signIn('facebook', FACEBOOK);
-
-    const disconnect = async (provider: Provider) => {
-      const { connections } = await accountOf(token);
-      const { id } = connections.find((one) => one.provider === provider)!;
-
-      return call('POST', '/auth/unlink-account', {
-        token,
-        body: { accountId: id },
-      });
-    };
-
-    expect((await disconnect('facebook')).status).toBe(409);
+    expect((await disconnect(token, 'facebook', WITH_EMAIL)).status).toBe(409);
     await through('apple', APPLE, { token });
-    expect((await disconnect('facebook')).status).toBe(200);
-    expect((await disconnect('apple')).status).toBe(409);
+    expect((await disconnect(token, 'facebook', WITH_EMAIL)).status).toBe(200);
+    expect((await disconnect(token, 'apple', WITH_EMAIL)).status).toBe(409);
+  });
+
+  it('does not count an address that may not get our codes', async () => {
+    const relay = await signIn('apple', APPLE);
+    expect((await disconnect(relay, 'apple', WITH_EMAIL)).status).toBe(409);
+
+    const gmail = await signIn('google', GOOGLE);
+    expect((await disconnect(gmail, 'google')).status).toBe(409);
+    expect((await disconnect(gmail, 'google', WITH_EMAIL)).status).toBe(200);
+  });
+
+  it('keeps one of two that are removed at the same moment', async () => {
+    const token = await signIn('facebook', FACEBOOK);
+    await through('apple', APPLE, { token });
+    const answers = await Promise.all([
+      disconnect(token, 'facebook'),
+      disconnect(token, 'apple'),
+    ]);
+    expect(answers.map(({ status }) => status).sort()).toEqual([200, 409]);
   });
 
   it('cannot disconnect anything from someone else’s account', async () => {
@@ -434,7 +558,7 @@ describe('connecting and disconnecting', () => {
       token: await sessionFor('other@example.com'),
       body: { accountId: connection!.id },
     });
-    expect(refused.status).toBe(400);
+    expect(refused.status).toBe(404);
     expect((await accountOf(theirs)).connections).toHaveLength(1);
   });
 });
@@ -472,4 +596,37 @@ describe('deleting an account', () => {
     expect((await call('DELETE', '/account', { token })).status).toBe(204);
     expect(await rows('user')).toEqual([]);
   });
+
+  it('happens by itself after 18 months, for everyone at once', async () => {
+    const people = Array.from({ length: 10 }, (_, index) => String(index));
+    await people.reduce(async (before, sub) => {
+      await before;
+      await signIn('facebook', { sub });
+    }, Promise.resolve());
+    await signIn('google', GOOGLE);
+    toProviders.mockClear();
+    await env.DB.prepare('UPDATE "user" SET "updatedAt" = ?')
+      .bind('2020-01-01T00:00:00.000Z')
+      .run();
+    await purge({ ...env, ...PROVIDERS });
+    expect(await rows('user')).toEqual([]);
+    expect(await rows('account')).toEqual([]);
+    await vi.waitFor(() => {
+      expect(requested()).toHaveLength(10);
+    });
+  });
+});
+
+it('keeps the other ways to sign in when Apple’s key is broken', async () => {
+  const start = (provider: Provider) =>
+    fetchWorker(
+      new Request(`${ORIGIN}/v1/auth/sign-in/social`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ provider, callbackURL: 'romp://signed-in' }),
+      }),
+      { APPLE_KEY: 'not a key' },
+    );
+  expect((await start('google')).status).toBe(200);
+  expect((await start('apple')).status).toBe(500);
 });

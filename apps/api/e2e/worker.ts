@@ -109,7 +109,13 @@ const authorizePage = (provider: Provider, authorizeUrl: string) => {
     `Pretend ${PROVIDER_NAMES[provider]}`,
     [
       ...Object.entries(PEOPLE[provider]).map(([name, claims]) =>
-        choice(name, { code: codeFor(authorizeUrl, claims) }),
+        choice(name, {
+          code: codeFor(authorizeUrl, claims),
+          // Apple adds this the first time.
+          ...(provider === 'apple'
+            ? { user: JSON.stringify({ email: claims.email }) }
+            : {}),
+        }),
       ),
       choice('Cancel', {
         error:

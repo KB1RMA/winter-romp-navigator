@@ -22,7 +22,7 @@ import {
   it,
   vi,
 } from 'vitest';
-import worker from '../src';
+import worker, { root } from '../src';
 import { purge } from '../src/accounts';
 import { eventYear } from '../src/accounts/event-year';
 import type { PushJob } from '../src/push';
@@ -58,9 +58,10 @@ const call = async (
   const response = await worker.fetch(
     new Request(`https://api.test/v1${path}`, {
       method,
-      headers: options.token
-        ? { Authorization: `Bearer ${options.token}` }
-        : {},
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}),
+      },
       body: options.body === undefined ? null : JSON.stringify(options.body),
     }),
     { ...testEnv(), ...options.env },
@@ -262,6 +263,7 @@ describe('signing in by email', () => {
     const off = await worker.fetch(
       new Request('https://api.test/v1/auth/email-otp/send-verification-otp', {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: 'pat@example.com', type: 'sign-in' }),
       }),
       withoutEmail,
@@ -308,13 +310,47 @@ describe('signing in by email', () => {
 
   it('refuses to run with a missing or short secret, never a default one', async () => {
     const statuses = await Promise.all(
-      ['', 'short'].map(async (AUTH_SECRET) => {
-        const response = await ask('pat@example.com', { env: { AUTH_SECRET } });
+      ['', 'short', undefined].map(async (AUTH_SECRET) => {
+        const response = await ask('pat@example.com', {
+          env: { AUTH_SECRET } as Partial<Env>,
+        });
 
         return response.status;
       }),
     );
-    expect(statuses).toEqual([503, 503]);
+    expect(statuses).toEqual([503, 503, 503]);
+  });
+
+  it('keeps the organizer key and the map working without a secret', async () => {
+    const without = { env: { AUTH_SECRET: undefined } as unknown as Env };
+    const stats = await call('GET', '/organizer/stats', {
+      token: KEY,
+      ...without,
+    });
+    expect(stats.status).toBe(200);
+    const access = await call('GET', '/access', { token: 'old', ...without });
+    expect(await access.json()).toEqual({ mode: 'open', allowed: true });
+  });
+
+  it('takes nothing a form on another website could send', async () => {
+    const { email, otp } = await askForCode('pat@example.com');
+    const statuses = await Promise.all(
+      ['text/plain', 'application/x-www-form-urlencoded'].map(async (type) => {
+        const response = await worker.fetch(
+          new Request('https://api.test/v1/auth/sign-in/email-otp', {
+            method: 'POST',
+            headers: { 'Content-Type': type, Origin: 'https://evil.example' },
+            body: JSON.stringify({ email, otp }),
+          }),
+          testEnv(),
+          createExecutionContext(),
+        );
+
+        return response.status;
+      }),
+    );
+    expect(statuses).toEqual([400, 400]);
+    expect(await count('"session"')).toBe(0);
   });
 
   it('signs out one session and leaves the others', async () => {
@@ -745,6 +781,24 @@ describe('access', () => {
 });
 
 describe('administrators', () => {
+  it.each(
+    root.routes
+      .filter(({ path }) => path.startsWith('/v1/admin/'))
+      .filter(({ method }) => method !== 'ALL')
+      .map(({ method, path }) => `${method} ${path}`)
+      .filter((endpoint, index, all) => all.indexOf(endpoint) === index),
+  )('are the only ones who can use %s', async (endpoint) => {
+    const { token } = await signIn('pat@example.com');
+    const [method = '', path = ''] = endpoint.split(' ');
+    const response = await call(
+      method,
+      path.replace('/v1', '').replace(/:(id|userId)/g, '1'),
+      { token, ...(method === 'GET' ? {} : { body: {} }) },
+    );
+    // 401 is from the endpoints that take the organizer key.
+    expect([401, 403]).toContain(response.status);
+  });
+
   const PERSONAL = ['/admin/access-requests', '/admin/registrations'];
 
   it('keeps personal data from attendees, strangers and the shared key', async () => {
@@ -804,7 +858,7 @@ describe('administrators', () => {
 });
 
 describe('personal data', () => {
-  it('goes with a deleted account, except the registration and the phone', async () => {
+  it('goes with a deleted account, except the registration', async () => {
     const admin = await signInAdministrator();
     await importEntries(admin, [entry('1', 'admin@example.com')]);
     await call('PUT', '/account/access-request', {
@@ -829,12 +883,7 @@ describe('personal data', () => {
       'registrations',
       'devices',
     ];
-    expect(await Promise.all(tables.map(count))).toEqual([0, 0, 0, 0, 0, 1, 1]);
-    expect(
-      await env.DB.prepare('SELECT session_id FROM devices').first(
-        'session_id',
-      ),
-    ).toBeNull();
+    expect(await Promise.all(tables.map(count))).toEqual([0, 0, 0, 0, 0, 1, 0]);
     expect((await call('GET', '/account', { token: admin })).status).toBe(401);
   });
 
@@ -875,6 +924,20 @@ describe('personal data', () => {
     expect(await left()).toEqual([0, 0, 0, 0, 1]);
     await purge(env, utc(1, 15) + 549 * DAY_MS);
     expect(await left()).toEqual([0, 0, 0, 0, 0]);
+  });
+
+  it('that the previous version saved in the old tables is deleted too', async () => {
+    await env.DB.batch(
+      [
+        "INSERT INTO users VALUES ('late', 0, 0)",
+        "INSERT INTO emails VALUES ('late@example.com', 'late')",
+        "INSERT INTO sign_in_codes VALUES ('a', 'b', 'late@example.com', 0, 0)",
+      ].map((sql) => env.DB.prepare(sql)),
+    );
+    await purge(env);
+    expect(
+      await Promise.all(['users', 'emails', 'sign_in_codes'].map(count)),
+    ).toEqual([0, 0, 0]);
   });
 
   it('moves on to the next event on July 1', () => {

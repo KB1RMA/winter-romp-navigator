@@ -8,8 +8,15 @@ import {
   StartWithProvider,
 } from '@romp/shared';
 import { type Context, Hono } from 'hono';
+import { defineMiddleware } from 'hono/handler';
 import { HTTPException } from 'hono/http-exception';
-import { AUTH_PATH, createAuth } from './auth';
+import { AUTH_PATH, createAuth, PROBLEM_PATH } from './auth';
+import {
+  APP_SCHEME,
+  CONNECT_PATH,
+  openProvider,
+  startedInApp,
+} from './browser';
 import { requireCodeAllowance, sendSignInCode } from './codes';
 import { emailSender } from './email';
 import {
@@ -22,7 +29,7 @@ import {
   signInLimit,
 } from './http';
 import { availableProviders } from './providers';
-import { connectionsOf } from './sessions';
+import { connectionsOf, disconnect } from './sessions';
 
 export const signInOptions = (env: Env): SignInOptions => ({
   email: emailSender(env) !== null,
@@ -32,6 +39,16 @@ export const signInOptions = (env: Env): SignInOptions => ({
 const originOf = (c: Context<AccountsApp>) => new URL(c.req.url).origin;
 
 const auth = (c: Context<AccountsApp>) => createAuth(c.env, originOf(c));
+
+/**
+ * A page on another website can send a form here, though not call it JSON. Without this it could
+ * sign a visitor in to an account that is not theirs.
+ */
+const jsonOnly = defineMiddleware<AccountsApp>(async (c, next) => {
+  if (!/^application\/json\b/i.test(c.req.header('Content-Type') ?? ''))
+    throw fail(400, 'Invalid request');
+  await next();
+});
 
 /** Passes on a request with only what we checked, so nothing else the library takes gets in. */
 const pass = (c: Context<AccountsApp>, body: object) => {
@@ -78,38 +95,77 @@ signIn.onError((error, c) => {
   return c.json({ message: error.message }, error.status);
 });
 
-signIn.post('/email-otp/send-verification-otp', signInLimit, async (c) => {
-  const { email } = await parseBody(c, StartSignIn);
-  await sendSignInCode(c.env, originOf(c), email);
+signIn.post(
+  '/email-otp/send-verification-otp',
+  jsonOnly,
+  signInLimit,
+  async (c) => {
+    const { email } = await parseBody(c, StartSignIn);
+    await sendSignInCode(c.env, originOf(c), email);
 
-  return c.json({ success: true });
-});
+    return c.json({ success: true });
+  },
+);
 
-signIn.post('/sign-in/email-otp', async (c) =>
+signIn.post('/sign-in/email-otp', jsonOnly, async (c) =>
   pass(c, await parseBody(c, FinishSignIn)),
 );
 
-signIn.post('/sign-in/social', async (c) =>
+signIn.post('/sign-in/social', jsonOnly, async (c) =>
   pass(c, await parseBody(c, StartWithProvider)),
 );
 
 // Browsers come here, not the app: to go to a provider, and on the way back from it.
-signIn.get('/expo-authorization-proxy', (c) => auth(c).handler(c.req.raw));
-signIn.on(['GET', 'POST'], '/callback/:provider', (c) =>
-  auth(c).handler(c.req.raw),
-);
+signIn.get('/expo-authorization-proxy', async (c) => {
+  const to = c.req.query('authorizationURL') ?? '';
+  const started = await startedInApp(c.env, to);
+  if (!started) return c.redirect(`${PROBLEM_PATH}?error=state_mismatch`);
+
+  // Anyone can pass on this link, so connecting to an account is confirmed first: see ./web.ts.
+  return started.connectTo
+    ? c.redirect(`${CONNECT_PATH}?${new URLSearchParams({ to }).toString()}`)
+    : openProvider(c.env, originOf(c), to);
+});
+
+/** The first time, Apple also sends the person's name and address, which would end up in a URL. */
+const withoutProfile = async (request: Request) => {
+  if (request.method !== 'POST') return request;
+  const answer = new URLSearchParams(await request.text());
+  answer.delete('user');
+  const headers = new Headers(request.headers);
+  headers.delete('content-length');
+
+  return new Request(request.url, {
+    method: 'POST',
+    headers,
+    body: answer.toString(),
+  });
+};
+
+signIn.on(['GET', 'POST'], '/callback/:provider', async (c) => {
+  const response = await auth(c).handler(await withoutProfile(c.req.raw));
+  if (!response.headers.get('Location')?.startsWith(APP_SCHEME))
+    return response;
+  // The app gets its session in the address. The browser it used must not stay signed in too.
+  const headers = new Headers(response.headers);
+  headers.delete('Set-Cookie');
+
+  return new Response(null, { status: response.status, headers });
+});
 
 signIn.post('/link-social', signedIn, async (c) =>
   passSignedIn(c, await parseBody(c, StartWithProvider)),
 );
 
 signIn.post('/unlink-account', signedIn, async (c) => {
-  const body = await parseBody(c, DisconnectProvider);
-  const { id, email } = c.var.user;
-  if (!email && (await connectionsOf(c.env.DB, id)).length < 2)
-    throw fail(409, 'Add an email address first, or you could not sign in');
+  const { accountId } = await parseBody(c, DisconnectProvider);
+  const { user } = c.var;
+  if (await disconnect(c.env, user, accountId)) return c.json({ status: true });
+  const connections = await connectionsOf(c.env.DB, user.id);
+  if (!connections.some(({ id }) => id === accountId))
+    throw fail(404, 'Not connected');
 
-  return passSignedIn(c, body);
+  throw fail(409, 'Add another way to sign in first, or you could not get in');
 });
 
 signIn.post(

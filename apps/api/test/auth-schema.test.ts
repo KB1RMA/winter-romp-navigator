@@ -7,6 +7,13 @@ import { createAuth } from '../src/accounts/auth';
 const { TEST_MIGRATIONS: migrations } = env as unknown as {
   TEST_MIGRATIONS: D1Migration[];
 };
+/** What the previous version writes when someone signs in and turns on notifications. */
+const SIGN_IN_BEFORE = [
+  "INSERT INTO users VALUES ('late', 0, 0)",
+  "INSERT INTO emails VALUES ('late@example.com', 'late')",
+  "INSERT INTO sessions VALUES ('late-hash', 'late', 0)",
+  "INSERT INTO devices (token, platform, sandbox, registered_at, session) VALUES ('late-phone', 'ios', 0, 0, 'late-hash')",
+];
 const isAuth = ({ name }: D1Migration) => name.startsWith('0006');
 
 it('moves accounts to the sign-in library’s tables, which are as it wants them', async () => {
@@ -57,4 +64,13 @@ it('moves accounts to the sign-in library’s tables, which are as it wants them
     createAuth(env, 'https://api.test').options,
   );
   expect([toBeCreated, toBeAdded]).toEqual([[], []]);
+});
+
+it('leaves the previous version working until the new one is live', async () => {
+  await env.DB.batch(SIGN_IN_BEFORE.map((sql) => env.DB.prepare(sql)));
+  const saved = await env.DB.prepare(
+    `SELECT emails.email FROM sessions JOIN emails USING (user_id)
+     JOIN devices ON devices.session = sessions.token_hash`,
+  ).first();
+  expect(saved).toEqual({ email: 'late@example.com' });
 });

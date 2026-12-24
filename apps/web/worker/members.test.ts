@@ -61,8 +61,35 @@ test('asks the API with the session, and only when there is one', async () => {
   const without = api(200);
   assert.equal(await visitorOf(page('other=1'), without), 'signed-out');
   assert.equal(without.requests.length, 0);
-  assert.equal(await visitorOf(page(cookie), api(401)), 'signed-out');
-  assert.equal(await visitorOf(page(cookie), api(500)), 'stranger');
+  assert.equal(
+    await visitorOf(page('better-auth.session_token=b'), api(401)),
+    'signed-out',
+  );
+  assert.equal(
+    await visitorOf(page('better-auth.session_token=b'), api(500)),
+    'unknown',
+  );
+  assert.equal(
+    await visitorOf(page('better-auth.session_token=b'), api(429)),
+    'unknown',
+  );
+});
+
+test('remembers a member for a minute, except when they open the page', async () => {
+  const cookie = 'better-auth.session_token=remembered';
+  const opening = new Request('https://map.example/', {
+    headers: { Cookie: cookie, 'Sec-Fetch-Mode': 'navigate' },
+  });
+  const server = api(200, { ...nobody, administrator: true });
+  await visitorOf(page(cookie), server, 0);
+  await visitorOf(page(cookie), server, 59_000);
+  assert.equal(server.requests.length, 1);
+  await visitorOf(opening, server, 59_000);
+  await visitorOf(page(cookie), server, 120_000);
+  assert.equal(server.requests.length, 3);
+
+  assert.equal(await visitorOf(opening, api(401), 121_000), 'signed-out');
+  assert.equal(await visitorOf(page(cookie), api(401), 121_000), 'signed-out');
 });
 
 test('passes on signing in, and nothing else of the API', () => {

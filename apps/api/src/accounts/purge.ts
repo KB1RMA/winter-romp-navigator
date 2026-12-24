@@ -2,34 +2,41 @@ import { expireReports } from '../reports/store';
 import { DAY_MS } from './auth';
 import { HOUR_MS } from './codes';
 import { eventYear } from './event-year';
-import { deleteUser } from './sessions';
+import { type ConnectedAccount, revokeLater } from './providers';
 
 /** Long enough to skip one event and keep the account. */
 const UNUSED_ACCOUNT_MS = 548 * DAY_MS;
-/** Each takes several queries, and the free Workers plan allows 50 per run. */
-const TOLD_PER_RUN = 3;
+/** The free Workers plan allows 50 requests to other servers per run, and each may need two. */
+const TOLD_PER_RUN = 20;
 
 /** Someone who was made an administrator stays one, and can sign in again. */
 const deleteUnusedAccounts = async (env: Env, now: number) => {
   const unused = new Date(now - UNUSED_ACCOUNT_MS).toISOString();
-  // These providers want to hear about it, which the library sees to one account at a time.
-  const connected = `EXISTS (SELECT 1 FROM "account"
-    WHERE "userId" = "user"."id" AND "providerId" IN ('apple', 'facebook'))`;
+  const connected = `SELECT "userId" FROM "account" WHERE "providerId" IN ('apple', 'facebook')`;
   await env.DB.prepare(
-    `DELETE FROM "user" WHERE "updatedAt" < ? AND NOT ${connected}`,
+    `DELETE FROM "user" WHERE "updatedAt" < ? AND "id" NOT IN (${connected})`,
   )
     .bind(unused)
     .run();
-  const { results } = await env.DB.prepare(
-    `SELECT "id" FROM "user" WHERE "updatedAt" < ? AND ${connected} LIMIT ?`,
+
+  // These providers want to hear about it. Whoever is left waits for tomorrow's run.
+  const { results: users } = await env.DB.prepare(
+    'SELECT "id" FROM "user" WHERE "updatedAt" < ? ORDER BY "updatedAt" LIMIT ?',
   )
     .bind(unused, TOLD_PER_RUN)
     .all<{ id: string }>();
-  await Promise.all(
-    results.map(({ id }) =>
-      deleteUser(env, { id, email: null, administrator: false }),
-    ),
-  );
+  if (users.length === 0) return;
+  const ids = users.map(({ id }) => id);
+  const these = `(${ids.map(() => '?').join(', ')})`;
+  const [accounts] = await env.DB.batch<ConnectedAccount>([
+    env.DB.prepare(
+      `SELECT "providerId", "accountId", "refreshToken" FROM "account" WHERE "userId" IN ${these}`,
+    ).bind(...ids),
+    env.DB.prepare(`DELETE FROM "user" WHERE "id" IN ${these}`).bind(...ids),
+  ]);
+  accounts?.results.forEach((account) => {
+    revokeLater(env, account);
+  });
 };
 
 /** Deletes what docs/accounts.md > Personal data and docs/reports.md say is not kept. */
@@ -44,6 +51,9 @@ export const purge = async (env: Env, now = Date.now()) => {
     remove('sent_codes WHERE sent_at', now - HOUR_MS),
     remove('"verification" WHERE "expiresAt"', today),
     remove('"session" WHERE "expiresAt"', today),
+    // From before migration 0006. The previous version can write here until this one is live.
+    db.prepare('DELETE FROM users'),
+    db.prepare('DELETE FROM sign_in_codes'),
     remove('join_requests WHERE year', year),
     remove('registrations WHERE year', year),
     ...expireReports(db, now),

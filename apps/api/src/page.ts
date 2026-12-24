@@ -27,6 +27,8 @@ export const page = (title: string, body: string) => `<!doctype html>
   form { margin: 0.75rem 0; }
   label { display: block; margin-bottom: 0.25rem; }
   input, button { box-sizing: border-box; width: 100%; max-width: 22rem; min-height: 48px; padding: 0 1rem; font: inherit; border: 1px solid #747775; border-radius: 8px; }
+  input[type=checkbox] { width: 24px; min-height: 24px; vertical-align: middle; }
+  label.check { padding: 0.75rem 0; }
   button { margin-top: 0.5rem; background: #1f3d2b; color: #fff; font-weight: 600; cursor: pointer; }
   button.quiet { background: none; color: inherit; }
   button.apple { background: #000; color: #fff; }

@@ -8,6 +8,10 @@ export const EmailAddress = z
   .max(254)
   .pipe(z.email());
 
+/** From Apple's "Hide My Email". It gets our emails only if Apple was told which domain sends them. */
+export const isRelay = (email: string) =>
+  email.toLowerCase().endsWith('@privaterelay.appleid.com');
+
 const Code = z
   .string()
   .trim()

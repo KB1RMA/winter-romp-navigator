@@ -11,6 +11,9 @@ const PUBLIC = [
   'GET /support',
   'GET /account',
   'GET /account/problem',
+  // Only with a link the app was given, and it shows whose account that is.
+  'GET /account/connect',
+  'POST /account/connect',
   'POST /account/code',
   'POST /account/verify',
   'POST /account/provider',
@@ -60,6 +63,11 @@ it('lists only public endpoints that exist', () => {
     [],
   );
   expect(endpoints.length).toBeGreaterThan(50);
+  // Middleware is listed as ALL. An endpoint made that way would be missed here.
+  const everyMethod = root.routes.filter(({ method }) => method === 'ALL');
+  expect(new Set(everyMethod.map(({ path }) => path))).toEqual(
+    new Set(['/account/*', '/v1/auth/*']),
+  );
 });
 
 it.each(

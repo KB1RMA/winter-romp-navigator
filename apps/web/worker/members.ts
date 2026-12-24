@@ -40,17 +40,43 @@ export const isMember = ({
 }: Pick<Account, 'administrator' | 'registrations' | 'request'>) =>
   administrator || registrations.length > 0 || request?.status === 'approved';
 
-export type Visitor = 'member' | 'stranger' | 'signed-out';
+/** `unknown` when the API could not say, which must not read as a no. */
+export type Visitor = 'member' | 'stranger' | 'signed-out' | 'unknown';
 
+const ask = async (asking: Request, api: Pick<Fetcher, 'fetch'>) => {
+  const response = await api.fetch(asking);
+  if (response.status === 401) return 'signed-out';
+  if (!response.ok) return 'unknown';
+
+  return isMember(await response.json<Account>()) ? 'member' : 'stranger';
+};
+
+/** One page is dozens of files, so they do not each ask again. */
+const REMEMBER_MS = 60_000;
+const MAX_REMEMBERED = 1000;
+const members = new Map<string, number>();
+
+const remember = (session: string, until: number) => {
+  // Never large in practice: this only keeps it from growing without end.
+  if (members.size >= MAX_REMEMBERED) members.clear();
+  members.set(session, until);
+};
+
+/** Opening the page always asks, so signing out takes effect there at once. */
 export const visitorOf = async (
   request: Request,
   api: Pick<Fetcher, 'fetch'>,
+  now = Date.now(),
 ): Promise<Visitor> => {
   const asking = accountRequest(request);
   if (!asking) return 'signed-out';
-  const response = await api.fetch(asking);
-  if (response.status === 401) return 'signed-out';
-  if (!response.ok) return 'stranger';
+  const session = asking.headers.get('Authorization') ?? '';
+  const opening = request.headers.get('Sec-Fetch-Mode') === 'navigate';
+  if (!opening && (members.get(session) ?? 0) > now) return 'member';
 
-  return isMember(await response.json<Account>()) ? 'member' : 'stranger';
+  const visitor = await ask(asking, api);
+  if (visitor === 'member') remember(session, now + REMEMBER_MS);
+  else members.delete(session);
+
+  return visitor;
 };

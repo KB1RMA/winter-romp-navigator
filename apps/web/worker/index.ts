@@ -66,6 +66,8 @@ const forMembers = async (request: Request, env: Env, api: Fetcher) => {
   if (isForApi(request)) return api.fetch(toApi(request));
   const visitor = await visitorOf(request, api);
   if (visitor === 'member') return serve(request, env);
+  if (visitor === 'unknown')
+    return refuse(503, 'Could not check your account. Try again in a minute.');
   if (visitor === 'stranger')
     return refuse(
       403,

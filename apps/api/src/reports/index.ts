@@ -11,6 +11,7 @@ import { type Context, Hono } from 'hono';
 import { fail, parseBody } from '../accounts/http';
 import type { User } from '../accounts/sessions';
 import {
+  anySession,
   attendee,
   organizer,
   reporter,
@@ -130,7 +131,7 @@ reports.put('/reports/:id', attendee, reporter, async (c) => {
   return c.json<SavedReport>({ obstacleId });
 });
 
-reports.delete('/reports/:id', attendee, reporter, async (c) =>
+reports.delete('/reports/:id', anySession, reporter, async (c) =>
   remove(c, await findOwn(c)),
 );
 

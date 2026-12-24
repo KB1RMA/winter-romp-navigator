@@ -1,5 +1,5 @@
 import { type APIRequestContext, expect, type Page } from '@playwright/test';
-import type { Provider } from '@romp/shared';
+import { type Provider, PROVIDER_NAMES } from '@romp/shared';
 
 export const API = 'http://localhost:8788';
 export const MAP = 'http://localhost:8789';
@@ -70,6 +70,19 @@ export const appSignIn = async (
   await page.goto(
     `${API}/v1/auth/expo-authorization-proxy?${new URLSearchParams({ authorizationURL: url }).toString()}`,
   );
+
+  // Connecting names the account first, because anyone could have sent the link.
+  if (token) {
+    const name = `Connect ${PROVIDER_NAMES[provider]}`;
+    await expect(page.getByRole('heading', { name })).toBeVisible();
+    await press(page, name);
+    await expect(
+      page.getByRole('heading', {
+        name: `Pretend ${PROVIDER_NAMES[provider]}`,
+      }),
+    ).toBeVisible();
+  }
+
   const back = page.waitForResponse((response) =>
     (response.headers().location ?? '').startsWith('romp://'),
   );

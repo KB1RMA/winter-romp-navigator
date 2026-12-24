@@ -139,13 +139,15 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
           : null,
       connected,
       simulating,
-      publishedGroups: publishedGroups.filter(
-        ({ id }) => !hiddenGroups.includes(id),
-      ),
-      announcements,
+      // Without a sign-in nothing updates these, so none may stay on the map.
+      publishedGroups: signedIn
+        ? publishedGroups.filter(({ id }) => !hiddenGroups.includes(id))
+        : [],
+      announcements: signedIn ? announcements : [],
       refresh,
     }),
     [
+      signedIn,
       session,
       group,
       simulatedMembers,

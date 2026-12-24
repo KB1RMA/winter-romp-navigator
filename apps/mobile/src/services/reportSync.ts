@@ -1,5 +1,6 @@
 import {
   photosWanted,
+  removeReport,
   takeFeed,
   type Task,
   taskDone,
@@ -142,4 +143,28 @@ export const syncReports = async () => {
     running = null;
   });
   await running;
+};
+
+/**
+ * Deletes everything this device reported, before its account goes: nothing can be deleted
+ * without one. Fails unless all of it is gone, or never arrived.
+ */
+export const takeBackReports = async () => {
+  await reportsReady;
+  await changeReports((state) =>
+    state.own.reduce((before, { id }) => removeReport(before, id), state),
+  );
+  // Whatever is on its way could arrive after its deletion.
+  await running?.catch(() => undefined);
+
+  // One at a time, not all at once, which the server would take for a flood.
+  await tasks(getReportState())
+    .filter(({ type }) => type === 'delete')
+    .reduce(async (before, task) => {
+      await before;
+      await send(task).catch((error: unknown) => {
+        if (!(error instanceof ApiError) || error.status !== 404) throw error;
+      });
+      await changeReports((state) => taskDone(state, task, null));
+    }, Promise.resolve());
 };

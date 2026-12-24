@@ -75,6 +75,20 @@ describe('the account page', () => {
     );
   });
 
+  it('keeps someone signed in for as long as they come back', async () => {
+    const { cookie } = await signIn();
+    const headers = { Cookie: cookie.split(';')[0]! };
+    expect(
+      (await open('/account', { headers })).headers.getSetCookie(),
+    ).toEqual([]);
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 2 * 86_400_000 });
+    const [renewed] = (
+      await open('/account', { headers })
+    ).headers.getSetCookie();
+    vi.useRealTimers();
+    expect(renewed).toMatch(/session_token=.*Max-Age=15552000/);
+  });
+
   it('deletes an account, as Google Play asks for', async () => {
     const { cookie } = await signIn();
     const headers = { Cookie: cookie.split(';')[0]! };

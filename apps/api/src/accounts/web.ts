@@ -6,9 +6,10 @@ import { secureHeaders } from 'hono/secure-headers';
 import { escape, list, page } from '../page';
 import { accountOf } from './access';
 import { CODE_MINUTES, createAuth, PROBLEM_PATH } from './auth';
+import { CONNECT_PATH, openProvider, startedInApp } from './browser';
 import { sendSignInCode } from './codes';
 import { type AccountsApp, authLimit, signInLimit } from './http';
-import { deleteUser, sessionOf } from './sessions';
+import { connectionsOf, deleteUser, PROVEN_EMAIL, sessionOf } from './sessions';
 import { signInOptions } from './sign-in';
 
 type Page = Context<AccountsApp>;
@@ -85,6 +86,7 @@ ${button(
 const accountPage = async (c: Page, problem?: string) => {
   const found = await visitor(c);
   if (!found) return signInPage(c.env, problem);
+  withCookies(c, { headers: found.renewed });
   const { email, connections } = await accountOf(c.env.DB, found.user);
 
   return page(
@@ -99,11 +101,23 @@ ${c.req.header(MAP_HEADER) ? '<p><a href="/">Open the map</a></p>' : ''}
 <p>To change your address or what you are connected to, use the app: Account, on the News tab.</p>
 ${button('sign-out', 'Sign out', 'quiet')}
 <h2>Delete your account</h2>
-<p>This deletes your address, your connections, your requests to join and all of your sessions right away. It cannot be undone.</p>
+<p>This deletes your address, your connections, your requests to join and all of your sessions right away. Phones signed in to it get no more notifications. It cannot be undone.</p>
 <p>Your group and your trail reports are kept apart from your account. To remove them, leave the group and delete the reports in the app first, or let them expire: see <a href="/privacy">Privacy</a>. What you gave the organizers to register for the event is theirs, and stays.</p>
-${button('delete', 'Delete my account', 'danger')}`,
+${button(
+  'delete',
+  'Delete my account',
+  'danger',
+  '<label class="check"><input type="checkbox" required> I want to delete my account for good</label>',
+)}`,
   );
 };
+
+/** Not a redirect: browsers would hold the provider's own redirects to `form-action`. */
+const leavePage = (provider: Provider, url: string) =>
+  page(
+    `Continue to ${PROVIDER_NAMES[provider]}`,
+    `<meta http-equiv="refresh" content="0;url=${escape(url)}"><p><a href="${escape(url)}">Continue to ${PROVIDER_NAMES[provider]}</a></p>`,
+  );
 
 /** Never repeats what the address says, which anyone could have made up. */
 const PROBLEMS: Record<string, string> = {
@@ -115,7 +129,7 @@ const PROBLEMS: Record<string, string> = {
 };
 
 /** Hono keeps every cookie apart, which copying a header does not. */
-const withCookies = (c: Page, { headers }: Response) => {
+const withCookies = (c: Page, { headers }: Pick<Response, 'headers'>) => {
   headers.getSetCookie().forEach((cookie) => {
     c.header('Set-Cookie', cookie, { append: true });
   });
@@ -213,15 +227,56 @@ accountPages.post('/provider', authLimit, async (c) => {
   if (!response.ok || !url)
     return c.html(signInPage(c.env, 'Something went wrong.'), 503);
   withCookies(c, response);
-  const name = PROVIDER_NAMES[provider.data];
 
-  // Not a redirect: browsers would hold the provider's own redirects to `form-action`.
+  return c.html(leavePage(provider.data, url));
+});
+
+const expired = (c: Page) =>
+  c.redirect(`${PROBLEM_PATH}?error=state_mismatch`, 303);
+
+/**
+ * The app's browser comes here before it connects a provider. Someone could send their own link
+ * to another person, whose sign-in would then open the sender's account, so it names the account.
+ */
+accountPages.get(CONNECT_PATH.replace(HOME, ''), authLimit, async (c) => {
+  const to = c.req.query('to') ?? '';
+  const started = await startedInApp(c.env, to);
+  if (!started?.connectTo) return expired(c);
+  const [owner, connections] = await Promise.all([
+    c.env.DB.prepare(`SELECT ${PROVEN_EMAIL} FROM "user" WHERE "id" = ?`)
+      .bind(started.connectTo)
+      .first<{ email: string | null }>(),
+    connectionsOf(c.env.DB, started.connectTo),
+  ]);
+  if (!owner) return expired(c);
+  const name = PROVIDER_NAMES[started.provider];
+
   return c.html(
     page(
-      `Continue to ${name}`,
-      `<meta http-equiv="refresh" content="0;url=${escape(url)}"><p><a href="${escape(url)}">Continue to ${name}</a></p>`,
+      `Connect ${name}`,
+      `<p>From now on, your ${name} sign-in will open this No Whining account:</p>
+${list([
+  owner.email ? escape(owner.email) : 'No email address',
+  ...connections.map(
+    ({ provider }) => `Connected to ${PROVIDER_NAMES[provider]}`,
+  ),
+])}
+<p><strong>Continue only if this account is yours</strong> and you just chose “Connect ${name}” in the app. If someone sent you this link, close the page.</p>
+${button(`connect?${new URLSearchParams({ to }).toString()}`, `Connect ${name}`, started.provider)}`,
     ),
   );
+});
+
+accountPages.post(CONNECT_PATH.replace(HOME, ''), authLimit, async (c) => {
+  const to = c.req.query('to') ?? '';
+  const started = await startedInApp(c.env, to);
+  if (!started?.connectTo) return expired(c);
+  const response = await openProvider(c.env, originOf(c), to);
+  const url = response.headers.get('Location');
+  if (!url) return expired(c);
+  withCookies(c, response);
+
+  return c.html(leavePage(started.provider, url));
 });
 
 accountPages.post('/sign-out', async (c) => {

@@ -1,5 +1,5 @@
 import { accountActions } from '@/actions/accountActions';
-import { type Account, PROVIDER_NAMES } from '@romp/shared';
+import { type Account, isRelay, PROVIDER_NAMES } from '@romp/shared';
 import { router } from 'expo-router';
 import { Alert } from 'react-native';
 import {
@@ -97,6 +97,7 @@ const Connections = ({ email, connections }: Account) => {
     (provider) => !connected.includes(provider),
   );
   if (connections.length + available.length === 0) return null;
+  const getsCodes = email !== null && !isRelay(email) && data?.email !== false;
 
   return (
     <Section title="Ways to sign in">
@@ -106,7 +107,7 @@ const Connections = ({ email, connections }: Account) => {
           label={`Disconnect ${PROVIDER_NAMES[provider]}`}
           danger
           // Otherwise there would be no way back in.
-          disabled={!email && connections.length < 2}
+          disabled={!getsCodes && connections.length < 2}
           onPress={() => accountActions.disconnect(id)}
         />
       ))}

@@ -1,5 +1,7 @@
 import { env, exports } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
+// Loads the whole Worker here, not within the time the first test has.
+import '../src';
 import { pages } from '../src/pages';
 
 const get = (path: string) =>

@@ -52,7 +52,7 @@ ${list([
   '<strong>Reported group names:</strong> that your app reported a group, until the group is deleted or organizers decide to keep it.',
   '<strong>A random key</strong> made by your app, sent with reports, flags and blocks, and whenever the app asks for the latest trail reports, so that people you blocked can be left out. We keep only a scrambled form of it, to know what is yours and to limit abuse.',
   '<strong>Photos</strong> are resized and stripped of hidden details, such as where and when they were taken, before they are stored. What the picture itself shows, such as faces or license plates, remains.',
-  '<strong>Notification token:</strong> if you turn on notifications, the address Apple or Google gives your device so announcements can reach it. It is kept until Apple or Google tells us it no longer works.',
+  '<strong>Notification token:</strong> if you turn on notifications, the address Apple or Google gives your device so announcements can reach it. It is kept until you delete your account, or Apple or Google tells us it no longer works.',
 ])}
 
 <h2>Who can see it</h2>

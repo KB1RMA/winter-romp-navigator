@@ -1,6 +1,7 @@
 import { type Context } from 'hono';
 import { defineMiddleware } from 'hono/handler';
 import { secretsMatch } from '../security';
+import { hasSecret } from './auth';
 import { fail } from './fail';
 import { authenticate, type User } from './sessions';
 
@@ -58,9 +59,11 @@ export const authLimit = defineMiddleware<AccountsApp>(async (c, next) => {
   await next();
 });
 
-/** The signed-in user, or null for everyone else. */
+/** The signed-in user, or null for everyone else, including while nobody can sign in. */
 export const currentUser = async (c: Context<AccountsApp>) =>
-  (await authenticate(c.env, bearer(c)))?.user ?? null;
+  hasSecret(c.env)
+    ? ((await authenticate(c.env, bearer(c)))?.user ?? null)
+    : null;
 
 export const signedIn = defineMiddleware<AccountsApp>(async (c, next) => {
   const found = await authenticate(c.env, bearer(c));
