@@ -173,6 +173,15 @@ const syncUpdates = async () => {
   });
 };
 
+/**
+ * Retunes after something is switched off. Android refuses to restart the foreground service from
+ * the background, so a failure here must not stop the rest. Opening the app tries again.
+ */
+const retuneUpdates = () =>
+  syncUpdates().catch((error: unknown) => {
+    console.warn('Could not retune location updates', error);
+  });
+
 /** "While using" is enough: updates continue in the background because the driver started them. */
 export const requestLocation = async () => {
   const permission = await Location.requestForegroundPermissionsAsync();
@@ -275,13 +284,13 @@ export const startSharing = async () => {
 export const stopSharing = async () => {
   const { session } = getState();
   await setState({ sharingUntil: null, lastSent: null });
-  await syncUpdates();
+  await retuneUpdates();
   if (session) await api.clearPosition(session);
 };
 
 export const forgetGroup = async () => {
   await setState({ session: null, sharingUntil: null, lastSent: null });
-  await syncUpdates();
+  await retuneUpdates();
 };
 
 export const startRecording = async () => {
@@ -312,7 +321,7 @@ export const stopRecording = async () => {
   await syncUpdates();
 };
 
-/** After a restart, picks up whatever was running before. */
+/** After a restart or a return to the app, matches updates to what is switched on. */
 export const resumeLocation = async () => {
   await ready;
   const { sharingUntil } = getState();

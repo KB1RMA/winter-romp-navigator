@@ -61,6 +61,7 @@
     },
     "android": {
       "package": "me.winterromp.navigator",
+      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
       "adaptiveIcon": {
         "backgroundColor": "#1F3D2B",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -70,6 +71,14 @@
     "plugins": [
       "./plugins/without-background-fetch",
       "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/android-icon-foreground.png",
+          "imageWidth": 200,
+          "backgroundColor": "#1F3D2B"
+        }
+      ],
       "expo-asset",
       [
         "expo-secure-store",
@@ -85,6 +94,7 @@
           "locationWhenInUsePermission": "Shows where you are on the trail map, shares your position with your group while you have sharing on, finds groups close by when you ask, records tracks you start, and remembers on this device where you have driven.",
           "isIosBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true,
+          "androidForegroundServiceIcon": "./assets/notification-icon.png",
           "locationAlwaysAndWhenInUsePermission": "Shows where you are on the trail map, shares your position with your group while you have sharing on, finds groups close by when you ask, records tracks you start, and remembers on this device where you have driven.",
           "locationAlwaysPermission": "Shows where you are on the trail map, shares your position with your group while you have sharing on, finds groups close by when you ask, records tracks you start, and remembers on this device where you have driven.",
           "motionUsagePermission": false,
@@ -94,7 +104,8 @@
       [
         "expo-notifications",
         {
-          "color": "#1F3D2B"
+          "color": "#1F3D2B",
+          "icon": "./assets/notification-icon.png"
         }
       ],
       [

@@ -14,5 +14,9 @@
       "env": { "ROMP_MAP_REQUIRED": "1", "ROMP_API_REQUIRED": "1" }
     }
   },
-  "submit": { "production": {} }
+  "submit": {
+    "production": {
+      "android": { "track": "internal", "releaseStatus": "draft" }
+    }
+  }
 }

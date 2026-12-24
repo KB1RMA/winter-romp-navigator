@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 import { resumeLocation } from '@/services/location';
 import { refreshPushToken } from '@/services/push';
 import { ready } from '@/storage/appState';
@@ -15,6 +16,20 @@ export const useStartup = () => {
       .catch((error: unknown) => {
         console.warn('Startup did not finish', error);
       });
+  }, []);
+
+  // Android only lets the location service be changed while the app is on screen.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return;
+      resumeLocation().catch((error: unknown) => {
+        console.warn('Could not resume location updates', error);
+      });
+    });
+
+    return () => {
+      subscription.remove();
+    };
   }, []);
 
   return loaded;

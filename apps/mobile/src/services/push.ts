@@ -18,7 +18,7 @@ Notifications.setNotificationHandler({
     }),
 });
 
-/** Needs a real device, and on Android the Firebase file named in app.json. */
+/** Needs a real device, and on Android the Firebase file, which app.config.js names. */
 export const pushAvailable =
   Device.isDevice &&
   (Platform.OS === 'ios' ||
