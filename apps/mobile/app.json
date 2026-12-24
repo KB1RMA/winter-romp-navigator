@@ -63,7 +63,7 @@
       "package": "me.winterromp.navigator",
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
       "adaptiveIcon": {
-        "backgroundColor": "#1F3D2B",
+        "backgroundColor": "#0E1A24",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       }
@@ -74,9 +74,9 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/android-icon-foreground.png",
-          "imageWidth": 200,
-          "backgroundColor": "#1F3D2B"
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 240,
+          "backgroundColor": "#0E1A24"
         }
       ],
       "expo-asset",
