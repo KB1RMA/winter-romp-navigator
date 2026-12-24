@@ -2,7 +2,6 @@ import { NearbyFix, type Position } from '@romp/shared';
 import * as Crypto from 'expo-crypto';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
-import { Platform } from 'react-native';
 import { ApiError, api } from './api';
 import { crumbsFrom, type DrivenFix } from '@/model/driven';
 import { distanceMeters, type LngLat } from '@/model/geo';
@@ -194,6 +193,9 @@ export const requestLocation = async () => {
   return permission;
 };
 
+/** What expo-location calls a request that failed because someone said no to Android's prompt. */
+const DECLINED = 'ERR_LOCATION_SETTINGS_UNSATISFIED';
+
 /** Set once someone says no, so they are not asked again at every request. */
 let gpsOnly = false;
 
@@ -205,22 +207,20 @@ export const withGpsFallback = async <T>(
   request: (extra: Location.LocationOptions) => Promise<T>,
 ) => {
   const quiet = { mayShowUserSettingsDialog: false };
-  if (gpsOnly) return request(quiet);
+  // With location switched off altogether there is nothing to fall back on, so Android
+  // may ask to switch it on.
+  if (gpsOnly && (await Location.hasServicesEnabledAsync()))
+    return request(quiet);
 
   try {
     return await request({});
   } catch (error) {
-    // With location switched off altogether there is nothing to fall back on.
-    if (
-      Platform.OS !== 'android' ||
-      !(await Location.hasServicesEnabledAsync())
-    )
-      throw error;
-
-    const answer = await request(quiet);
+    const declined =
+      error instanceof Error && 'code' in error && error.code === DECLINED;
+    if (!declined || !(await Location.hasServicesEnabledAsync())) throw error;
     gpsOnly = true;
 
-    return answer;
+    return request(quiet);
   }
 };
 

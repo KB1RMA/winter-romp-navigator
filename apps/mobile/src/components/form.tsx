@@ -104,6 +104,8 @@ export const TextRow = ({
   label: string;
 }) => {
   const fieldRef = useRef<TextInputRef>(null);
+  // Android draws a placeholder as dark as typed text, so it looks filled in.
+  const hint = ios ? {} : { placeholderTextColor: colors.muted };
   const tracking = {
     ref: fieldRef,
     onFocus: () => {
@@ -123,6 +125,7 @@ export const TextRow = ({
       multiline
       numberOfLines={4}
       modifiers={rowPadding}
+      {...hint}
       {...props}
       {...tracking}
     />
@@ -138,7 +141,12 @@ export const TextRow = ({
       >
         {label}
       </Text>
-      <TextInput accessibilityLabel={label} {...props} {...tracking} />
+      <TextInput
+        accessibilityLabel={label}
+        {...hint}
+        {...props}
+        {...tracking}
+      />
     </Row>
   );
 };
@@ -332,7 +340,8 @@ export const ActionRow = ({
                   ]
                 : []),
             ]
-          : []
+          : // Never empty: a disabled row would send none at all, which Android rejects.
+            [fillMaxWidth()]
       }
       trailing={
         opens ? (

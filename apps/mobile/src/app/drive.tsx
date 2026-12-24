@@ -83,10 +83,11 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
   const foreground = useForeground();
   useWrongWayAlert(foreground && isWrongWay(ahead?.direction ?? null, current));
   const [showLayers, setShowLayers] = useState(false);
-  useBackCloses(showLayers, () => {
-    setShowLayers(false);
-  });
   const [spot, setSpot] = useState<RememberedSpot | null>(null);
+  useBackCloses(showLayers || spot !== null, () => {
+    if (showLayers) setShowLayers(false);
+    else setSpot(null);
+  });
   // Without a speed, assume the truck is moving, so nothing invites typing.
   const stopped = current && (fix?.speed ?? Infinity) < STOPPED_SPEED;
 

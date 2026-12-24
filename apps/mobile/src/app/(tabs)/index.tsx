@@ -228,7 +228,9 @@ export default function MapScreen() {
   useBackCloses(
     showLayers || groupOpen || Boolean(trail) || Boolean(obstacle),
     () => {
-      selectTrail(null);
+      // The layer picker lies over a selected trail, so it closes first.
+      if (showLayers) setShowLayers(false);
+      else selectTrail(null);
     },
   );
 
