@@ -18,6 +18,12 @@ export type TrailProperties = {
   lastSeen?: number | null;
   difficulty: 'easy' | 'moderate' | 'hard' | null;
   color: string;
+  /** The yearly maps that had it, oldest first. */
+  mapYears: number[];
+  /** Other names the same line went by on those maps. */
+  formerNames: string[];
+  /** The maps on which it had moved. */
+  rerouted: number[];
 };
 export type PlaceProperties = {
   id: string;

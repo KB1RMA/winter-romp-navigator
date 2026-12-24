@@ -33,10 +33,7 @@ export default function RootLayout() {
           // The title is what the back button says on the screens above.
           options={{ headerShown: false, title: 'Back' }}
         />
-        <Stack.Screen
-          name="history"
-          options={{ headerShown: false, presentation: 'fullScreenModal' }}
-        />
+        <Stack.Screen name="trail/[id]" options={{ title: 'Trail' }} />
         <Stack.Screen
           name="drive"
           // Not a modal: iOS leaves its safe area as it was when the screen turns.

@@ -1,7 +1,12 @@
 import type { CameraRef } from '@maplibre/maplibre-react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, useIsFocused, usePathname } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import {
+  router,
+  useIsFocused,
+  useLocalSearchParams,
+  usePathname,
+} from 'expo-router';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { changeLayers } from '@/actions/mapActions';
@@ -31,7 +36,7 @@ import { useMapCompass } from '@/hooks/useMapCompass';
 import { useNow } from '@/hooks/useNow';
 import { useReports } from '@/hooks/useReports';
 import { useTracks } from '@/hooks/useTracks';
-import { formatAge } from '@/model/geo';
+import { boundsAround, formatAge } from '@/model/geo';
 import { type ReliefCamera } from '@/model/reliefScene';
 import { type TrailProperties, trails } from '@/model/trailMap';
 
@@ -144,6 +149,60 @@ export default function MapScreen() {
     setShowLayers(false);
     setShowGroup(false);
   };
+
+  // A trail picked in the list, to show here.
+  const { trail: askedFor, view: askedView } = useLocalSearchParams<{
+    trail?: string;
+    view?: '3d';
+  }>();
+  const [shown, setShown] = useState<string>();
+  const asked = askedFor
+    ? trails.features.find(({ properties }) => properties.id === askedFor)
+    : undefined;
+
+  if (askedFor !== shown) {
+    setShown(askedFor);
+    if (asked) selectTrail(asked.properties);
+  }
+
+  const showAsked = useEffectEvent(() => {
+    const line = asked?.geometry.coordinates;
+    const middle = line?.[Math.floor(line.length / 2)];
+    router.setParams({ trail: undefined, view: undefined });
+    if (!asked || !line || !middle) return;
+
+    if (askedView === '3d') {
+      stopFollowing();
+
+      if (threeD) {
+        setFocusId(asked.properties.id);
+        setRestarts(restarts + 1);
+      } else switchView(asked.properties.id).catch(showError);
+    } else if (threeD) flyTo(middle);
+    else {
+      stopFollowing();
+      // The whole trail, in the part of the map the panel leaves open.
+      cameraRef.current?.fitBounds(boundsAround(line, 150), {
+        padding:
+          controls === 'overlay'
+            ? { ...mapPadding, bottom: insets.bottom + overlayHeight + 24 }
+            : mapPadding,
+        duration: 600,
+      });
+    }
+  });
+
+  useEffect(() => {
+    if (!askedFor) return undefined;
+    // Long enough for the map to be back and its panel measured.
+    const timer = setTimeout(() => {
+      showAsked();
+    }, 400);
+
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [askedFor]);
 
   const selectObstacle = (id: string) => {
     setObstacleId(id);
@@ -353,13 +412,6 @@ export default function MapScreen() {
               }}
             />
             <RoundButton
-              icon="time-outline"
-              label="Trail history by year"
-              onPress={() => {
-                router.push('/history');
-              }}
-            />
-            <RoundButton
               icon="scan"
               label="Show all trails"
               onPress={() => {
@@ -409,31 +461,48 @@ export default function MapScreen() {
               {trail ? (
                 <>
                   <TrailSheet trail={trail} />
-                  {threeD ? (
-                    <Button
-                      label="Practice this trail in 3D"
-                      kind="secondary"
-                      onPress={() => {
-                        router.push({
-                          pathname: '/relief',
-                          params: { practice: trail.id },
-                        });
-                      }}
-                    />
-                  ) : (
-                    <Button
-                      label="See this trail in 3D"
-                      kind="secondary"
-                      onPress={() => switchView(trail.id)}
-                    />
-                  )}
-                  <Button
-                    label="Practice driving this trail"
-                    kind="secondary"
-                    onPress={() => {
-                      openDrive(trail.id);
-                    }}
-                  />
+                  <View style={styles.trailActions}>
+                    <View style={styles.trailAction}>
+                      <Button
+                        label="Details"
+                        onPress={() => {
+                          router.push({
+                            pathname: '/trail/[id]',
+                            params: { id: trail.id },
+                          });
+                        }}
+                      />
+                    </View>
+                    <View style={styles.trailAction}>
+                      {threeD ? (
+                        <Button
+                          label="3D drive"
+                          kind="secondary"
+                          onPress={() => {
+                            router.push({
+                              pathname: '/relief',
+                              params: { practice: trail.id },
+                            });
+                          }}
+                        />
+                      ) : (
+                        <Button
+                          label="See in 3D"
+                          kind="secondary"
+                          onPress={() => switchView(trail.id)}
+                        />
+                      )}
+                    </View>
+                    <View style={styles.trailAction}>
+                      <Button
+                        label="Practice"
+                        kind="secondary"
+                        onPress={() => {
+                          openDrive(trail.id);
+                        }}
+                      />
+                    </View>
+                  </View>
                 </>
               ) : null}
               {groupOpen ? (
@@ -482,6 +551,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   statusButton: { minHeight: 48, borderRadius: 24 },
+  trailActions: { flexDirection: 'row', gap: 8 },
+  trailAction: { flex: 1 },
   statusText: { fontSize: 15, fontWeight: '600', color: colors.text },
   dot: { width: 10, height: 10, borderRadius: 5 },
 });

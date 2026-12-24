@@ -292,8 +292,18 @@ export const ActionRow = ({
   danger = false,
   opens = false,
   detail,
+  compact = false,
+  swatch,
   ...action
-}: Action & { danger?: boolean; opens?: boolean; detail?: string }) => {
+}: Action & {
+  danger?: boolean;
+  opens?: boolean;
+  detail?: string;
+  /** Tighter, for a long list. */
+  compact?: boolean;
+  /** A small square of this color at the end. Say what it means in `detail` too. */
+  swatch?: string;
+}) => {
   const { blocked, label, run } = useAction(action);
   const color = blocked
     ? colors.muted
@@ -309,25 +319,59 @@ export const ActionRow = ({
       {...(detail
         ? {
             supportingText: (
-              <Text textStyle={{ fontSize: 14, color: colors.muted }}>
+              <Text
+                textStyle={{ fontSize: compact ? 13 : 14, color: colors.muted }}
+              >
                 {detail}
               </Text>
             ),
           }
         : {})}
-      modifiers={ios ? [disabledOnIos(blocked)] : []}
+      modifiers={
+        ios
+          ? [
+              disabledOnIos(blocked),
+              ...(compact
+                ? [
+                    listRowInsets({
+                      top: 2,
+                      bottom: 2,
+                      leading: 16,
+                      trailing: 16,
+                    }),
+                  ]
+                : []),
+            ]
+          : []
+      }
       trailing={
         opens ? (
-          <Text
-            modifiers={ios ? [accessibilityHidden()] : []}
-            textStyle={{ fontSize: 20, color: colors.muted }}
-          >
-            ›
-          </Text>
+          <Row alignment="center" spacing={12}>
+            {swatch ? (
+              <Row
+                style={{
+                  width: 18,
+                  height: 18,
+                  borderRadius: 5,
+                  borderWidth: 1,
+                  borderColor: colors.muted,
+                  backgroundColor: swatch,
+                }}
+              >
+                <Spacer flexible />
+              </Row>
+            ) : null}
+            <Text
+              modifiers={ios ? [accessibilityHidden()] : []}
+              textStyle={{ fontSize: 20, color: colors.muted }}
+            >
+              ›
+            </Text>
+          </Row>
         ) : null
       }
     >
-      <Text textStyle={{ fontSize: 17, color }}>{label}</Text>
+      <Text textStyle={{ fontSize: compact ? 16 : 17, color }}>{label}</Text>
     </ListItem>
   );
 };

@@ -10,7 +10,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { tidyTrails } from './connect.mjs';
 import { readElevation } from './elevation.mjs';
-import { lastSeen, trailHistory } from './history.mjs';
+import { lastSeen, mapRecord, trailHistory } from './history.mjs';
 import { mergeMaps } from './merge.mjs';
 import { buildNetwork } from './network.mjs';
 import { gpxToMap } from './trails.mjs';
@@ -62,23 +62,26 @@ const maps = [
   }))
   .filter(({ trails }) => trails.length > 0);
 const history = trailHistory(maps);
+// Compared as drawn, like the history: tidying can move a line off its own year's map.
+const drawn = new Map(
+  current.trails.features.map((trail) => [trail.id, trail]),
+);
 writeFileSync(
   path('../apps/mobile/src/data/trails.generated.json'),
   JSON.stringify({
     ...map,
     trails: {
       ...map.trails,
-      features: map.trails.features.map((trail) =>
-        trail.properties.unconfirmed
-          ? {
-              ...trail,
-              properties: {
-                ...trail.properties,
-                lastSeen: lastSeen(trail, maps),
-              },
-            }
-          : trail,
-      ),
+      features: map.trails.features.map((trail) => ({
+        ...trail,
+        properties: {
+          ...trail.properties,
+          ...mapRecord(drawn.get(trail.id) ?? trail, maps, history),
+          ...(trail.properties.unconfirmed
+            ? { lastSeen: lastSeen(trail, maps) }
+            : {}),
+        },
+      })),
     },
     history,
   }),

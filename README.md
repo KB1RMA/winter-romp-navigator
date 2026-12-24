@@ -9,7 +9,7 @@ A companion app for the Winter Romp: the trail map with one-way directions, wher
 - **Driving view**: for a phone or tablet on the windshield. Shows the trail you are on, the next junction and one-way warnings. A practice drive lets you try it from home.
 - **Reports**: what an obstacle is like right now, with a note or photo. Works without signal and sends later.
 - **3D view**: the hills themselves, from lidar, for the whole area or one trail. It can also follow a truck. See [docs/relief-3d.md](docs/relief-3d.md).
-- **History**: each year's map, with new, rerouted, renamed and dropped trails.
+- **Trails**: every trail in a list, with its facts, reports, the years you drove it and the first map that had it. The [web map](docs/web.md) also shows each year's map.
 
 Phones and tablets, upright and sideways. On a tablet the controls sit beside or below the map, and the screen stays on.
 
@@ -36,7 +36,7 @@ The official map is private until the organizer approves publishing it, so every
 | -------------------------------------------------- | --------------------------------------------------------- |
 | `data/romp.gpx`                                    | The current map. Decides where trails run and their names |
 | `data/romp-2021.geojson`                           | Older map with arrows, difficulty colors and warnings     |
-| `data/romp-2022.geojson`, `data/romp-2023.geojson` | Maps in between, for the history view                     |
+| `data/romp-2022.geojson`, `data/romp-2023.geojson` | Maps in between, for the trail history                    |
 | `data/romp-drives.geojson`                         | Recorded drives, used to check the arrows                 |
 
 To update it, edit the map in Gaia, export it over `data/romp.gpx`, then run:

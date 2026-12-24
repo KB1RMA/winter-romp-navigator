@@ -3,9 +3,12 @@ import * as Crypto from 'expo-crypto';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { ApiError, api } from './api';
+import { crumbsFrom, type DrivenFix } from '@/model/driven';
 import { distanceMeters, type LngLat } from '@/model/geo';
 import type { TrackPoint } from '@/model/gpx';
+import { trailBounds } from '@/model/trailMap';
 import { getState, ready, setState } from '@/storage/appState';
+import { saveCrumbs } from '@/storage/drivenStore';
 import { appendPoints, saveTrack } from '@/storage/trackStore';
 
 const TASK = 'romp-location';
@@ -64,6 +67,35 @@ const share = async (location: Location.LocationObject) => {
   }
 };
 
+let anchor: DrivenFix | null = null;
+
+/** About 200 m around the trails. */
+const MARGIN_DEGREES = 0.002;
+const [west, south, east, north] = trailBounds;
+
+const onTheGrounds = ({ lat, lon }: { lat: number; lon: number }) =>
+  lat >= south - MARGIN_DEGREES &&
+  lat <= north + MARGIN_DEGREES &&
+  lon >= west - MARGIN_DEGREES &&
+  lon <= east + MARGIN_DEGREES;
+
+/** Remembers, on this phone only, the ground driven at the event. */
+const remember = async (locations: Location.LocationObject[]) => {
+  const fixes = locations
+    .filter(({ coords }) => (coords.accuracy ?? 0) <= MAX_POINT_ERROR_METERS)
+    .map(({ coords, timestamp }) => ({
+      lon: coords.longitude,
+      lat: coords.latitude,
+      at: Math.round(timestamp),
+    }))
+    .filter(onTheGrounds);
+  const last = fixes.at(-1);
+  if (!last) return;
+  const walked = crumbsFrom(anchor, fixes);
+  anchor = walked.anchor;
+  await saveCrumbs(new Date(last.at).getFullYear(), walked.crumbs);
+};
+
 let lastPoint: TrackPoint | null = null;
 
 const record = async (locations: Location.LocationObject[]) => {
@@ -101,7 +133,11 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(
 
     await ready;
     const latest = data.locations.at(-1);
-    await Promise.all([record(data.locations), latest && share(latest)]);
+    await Promise.all([
+      record(data.locations),
+      remember(data.locations),
+      latest && share(latest),
+    ]);
   },
 );
 
@@ -161,7 +197,7 @@ export const findMe = async (): Promise<LngLat> => {
 /**
  * Reports this device's position about once a second while the app is open. Returns a function that stops it.
  *
- * Nothing is sent or saved.
+ * Nothing is sent. Ground driven at the event is remembered on this phone.
  */
 export const watchPosition = (
   onPosition: (position: Position) => void,
@@ -176,7 +212,11 @@ export const watchPosition = (
         distanceInterval: 0,
       },
       (location) => {
-        if (!stopped) onPosition(toPosition(location));
+        if (stopped) return;
+        onPosition(toPosition(location));
+        remember([location]).catch((error: unknown) => {
+          console.warn('Could not save the drive history', error);
+        });
       },
     ),
   );
