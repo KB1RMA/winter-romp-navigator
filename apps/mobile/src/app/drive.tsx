@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import {
@@ -76,12 +76,9 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
   /** Goes up to fit the whole area in 3D again. */
   const [restarts, setRestarts] = useState(0);
   const view = useDriveView(fix);
-  // Only while this screen can be seen.
-  const focused = useIsFocused();
+  // Also while another screen, such as the trail style, covers this one: the truck is still moving.
   const foreground = useForeground();
-  useWrongWayAlert(
-    focused && foreground && isWrongWay(ahead?.direction ?? null, current),
-  );
+  useWrongWayAlert(foreground && isWrongWay(ahead?.direction ?? null, current));
   const [showLayers, setShowLayers] = useState(false);
   const [spot, setSpot] = useState<RememberedSpot | null>(null);
   // Without a speed, assume the truck is moving, so nothing invites typing.
