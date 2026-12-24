@@ -86,6 +86,7 @@
           "locationWhenInUsePermission": "Shows where you are on the trail map, shares your position with your group while you have sharing on, finds groups close by when you ask, records tracks you start, and remembers on this device where you have driven.",
           "isIosBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true,
+          "androidForegroundServiceIcon": "./assets/notification-icon.png",
           "locationAlwaysAndWhenInUsePermission": "Shows where you are on the trail map, shares your position with your group while you have sharing on, finds groups close by when you ask, records tracks you start, and remembers on this device where you have driven.",
           "locationAlwaysPermission": "Shows where you are on the trail map, shares your position with your group while you have sharing on, finds groups close by when you ask, records tracks you start, and remembers on this device where you have driven.",
           "motionUsagePermission": false,
@@ -95,7 +96,8 @@
       [
         "expo-notifications",
         {
-          "color": "#1F3D2B"
+          "color": "#1F3D2B",
+          "icon": "./assets/notification-icon.png"
         }
       ],
       [

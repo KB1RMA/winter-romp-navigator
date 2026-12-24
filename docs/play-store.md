@@ -34,11 +34,11 @@ Use made-up names, trucks and group codes, and no real map until permission is g
 | Asset              | Requirement                                                               |
 | ------------------ | ------------------------------------------------------------------------- |
 | App icon           | 512 x 512, 32-bit PNG with alpha, up to 1 MB                              |
-| Feature graphic    | 1024 x 500 JPEG or PNG without transparency. **Not made yet**             |
+| Feature graphic    | 1024 x 500 JPEG or PNG without transparency. In `docs/store`              |
 | Phone screenshots  | 2 to 8, PNG or JPEG, 9:16 or 16:9, each side 320 to 3840 px               |
 | Tablet screenshots | 4 or more recommended, each side 1080 to 7680 px, 7 inch and 10 inch sets |
 
-**The app's icons are still Expo's template artwork** (`apps/mobile/assets/icon.png` and the `android-icon-*` files). Replace them before submitting to either store, then add a white-on-transparent notification icon: `icon` on the `expo-notifications` plugin and `androidForegroundServiceIcon` on `expo-location` in `app.json`.
+The icon and feature graphic are ready: [play-icon.png](store/play-icon.png) and [play-feature-graphic.png](store/play-feature-graphic.png). The app's own icon is drawn in `apps/mobile/assets/icon.svg`.
 
 ## App content
 
