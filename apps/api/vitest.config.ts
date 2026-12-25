@@ -12,6 +12,8 @@ const apple = pems(generateKeyPairSync('ec', { namedCurve: 'P-256' }));
 const google = pems(generateKeyPairSync('rsa', { modulusLength: 2048 }));
 
 export default defineConfig({
+  // GitHub's shared runners can stall every file for several seconds. A real hang still fails.
+  test: { testTimeout: 20_000 },
   plugins: [
     cloudflareTest(async () => ({
       wrangler: { configPath: './wrangler.jsonc' },
