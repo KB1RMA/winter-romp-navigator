@@ -1,7 +1,8 @@
-import { useReducer, useState } from 'react';
+import { type ReactNode, useReducer, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { readReliefFile } from '@/actions/reliefActions';
 import { LoadingTruck } from '@/components/LoadingTruck';
+import { Fact, MapFacts } from '@/components/MapFacts';
 import ReliefScene from '@/components/ReliefScene';
 import { colors } from '@/components/ui';
 import { useAppState } from '@/hooks/useAppState';
@@ -25,6 +26,8 @@ type Props = {
   marks: MapMarks;
   /** Shows frames per second, memory and heat. */
   measuring?: boolean;
+  /** More small print, under its own. */
+  facts?: ReactNode;
   /** Pixels covered by buttons and panels. */
   covered?: { top: number; right: number; bottom: number; left: number };
   /** Goes up each time the view should start over. */
@@ -67,6 +70,7 @@ export const ReliefMap = ({
   view,
   marks,
   measuring = false,
+  facts = null,
   covered = NOTHING_COVERED,
   restarts = 0,
   onTap,
@@ -154,33 +158,18 @@ export const ReliefMap = ({
           </View>
         </View>
       ) : null}
-      {leavesSurvey(view) || measuring ? (
-        <View
-          pointerEvents="none"
-          style={[
-            styles.facts,
-            { top: covered.top + 10, left: covered.left + 10 },
-          ]}
-        >
+      {leavesSurvey(view) || measuring || facts ? (
+        <MapFacts covered={covered}>
           {leavesSurvey(view) ? (
-            <Text maxFontSizeMultiplier={1.3} style={styles.fact}>
-              Ground beyond the survey is drawn level
-            </Text>
+            <Fact>Ground beyond the survey is drawn level</Fact>
           ) : null}
           {measuring
             ? describePace(paceLog, load, Math.max(starts - 1, 0)).map(
-                (line) => (
-                  <Text
-                    key={line}
-                    maxFontSizeMultiplier={1.3}
-                    style={styles.fact}
-                  >
-                    {line}
-                  </Text>
-                ),
+                (line) => <Fact key={line}>{line}</Fact>,
               )
             : null}
-        </View>
+          {facts}
+        </MapFacts>
       ) : null}
     </View>
   );
@@ -214,12 +203,4 @@ const styles = StyleSheet.create({
     padding: 16,
     minWidth: 220,
   },
-  facts: {
-    position: 'absolute',
-    backgroundColor: 'rgba(16,22,15,0.72)',
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  fact: { fontSize: 14, fontWeight: '600', color: colors.card },
 });

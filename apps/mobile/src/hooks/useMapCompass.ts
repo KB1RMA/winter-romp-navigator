@@ -23,7 +23,7 @@ export const useMapCompass = (cameraRef: RefObject<CameraRef | null>) => {
   /** How far the camera leans over the land, in degrees. */
   const [tilt] = useState(() => new Animated.Value(0));
   const showUser = located || Boolean(permission?.granted);
-  const { fix, course, current } = useHeading(showUser);
+  const { fix, where, course, current } = useHeading(showUser);
 
   const follow = async (up: MapUp = mapUp) => {
     const center = await findMe();
@@ -55,6 +55,7 @@ export const useMapCompass = (cameraRef: RefObject<CameraRef | null>) => {
   return {
     following,
     showUser,
+    where,
     /** This truck, for the 3D map, which cannot ask the system itself. */
     truck: fix && { lon: fix.lon, lat: fix.lat, course, current },
     follow,

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ReliefMap } from '@/components/ReliefMap';
 import type { DriveView } from '@/model/driveView';
 import type { MapMarks } from '@/model/mapStyle';
@@ -18,6 +19,7 @@ type Props = {
   /** Goes up to fit the whole area again. */
   restarts?: number;
   measuring?: boolean;
+  facts?: ReactNode;
   covered?: { top: number; right: number; bottom: number; left: number };
   onTap?: () => void;
   onTurn?: (bearing: number, pitch: number) => void;

@@ -55,7 +55,7 @@ const privacy = (env: SupportSettings) =>
     `<p>Updated ${UPDATED}. No Whining is a trail map app for the Winter Romp off-road event. It has no ads or tracking, we add no analytics of our own, and we do not sell your data. This version of the app has no accounts and does not ask for your email address.</p>
 
 <h2>What stays on your device</h2>
-<p>The map works without sending anything. The tracks you record and any record of where you have driven stay on your device and are not sent to our server. A track leaves your device only if you export or share it yourself. Deleting the app deletes them. Your own device backups may include app data.</p>
+<p>The map works without sending anything. The tracks you record and any record of where you have driven stay on your device and are not sent to our server. The same goes for the GPS log kept while “GPS stats” is on. A track or log leaves your device only if you export or share it yourself. Deleting the app deletes them. Your own device backups may include app data.</p>
 
 <h2>Location</h2>
 <p>The app uses your location to show where you are. It can keep using it in the background while you are sharing with your group or recording a track, so that this still works with the screen off. Your location is sent to our server only when:</p>

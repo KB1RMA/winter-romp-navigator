@@ -17,9 +17,11 @@ import {
 } from '@/actions/locationActions';
 import { showAllTrails, useMapPadding } from '@/components/BaseMap';
 import { CornerCompass } from '@/components/Compass';
+import { GpsStats } from '@/components/GpsStats';
 import { KeepScreenOn } from '@/components/KeepScreenOn';
 import { LayerPicker } from '@/components/LayerPicker';
 import { MapFrame } from '@/components/MapFrame';
+import { MapFacts } from '@/components/MapFacts';
 import { useMapMarks } from '@/components/mapMarks';
 import { ObstacleSheet } from '@/components/ObstacleSheet';
 import { ReliefMap } from '@/components/ReliefMap';
@@ -53,6 +55,7 @@ export default function MapScreen() {
     layers,
     mapUp,
     speedStats,
+    gpsStats,
     demoMode,
   } = useAppState();
   const { group, connected, simulating } = useLive();
@@ -86,6 +89,7 @@ export default function MapScreen() {
     following,
     showUser,
     truck,
+    where,
     follow,
     stopFollowing,
     compass,
@@ -331,6 +335,7 @@ export default function MapScreen() {
                   marks={marks}
                   selectedTrailId={trail?.id ?? null}
                   measuring={speedStats}
+                  facts={gpsStats ? <GpsStats where={where} /> : null}
                   covered={covered}
                   restarts={restarts}
                   northings={northings}
@@ -355,6 +360,10 @@ export default function MapScreen() {
                   }}
                 />
               </View>
+            ) : gpsStats ? (
+              <MapFacts covered={covered}>
+                <GpsStats where={where} />
+              </MapFacts>
             ) : null}
             {group && docked ? (
               <Pressable
