@@ -3,9 +3,13 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { EnterCode, EnterEmail } from '@/components/EmailCode';
 import { Form } from '@/components/form';
+import { useBackCloses } from '@/hooks/useBackCloses';
 
 export default function EmailScreen() {
   const [sentTo, setSentTo] = useState<string | null>(null);
+  useBackCloses(sentTo !== null, () => {
+    setSentTo(null);
+  });
 
   return (
     <Form>

@@ -5,6 +5,7 @@ import { EnterCode, EnterEmail } from '@/components/EmailCode';
 import { Form, Paragraph, Section } from '@/components/form';
 import { ProviderButton } from '@/components/ProviderButton';
 import { useAccount } from '@/hooks/useAccount';
+import { useBackCloses } from '@/hooks/useBackCloses';
 import { useSignInOptions } from '@/hooks/useSignInOptions';
 
 const Choose = ({ onSent }: { onSent: (email: string) => void }) => {
@@ -54,6 +55,9 @@ const Choose = ({ onSent }: { onSent: (email: string) => void }) => {
 
 export default function SignInScreen() {
   const [sentTo, setSentTo] = useState<string | null>(null);
+  useBackCloses(sentTo !== null, () => {
+    setSentTo(null);
+  });
 
   return (
     <Form>

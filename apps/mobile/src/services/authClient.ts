@@ -33,7 +33,18 @@ const client = createAuthClient({
 });
 
 type Answer = {
-  error: { message?: string | undefined; status: number } | null;
+  error: {
+    code?: string | undefined;
+    message?: string | undefined;
+    status: number;
+  } | null;
+};
+
+/** The library's own words for these, such as "Invalid OTP", mean little to most people. */
+const PLAINER: Record<string, string> = {
+  INVALID_OTP: "That code isn't right. Check the email and try again.",
+  OTP_EXPIRED: 'That code has expired. Send another one.',
+  TOO_MANY_ATTEMPTS: 'Too many wrong tries. Send another code.',
 };
 
 /** The library returns what the server refuses, and throws when there is no signal. */
@@ -42,7 +53,10 @@ const ask = async (asking: Promise<Answer>) => {
     throw new ApiError(NO_CONNECTION, 0);
   });
   if (error)
-    throw new ApiError(error.message ?? 'Something went wrong', error.status);
+    throw new ApiError(
+      PLAINER[error.code ?? ''] ?? error.message ?? 'Something went wrong',
+      error.status,
+    );
 };
 
 const as = (token: string) => ({

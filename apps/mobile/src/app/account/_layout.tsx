@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack } from 'expo-router';
-import { Pressable } from 'react-native';
+import { Platform, Pressable } from 'react-native';
 import { colors } from '@/components/ui';
 
 const CloseButton = () => (
@@ -26,7 +26,12 @@ export default function AccountLayout() {
     <Stack screenOptions={{ headerTintColor: colors.forest }}>
       <Stack.Screen
         name="index"
-        options={{ title: 'Account', headerRight: CloseButton }}
+        options={{
+          title: 'Account',
+          // Android already shows a back arrow here, which does the same.
+          headerRight: ({ canGoBack }) =>
+            Platform.OS === 'android' && canGoBack ? null : <CloseButton />,
+        }}
       />
       <Stack.Screen
         name="sign-in"

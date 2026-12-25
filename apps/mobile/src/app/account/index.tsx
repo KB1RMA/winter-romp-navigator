@@ -65,6 +65,7 @@ const Request = ({ request }: { request: Account['request'] }) => {
 
 const Registrations = ({
   administrator,
+  email,
   year,
   registrations,
   request,
@@ -72,7 +73,11 @@ const Registrations = ({
   <>
     <Section title={`Winter Romp ${year}`}>
       {registrations.length === 0 ? (
-        <Paragraph muted>No registration found for your address yet.</Paragraph>
+        <Paragraph muted>
+          {email
+            ? 'No registration found for your address yet.'
+            : 'No registration found yet.'}
+        </Paragraph>
       ) : (
         registrations.map(({ id, name, vehicle, partySize }) => (
           <InfoRow
@@ -98,16 +103,25 @@ const Connections = ({ email, connections }: Account) => {
   );
   if (connections.length + available.length === 0) return null;
   const getsCodes = email !== null && !isRelay(email) && data?.email !== false;
+  // Otherwise there would be no way back in.
+  const onlyWayIn = !getsCodes && connections.length === 1;
 
   return (
-    <Section title="Ways to sign in">
+    <Section
+      title="Ways to sign in"
+      {...(onlyWayIn
+        ? {
+            footer:
+              'This is your only way to sign in. To disconnect it, first connect another or add an email address.',
+          }
+        : {})}
+    >
       {connections.map(({ id, provider }) => (
         <ActionRow
           key={id}
           label={`Disconnect ${PROVIDER_NAMES[provider]}`}
           danger
-          // Otherwise there would be no way back in.
-          disabled={!getsCodes && connections.length < 2}
+          disabled={onlyWayIn}
           onPress={() => accountActions.disconnect(id)}
         />
       ))}
