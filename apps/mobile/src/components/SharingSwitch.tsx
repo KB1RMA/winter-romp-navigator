@@ -13,7 +13,7 @@ const OLD_POSITION =
   'Your group may still see your last position. It is removed once this app is open and has a signal.';
 /** Google Play wants this said before sharing starts. */
 const WHILE_SHARING =
-  'Sharing goes on while you use another app or the screen is off, and turns itself off after 10 hours.';
+  'Once on, sharing continues while you use another app or the screen is off, and turns itself off after 10 hours.';
 
 /** Starts and stops sharing with the group this phone is in. */
 export const SharingSwitch = () => {

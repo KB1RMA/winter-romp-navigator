@@ -57,12 +57,19 @@ const isDue = (position: Position, last: Position | null) => {
  */
 let sending: Promise<void> | null = null;
 
+/** How many removals are on their way. A position sent meanwhile could be removed with the old one. */
+let removals = 0;
+
+/** Anything vaguer, as with precise location switched off, would show the truck in the wrong place. */
+const MAX_SHARED_ERROR_METERS = 1_000;
+
 const share = async (location: Location.LocationObject) => {
   const { session, sharingUntil, lastSent } = getState();
   if (!session || !sharingUntil) return;
   if (Date.now() > sharingUntil) return endSharing();
   const position = toPosition(location);
-  if (sending || !isDue(position, lastSent)) return;
+  if ((position.accuracy ?? 0) > MAX_SHARED_ERROR_METERS) return;
+  if (sending || removals > 0 || !isDue(position, lastSent)) return;
   // They may stop, or change groups, while this is on its way.
   const stillIn = () => getState().session?.token === session.token;
 
@@ -372,11 +379,18 @@ export const clearOldPosition = async () => {
   // They share with that group again, so a new position takes the old one's place.
   if (sharingUntil && session?.token === positionToClear.token) return;
 
-  await api.clearPosition(positionToClear).catch((error: unknown) => {
+  removals += 1;
+
+  try {
+    await api.clearPosition(positionToClear);
+  } catch (error) {
     // The group has ended or they have left it, and the position went with that.
     if (!(error instanceof ApiError && [401, 404].includes(error.status)))
       throw error;
-  });
+  } finally {
+    removals -= 1;
+  }
+
   // Sharing may have started and stopped again meanwhile, which needs a turn of its own.
   if (getState().positionToClear === positionToClear)
     await setState({ positionToClear: null });
@@ -411,11 +425,15 @@ const endSharing = async () => {
 /** `removed` means the server no longer has this member, nor their position. */
 export const forgetGroup = async ({ removed = false } = {}) => {
   const { session, sharingUntil, positionToClear } = getState();
+  // One left to remove from another group still has to be.
+  const elsewhere =
+    positionToClear?.token === session?.token ? null : positionToClear;
+  const unremoved = sharingUntil ? session : positionToClear;
   await setState({
     session: null,
     sharingUntil: null,
     lastSent: null,
-    positionToClear: sharingUntil && !removed ? session : positionToClear,
+    positionToClear: removed ? elsewhere : unremoved,
   });
   await retuneUpdates();
 };
