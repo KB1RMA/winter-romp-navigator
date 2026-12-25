@@ -30,6 +30,7 @@ import { TrailSheet } from '@/components/TrailSheet';
 import { UnfinishedReport } from '@/components/UnfinishedReport';
 import { Body, Button, Card, colors, showError } from '@/components/ui';
 import { useLive } from '@/hooks/liveContext';
+import { useBackCloses } from '@/hooks/useBackCloses';
 import { useAppState } from '@/hooks/useAppState';
 import { useLayout } from '@/hooks/useLayout';
 import { useMapCompass } from '@/hooks/useMapCompass';
@@ -223,6 +224,15 @@ export default function MapScreen() {
   const groupOpen = docked && showGroup && Boolean(group);
   const panelOpen =
     !docked || showLayers || groupOpen || Boolean(trail) || Boolean(obstacle);
+
+  useBackCloses(
+    showLayers || groupOpen || Boolean(trail) || Boolean(obstacle),
+    () => {
+      // The layer picker lies over a selected trail, so it closes first.
+      if (showLayers) setShowLayers(false);
+      else selectTrail(null);
+    },
+  );
 
   const unfinishedReport =
     obstacle || trail ? null : <UnfinishedReport now={now} />;

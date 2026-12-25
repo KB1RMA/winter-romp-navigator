@@ -193,12 +193,46 @@ export const requestLocation = async () => {
   return permission;
 };
 
+/** What expo-location calls a request that failed because someone said no to Android's prompt. */
+const DECLINED = 'ERR_LOCATION_SETTINGS_UNSATISFIED';
+
+/** Set once someone says no, so they are not asked again at every request. */
+let gpsOnly = false;
+
+/**
+ * Android asks to turn on Google's Location Accuracy, and fails the request for someone
+ * who says no, although GPS works without it. Then ask again, without the question.
+ */
+export const withGpsFallback = async <T>(
+  request: (extra: Location.LocationOptions) => Promise<T>,
+) => {
+  const quiet = { mayShowUserSettingsDialog: false };
+  // With location switched off altogether there is nothing to fall back on, so Android
+  // may ask to switch it on.
+  if (gpsOnly && (await Location.hasServicesEnabledAsync()))
+    return request(quiet);
+
+  try {
+    return await request({});
+  } catch (error) {
+    const declined =
+      error instanceof Error && 'code' in error && error.code === DECLINED;
+    if (!declined || !(await Location.hasServicesEnabledAsync())) throw error;
+    gpsOnly = true;
+
+    return request(quiet);
+  }
+};
+
 /** Where this phone is right now, as [longitude, latitude]. */
 export const findMe = async (): Promise<LngLat> => {
   await requestLocation();
-  const { coords } = await Location.getCurrentPositionAsync({
-    accuracy: Location.Accuracy.High,
-  });
+  const { coords } = await withGpsFallback((extra) =>
+    Location.getCurrentPositionAsync({
+      accuracy: Location.Accuracy.High,
+      ...extra,
+    }),
+  );
 
   return [coords.longitude, coords.latitude];
 };
@@ -213,20 +247,26 @@ export const watchPosition = (
   onProblem: (error: Error) => void,
 ) => {
   let stopped = false;
+
+  const onLocation = (location: Location.LocationObject) => {
+    if (stopped) return;
+    onPosition(toPosition(location));
+    remember([location]).catch((error: unknown) => {
+      console.warn('Could not save the drive history', error);
+    });
+  };
+
   const watching = requestLocation().then(() =>
-    Location.watchPositionAsync(
-      {
-        accuracy: Location.Accuracy.BestForNavigation,
-        timeInterval: 1_000,
-        distanceInterval: 0,
-      },
-      (location) => {
-        if (stopped) return;
-        onPosition(toPosition(location));
-        remember([location]).catch((error: unknown) => {
-          console.warn('Could not save the drive history', error);
-        });
-      },
+    withGpsFallback((extra) =>
+      Location.watchPositionAsync(
+        {
+          accuracy: Location.Accuracy.BestForNavigation,
+          timeInterval: 1_000,
+          distanceInterval: 0,
+          ...extra,
+        },
+        onLocation,
+      ),
     ),
   );
   watching.catch((error: unknown) => {
@@ -253,9 +293,12 @@ export const findNearbyFix = async (): Promise<NearbyFix> => {
     throw new Error(
       "Turn on precise location for No Whining in your phone's settings. An approximate one can't tell who is nearby.",
     );
-  const location = await Location.getCurrentPositionAsync({
-    accuracy: Location.Accuracy.High,
-  });
+  const location = await withGpsFallback((extra) =>
+    Location.getCurrentPositionAsync({
+      accuracy: Location.Accuracy.High,
+      ...extra,
+    }),
+  );
   const fix = NearbyFix.safeParse(toPosition(location));
   if (!fix.success || Date.now() - location.timestamp > MAX_NEARBY_AGE_MS)
     throw new Error(
