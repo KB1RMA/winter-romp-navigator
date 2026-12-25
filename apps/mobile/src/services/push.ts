@@ -24,7 +24,19 @@ export const pushAvailable =
   (Platform.OS === 'ios' ||
     Boolean(Constants.expoConfig?.android?.googleServicesFile));
 
+/**
+ * Announcements name this channel, and Android shows one that does not exist without a banner.
+ * Before Android 13 nobody has to turn notifications on, so launching the app must create it too.
+ */
+const prepareChannel = () =>
+  Notifications.setNotificationChannelAsync('announcements', {
+    name: 'Event announcements',
+    importance: Notifications.AndroidImportance.HIGH,
+  });
+
 const thisDevice = async (): Promise<PushDevice> => {
+  if (Platform.OS === 'android') await prepareChannel();
+
   const issued = await Notifications.getDevicePushTokenAsync();
   // Only web tokens are anything but text.
   const token = issued.data as string;
@@ -53,12 +65,8 @@ export const notificationsAllowed = async () =>
   (await Notifications.getPermissionsAsync()).granted;
 
 export const enableNotifications = async () => {
-  if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync('announcements', {
-      name: 'Event announcements',
-      importance: Notifications.AndroidImportance.HIGH,
-    });
-  }
+  // Android 13 and later only ask once there is a channel.
+  if (Platform.OS === 'android') await prepareChannel();
 
   const { granted } = await Notifications.requestPermissionsAsync();
   if (!granted)
