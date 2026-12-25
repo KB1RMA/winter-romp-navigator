@@ -6,6 +6,7 @@ import type {
 } from '@romp/shared';
 import { ApiError, api } from '@/services/api';
 import { findNearbyFix, forgetGroup, startSharing } from '@/services/location';
+import { refreshPushToken } from '@/services/push';
 import { getState, setState } from '@/storage/appState';
 import { getReporterKey } from '@/storage/reportStore';
 
@@ -20,6 +21,13 @@ const enter = ({ group, memberId, token }: Membership) =>
 /** Nobody can be in two groups, and joining would lose the way back into the first. */
 const requireNoGroup = () => {
   if (getState().session) throw new Error('Leave your current group first');
+};
+
+/** Also registers for announcements again, in case that failed at sign-in. */
+const saveEventCode = async (eventCode: string) => {
+  await setState({ eventCode });
+  // Announcements must not hold anyone up. The next launch tries again.
+  refreshPushToken().catch(console.warn);
 };
 
 /** Members stop seeing the request. If this fails, it runs out by itself. */
@@ -55,7 +63,7 @@ export const groupActions = {
   setEventCode: (eventCode: string) => setState({ eventCode }),
   verifyEventCode: async (eventCode: string) => {
     await api.checkEventCode(eventCode);
-    await setState({ eventCode });
+    await saveEventCode(eventCode);
   },
   createGroup: async (details: GroupDetails) => {
     requireNoGroup();
@@ -90,7 +98,7 @@ export const groupActions = {
     const eventCode = invitedWith ?? getState().eventCode;
     const membership = await api.joinGroup(code, getState().profile, eventCode);
     await withdrawRequest();
-    await setState({ eventCode });
+    await saveEventCode(eventCode);
     await enter(membership);
   },
 
@@ -152,7 +160,7 @@ export const groupActions = {
       // A 401 means the server has already forgotten us.
       if (!(error instanceof ApiError && error.status === 401)) throw error;
     });
-    await forgetGroup();
+    await forgetGroup({ removed: true });
   },
-  forgetGroup,
+  forgetGroup: () => forgetGroup(),
 };

@@ -1,8 +1,6 @@
 import {
   Button as NativeButton,
   Column,
-  FieldGroup,
-  Host,
   ListItem,
   Picker,
   Row,
@@ -22,8 +20,9 @@ import {
   listRowBackground,
   listRowInsets,
 } from '@expo/ui/swift-ui/modifiers';
-import { type ReactNode, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Platform } from 'react-native';
+import { Form, rowPadding, Section } from './formContainers';
 import { colors, showError } from './ui';
 
 // These draw SwiftUI controls on iOS and Material ones on Android.
@@ -31,31 +30,7 @@ import { colors, showError } from './ui';
 const LABEL_WIDTH = 116;
 const ios = Platform.OS === 'ios';
 
-/** A whole screen of grouped settings-style rows. Put `Section`s in it. */
-export const Form = ({ children }: { children: ReactNode }) => (
-  <Host style={{ flex: 1 }} seedColor={colors.forest}>
-    <FieldGroup>{children}</FieldGroup>
-  </Host>
-);
-
-export const Section = ({
-  title,
-  footer,
-  children,
-}: {
-  title?: string;
-  footer?: string;
-  children: ReactNode;
-}) => (
-  <FieldGroup.Section {...(title ? { title } : {})}>
-    {children}
-    {footer ? (
-      <FieldGroup.SectionFooter>
-        <Text textStyle={{ fontSize: 13, color: colors.muted }}>{footer}</Text>
-      </FieldGroup.SectionFooter>
-    ) : null}
-  </FieldGroup.Section>
-);
+export { Form, rowPadding, Section };
 
 export const Paragraph = ({
   children,
@@ -64,7 +39,10 @@ export const Paragraph = ({
   children: string;
   muted?: boolean;
 }) => (
-  <Text textStyle={{ fontSize: 16, color: muted ? colors.muted : colors.text }}>
+  <Text
+    modifiers={rowPadding}
+    textStyle={{ fontSize: 16, color: muted ? colors.muted : colors.text }}
+  >
     {children}
   </Text>
 );
@@ -79,7 +57,7 @@ export const InfoRow = ({
   detail?: string | undefined;
   value?: string;
 }) => (
-  <Row alignment="center" spacing={12}>
+  <Row alignment="center" spacing={12} modifiers={rowPadding}>
     <Column spacing={2}>
       <Text textStyle={{ fontSize: 17, color: colors.text }}>{title}</Text>
       {detail ? (
@@ -126,6 +104,8 @@ export const TextRow = ({
   label: string;
 }) => {
   const fieldRef = useRef<TextInputRef>(null);
+  // Android draws a placeholder as dark as typed text, so it looks filled in.
+  const hint = ios ? {} : { placeholderTextColor: colors.muted };
   const tracking = {
     ref: fieldRef,
     onFocus: () => {
@@ -144,11 +124,13 @@ export const TextRow = ({
       placeholder={label}
       multiline
       numberOfLines={4}
+      modifiers={rowPadding}
+      {...hint}
       {...props}
       {...tracking}
     />
   ) : (
-    <Row alignment="center" spacing={12}>
+    <Row alignment="center" spacing={12} modifiers={rowPadding}>
       <Text
         modifiers={
           ios
@@ -159,7 +141,12 @@ export const TextRow = ({
       >
         {label}
       </Text>
-      <TextInput accessibilityLabel={label} {...props} {...tracking} />
+      <TextInput
+        accessibilityLabel={label}
+        {...hint}
+        {...props}
+        {...tracking}
+      />
     </Row>
   );
 };
@@ -174,16 +161,20 @@ export const SwitchRow = ({
   value: boolean;
   disabled?: boolean;
   onChange: (value: boolean) => unknown;
-}) => (
-  <Switch
-    label={label}
-    value={value}
-    disabled={disabled}
-    onValueChange={(next) => {
-      Promise.resolve(onChange(next)).catch(showError);
-    }}
-  />
-);
+}) => {
+  const toggle = (
+    <Switch
+      label={label}
+      value={value}
+      disabled={disabled}
+      onValueChange={(next) => {
+        Promise.resolve(onChange(next)).catch(showError);
+      }}
+    />
+  );
+
+  return ios ? toggle : <Row modifiers={rowPadding}>{toggle}</Row>;
+};
 
 export const PickerRow = <T extends string | number>({
   label,
@@ -196,7 +187,7 @@ export const PickerRow = <T extends string | number>({
   options: readonly { value: T; label: string }[];
   onChange: (value: T) => void;
 }) => (
-  <Row alignment="center" spacing={12}>
+  <Row alignment="center" spacing={12} modifiers={rowPadding}>
     <Text textStyle={{ fontSize: 17 }}>{label}</Text>
     <Spacer flexible />
     <Picker
@@ -274,11 +265,16 @@ export const PrimaryButton = (action: Action) => {
               listRowInsets({ top: 0, bottom: 0, leading: 0, trailing: 0 }),
               listRowBackground('#00000000'),
             ]
-          : [fillMaxWidth()]
+          : [...rowPadding, fillMaxWidth()]
       }
     >
       <Text
-        textStyle={{ fontSize: 17, fontWeight: '600', color: '#FFFFFF' }}
+        textStyle={{
+          fontSize: 17,
+          fontWeight: '600',
+          // Material greys the button out but leaves a color set here as it is.
+          color: blocked && !ios ? colors.muted : '#FFFFFF',
+        }}
         modifiers={ios ? [frame({ maxWidth: Infinity })] : []}
       >
         {label}
@@ -315,6 +311,8 @@ export const ActionRow = ({
 
   return (
     <ListItem
+      // The section draws the card.
+      {...(ios ? {} : { colors: { containerColor: 'transparent' } })}
       {...(blocked ? {} : { onPress: run })}
       {...(detail
         ? {
@@ -342,7 +340,8 @@ export const ActionRow = ({
                   ]
                 : []),
             ]
-          : []
+          : // Never empty: a disabled row would send none at all, which Android rejects.
+            [fillMaxWidth()]
       }
       trailing={
         opens ? (

@@ -13,6 +13,7 @@ import {
 } from 'react';
 import { accountActions } from '@/actions/accountActions';
 import { groupActions } from '@/actions/groupActions';
+import { clearOldPosition } from '@/actions/locationActions';
 import { ApiError, api, needsSignIn } from '@/services/api';
 import { connectToGroup } from '@/services/groupSocket';
 import { forgetGroup } from '@/services/location';
@@ -28,7 +29,8 @@ const SIMULATED_MEMBERS_POLL_MS = 5_000;
 
 /** Everything that arrives from the server while the app is open. */
 export const LiveProvider = ({ children }: { children: ReactNode }) => {
-  const { session, eventCode, joinRequest, hiddenGroups } = useAppState();
+  const { session, eventCode, joinRequest, hiddenGroups, positionToClear } =
+    useAppState();
   const { signedIn } = useAccount();
   const waiting = joinRequest?.status === 'pending';
   const foreground = useForeground();
@@ -45,7 +47,7 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
       onGroup: setGroup,
       onConnected: setConnected,
       onClosed: () => {
-        forgetGroup().catch(console.warn);
+        forgetGroup({ removed: true }).catch(console.warn);
       },
     });
 
@@ -103,6 +105,24 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
       clearInterval(timer);
     };
   }, [waiting, eventCode, foreground]);
+
+  // Sharing stopped without a signal, so the group may still show where this device was.
+  useEffect(() => {
+    if (!positionToClear || !foreground) return undefined;
+
+    const clear = () => {
+      clearOldPosition().catch(() => {
+        // Likely no signal: the next check tries again.
+      });
+    };
+
+    clear();
+    const timer = setInterval(clear, POLL_MS);
+
+    return () => {
+      clearInterval(timer);
+    };
+  }, [positionToClear, foreground]);
 
   // They come apart from the group, because the server keeps them away from real members.
   useEffect(() => {

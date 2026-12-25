@@ -133,8 +133,9 @@ This uploads a draft to the **internal testing** track; finish the release in Pl
 Before the closed test, on a phone and a tablet:
 
 - Share with the screen locked for at least 30 minutes, and check the age of the position on a second device. Phone makers' battery savers can stop it.
-- Record a track the same way.
+- Record a track the same way, and look for gaps in it.
+- On Android 16, do both for a few hours. It [limits background jobs](https://developer.android.com/about/versions/16/behavior-changes-all) even beside a foreground service, and `expo-location` delivers positions through one.
 - While recording with the screen locked, leave the group or let sharing time out, then open the app: the notification should change to "Recording your track".
 - Receive an announcement.
 - Join by QR code, post a report with a photo, flag it and block its author.
-- Check the app with the system's dark theme on. `userInterfaceStyle` is not enforced on Android without `expo-system-ui`.
+- Check the app with the system's dark theme on.

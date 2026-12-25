@@ -3,7 +3,7 @@ import { signedOut, withAnonymousAccess } from '@/model/access';
 import { accountApi } from '@/services/accountApi';
 import { ApiError, api } from '@/services/api';
 import { authClient } from '@/services/authClient';
-import { forgetGroup } from '@/services/location';
+import { clearOldPosition, forgetGroup } from '@/services/location';
 import { refreshPushToken } from '@/services/push';
 import { takeBackReports } from '@/services/reportSync';
 import {
@@ -72,8 +72,11 @@ const removeTraces = async () => {
 
   if (session) {
     await api.leaveGroup(session).catch(unlessGone);
-    await forgetGroup();
+    await forgetGroup({ removed: true });
   }
+
+  // One may be left in an earlier group, from when there was no signal.
+  await clearOldPosition();
 
   // Otherwise a member could still let them in, name and truck included.
   if (joinRequest?.status === 'pending') {

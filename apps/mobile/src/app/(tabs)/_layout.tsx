@@ -7,7 +7,12 @@ export default function TabLayout() {
   const waiting = group?.requests.length ?? 0;
 
   return (
-    <NativeTabs tintColor={colors.forest} minimizeBehavior="never">
+    <NativeTabs
+      tintColor={colors.forest}
+      minimizeBehavior="never"
+      // Android otherwise names only the chosen tab when there are this many.
+      labelVisibilityMode="labeled"
+    >
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Map</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon

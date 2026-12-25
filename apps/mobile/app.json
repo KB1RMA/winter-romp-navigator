@@ -86,6 +86,7 @@
     },
     "plugins": [
       "./plugins/without-background-fetch",
+      "./plugins/with-optional-camera",
       "expo-router",
       [
         "expo-splash-screen",

@@ -16,6 +16,7 @@ import { RoundButton } from '@/components/RoundButton';
 import { SimulationBanner } from '@/components/SimulationBanner';
 import { showError } from '@/components/ui';
 import { useAppState } from '@/hooks/useAppState';
+import { useBackCloses } from '@/hooks/useBackCloses';
 import { useDrive } from '@/hooks/useDrive';
 import { useLayout } from '@/hooks/useLayout';
 import { useNow } from '@/hooks/useNow';
@@ -72,6 +73,9 @@ export default function ReliefScreen() {
   const { layers, speedStats, demoMode } = useAppState();
   const hillScale = layers.hillScale ?? DEFAULT_HILL_SCALE;
   const [showLayers, setShowLayers] = useState(false);
+  useBackCloses(showLayers, () => {
+    setShowLayers(false);
+  });
 
   const offered = practice !== undefined && demoMode;
 

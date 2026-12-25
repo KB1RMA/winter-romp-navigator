@@ -96,7 +96,16 @@ export const takePhoto = async (reportId: string) => {
       "Allow camera access for No Whining in this device's settings.",
     );
 
-  return keep(reportId, await ImagePicker.launchCameraAsync(OPTIONS));
+  const result = await ImagePicker.launchCameraAsync(OPTIONS).catch(
+    (error: unknown) => {
+      throw new Error(
+        'The camera could not be opened. You can choose a photo instead.',
+        { cause: error },
+      );
+    },
+  );
+
+  return keep(reportId, result);
 };
 
 /** Needs no permission: the system shows the photos, and passes on only the one picked. */
