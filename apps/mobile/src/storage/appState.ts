@@ -22,6 +22,11 @@ export type AppState = {
   joinRequest: SavedJoinRequest | null;
   /** When location sharing switches itself off, or null while it is off. */
   sharingUntil: number | null;
+  /**
+   * The group that may still show where this device was, because it could not be told that
+   * sharing stopped. Kept until it has been.
+   */
+  positionToClear: Session | null;
   /** Id of the track being recorded, if any. */
   recordingId: string | null;
   lastSent: Position | null;
@@ -49,6 +54,7 @@ const initial: AppState = {
   session: null,
   joinRequest: null,
   sharingUntil: null,
+  positionToClear: null,
   recordingId: null,
   lastSent: null,
   layers: defaultLayers,
