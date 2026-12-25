@@ -44,7 +44,7 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
       onGroup: setGroup,
       onConnected: setConnected,
       onClosed: () => {
-        forgetGroup().catch(console.warn);
+        forgetGroup({ removed: true }).catch(console.warn);
       },
     });
 

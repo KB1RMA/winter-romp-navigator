@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  requestLocation,
+  requestPreciseLocation,
   startSharing,
   stopSharing,
 } from '@/actions/locationActions';
@@ -9,10 +9,17 @@ import { formatTime } from '@/model/geo';
 import { Section, SwitchRow } from './form';
 
 const LABEL = 'Share my location';
+const OLD_POSITION =
+  'Your group may still see your last position. It is removed once this app is open and has a signal.';
+/** Google Play wants this said before sharing starts. */
+const WHILE_SHARING =
+  'Sharing goes on while you use another app or the screen is off, and turns itself off after 10 hours.';
 
 /** Starts and stops sharing with the group this phone is in. */
 export const SharingSwitch = () => {
-  const { sharingUntil } = useAppState();
+  const { session, sharingUntil, positionToClear } = useAppState();
+  const removing =
+    positionToClear !== null && positionToClear.token === session?.token;
   // The first time, this waits for an answer about location access.
   const [starting, setStarting] = useState(false);
 
@@ -27,14 +34,12 @@ export const SharingSwitch = () => {
     }
   };
 
+  const footer = sharingUntil
+    ? `Your group can see your truck until ${formatTime(sharingUntil)}, even while you use another app or the screen is off.`
+    : `${removing ? OLD_POSITION : "Your group can't see your truck."} ${WHILE_SHARING}`;
+
   return (
-    <Section
-      footer={
-        sharingUntil
-          ? `Your group can see your truck until ${formatTime(sharingUntil)}, even while you use another app.`
-          : "Your group can't see your truck. Sharing turns itself off after 10 hours."
-      }
-    >
+    <Section footer={footer}>
       <SwitchRow
         label={LABEL}
         value={sharingUntil !== null || starting}
@@ -53,7 +58,9 @@ export const SharingChoice = ({
   value: boolean;
   onChange: (value: boolean) => void;
 }) => (
-  <Section footer="Only your group sees where you are. Sharing turns itself off after 10 hours, and you can stop it at any time.">
+  <Section
+    footer={`Only your group sees where you are. ${WHILE_SHARING} You can stop it at any time.`}
+  >
     <SwitchRow
       label={LABEL}
       value={value}
@@ -63,7 +70,7 @@ export const SharingChoice = ({
 
         try {
           // Asked for now, so joining can't end in a refusal.
-          await requestLocation();
+          await requestPreciseLocation();
         } catch (error) {
           onChange(false);
           throw error;

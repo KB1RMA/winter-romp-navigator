@@ -152,7 +152,7 @@ export const groupActions = {
       // A 401 means the server has already forgotten us.
       if (!(error instanceof ApiError && error.status === 401)) throw error;
     });
-    await forgetGroup();
+    await forgetGroup({ removed: true });
   },
-  forgetGroup,
+  forgetGroup: () => forgetGroup(),
 };

@@ -2,6 +2,7 @@ export {
   clearOldPosition,
   findMe,
   requestLocation,
+  requestPreciseLocation,
   startRecording,
   startSharing,
   stopRecording,

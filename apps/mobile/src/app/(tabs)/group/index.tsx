@@ -140,7 +140,7 @@ const CurrentGroup = ({ memberId }: { memberId: string }) => {
 };
 
 export default function GroupScreen() {
-  const { session, joinRequest } = useAppState();
+  const { session, joinRequest, positionToClear } = useAppState();
 
   return session ? (
     <EventGate>
@@ -148,6 +148,14 @@ export default function GroupScreen() {
     </EventGate>
   ) : (
     <Form>
+      {positionToClear ? (
+        <Section>
+          <Paragraph muted>
+            Your last group may still see your last position. It is removed once
+            this app is open and has a signal.
+          </Paragraph>
+        </Section>
+      ) : null}
       <JoinRequest />
       {joinRequest?.status === 'pending' ? null : <WaysToJoin />}
     </Form>

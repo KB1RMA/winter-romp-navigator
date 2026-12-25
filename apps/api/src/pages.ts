@@ -60,7 +60,7 @@ const privacy = (env: SupportSettings) =>
 <h2>Location</h2>
 <p>The app uses your location to show where you are. It can keep using it in the background while you are sharing with your group or recording a track, so that this still works with the screen off. Your location is sent to our server only when:</p>
 ${list([
-  '<strong>You turn on sharing.</strong> The members of your group see your position, direction, speed and how old it is. Sharing is off until you turn it on, and turns itself off after 10 hours. Turning it off removes your position from the server. Without a connection, that happens the next time the app is open and has one. A position older than 12 hours is cleared.',
+  '<strong>You turn on sharing.</strong> The members of your group see your position, direction, speed and how old it is. Sharing is off until you turn it on, and turns itself off after 10 hours. Turning it off removes your position from the server. If that can’t be done right away, such as without a connection, it happens the next time the app is open and has one. A position older than 12 hours is cleared.',
   '<strong>You look for a group nearby, or ask to join one.</strong> Your position is used to check which groups are close, and is not saved.',
   '<strong>You let people nearby join your group.</strong> A position rounded to about 100 meters is kept for up to about 10 minutes.',
   '<strong>You report what a spot on a trail is like.</strong> The report holds the place and the time.',
@@ -136,7 +136,7 @@ ${list([
   '<strong>Your name and truck in a group:</strong> on the Group tab, choose “Leave group”.',
   '<strong>A trail report and its photo:</strong> open your report and choose “Delete this report”.',
   '<strong>A recorded track:</strong> on the Scout tab, open it and choose “Delete track”.',
-  '<strong>Everything on your device:</strong> delete the app. On an iPhone or iPad, sign out and lock the organizer tools first: iOS keeps saved keys after an app is deleted. This does not delete what is already on the server, so leave your group and delete your reports first.',
+  '<strong>Everything on your device:</strong> delete the app. iPhones and iPads keep an app’s saved keys after it is deleted, so if you signed in or unlocked the organizer tools, sign out and lock them first. The random key sent with your reports stays, and holds nothing about you. This does not delete what is already on the server, so leave your group and delete your reports first.',
   'Anything left on the server is removed on the schedule in the <a href="/privacy">privacy policy</a>. To have something removed sooner, contact us and say what it is, such as the group’s name or the report’s place and time.',
 ])}
 
