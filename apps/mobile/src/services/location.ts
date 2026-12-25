@@ -6,9 +6,11 @@ import { ApiError, api } from './api';
 import { crumbsFrom, type DrivenFix } from '@/model/driven';
 import { distanceMeters, type LngLat } from '@/model/geo';
 import type { TrackPoint } from '@/model/gpx';
+import type { Precision, ShareResult } from '@/model/gpsStats';
 import { trailBounds } from '@/model/trailMap';
 import { getState, ready, setState } from '@/storage/appState';
 import { saveCrumbs } from '@/storage/drivenStore';
+import { logGps } from '@/storage/gpsLog';
 import { appendPoints, saveTrack } from '@/storage/trackStore';
 
 const TASK = 'romp-location';
@@ -39,6 +41,22 @@ const toPosition = ({
   source: 'app',
 });
 
+const logFix = ({ coords, timestamp, mocked }: Location.LocationObject) => {
+  logGps({
+    kind: 'fix',
+    at: Math.round(timestamp),
+    seenAt: Date.now(),
+    lat: coords.latitude,
+    lon: coords.longitude,
+    accuracy: coords.accuracy,
+    speed: coords.speed,
+    heading: coords.heading,
+    altitude: coords.altitude,
+    altitudeAccuracy: coords.altitudeAccuracy,
+    simulated: mocked ?? false,
+  });
+};
+
 const isDue = (position: Position, last: Position | null) => {
   if (!last) return true;
   const elapsed = position.at - last.at;
@@ -68,7 +86,18 @@ const share = async (location: Location.LocationObject) => {
   if (!session || !sharingUntil) return;
   if (Date.now() > sharingUntil) return endSharing();
   const position = toPosition(location);
-  if ((position.accuracy ?? 0) > MAX_SHARED_ERROR_METERS) return;
+
+  const log = (outcome: ShareResult['outcome']) => {
+    const { accuracy } = location.coords;
+    logGps({ kind: 'share', seenAt: Date.now(), accuracy, outcome });
+  };
+
+  if ((position.accuracy ?? 0) > MAX_SHARED_ERROR_METERS) {
+    log('held back');
+
+    return;
+  }
+
   if (sending || removals > 0 || !isDue(position, lastSent)) return;
   // They may stop, or change groups, while this is on its way.
   const stillIn = () => getState().session?.token === session.token;
@@ -78,9 +107,11 @@ const share = async (location: Location.LocationObject) => {
 
   try {
     await sent;
+    log('sent');
     if (stillIn() && getState().sharingUntil)
       await setState({ lastSent: position });
   } catch (error) {
+    log('failed');
     // Lost signal: the next fix tries again. A 401 means the group has ended.
     if (error instanceof ApiError && error.status === 401 && stillIn())
       await forgetGroup({ removed: true });
@@ -154,6 +185,7 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(
     }
 
     await ready;
+    data.locations.forEach(logFix);
     const latest = data.locations.at(-1);
     await Promise.all([
       record(data.locations),
@@ -213,6 +245,17 @@ export const requestLocation = async () => {
     );
 
   return permission;
+};
+
+/** What this phone lets the app know. Never asks. */
+export const readPrecision = async (): Promise<Precision> => {
+  const { granted, ios, android } =
+    await Location.getForegroundPermissionsAsync();
+  if (!granted) return 'not allowed';
+
+  return ios?.accuracy === 'reduced' || android?.accuracy === 'coarse'
+    ? 'approximate'
+    : 'precise';
 };
 
 /** An approximate position can be kilometers off, but looks like any other on the map. */
@@ -281,6 +324,7 @@ export const watchPosition = (
 
   const onLocation = (location: Location.LocationObject) => {
     if (stopped) return;
+    logFix(location);
     onPosition(toPosition(location));
     remember([location]).catch((error: unknown) => {
       console.warn('Could not save the drive history', error);

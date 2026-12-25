@@ -1,5 +1,6 @@
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { changeGpsStats, shareGpsLog } from '@/actions/gpsActions';
 import {
   changeDemoMode,
   changeLayers,
@@ -51,7 +52,8 @@ const photoNote = `Photo years, in feet of ground per dot (smaller is sharper): 
 
 /** Everything about the maps that is set once. What changes while looking at a map is in the layer picker. */
 export default function MapSettingsScreen() {
-  const { layers, wrongWayAlert, speedStats, demoMode } = useAppState();
+  const { layers, wrongWayAlert, speedStats, gpsStats, demoMode } =
+    useAppState();
   const { landscape } = useLayout();
   const { left } = useSafeAreaInsets();
   const style = resolveTrailStyle(layers.trailStyle);
@@ -157,7 +159,7 @@ export default function MapSettingsScreen() {
         <AboutSection />
         <Section
           title="Developer"
-          footer="Demo mode adds practice drives with a made-up truck and, for organizers on a test server, simulated groups. For trying the app away from the event."
+          footer="Demo mode adds practice drives with a made-up truck and, for organizers on a test server, simulated groups. For trying the app away from the event. GPS stats show on the map and in the driving view, and keep about 2 hours of positions on this device. The log is deleted when you switch them off."
         >
           <SwitchRow
             label="Demo mode"
@@ -169,6 +171,18 @@ export default function MapSettingsScreen() {
             value={speedStats}
             onChange={changeSpeedStats}
           />
+          <SwitchRow
+            label="GPS stats"
+            value={gpsStats}
+            onChange={changeGpsStats}
+          />
+          {gpsStats ? (
+            <ActionRow
+              label="Share GPS log"
+              detail="It shows where you have been"
+              onPress={shareGpsLog}
+            />
+          ) : null}
         </Section>
       </Form>
     </View>

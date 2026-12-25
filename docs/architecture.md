@@ -104,7 +104,7 @@ Aerial photos are public domain, from the USGS National Map. Terrain comes from 
 
 ## Map settings
 
-The layer picker holds what people change while looking at a map: flat or 3D, the ground and photo year, and which layers show. What is set once is on `/map-settings`, which opens from the picker: trail style, hill height, the wrong-way warning and speed stats. Put a new setting there unless its effect has to be seen on the map while choosing.
+The layer picker holds what people change while looking at a map: flat or 3D, the ground and photo year, and which layers show. What is set once is on `/map-settings`, which opens from the picker: trail style, hill height, the wrong-way warning, speed stats and GPS stats. Put a new setting there unless its effect has to be seen on the map while choosing.
 
 ## Trail style
 
@@ -157,6 +157,8 @@ Pure functions in `apps/mobile/src/model`, tested with made-up drives in `naviga
 - Once someone moves the whole-area view, nothing moves it back until they ask for it again.
 - On iOS, `modules/map-tilt` adds a tilt gesture that works with the fingers apart. MapLibre's own loses to the first hint of a pinch. It hands the tilting back to MapLibre by a private method name; if an update renames that, the map falls back to MapLibre's gesture. Android has a setting for this, not changed yet: `shoveGestureDetector.maxShoveAngle`, 20 degrees.
 - Gestures are judged by how the map moved, not by counting fingers: over the map, iOS tells React Native about only one of them.
+
+**GPS stats**, also under Developer in Map settings, show what the phone reports on the main map and in the driving view: the error, the gaps between positions, the trail match and what happened to the last shared position. While they are on, `storage/gpsLog.ts` keeps about 2 hours of this on the device, which the same screen can share as a CSV file. Switching them off deletes the log. To compare two phones, log a drive with them side by side.
 
 `/drive?practice=<trail id>` drives a made-up truck, for trying the view away from the event. It is offered only in demo mode, a switch under Developer in Map settings that is off until someone turns it on. Demo mode is also needed to start a simulation. It replaces GPS inside `useDrive` only, so its positions cannot reach sharing or recording. A purple bar marks it the whole time; tapping it shows its buttons.
 

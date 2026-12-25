@@ -21,8 +21,10 @@ import {
   type RememberedSpot,
   ReportButton,
 } from '@/components/DriveReport';
+import { GpsStats } from '@/components/GpsStats';
 import { KeepScreenOn } from '@/components/KeepScreenOn';
 import { LayerPicker } from '@/components/LayerPicker';
+import { MapFacts } from '@/components/MapFacts';
 import { PracticeBar } from '@/components/PracticeBar';
 import { LockedScreen } from '@/components/LockedScreen';
 import { useMapMarks } from '@/components/mapMarks';
@@ -71,7 +73,8 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
   const now = useNow();
   const marks = useMapMarks({ now, practiceTrucks: practice?.trucks ?? null });
   // One choice of flat or 3D for the map and the driving view.
-  const { layers, speedStats, driveNoticeSeen, demoMode } = useAppState();
+  const { layers, speedStats, gpsStats, driveNoticeSeen, demoMode } =
+    useAppState();
   useDriveNotice(driveNoticeSeen);
   const threeD = Boolean(layers.threeD);
   /** How far the 3D camera leans over the land, for the compass. */
@@ -96,6 +99,15 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
   };
 
   const top = (landscape ? insets.top : 0) + 10;
+
+  const covered = {
+    top: top + (practice || simulating ? 56 : 0),
+    right: (landscape ? insets.right : 0) + (tablet ? 80 : 64),
+    bottom: landscape ? insets.bottom : 0,
+    left: 0,
+  };
+  // A practice drive has no real position to tell about.
+  const facts = gpsStats && !practice ? <GpsStats where={where} /> : null;
 
   const switchView = () => {
     if (threeD) view.faceFlat();
@@ -185,12 +197,8 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
               marks={marks}
               northUp={view.up === 'north'}
               measuring={speedStats}
-              covered={{
-                top: top + (practice || simulating ? 56 : 0),
-                right: (landscape ? insets.right : 0) + (tablet ? 80 : 64),
-                bottom: landscape ? insets.bottom : 0,
-                left: 0,
-              }}
+              facts={facts}
+              covered={covered}
               zoomBy={view.zoomBy}
               pitchBy={view.pitchBy}
               onStopFollowing={view.look}
@@ -202,6 +210,8 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
               }}
             />
           </View>
+        ) : facts ? (
+          <MapFacts covered={covered}>{facts}</MapFacts>
         ) : null}
         {practice ? null : <SimulationBanner top={top} />}
         <View
