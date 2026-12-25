@@ -51,6 +51,9 @@ const isDue = (position: Position, last: Position | null) => {
   );
 };
 
+/** The position on its way to the group, if any. */
+let sending: Promise<void> = Promise.resolve();
+
 const share = async (location: Location.LocationObject) => {
   const { session, sharingUntil, lastSent } = getState();
   if (!session || !sharingUntil) return;
@@ -59,7 +62,9 @@ const share = async (location: Location.LocationObject) => {
   if (!isDue(position, lastSent)) return;
 
   try {
-    await api.sendPosition(session, position);
+    const sent = api.sendPosition(session, position);
+    sending = sent.catch(() => undefined);
+    await sent;
     await setState({ lastSent: position });
   } catch (error) {
     // Lost signal: the next fix tries again. A 401 means the group has ended.
@@ -323,16 +328,54 @@ export const startSharing = async () => {
   }
 };
 
+/**
+ * Takes this device's last position off the group's map, if that is still to be done. Fails
+ * without a signal, and can be tried again.
+ */
+export const clearOldPosition = async () => {
+  // One already on its way could arrive after this and put the truck back.
+  await sending;
+  const { positionToClear, session, sharingUntil } = getState();
+  if (!positionToClear) return;
+  // They share with that group again, so a new position takes the old one's place.
+  if (sharingUntil && session?.token === positionToClear.token) return;
+
+  await api.clearPosition(positionToClear).catch((error: unknown) => {
+    // The group has ended or they have left it, and the position went with that.
+    if (!(error instanceof ApiError && [401, 404].includes(error.status)))
+      throw error;
+  });
+  // Sharing may have started and stopped again meanwhile, which needs a turn of its own.
+  if (getState().positionToClear === positionToClear)
+    await setState({ positionToClear: null });
+};
+
 /** Stops on the phone first, so a lost connection can never keep sharing switched on. */
 export const stopSharing = async () => {
-  const { session } = getState();
-  await setState({ sharingUntil: null, lastSent: null });
+  const { session, positionToClear } = getState();
+  await setState({
+    sharingUntil: null,
+    lastSent: null,
+    // A copy, so that a removal under way can tell this one apart from its own.
+    positionToClear: session ? { ...session } : positionToClear,
+  });
   await retuneUpdates();
-  if (session) await api.clearPosition(session);
+  await clearOldPosition().catch((error: unknown) => {
+    throw new Error(
+      'Sharing is off, but your group may still see your last position. It is removed once this app is open and has a signal.',
+      { cause: error },
+    );
+  });
 };
 
 export const forgetGroup = async () => {
-  await setState({ session: null, sharingUntil: null, lastSent: null });
+  const { session, sharingUntil, positionToClear } = getState();
+  await setState({
+    session: null,
+    sharingUntil: null,
+    lastSent: null,
+    positionToClear: sharingUntil ? session : positionToClear,
+  });
   await retuneUpdates();
 };
 

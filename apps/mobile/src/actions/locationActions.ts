@@ -1,4 +1,5 @@
 export {
+  clearOldPosition,
   findMe,
   requestLocation,
   startRecording,
