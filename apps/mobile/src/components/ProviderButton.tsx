@@ -2,7 +2,7 @@ import { RNHostView } from '@expo/ui';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type Provider, PROVIDER_NAMES } from '@romp/shared';
 import { type ReactNode, useState } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { showError } from './ui';
 
@@ -78,21 +78,23 @@ export const ProviderButton = ({
 
   return (
     <RNHostView matchContents={{ vertical: true }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        accessibilityState={{ disabled: busy }}
-        disabled={busy}
-        onPress={run}
-        style={({ pressed }) => [
-          styles.button,
-          { backgroundColor: background, borderColor: border },
-          (busy || pressed) && styles.dimmed,
-        ]}
-      >
-        {logo}
-        <Text style={[styles.label, { color: text }]}>{label}</Text>
-      </Pressable>
+      <View style={Platform.OS === 'android' && styles.spaced}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          accessibilityState={{ disabled: busy }}
+          disabled={busy}
+          onPress={run}
+          style={({ pressed }) => [
+            styles.button,
+            { backgroundColor: background, borderColor: border },
+            (busy || pressed) && styles.dimmed,
+          ]}
+        >
+          {logo}
+          <Text style={[styles.label, { color: text }]}>{label}</Text>
+        </Pressable>
+      </View>
     </RNHostView>
   );
 };
@@ -110,5 +112,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   label: { fontSize: 17, fontWeight: '600', flexShrink: 1 },
+  // Android's form, unlike SwiftUI's, leaves no room around a row of our own.
+  spaced: { paddingHorizontal: 16, paddingVertical: 6 },
   dimmed: { opacity: 0.6 },
 });
