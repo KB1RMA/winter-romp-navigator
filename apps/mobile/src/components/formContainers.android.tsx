@@ -11,6 +11,7 @@ import {
   verticalScroll,
 } from '@expo/ui/jetpack-compose/modifiers';
 import { useState } from 'react';
+import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardTop } from '../hooks/useKeyboardTop';
 import type { FormProps, SectionProps } from './formContainers';
@@ -22,6 +23,9 @@ import { colors } from './ui';
 
 export const rowPadding = [padding(16, 12, 16, 12)];
 
+/** Wider than this, fields and buttons stretch too far, so the form sits centered. */
+const MAX_WIDTH = 640;
+
 // Not a lazy list: that one tells rows apart by position, so a section that appears takes
 // the keyboard from the field below it. Forms here are short.
 const FormList = ({ children }: FormProps) => {
@@ -31,6 +35,8 @@ const FormList = ({ children }: FormProps) => {
   // Tabs sit below some forms, so only the part the keyboard really covers is taken off.
   // `imePadding` would take off its whole height and leave a gap the size of the tabs.
   const keyboardTop = useKeyboardTop();
+  const { width } = useWindowDimensions();
+  const margin = Math.max(16, Math.floor((width - MAX_WIDTH) / 2));
   const [listBottom, setListBottom] = useState(0);
   const covered =
     keyboardTop === null ? 0 : Math.max(0, Math.ceil(listBottom - keyboardTop));
@@ -48,9 +54,9 @@ const FormList = ({ children }: FormProps) => {
         padding(0, 0, 0, covered),
         verticalScroll(),
         padding(
-          16 + Math.ceil(left),
+          margin + Math.ceil(left),
           16,
-          16 + Math.ceil(right),
+          margin + Math.ceil(right),
           16 + Math.ceil(bottom),
         ),
       ]}
