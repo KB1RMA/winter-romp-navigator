@@ -7,13 +7,10 @@ import {
   type NearbyGroup,
   type PublishedGroup,
 } from '@romp/shared';
-import {
-  applyD1Migrations,
-  type D1Migration,
-  runInDurableObject,
-} from 'cloudflare:test';
+import { runInDurableObject } from 'cloudflare:test';
 import { env, exports } from 'cloudflare:workers';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { signedInDatabase } from './session';
 
 const HERE = { lat: 44.61, lon: -69.465, accuracy: 10 };
 const ANN = 'a'.repeat(64);
@@ -24,6 +21,7 @@ type Options = {
   token?: string;
   as?: string;
   event?: string;
+  session?: string;
 };
 
 const call = (method: string, path: string, options: Options = {}) =>
@@ -32,6 +30,7 @@ const call = (method: string, path: string, options: Options = {}) =>
       method,
       headers: {
         'X-Event-Code': options.event ?? 'test-event',
+        'X-Session': options.session ?? session,
         // A fresh address each time, so these never run into the rate limits.
         'CF-Connecting-IP': crypto.randomUUID(),
         ...(options.as ? { 'X-Reporter': options.as } : {}),
@@ -98,12 +97,10 @@ const flagged = async ({ group }: Membership) =>
     ({ id }) => id === group.id,
   );
 
-beforeAll(() =>
-  applyD1Migrations(
-    env.DB,
-    (env as unknown as { TEST_MIGRATIONS: D1Migration[] }).TEST_MIGRATIONS,
-  ),
-);
+let session = '';
+beforeAll(async () => {
+  session = await signedInDatabase();
+});
 
 describe('the word filter', () => {
   it('matches whole words only', () => {

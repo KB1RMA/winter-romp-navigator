@@ -99,12 +99,12 @@ export default function RequestScreen() {
         </Section>
       </Form>
     );
-  const { name, emails, message, status } = request;
+  const { name, email, message, status } = request;
 
   return (
     <Form>
       <Section>
-        <InfoRow title={name} detail={emails.join(', ')} />
+        <InfoRow title={name} detail={email ?? 'No email address'} />
         {message ? <Paragraph>{message}</Paragraph> : null}
       </Section>
       <PickRegistration {...request} />

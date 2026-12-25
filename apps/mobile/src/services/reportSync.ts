@@ -1,18 +1,20 @@
 import {
   photosWanted,
+  removeReport,
   takeFeed,
   type Task,
   taskDone,
   taskRefused,
   tasks,
 } from '@/model/reports';
+import { accountReady, getAccountState } from '@/storage/accountState';
 import { getState, ready } from '@/storage/appState';
 import {
   changeReports,
   getReportState,
   reportsReady,
 } from '@/storage/reportStore';
-import { ApiError } from './api';
+import { ApiError, needsSignIn } from './api';
 import { reportApi } from './reportApi';
 import { deletePhoto, photoFile } from './reportPhotos';
 
@@ -69,6 +71,9 @@ const attempt = async (task: Task) => {
 
       return true;
     }
+
+    // Every other one would get the same answer until they sign in.
+    if (needsSignIn(error)) return false;
 
     // No access to this one, or no storage for photos: the rest may still go.
     return error.status === 403 || (task.type === 'photo' && error.status > 0);
@@ -131,11 +136,35 @@ const run = async (): Promise<void> => {
 
 /** Sends what is waiting, then gets the latest. One at a time, so nothing goes out twice. */
 export const syncReports = async () => {
-  await Promise.all([ready, reportsReady]);
-  if (!getState().eventCode) return;
+  await Promise.all([ready, accountReady, reportsReady]);
+  if (!getState().eventCode || !getAccountState().token) return;
   asked += 1;
   running ??= run().finally(() => {
     running = null;
   });
   await running;
+};
+
+/**
+ * Deletes everything this device reported, before its account goes: nothing can be deleted
+ * without one. Fails unless all of it is gone, or never arrived.
+ */
+export const takeBackReports = async () => {
+  await reportsReady;
+  await changeReports((state) =>
+    state.own.reduce((before, { id }) => removeReport(before, id), state),
+  );
+  // Whatever is on its way could arrive after its deletion.
+  await running?.catch(() => undefined);
+
+  // One at a time, not all at once, which the server would take for a flood.
+  await tasks(getReportState())
+    .filter(({ type }) => type === 'delete')
+    .reduce(async (before, task) => {
+      await before;
+      await send(task).catch((error: unknown) => {
+        if (!(error instanceof ApiError) || error.status !== 404) throw error;
+      });
+      await changeReports((state) => taskDone(state, task, null));
+    }, Promise.resolve());
 };

@@ -2,15 +2,16 @@ import { isAllowedText, LANGUAGE_REFUSAL } from '@romp/shared';
 import type { Context } from 'hono';
 import { defineMiddleware } from 'hono/handler';
 import { mayAttend } from './accounts/access';
+import { hasSecret } from './accounts/auth';
 import { bearer, caller, fail, wrongGuess } from './accounts/http';
-import { authenticate } from './accounts/sessions';
+import { authenticate, type User } from './accounts/sessions';
 import { hashToken, secretsMatch } from './security';
 
 type App = { Bindings: Env };
 
 /** Checks a shared secret; only wrong guesses use up the caller's allowance. */
 const requireSecret = async (
-  c: Context<App>,
+  c: Pick<Context<App>, 'env' | 'req'>,
   given: string,
   expected: string,
   message: string,
@@ -19,25 +20,52 @@ const requireSecret = async (
     throw await wrongGuess(c, message);
 };
 
-/** Attendees prove they belong to the event with a code the organizers hand out. */
-export const attendee = defineMiddleware<App>(async (c, next) => {
+type AttendeeApp = App & { Variables: { user: User; session: string } };
+
+/** Never a 401: the app takes that to mean the event code changed, and forgets it. */
+const requireSession = async (c: Pick<Context<App>, 'env' | 'req'>) => {
+  const found = await authenticate(c.env, c.req.header('X-Session') ?? '');
+  if (!found) throw fail(403, 'Sign in to use this', 'sign-in');
+
+  return found;
+};
+
+/**
+ * For taking back what someone shared, which must not depend on the event code or on still being
+ * registered: they may be deleting their account.
+ */
+export const anySession = defineMiddleware<App>(async (c, next) => {
+  await requireSession(c);
+  await next();
+});
+
+/** Attendees sign in, and prove they belong to the event with a code the organizers hand out. */
+export const attendee = defineMiddleware<AttendeeApp>(async (c, next) => {
   await requireSecret(
     c,
     c.req.header('X-Event-Code') ?? '',
     c.env.EVENT_CODE,
     'Wrong event code',
   );
-  // Not a 401: installed versions take that to mean the event code changed, and forget it.
-  if (!(await mayAttend(c.env.DB, c.req.header('X-Session') ?? '')))
+  const found = await requireSession(c);
+  if (!(await mayAttend(c.env.DB, found.user)))
     throw fail(403, 'Sign in as a registered attendee to use this');
+  c.set('user', found.user);
+  c.set('session', found.session);
   await next();
 });
 
 /** An administrator's session, or the shared key. */
 export const organizer = defineMiddleware<App>(async (c, next) => {
-  const session = await authenticate(c.env.DB, bearer(c));
-  if (!session?.user.administrator)
-    await requireSecret(c, bearer(c), c.env.ADMIN_TOKEN, 'Wrong organizer key');
+  // The key first, so that it works even while signing in is not set up.
+  if (!(await secretsMatch(bearer(c), c.env.ADMIN_TOKEN))) {
+    const session = hasSecret(c.env)
+      ? await authenticate(c.env, bearer(c))
+      : null;
+    if (!session?.user.administrator)
+      throw await wrongGuess(c, 'Wrong organizer key');
+  }
+
   await next();
 });
 

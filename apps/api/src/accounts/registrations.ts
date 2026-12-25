@@ -5,26 +5,30 @@ import type {
   RegistrationDetails,
   RegistrationEntry,
 } from '@romp/shared';
-import { EMAILS, parseEmails, type User } from './sessions';
+import { PROVEN_EMAIL, type User } from './sessions';
 
 const COLUMNS = 'id, year, name, vehicle, party_size AS partySize';
 
-/** Everything registered under their addresses, plus what an administrator linked. */
-export const registrationsOf = (db: D1Database, { id }: User, year: number) =>
+/** Everything registered under their address, plus what an administrator linked. */
+export const registrationsOf = (
+  db: D1Database,
+  { id, email }: User,
+  year: number,
+) =>
   db
     .prepare(
       `SELECT ${COLUMNS} FROM registrations
        WHERE year = ?1 AND (
-         email IN (SELECT email FROM emails WHERE user_id = ?2)
-         OR id IN (SELECT registration_id FROM links WHERE user_id = ?2))
+         email = ?3
+         OR id IN (SELECT registration_id FROM registration_links WHERE user_id = ?2))
        ORDER BY id`,
     )
-    .bind(year, id)
+    .bind(year, id, email)
     .all<Registration>();
 
 type LinkedUser = {
   id: string;
-  emails: string;
+  email: string | null;
   via: 'email' | 'administrator';
   registrationId: number;
 };
@@ -42,18 +46,17 @@ export const allRegistrations = async (
       .all<Omit<RegistrationDetails, 'users'>>(),
     db
       .prepare(
-        `SELECT registrations.id AS registrationId, users.id, ${EMAILS}, 'email' AS via
+        `SELECT registrations.id AS registrationId, "user"."id", ${PROVEN_EMAIL}, 'email' AS via
          FROM registrations
-         JOIN emails AS matched ON matched.email = registrations.email
-         JOIN users ON users.id = matched.user_id
+         JOIN "user" ON "user"."email" = registrations.email AND "user"."emailVerified" = 1
          WHERE registrations.year = ?1
          UNION ALL
-         SELECT registrations.id, users.id, ${EMAILS}, 'administrator'
-         FROM links
-         JOIN users ON users.id = links.user_id
-         JOIN registrations ON registrations.id = links.registration_id
-         WHERE registrations.year = ?1 AND NOT EXISTS (
-           SELECT 1 FROM emails WHERE emails.email = registrations.email AND emails.user_id = users.id)`,
+         SELECT registrations.id, "user"."id", ${PROVEN_EMAIL}, 'administrator'
+         FROM registration_links
+         JOIN "user" ON "user"."id" = registration_links.user_id
+         JOIN registrations ON registrations.id = registration_links.registration_id
+         WHERE registrations.year = ?1
+           AND NOT ("user"."email" = registrations.email AND "user"."emailVerified" = 1)`,
       )
       .bind(year)
       .all<LinkedUser>(),
@@ -66,7 +69,7 @@ export const allRegistrations = async (
   return registrations.results.map((registration) => ({
     ...registration,
     users: (byRegistration.get(registration.id) ?? []).map(
-      ({ registrationId: _, ...user }) => parseEmails(user),
+      ({ registrationId: _, ...user }) => user,
     ),
   }));
 };
@@ -80,9 +83,9 @@ export const link = async (
 ) => {
   const { results } = await db
     .prepare(
-      `INSERT INTO links (user_id, registration_id)
-       SELECT users.id, registrations.id FROM users, registrations
-       WHERE users.id = ? AND registrations.id = ? AND registrations.year = ?
+      `INSERT INTO registration_links (user_id, registration_id)
+       SELECT "user"."id", registrations.id FROM "user", registrations
+       WHERE "user"."id" = ? AND registrations.id = ? AND registrations.year = ?
        ON CONFLICT DO UPDATE SET user_id = excluded.user_id
        RETURNING user_id`,
     )
@@ -98,7 +101,9 @@ export const unlink = (
   registrationId: number,
 ) =>
   db
-    .prepare('DELETE FROM links WHERE user_id = ? AND registration_id = ?')
+    .prepare(
+      'DELETE FROM registration_links WHERE user_id = ? AND registration_id = ?',
+    )
     .bind(userId, registrationId)
     .run();
 

@@ -1,18 +1,16 @@
 import { type Context } from 'hono';
 import { defineMiddleware } from 'hono/handler';
-import { HTTPException } from 'hono/http-exception';
 import { secretsMatch } from '../security';
+import { hasSecret } from './auth';
+import { fail } from './fail';
 import { authenticate, type User } from './sessions';
+
+export { fail } from './fail';
 
 export type AccountsApp = {
   Bindings: Env;
   Variables: { user: User; session: string };
 };
-
-export const fail = (
-  status: 400 | 401 | 403 | 404 | 409 | 429 | 503,
-  message: string,
-) => new HTTPException(status, { message });
 
 export const parseBody = async <T>(
   c: Context,
@@ -52,12 +50,23 @@ export const signInLimit = defineMiddleware<AccountsApp>(async (c, next) => {
   await next();
 });
 
-/** The signed-in user, or null for everyone else. */
+/** For everything else under /auth, some of which writes to the database. */
+export const authLimit = defineMiddleware<AccountsApp>(async (c, next) => {
+  const { success } = await c.env.GUESS_LIMIT.limit({
+    key: `auth:${caller(c)}`,
+  });
+  if (!success) throw fail(429, 'Too many attempts, wait a minute');
+  await next();
+});
+
+/** The signed-in user, or null for everyone else, including while nobody can sign in. */
 export const currentUser = async (c: Context<AccountsApp>) =>
-  (await authenticate(c.env.DB, bearer(c)))?.user ?? null;
+  hasSecret(c.env)
+    ? ((await authenticate(c.env, bearer(c)))?.user ?? null)
+    : null;
 
 export const signedIn = defineMiddleware<AccountsApp>(async (c, next) => {
-  const found = await authenticate(c.env.DB, bearer(c));
+  const found = await authenticate(c.env, bearer(c));
   if (!found) throw await wrongGuess(c, 'Sign in first');
   c.set('user', found.user);
   c.set('session', found.session);

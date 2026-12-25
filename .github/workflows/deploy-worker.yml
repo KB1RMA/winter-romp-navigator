@@ -41,6 +41,9 @@ jobs:
       - run: npm ci
       # Creates the bucket for report photos only if it is missing, or says what to do.
       - run: node scripts/ensure-bucket.ts --env="$WORKER_ENV"
+      # Before the migrations: they must not run for a version that cannot go live.
+      - run: npm run check:bundle
+      - run: node scripts/check-secrets.ts --env="$WORKER_ENV"
       # Migrations run first, so each one must also work with the version already live.
       - run: npx wrangler d1 migrations apply DB --env="$WORKER_ENV" --remote
       - run: npx wrangler deploy --env="$WORKER_ENV"

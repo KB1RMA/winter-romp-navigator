@@ -8,14 +8,10 @@ import type {
   OrganizerStats,
   PublishedGroup,
 } from '@romp/shared';
-import {
-  applyD1Migrations,
-  type D1Migration,
-  runDurableObjectAlarm,
-  runInDurableObject,
-} from 'cloudflare:test';
+import { runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { env, exports } from 'cloudflare:workers';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { signedInDatabase } from './session';
 
 const ON_TRAILS = { lat: 44.61, lon: -69.465 };
 const OFF_TRAILS = { lat: 44.65, lon: -69.5 };
@@ -27,6 +23,7 @@ const call = (
     body?: unknown;
     token?: string;
     event?: string;
+    session?: string;
     ip?: string;
   } = {},
 ) =>
@@ -35,6 +32,7 @@ const call = (
       method,
       headers: {
         'X-Event-Code': options.event ?? 'test-event',
+        'X-Session': options.session ?? session,
         ...(options.ip ? { 'CF-Connecting-IP': options.ip } : {}),
         ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}),
       },
@@ -77,12 +75,10 @@ const stats = async () =>
     await call('GET', '/organizer/stats', { token: 'test-organizer' })
   ).json<OrganizerStats>();
 
-beforeAll(() =>
-  applyD1Migrations(
-    env.DB,
-    (env as unknown as { TEST_MIGRATIONS: D1Migration[] }).TEST_MIGRATIONS,
-  ),
-);
+let session = '';
+beforeAll(async () => {
+  session = await signedInDatabase();
+});
 afterEach(() => vi.restoreAllMocks());
 
 describe('access', () => {

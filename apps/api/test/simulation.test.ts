@@ -8,9 +8,7 @@ import type {
   SimulationStatus,
 } from '@romp/shared';
 import {
-  applyD1Migrations,
   createExecutionContext,
-  type D1Migration,
   runDurableObjectAlarm,
   runInDurableObject,
 } from 'cloudflare:test';
@@ -24,6 +22,7 @@ import {
   simulatedMembers,
   simulatedReports,
 } from '../src/simulation';
+import { signedInDatabase } from './session';
 
 // Invented: north from the equator, where a thousandth of a degree is about 111 m.
 const LINE: LngLat[] = [
@@ -36,13 +35,10 @@ const ORGANIZER = 'test-organizer';
 
 const hub = env.EVENT_HUB.getByName('event');
 
-// Checking for an administrator's session reads the database.
-beforeAll(() =>
-  applyD1Migrations(
-    env.DB,
-    (env as unknown as { TEST_MIGRATIONS: D1Migration[] }).TEST_MIGRATIONS,
-  ),
-);
+let session = '';
+beforeAll(async () => {
+  session = await signedInDatabase();
+});
 
 const sendPush = vi.fn();
 
@@ -60,6 +56,7 @@ const call = (
       method,
       headers: {
         'X-Event-Code': 'test-event',
+        'X-Session': session,
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: body === undefined ? null : JSON.stringify(body),

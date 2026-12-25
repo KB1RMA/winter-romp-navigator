@@ -3,6 +3,8 @@
   "name": "winter-romp-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
+  // The sign-in library keeps track of requests with Node's AsyncLocalStorage.
+  "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
   "vars": {
     // west,south,east,north: trucks inside this box count as "on the trails".
@@ -12,8 +14,9 @@
     // Made-up groups on everyone's map. Must stay "off" for the real event.
     "SIMULATION": "off",
   },
-  // Set with `wrangler secret put`, or in .dev.vars locally. Push needs more, all optional: see src/push/env.d.ts.
-  "secrets": { "required": ["EVENT_CODE", "ADMIN_TOKEN"] },
+  // Set with `wrangler secret put`, or in .dev.vars locally. Push and
+  // sign-in take more, all optional: see src/push/env.d.ts and src/accounts/env.d.ts.
+  "secrets": { "required": ["EVENT_CODE", "ADMIN_TOKEN", "AUTH_SECRET"] },
   "durable_objects": {
     "bindings": [
       { "name": "GROUP_ROOM", "class_name": "GroupRoom" },
@@ -72,7 +75,7 @@
         "APNS_TOPIC": "me.winterromp.navigator",
         "SIMULATION": "on",
       },
-      "secrets": { "required": ["EVENT_CODE", "ADMIN_TOKEN"] },
+      "secrets": { "required": ["EVENT_CODE", "ADMIN_TOKEN", "AUTH_SECRET"] },
       "durable_objects": {
         "bindings": [
           { "name": "GROUP_ROOM", "class_name": "GroupRoom" },

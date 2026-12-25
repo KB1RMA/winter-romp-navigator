@@ -23,7 +23,7 @@ const requireNoGroup = () => {
   if (getState().session) throw new Error('Leave your current group first');
 };
 
-/** The server only takes a device with an event code, so the one at launch may have been refused. */
+/** Also registers for announcements again, in case that failed at sign-in. */
 const saveEventCode = async (eventCode: string) => {
   await setState({ eventCode });
   // Announcements must not hold anyone up. The next launch tries again.

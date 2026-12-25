@@ -8,18 +8,46 @@ export const EmailAddress = z
   .max(254)
   .pipe(z.email());
 
-export const StartSignIn = z.object({ email: EmailAddress });
-/** The same answer for every address, registered or not. */
-export type SignInStarted = { requestId: string; expiresAt: number };
+/** From Apple's "Hide My Email". It gets our emails only if Apple was told which domain sends them. */
+export const isRelay = (email: string) =>
+  email.toLowerCase().endsWith('@privaterelay.appleid.com');
 
-export const FinishSignIn = z.object({
-  requestId: z.string().regex(/^[0-9a-f]{64}$/),
-  code: z
-    .string()
-    .trim()
-    .regex(/^\d{6}$/),
+const Code = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/);
+
+/** Companies people can sign in with. The ids are the sign-in library's. */
+export const Provider = z.enum(['apple', 'google', 'facebook']);
+export type Provider = z.infer<typeof Provider>;
+export const PROVIDER_NAMES: Record<Provider, string> = {
+  apple: 'Apple',
+  google: 'Google',
+  facebook: 'Facebook',
+};
+
+/** What this server is set up for. */
+export type SignInOptions = { email: boolean; providers: Provider[] };
+
+// These have the names the sign-in library expects. Anything else it would take is left out.
+/** The same answer for every address, registered or not. */
+export const StartSignIn = z.object({
+  email: EmailAddress,
+  type: z.literal('sign-in'),
 });
-export type SignedIn = { token: string; account: Account };
+export const FinishSignIn = z.object({ email: EmailAddress, otp: Code });
+/** The library checks that these lead back to the app or this server. */
+export const StartWithProvider = z.object({
+  provider: Provider,
+  callbackURL: z.string().max(500),
+  errorCallbackURL: z.string().max(500).optional(),
+});
+export const DisconnectProvider = z.object({ accountId: z.string().max(100) });
+export const StartEmailChange = z.object({ newEmail: EmailAddress });
+export const FinishEmailChange = z.object({
+  newEmail: EmailAddress,
+  otp: Code,
+});
 
 /** Who can have the map: everyone, or only registered attendees. */
 export const AccessMode = z.enum(['open', 'registered']);
@@ -48,9 +76,13 @@ export type AccessRequest = z.output<typeof AskForAccess> & {
   createdAt: number;
 };
 
+/** A provider someone can sign in with. The id is for disconnecting it. */
+export type Connection = { id: string; provider: Provider };
+
 export type Account = {
-  /** Every address proven to be theirs. */
-  emails: string[];
+  /** The address proven to be theirs. Null for someone whose provider gave none it can prove. */
+  email: string | null;
+  connections: Connection[];
   administrator: boolean;
   /** The event the registrations and request are for. */
   year: number;
@@ -62,7 +94,7 @@ export type Account = {
 // Administrators
 export type PendingUser = AccessRequest & {
   userId: string;
-  emails: string[];
+  email: string | null;
 };
 
 export const ApproveAccess = z.object({
@@ -73,7 +105,7 @@ export const ApproveAccess = z.object({
 export type RegistrationDetails = Registration & {
   entryId: string;
   email: string;
-  users: { id: string; emails: string[]; via: 'email' | 'administrator' }[];
+  users: { id: string; email: string | null; via: 'email' | 'administrator' }[];
 };
 
 export const RegistrationEntry = z.object({

@@ -1,0 +1,18 @@
+{
+  // The map's website with MEMBERS on, in front of the API in wrangler.jsonc. Its files are
+  // stand-ins, because the map itself is private. Never deployed.
+  "$schema": "../../../node_modules/wrangler/config-schema.json",
+  "name": "winter-romp-web-e2e",
+  "main": "../../web/worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": { "MEMBERS": "on" },
+  "assets": {
+    "directory": "site",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "not_found_handling": "single-page-application",
+  },
+  "services": [{ "binding": "API", "service": "winter-romp-api-e2e" }],
+}

@@ -5,13 +5,12 @@ import {
   type Administrator,
   ApproveAccess,
   AskForAccess,
-  FinishSignIn,
   ImportRegistrations,
   PushDevice,
-  type SignedIn,
-  StartSignIn,
+  type SignInOptions,
 } from '@romp/shared';
 import { Hono } from 'hono';
+import { saveDevice } from '../push';
 import {
   accessMode,
   accessRequests,
@@ -22,7 +21,7 @@ import {
   requestOf,
   setAccessMode,
 } from './access';
-import { emailProblem, emailSender } from './email';
+import { isReviewAddress } from './codes';
 import { eventYear } from './event-year';
 import {
   type AccountsApp,
@@ -32,8 +31,6 @@ import {
   organizerKey,
   parseBody,
   signedIn,
-  signInLimit,
-  wrongGuess,
 } from './http';
 import {
   allRegistrations,
@@ -41,48 +38,17 @@ import {
   link,
   unlink,
 } from './registrations';
-import {
-  authenticate,
-  claimDevice,
-  deleteUser,
-  endSession,
-  startSession,
-} from './sessions';
-import { finishSignIn, startSignIn } from './sign-in';
+import { deleteUser, endSession } from './sessions';
+import { signInOptions } from './sign-in';
 
 export { purge } from './purge';
 
 /** Sign-in, registrations and who may have the map. See docs/accounts.md. */
 export const accounts = new Hono<AccountsApp>();
 
-accounts.post('/sign-in', signInLimit, async (c) => {
-  const { email } = await parseBody(c, StartSignIn);
-  const send = emailSender(c.env);
-  if (!send) throw fail(503, 'Signing in is not set up yet');
-  const started = await startSignIn(c.env.DB, send, email).catch(
-    (error: unknown) => {
-      console.error('Sign-in email was not sent', emailProblem(error));
-      throw fail(503, 'Could not send the email, try again');
-    },
-  );
-  if (!started) throw fail(429, 'Too many codes, try again in an hour');
-
-  return c.json(started, 202);
-});
-
-accounts.post('/sign-in/verify', async (c) => {
-  const { requestId, code } = await parseBody(c, FinishSignIn);
-  const email = await finishSignIn(c.env.DB, requestId, code);
-  if (!email) throw await wrongGuess(c, 'Wrong or expired code');
-  const token = await startSession(c.env.DB, email);
-  const session = await authenticate(c.env.DB, token);
-  if (!session) throw new Error('Session was not saved');
-
-  return c.json<SignedIn>({
-    token,
-    account: await accountOf(c.env.DB, session.user),
-  });
-});
+accounts.get('/sign-in/options', (c) =>
+  c.json<SignInOptions>(signInOptions(c.env)),
+);
 
 // A session that ended gets the same answer as none, never an error: see docs/accounts.md > No signal.
 accounts.get('/access', async (c) => {
@@ -98,7 +64,7 @@ accounts.get('/account', signedIn, async (c) =>
 );
 
 accounts.delete('/account', signedIn, async (c) => {
-  await deleteUser(c.env.DB, c.var.user.id);
+  await deleteUser(c.env, c.var.user);
 
   return c.body(null, 204);
 });
@@ -110,7 +76,7 @@ accounts.delete('/account/session', signedIn, async (c) => {
 });
 
 accounts.put('/account/device', signedIn, async (c) => {
-  await claimDevice(c.env.DB, c.var.session, await parseBody(c, PushDevice));
+  await saveDevice(c.env.DB, await parseBody(c, PushDevice), c.var.session);
 
   return c.body(null, 204);
 });
@@ -217,6 +183,9 @@ accounts.get('/admin/administrators', organizerKey, async (c) => {
 
 accounts.post('/admin/administrators', organizerKey, async (c) => {
   const { email } = await parseBody(c, AddAdministrator);
+  // Its code never changes, and is written down in the stores' review notes.
+  if (isReviewAddress(c.env, email))
+    throw fail(409, 'The address for app review cannot be an administrator');
   const added = await c.env.DB.prepare(
     `INSERT INTO administrators (email, added_at) VALUES (?, ?)
      ON CONFLICT (email) DO UPDATE SET email = excluded.email

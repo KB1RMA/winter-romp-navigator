@@ -1,8 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Redirect, router, Stack } from 'expo-router';
-import { Pressable } from 'react-native';
+import { router, Stack } from 'expo-router';
+import { Platform, Pressable } from 'react-native';
 import { colors } from '@/components/ui';
-import { SIGN_IN_ENABLED } from '@/model/features';
 
 const CloseButton = () => (
   <Pressable
@@ -23,16 +22,22 @@ const CloseButton = () => (
 );
 
 export default function AccountLayout() {
-  // A link must not reach a sign-in that is switched off.
-  if (!SIGN_IN_ENABLED) return <Redirect href="/" />;
-
   return (
     <Stack screenOptions={{ headerTintColor: colors.forest }}>
       <Stack.Screen
         name="index"
-        options={{ title: 'Account', headerRight: CloseButton }}
+        options={{
+          title: 'Account',
+          // Android already shows a back arrow here, which does the same.
+          headerRight: ({ canGoBack }) =>
+            Platform.OS === 'android' && canGoBack ? null : <CloseButton />,
+        }}
       />
-      <Stack.Screen name="sign-in" options={{ title: 'Sign in' }} />
+      <Stack.Screen
+        name="sign-in"
+        options={{ title: 'Sign in', headerRight: CloseButton }}
+      />
+      <Stack.Screen name="email" options={{ title: 'Email address' }} />
       <Stack.Screen name="ask" options={{ title: 'Ask to join' }} />
       <Stack.Screen
         name="requests/index"

@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { escape, list, page } from './page';
 
 // Optional, so the pages work before an address is set. Kept out of the repository:
 // `wrangler secret put SUPPORT_EMAIL`, or .dev.vars locally.
@@ -7,17 +8,6 @@ type PagesApp = { Bindings: Env & SupportSettings };
 
 const UPDATED = 'December 24, 2026';
 
-const ENTITIES: Record<string, string> = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#39;',
-};
-
-const escape = (value: string) =>
-  value.replace(/[&<>"']/g, (character) => ENTITIES[character] ?? character);
-
 const contact = ({ SUPPORT_EMAIL }: SupportSettings) => {
   if (!SUPPORT_EMAIL) return '<p>Ask the event organizers for help.</p>';
   const address = escape(SUPPORT_EMAIL);
@@ -25,37 +15,24 @@ const contact = ({ SUPPORT_EMAIL }: SupportSettings) => {
   return `<p>Email <a href="mailto:${address}">${address}</a>.</p>`;
 };
 
-const list = (items: string[]) =>
-  `<ul>${items.map((item) => `<li>${item}</li>`).join('')}</ul>`;
-
-const page = (title: string, body: string) => `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title} - No Whining</title>
-<style>
-  :root { color-scheme: light dark; }
-  body { font: 17px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; overflow-wrap: anywhere; }
-  h1 { font-size: 1.6rem; }
-  h2 { font-size: 1.15rem; margin-top: 1.75rem; }
-  nav a { display: inline-block; padding: 0.75rem 1rem 0.75rem 0; }
-</style>
-</head>
-<body>
-<nav><a href="/privacy">Privacy</a> <a href="/terms">Terms</a> <a href="/support">Support</a></nav>
-<h1>${title}</h1>
-${body}
-</body>
-</html>`;
-
 const privacy = (env: SupportSettings) =>
   page(
     'Privacy policy',
-    `<p>Updated ${UPDATED}. No Whining is a trail map app for the Winter Romp off-road event. It has no ads or tracking, we add no analytics of our own, and we do not sell your data. This version of the app has no accounts and does not ask for your email address.</p>
+    `<p>Updated ${UPDATED}. No Whining is a trail map app for the Winter Romp off-road event. It has no ads or tracking, we add no analytics of our own, and we do not sell your data. The map works without an account.</p>
 
 <h2>What stays on your device</h2>
 <p>The map works without sending anything. The tracks you record and any record of where you have driven stay on your device and are not sent to our server. A track leaves your device only if you export or share it yourself. Deleting the app deletes them. Your own device backups may include app data.</p>
+
+<h2>Your account</h2>
+<p>Groups, news and sending trail reports need an account, so that they are only for people at the event. You sign in with a code we email you, or with Apple, Google or Facebook.</p>
+${list([
+  '<strong>What we keep:</strong> your email address, the number that Apple, Google or Facebook knows you by if you use one, and when you last used the account. We do not keep your name or picture from them, or read anything else there. We do not ask Facebook for your address.',
+  '<strong>What it is for:</strong> signing you in, and matching you to your registration for the event if the organizers share those with us. A registration is a name, email address, vehicle and party size.',
+  '<strong>If you ask to join:</strong> the name and message you write. Administrators of the app see them with your email address, and whether you are registered.',
+  '<strong>What it is not connected to:</strong> your groups, positions and trail reports do not record which account they came from.',
+  '<strong>How long:</strong> until you delete the account, or 18 months after you last use it. Sign-in codes are deleted within about a day. Registrations and requests to join are deleted on July 1 after the event.',
+])}
+<p>Delete your account at any time in the app, or on the <a href="/account">account page</a>. It takes effect right away. On the web, we use cookies only to sign you in and keep you signed in.</p>
 
 <h2>Location</h2>
 <p>The app uses your location to show where you are. It can keep using it in the background while you are sharing with your group or recording a track, so that this still works with the screen off. Your location is sent to our server only when:</p>
@@ -75,7 +52,7 @@ ${list([
   '<strong>Reported group names:</strong> that your app reported a group, until the group is deleted or organizers decide to keep it.',
   '<strong>A random key</strong> made by your app, sent with reports, flags and blocks, and whenever the app asks for the latest trail reports, so that people you blocked can be left out. We keep only a scrambled form of it, to know what is yours and to limit abuse.',
   '<strong>Photos</strong> are resized and stripped of hidden details, such as where and when they were taken, before they are stored. What the picture itself shows, such as faces or license plates, remains.',
-  '<strong>Notification token:</strong> if you turn on notifications, the address Apple or Google gives your device so announcements can reach it. It is kept until Apple or Google tells us it no longer works.',
+  '<strong>Notification token:</strong> if you turn on notifications, the address Apple or Google gives your device so announcements can reach it. It is kept until you delete your account, or Apple or Google tells us it no longer works.',
 ])}
 
 <h2>Who can see it</h2>
@@ -87,7 +64,7 @@ ${list([
 ])}
 
 <h2>Companies that help run the app</h2>
-<p>Cloudflare runs our server and storage. Its request logs include details such as your IP address and are kept for up to 7 days. Copies of databases kept for recovery can hold deleted data for up to 30 days more. Apple, or Google on Android, delivers notifications. On Android, Google’s barcode scanner, which reads group QR codes, and its notification service send Google technical details, such as the device model, app version, an identifier for the installation and errors, for diagnostics and usage statistics. We use your IP address briefly to limit abuse.</p>
+<p>Cloudflare runs our server and storage. Its request logs include details such as your IP address and are kept for up to 7 days. Copies of databases kept for recovery can hold deleted data for up to 30 days more. Resend, or Cloudflare, sends our emails with sign-in codes and sees the address they go to. Apple, Google or Facebook know that you use this app if you sign in with them. Apple, or Google on Android, delivers notifications. On Android, Google’s barcode scanner, which reads group QR codes, and its notification service send Google technical details, such as the device model, app version, an identifier for the installation and errors, for diagnostics and usage statistics. We use your IP address briefly to limit abuse.</p>
 
 <h2>Your choices</h2>
 <p>You can use the map without sharing anything. You can turn off location, camera and notifications in your device’s settings. See <a href="/support">Support</a> for how to delete your data.</p>
@@ -132,6 +109,7 @@ ${contact(env)}
 
 <h2>Delete your data</h2>
 ${list([
+  '<strong>Your account:</strong> on the News tab, tap the person at the top, then “Delete account”. This also leaves your group and deletes the reports made on that device. Without the app, use the <a href="/account">account page</a>.',
   '<strong>Your position:</strong> turn off location sharing.',
   '<strong>Your name and truck in a group:</strong> on the Group tab, choose “Leave group”.',
   '<strong>A trail report and its photo:</strong> open your report and choose “Delete this report”.',

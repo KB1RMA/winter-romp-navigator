@@ -9,7 +9,9 @@ import {
 } from '@romp/shared';
 import { type Context, Hono } from 'hono';
 import { fail, parseBody } from '../accounts/http';
+import type { User } from '../accounts/sessions';
 import {
+  anySession,
   attendee,
   organizer,
   reporter,
@@ -33,7 +35,10 @@ import {
   setPhoto,
 } from './store';
 
-type ReportsApp = { Bindings: Env; Variables: { author: string } };
+type ReportsApp = {
+  Bindings: Env;
+  Variables: { author: string; user: User; session: string };
+};
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
@@ -126,7 +131,7 @@ reports.put('/reports/:id', attendee, reporter, async (c) => {
   return c.json<SavedReport>({ obstacleId });
 });
 
-reports.delete('/reports/:id', attendee, reporter, async (c) =>
+reports.delete('/reports/:id', anySession, reporter, async (c) =>
   remove(c, await findOwn(c)),
 );
 

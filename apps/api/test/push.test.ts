@@ -1,5 +1,4 @@
 import type { Announcement, PushDevice } from '@romp/shared';
-import { applyD1Migrations, type D1Migration } from 'cloudflare:test';
 import { env, exports } from 'cloudflare:workers';
 import {
   afterEach,
@@ -10,10 +9,11 @@ import {
   it,
   vi,
 } from 'vitest';
+import { authenticate } from '../src/accounts/sessions';
 import { deliver, type PushJob, saveDevice } from '../src/push';
+import { signedInDatabase } from './session';
 
 const testEnv = env as typeof env & {
-  TEST_MIGRATIONS: D1Migration[];
   TEST_APPLE_PUBLIC_KEY: string;
   TEST_GOOGLE_PUBLIC_KEY: string;
 };
@@ -117,7 +117,12 @@ const verifyJwt = async (
   return { header: read(header), claims: read(claims) };
 };
 
-beforeAll(() => applyD1Migrations(env.DB, testEnv.TEST_MIGRATIONS));
+let session = '';
+let sessionId = '';
+beforeAll(async () => {
+  session = await signedInDatabase();
+  sessionId = (await authenticate(env, session))!.session;
+});
 beforeEach(async () => {
   await env.DB.prepare('DELETE FROM devices').run();
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -132,6 +137,7 @@ describe('push', () => {
           method: 'POST',
           headers: {
             'X-Event-Code': 'test-event',
+            'X-Session': session,
             Authorization: 'Bearer test-organizer',
           },
           body: JSON.stringify(body),
@@ -252,7 +258,7 @@ describe('push', () => {
     ] as const;
     await Promise.all(
       [gone, wrongKey, removed, kept].map((device) =>
-        saveDevice(env.DB, device),
+        saveDevice(env.DB, device, sessionId),
       ),
     );
     mockServices(({ url, body }) => {
@@ -290,7 +296,7 @@ describe('push', () => {
   });
 
   it('keeps a device that registered again after the announcement', async () => {
-    await saveDevice(env.DB, iphone('a'));
+    await saveDevice(env.DB, iphone('a'), sessionId);
     mockServices(() =>
       Response.json({ reason: 'Unregistered' }, { status: 410 }),
     );

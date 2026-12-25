@@ -29,31 +29,30 @@ const isSetUp = (env: Env): Record<Platform, boolean> => ({
   android: Boolean(env.FCM_SERVICE_ACCOUNT),
 });
 
-/** Without a session, a phone that has one keeps it: older versions of the app never send it. */
 export const saveDevice = (
   db: D1Database,
   device: PushDevice,
-  session: string | null = null,
+  sessionId: string,
 ) =>
   db
     .prepare(
-      `INSERT INTO devices (token, platform, sandbox, registered_at, session) VALUES (?, ?, ?, ?, ?)
+      `INSERT INTO devices (token, platform, sandbox, registered_at, session_id) VALUES (?, ?, ?, ?, ?)
        ON CONFLICT (token) DO UPDATE SET sandbox = excluded.sandbox, registered_at = excluded.registered_at,
-         session = COALESCE(excluded.session, session)`,
+         session_id = excluded.session_id`,
     )
     .bind(
       device.token,
       device.platform,
       device.platform === 'ios' && device.sandbox ? 1 : 0,
       Date.now(),
-      session,
+      sessionId,
     )
     .run();
 
-const ADMINISTRATORS_ONLY = `AND session IN (
-  SELECT token_hash FROM sessions
-  JOIN emails USING (user_id)
-  JOIN administrators USING (email))`;
+const ADMINISTRATORS_ONLY = `AND session_id IN (
+  SELECT "session"."id" FROM "session"
+  JOIN "user" ON "user"."id" = "session"."userId" AND "user"."emailVerified" = 1
+  JOIN administrators ON administrators.email = "user"."email")`;
 
 const devicesOn = async (
   db: D1Database,

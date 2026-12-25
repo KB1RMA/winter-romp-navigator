@@ -5,6 +5,7 @@ import { places } from '@/model/trailMap';
 import { unfinishedReport } from '@/model/reports';
 import { photoFile } from '@/services/reportPhotos';
 import { getReportState, subscribeToReports } from '@/storage/reportStore';
+import { useAccount } from './useAccount';
 import { useAppState } from './useAppState';
 import { useForeground } from './useForeground';
 
@@ -21,6 +22,7 @@ const PLACES = places.features.map(({ properties, geometry }) => ({
 export const useReports = () => {
   const state = useSyncExternalStore(subscribeToReports, getReportState);
   const { eventCode } = useAppState();
+  const { signedIn } = useAccount();
   const obstacles = buildObstacles(PLACES, state);
 
   return {
@@ -36,21 +38,22 @@ export const useReports = () => {
     /** False once the server has said it cannot store them. */
     photosWork: state.feed?.photos !== false,
     noticeSeen: state.noticeSeen,
-    /** Reports go out only with the event code. */
-    canSend: eventCode !== '',
+    /** Reports go out only with the event code and a sign-in. */
+    canSend: eventCode !== '' && signedIn,
   };
 };
 
 /** Sends what is waiting and gets the latest, for as long as the app is open. */
 export const useReportSync = () => {
   const { eventCode } = useAppState();
+  const { signedIn } = useAccount();
   const foreground = useForeground();
   useEffect(() => {
     reportActions.recoverPhoto().catch(console.warn);
   }, []);
 
   useEffect(() => {
-    if (!eventCode || !foreground) return undefined;
+    if (!eventCode || !signedIn || !foreground) return undefined;
 
     const sync = () => {
       reportActions.sync().catch(() => {
@@ -64,5 +67,5 @@ export const useReportSync = () => {
     return () => {
       clearInterval(timer);
     };
-  }, [eventCode, foreground]);
+  }, [eventCode, signedIn, foreground]);
 };

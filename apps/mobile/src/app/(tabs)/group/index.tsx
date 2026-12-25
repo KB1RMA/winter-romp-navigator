@@ -2,7 +2,6 @@ import { groupActions } from '@/actions/groupActions';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { AboutSection } from '@/components/AboutSection';
-import { EventGate } from '@/components/EventGate';
 import {
   ActionRow,
   Form,
@@ -142,10 +141,9 @@ const CurrentGroup = ({ memberId }: { memberId: string }) => {
 export default function GroupScreen() {
   const { session, joinRequest, positionToClear } = useAppState();
 
+  // Their place in the group is enough, so nobody loses it when a sign-in ends.
   return session ? (
-    <EventGate>
-      <CurrentGroup memberId={session.memberId} />
-    </EventGate>
+    <CurrentGroup memberId={session.memberId} />
   ) : (
     <Form>
       {positionToClear ? (

@@ -13,7 +13,7 @@ import { queueForAdministrators } from '../push';
 import { emailProblem, emailSender } from './email';
 import { eventYear } from './event-year';
 import { registrationsOf } from './registrations';
-import { authenticate, EMAILS, parseEmails, type User } from './sessions';
+import { connectionsOf, PROVEN_EMAIL, type User } from './sessions';
 
 const REQUEST_COLUMNS = 'name, message, status, created_at AS createdAt';
 
@@ -34,7 +34,7 @@ export const setAccessMode = (db: D1Database, mode: AccessMode) =>
 export const requestOf = (db: D1Database, userId: string, year: number) =>
   db
     .prepare(
-      `SELECT ${REQUEST_COLUMNS} FROM access_requests WHERE user_id = ? AND year = ?`,
+      `SELECT ${REQUEST_COLUMNS} FROM join_requests WHERE user_id = ? AND year = ?`,
     )
     .bind(userId, year)
     .first<AccessRequest>();
@@ -58,14 +58,17 @@ export const accountOf = async (
   user: User,
 ): Promise<Account> => {
   const year = eventYear();
-  const [mode, { results: registrations }, request] = await Promise.all([
-    accessMode(db),
-    registrationsOf(db, user, year),
-    requestOf(db, user.id, year),
-  ]);
+  const [mode, { results: registrations }, request, connections] =
+    await Promise.all([
+      accessMode(db),
+      registrationsOf(db, user, year),
+      requestOf(db, user.id, year),
+      connectionsOf(db, user.id),
+    ]);
 
   return {
-    emails: user.emails,
+    email: user.email,
+    connections,
     administrator: user.administrator,
     year,
     registrations,
@@ -78,12 +81,9 @@ export const accountOf = async (
  * Whether someone can see or enter groups, and read news. Groups never ask again: once
  * inside, a membership token is enough, so a change of setting cannot split up a group.
  */
-export const mayAttend = async (db: D1Database, token: string) => {
-  if ((await accessMode(db)) === 'open') return true;
-  const session = await authenticate(db, token);
-
-  return session !== null && (await accountOf(db, session.user)).access.allowed;
-};
+export const mayAttend = async (db: D1Database, user: User) =>
+  (await accessMode(db)) === 'open' ||
+  (await accountOf(db, user)).access.allowed;
 
 /** Says whether the request is new, or null if it was already answered. */
 export const askForAccess = async (
@@ -95,7 +95,7 @@ export const askForAccess = async (
   const before = await requestOf(db, userId, year);
   const saved = await db
     .prepare(
-      `INSERT INTO access_requests (user_id, year, name, message, created_at) VALUES (?, ?, ?, ?, ?)
+      `INSERT INTO join_requests (user_id, year, name, message, created_at) VALUES (?, ?, ?, ?, ?)
        ON CONFLICT (user_id, year) DO UPDATE SET name = excluded.name, message = excluded.message
        WHERE status = 'pending'
        RETURNING user_id`,
@@ -109,14 +109,14 @@ export const askForAccess = async (
 export const accessRequests = async (db: D1Database) => {
   const { results } = await db
     .prepare(
-      `SELECT user_id AS userId, ${EMAILS}, name, message, status, access_requests.created_at AS createdAt
-       FROM access_requests JOIN users ON users.id = access_requests.user_id
-       WHERE year = ? ORDER BY status = 'pending' DESC, access_requests.created_at`,
+      `SELECT user_id AS userId, ${PROVEN_EMAIL}, join_requests.name, message, status, created_at AS createdAt
+       FROM join_requests JOIN "user" ON "user"."id" = user_id
+       WHERE year = ? ORDER BY status = 'pending' DESC, created_at`,
     )
     .bind(eventYear())
-    .all<Omit<PendingUser, 'emails'> & { emails: string }>();
+    .all<PendingUser>();
 
-  return results.map(parseEmails);
+  return results;
 };
 
 /** False if they never asked. */
@@ -128,13 +128,13 @@ export const answerRequest = async (
   const year = eventYear();
   const answer = db
     .prepare(
-      'UPDATE access_requests SET status = ? WHERE user_id = ? AND year = ?',
+      'UPDATE join_requests SET status = ? WHERE user_id = ? AND year = ?',
     )
     .bind(status, userId, year);
   // Declining someone approved earlier must also undo a link made then.
   const unlink = db
     .prepare(
-      `DELETE FROM links WHERE user_id = ? AND ? = 'declined'
+      `DELETE FROM registration_links WHERE user_id = ? AND ? = 'declined'
          AND registration_id IN (SELECT id FROM registrations WHERE year = ?)`,
     )
     .bind(userId, status, year);

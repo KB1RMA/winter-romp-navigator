@@ -23,6 +23,16 @@ Each view, the map engine, React and the trail data are separate chunks. Loading
 
 The official map is private, so the site sits behind [Cloudflare Access](https://developers.cloudflare.com/workers/configuration/cloudflare-access/). The Worker also checks the Access token on every file and serves nothing without one. A new site, or one with Access switched off, answers with an error instead of the map.
 
+### Let members in
+
+Off by default. With it on, registered attendees, people whose request was approved, and administrators can also sign in with their [account](accounts.md) instead of Cloudflare Access. Having an account is not enough, even while the app is open to everyone. **Wait for the organizer's permission**, as for any other way of sharing the map.
+
+1. In `apps/web/wrangler.jsonc`, add the variable `"MEMBERS": "on"` and a service binding named `API` to the API's Worker, such as `"services": [{ "binding": "API", "service": "winter-romp-api-test" }]`.
+2. Turn off Access for the Worker, or it asks first. The Worker then does all of the checking.
+3. [Register the site's return addresses](accounts.md#setting-up-apple-google-and-facebook) with each provider.
+
+The site passes `/account`, `/v1/auth` and the policy pages on to the API, and nothing else.
+
 ## Run it
 
 ```bash

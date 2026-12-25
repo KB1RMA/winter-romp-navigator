@@ -4,8 +4,7 @@ import type {
   PendingUser,
   PushDevice,
   RegistrationDetails,
-  SignedIn,
-  SignInStarted,
+  SignInOptions,
 } from '@romp/shared';
 import { request } from './api';
 
@@ -14,10 +13,12 @@ const answer = (userId: string) =>
 
 /** Requests about accounts. Every one with a token fails with a 401 once the sign-in has ended. */
 export const accountApi = {
-  startSignIn: (email: string) =>
-    request<SignInStarted>('POST', '/sign-in', { body: { email } }),
-  finishSignIn: (requestId: string, code: string) =>
-    request<SignedIn>('POST', '/sign-in/verify', { body: { requestId, code } }),
+  signInOptions: () => request<SignInOptions>('GET', '/sign-in/options'),
+  disconnect: (token: string, accountId: string) =>
+    request<undefined>('POST', '/auth/unlink-account', {
+      token,
+      body: { accountId },
+    }),
   access: () => request<Access>('GET', '/access'),
 
   account: (token: string) => request<Account>('GET', '/account', { token }),

@@ -53,7 +53,7 @@ The icon and feature graphic are ready: [play-icon.png](store/play-icon.png) and
 
 **App access instructions:**
 
-> No account is needed. The trail map works without any code. Enter event code `<event code>` on the Group or News tab, then join group `<group code>` on the Group tab, or start your own group there. To try the driving view anywhere: on the Map tab, tap the layers button, then "Map settings", and turn on "Demo mode" under Developer. Go back, tap a trail, then "Practice". To report or block: open a report on the map. To report a group name: Group tab > "Groups on the map" > "Report and hide".
+> The trail map works without an account. For the rest, sign in: News tab > the person at the top right > Sign in, enter `<review address>`, tap "Email me a code", and type `<review code>`. No email is sent to this address; that code always works for it. Then enter event code `<event code>` on the Group or News tab, then join group `<group code>` on the Group tab, or start your own group there. To try the driving view anywhere: on the Map tab, tap the layers button, then "Map settings", and turn on "Demo mode" under Developer. Go back, tap a trail, then "Practice". To report or block: open a report on the map. To report a group name: Group tab > "Groups on the map" > "Report and hide".
 
 Google requires these details to work at any time, and reviews again for new releases. A group is deleted about 5 days after it starts, so put a fresh group code here before every submission and [keep the demo alive](app-store.md#keep-the-demo-alive).
 
@@ -72,12 +72,16 @@ Keep this in step with `apps/api/src/pages.ts` and the [App Privacy answers](app
 
 - Collects or shares user data: **yes**
 - Encrypted in transit: **yes**
-- Users can ask for data to be deleted: **yes** (`<API address>/support`)
+- Users can create an account: **yes**, with a user name and other authentication (a code by email), and OAuth
+- Delete account URL: `<API address>/account`
+- Users can ask for data to be deleted without deleting the account: **yes** (`<API address>/support`)
 
 | Data type                             | What it is                                                                  | Purpose                      |
 | ------------------------------------- | --------------------------------------------------------------------------- | ---------------------------- |
 | Location: precise and approximate     | Shared positions, nearby search, and where a report was made                | App functionality            |
 | Personal info: name                   | The name a person types for their group                                     | App functionality            |
+| Personal info: email address          | The address of the account                                                  | Account management           |
+| Personal info: user IDs               | The account's id, and Apple's, Google's or Facebook's                       | Account management           |
 | Photos and videos: photos             | Photos in trail reports                                                     | App functionality            |
 | App activity: other user content      | Group names and tags, truck descriptions, notes, spot names                 | App functionality            |
 | App info and performance: diagnostics | Performance and error details sent by Google's barcode scanner              | Analytics                    |

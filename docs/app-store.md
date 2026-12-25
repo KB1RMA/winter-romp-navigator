@@ -52,7 +52,7 @@ Content rights: the app contains third-party content (the trail map, USDA and US
 > ALSO
 > Announcements from the organizers, and track recording with GPX export.
 >
-> Group and event features need the event code that organizers give to registered attendees. The map does not.
+> Group and event features need an account and the event code that organizers give to registered attendees. The map does not.
 >
 > The map and reports can be wrong. Obey signs and organizers, and do not operate the screen while driving.
 >
@@ -60,14 +60,16 @@ Content rights: the app contains third-party content (the trail map, USDA and US
 
 ## Review notes
 
-Paste into **App Review Information > Notes**, filling in the placeholders. Leave "Sign-in required" off: this version has no accounts.
+Paste into **App Review Information > Notes**, filling in the placeholders. Turn on "Sign-in required" and enter `REVIEW_EMAIL` as the user name and `REVIEW_CODE` as the password: see [A way in for app reviewers](accounts.md#a-way-in-for-app-reviewers).
 
-> No Whining is a trail map for attendees of an off-road event. There are no accounts and no purchases.
+> No Whining is a trail map for attendees of an off-road event. There are no purchases.
+>
+> SIGN IN: News tab > the person at the top right > Sign in. Enter `<review address>` under "Or use your email", tap "Email me a code", and type `<review code>`. No email is sent to this address; that code always works for it. To delete the account: the same screen > Delete account.
 >
 > EVENT CODE: `<event code>` (enter it on the Group or News tab)
 > DEMO GROUP CODE: `<group code>` (Group tab, after entering the event code)
 >
-> The trail map works without any code.
+> The trail map works without an account or a code. Groups, news and sending reports need both, because they show where people at the event are.
 >
 > PRACTICE DRIVE (works anywhere): on the Map tab, tap the layers button, then "Map settings", and turn on "Demo mode" under Developer. Go back, tap a trail, then "Practice". It drives a made-up truck, clearly marked, so you do not need to be at the event.
 >
@@ -94,8 +96,8 @@ Review can take days, and the demo data expires:
 
 Record on a real device, with made-up names, away from anything that identifies you. Share it by a private link.
 
-1. Launch, then the map with no code entered.
-2. Enter the event code. Start a group, agreeing to the terms.
+1. Launch, then the map without signing in.
+2. Sign in and enter the event code. Start a group, agreeing to the terms.
 3. A second device joins with the QR code; both see each other.
 4. Turn on sharing, allow location, lock the screen, move, and show the second device updating with the position's age.
 5. Turn sharing off; the position disappears.
@@ -118,11 +120,13 @@ Do you collect data? **Yes.** Used for tracking? **No**, for every type. Purpose
 | Contact Info > Name             | The name a person types for their group                     | Yes                |
 | User Content > Photos or Videos | Photos in trail reports                                     | Yes                |
 | User Content > Other            | Group names and tags, truck descriptions, notes, spot names | Yes                |
-| Identifiers > Device ID         | Notification token, and the app's random reporting key      | No                 |
+| Contact Info > Email Address    | The address of the account                                  | Yes                |
+| Identifiers > User ID           | The account's id, and Apple's, Google's or Facebook's       | Yes                |
+| Identifiers > Device ID         | Notification token, and the app's random reporting key      | Yes                |
 
-Not collected: email address (sign-in is off), contacts, browsing or search history, purchases, financial or health data, usage data, diagnostics. Recorded tracks and driving history stay on the device.
+Not collected: contacts, browsing or search history, purchases, financial or health data, usage data, diagnostics. Recorded tracks and driving history stay on the device.
 
-If sign-in is turned on later, add Email Address and a way to delete the account, and review this table, the manifest and the privacy page.
+The account can be deleted in the app (Account > Delete account) and at `<API address>/account`.
 
 ## Age rating
 
@@ -178,12 +182,15 @@ From `apps/api`, following [Deploying](../README.md#deploying):
    | --------------- | ------------------------------------------------------------- |
    | `EVENT_CODE`    | What attendees type                                           |
    | `ADMIN_TOKEN`   | A long random value                                           |
+   | `AUTH_SECRET`   | Another long random value                                     |
    | `SUPPORT_EMAIL` | An address you read, shown on the public pages                |
    | `APNS_KEY`      | The `.p8` file: `secret put APNS_KEY < AuthKey_XXXXXXXXXX.p8` |
    | `APNS_KEY_ID`   | The key's 10 characters                                       |
    | `APNS_TEAM_ID`  | Your team ID                                                  |
 
    Create the key in the Apple Developer site with the Apple Push Notifications service, for sandbox and production. Never commit it.
+
+   Then set up [ways to sign in](accounts.md#signing-in). Offer Google or Facebook only together with Apple ([guideline 4.8](https://developer.apple.com/app-store/review/guidelines/)).
 
 4. `npm run deploy`. It applies the database migrations.
 5. Check `<API address>/privacy`, `/terms` and `/support`, with the contact address showing.
@@ -206,6 +213,6 @@ npx eas-cli@latest build --platform ios --profile production
 npx eas-cli@latest submit --platform ios --profile production
 ```
 
-`<API address>` has no trailing slash and no `/v1`. Leave `EXPO_PUBLIC_SIGN_IN` unset, and do not import real registrations.
+`<API address>` has no trailing slash and no `/v1`. Do not import real registrations before the organizer agrees.
 
 During the event, check reported content at least daily, and read the support address.

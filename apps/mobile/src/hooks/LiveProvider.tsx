@@ -11,12 +11,14 @@ import {
   useMemo,
   useState,
 } from 'react';
+import { accountActions } from '@/actions/accountActions';
 import { groupActions } from '@/actions/groupActions';
 import { clearOldPosition } from '@/actions/locationActions';
-import { ApiError, api } from '@/services/api';
+import { ApiError, api, needsSignIn } from '@/services/api';
 import { connectToGroup } from '@/services/groupSocket';
 import { forgetGroup } from '@/services/location';
 import { LiveContext } from './liveContext';
+import { useAccount } from './useAccount';
 import { useAppState } from './useAppState';
 import { useForeground } from './useForeground';
 
@@ -29,6 +31,7 @@ const SIMULATED_MEMBERS_POLL_MS = 5_000;
 export const LiveProvider = ({ children }: { children: ReactNode }) => {
   const { session, eventCode, joinRequest, hiddenGroups, positionToClear } =
     useAppState();
+  const { signedIn } = useAccount();
   const waiting = joinRequest?.status === 'pending';
   const foreground = useForeground();
   const [group, setGroup] = useState<GroupState | null>(null);
@@ -55,23 +58,25 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
   }, [session, foreground]);
 
   const refresh = useCallback(async () => {
-    if (!eventCode) return;
+    if (!eventCode || !signedIn) return;
     const [groups, news] = await Promise.all([
       api.publishedGroups(),
       api.announcements(),
     ]);
     setPublishedGroups(groups);
     setAnnouncements(news);
-  }, [eventCode]);
+  }, [eventCode, signedIn]);
 
   useEffect(() => {
-    if (!eventCode || !foreground) return undefined;
+    if (!eventCode || !signedIn || !foreground) return undefined;
 
     const poll = () => {
       refresh().catch((error: unknown) => {
         // The organizers changed the code, so ask for the new one.
         if (error instanceof ApiError && error.status === 401)
           groupActions.setEventCode('').catch(console.warn);
+        // The sign-in ended. Asking about the account notices, and forgets it.
+        if (needsSignIn(error)) accountActions.refresh().catch(console.log);
         // Anything else is likely no signal: keep showing the last known data.
       });
     };
@@ -82,7 +87,7 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
     return () => {
       clearInterval(timer);
     };
-  }, [eventCode, foreground, refresh]);
+  }, [eventCode, signedIn, foreground, refresh]);
 
   useEffect(() => {
     if (!waiting || !eventCode || !foreground) return undefined;
@@ -154,13 +159,15 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
           : null,
       connected,
       simulating,
-      publishedGroups: publishedGroups.filter(
-        ({ id }) => !hiddenGroups.includes(id),
-      ),
-      announcements,
+      // Without a sign-in nothing updates these, so none may stay on the map.
+      publishedGroups: signedIn
+        ? publishedGroups.filter(({ id }) => !hiddenGroups.includes(id))
+        : [],
+      announcements: signedIn ? announcements : [],
       refresh,
     }),
     [
+      signedIn,
       session,
       group,
       simulatedMembers,

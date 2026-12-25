@@ -14,7 +14,6 @@ import type {
   OrganizerStats,
   Position,
   PublishedGroup,
-  PushDevice,
   SimulationStatus,
   StartSimulation,
 } from '@romp/shared';
@@ -37,19 +36,27 @@ const TIMEOUT_MS = 15_000;
 
 export class ApiError extends Error {
   readonly status: number;
-  constructor(message: string, status: number) {
+  /** Set by the server where the app must tell two answers with one status apart. */
+  readonly reason: string | undefined;
+  constructor(message: string, status: number, reason?: string) {
     super(message);
     this.status = status;
+    this.reason = reason;
   }
 }
 
-/** Says that this person belongs at the event. */
+/** The server wants a sign-in, and this device has none or it has ended. */
+export const needsSignIn = (error: unknown) =>
+  error instanceof ApiError && error.reason === 'sign-in';
+
+export const NO_CONNECTION = 'No connection. Check your signal and try again.';
+
+/** Says who this is, and that they belong at the event. */
 export const attendeeHeaders = (eventCode = getState().eventCode) => {
   const { token } = getAccountState();
 
   return {
     'X-Event-Code': eventCode,
-    // Lets registered attendees in once access is limited.
     ...(token ? { 'X-Session': token } : {}),
   };
 };
@@ -86,16 +93,20 @@ export const request = async <T>(
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     }).catch(() => {
-      throw new ApiError('No connection. Check your signal and try again.', 0);
+      throw new ApiError(NO_CONNECTION, 0);
     });
     if (response.status === 204) return undefined as T;
     const data = (await response.json().catch(() => null)) as
-      T | { error?: string } | null;
-    if (!response.ok)
+      T | { error?: string; reason?: string } | null;
+
+    if (!response.ok) {
+      const { error, reason } = data ?? {};
       throw new ApiError(
-        (data as { error?: string } | null)?.error ?? 'Something went wrong',
+        error ?? 'Something went wrong',
         response.status,
+        reason,
       );
+    }
 
     return data as T;
   } finally {
@@ -138,8 +149,6 @@ export const api = {
       { token: key },
     ),
   announcements: () => request<Announcement[]>('GET', '/announcements'),
-  registerDevice: (device: PushDevice) =>
-    request<undefined>('POST', '/devices', { body: device }),
 
   createGroup: (details: GroupDetails, member: MemberDetails) =>
     request<Membership>('POST', '/groups', {

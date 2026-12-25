@@ -65,7 +65,7 @@ Once, from `apps/api`:
 
 1. `npx wrangler d1 create winter-romp`, then put the id it prints in `wrangler.jsonc`.
 2. Turn on R2 in the Cloudflare dashboard (see [Setting up photos](docs/reports.md#setting-up-photos)), run `npx wrangler queues create winter-romp-push`, then `npm run deploy`. It creates the photo bucket if it is missing, applies the migrations and deploys.
-3. `npx wrangler secret put EVENT_CODE` and `npx wrangler secret put ADMIN_TOKEN` (a long random value).
+3. Set the secrets `EVENT_CODE`, `ADMIN_TOKEN` and `AUTH_SECRET` with `npx wrangler secret put <NAME>`. The last two are long random values, such as from `openssl rand -base64 32`.
 4. In GitHub, add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and the variable `DEPLOY_API` set to `true`.
 
 After that, merging to `main` deploys changes to the API. The Cloudflare token needs edit access to Workers Scripts, D1, Queues and Workers R2 Storage. Without the last one, the deployment stops before it changes anything and says so.
@@ -76,13 +76,13 @@ The map also runs in a browser, behind Cloudflare Access. See [docs/web.md](docs
 
 ### Test backend
 
-A hosted copy with its own data, for trying the app on real devices. Put `EVENT_CODE` and `ADMIN_TOKEN` in `apps/api/.dev.vars.test` (ignored by git), then run `npm run deploy:test -w apps/api`. Build the app with `EXPO_PUBLIC_API_URL` set to the address it prints.
+A hosted copy with its own data, for trying the app on real devices. Put `EVENT_CODE`, `ADMIN_TOKEN` and `AUTH_SECRET` in `apps/api/.dev.vars.test` (ignored by git), then run `npm run deploy:test -w apps/api`. Build the app with `EXPO_PUBLIC_API_URL` set to the address it prints.
 
-To deploy it automatically too, set the GitHub variable `DEPLOY_TEST_API` to `true`. It uses the same two Cloudflare secrets as the real API, and either one can be on without the other. After that, merging API changes to `main` updates the test backend. `EVENT_CODE` and `ADMIN_TOKEN` stay on the Worker, so GitHub never needs them; run `npm run deploy:test -w apps/api` again to change them.
+To deploy it automatically too, set the GitHub variable `DEPLOY_TEST_API` to `true`. It uses the same two Cloudflare secrets as the real API, and either one can be on without the other. After that, merging API changes to `main` updates the test backend. Those three stay on the Worker, so GitHub never needs them; run `npm run deploy:test -w apps/api` again to change them.
 
-### Sign-in emails
+### Signing in
 
-Sign-in codes are sent with Resend. Until its two secrets are set, nobody can sign in and everything else works. See [Setting up Resend](docs/accounts.md#setting-up-resend).
+Groups, news and reports need an account, so set up at least one way to sign in: [codes by email](docs/accounts.md#setting-up-resend), or [Apple, Google and Facebook](docs/accounts.md#setting-up-apple-google-and-facebook). To try it all without any of them, see [Testing](docs/accounts.md#testing).
 
 ### Push notifications
 

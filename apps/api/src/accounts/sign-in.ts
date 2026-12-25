@@ -1,93 +1,185 @@
-import type { SignInStarted } from '@romp/shared';
-import { hashToken, randomToken, secretsMatch } from '../security';
-import type { SendEmailTo } from './email';
+import {
+  DisconnectProvider,
+  FinishEmailChange,
+  FinishSignIn,
+  type SignInOptions,
+  StartEmailChange,
+  StartSignIn,
+  StartWithProvider,
+} from '@romp/shared';
+import { type Context, Hono } from 'hono';
+import { defineMiddleware } from 'hono/handler';
+import { HTTPException } from 'hono/http-exception';
+import { AUTH_PATH, createAuth, PROBLEM_PATH } from './auth';
+import {
+  APP_SCHEME,
+  CONNECT_PATH,
+  openProvider,
+  startedInApp,
+} from './browser';
+import { requireCodeAllowance, sendSignInCode } from './codes';
+import { emailSender } from './email';
+import {
+  type AccountsApp,
+  authLimit,
+  bearer,
+  fail,
+  parseBody,
+  signedIn,
+  signInLimit,
+} from './http';
+import { availableProviders } from './providers';
+import { connectionsOf, disconnect } from './sessions';
 
-const HOUR_MS = 60 * 60_000;
-const CODE_MS = 10 * 60_000;
-const MAX_ATTEMPTS = 5;
-const MAX_CODES_PER_HOUR = 5;
+export const signInOptions = (env: Env): SignInOptions => ({
+  email: emailSender(env) !== null,
+  providers: availableProviders(env),
+});
 
-const randomDigits = () =>
-  String(
-    new DataView(crypto.getRandomValues(new Uint8Array(4)).buffer).getUint32(
-      0,
-    ) % 1_000_000,
-  ).padStart(6, '0');
+const originOf = (c: Context<AccountsApp>) => new URL(c.req.url).origin;
 
-/** Six digits alone are quick to guess from a hash, so the request id, which is never stored, goes in too. */
-const hashCode = (requestId: string, code: string) =>
-  hashToken(`${requestId}:${code}`);
+const auth = (c: Context<AccountsApp>) => createAuth(c.env, originOf(c));
 
-const forget = (db: D1Database, requestHash: string) =>
-  db
-    .prepare(
-      'DELETE FROM sign_in_codes WHERE request_hash = ? RETURNING request_hash',
-    )
-    .bind(requestHash)
-    .first();
+/**
+ * A page on another website can send a form here, though not call it JSON. Without this it could
+ * sign a visitor in to an account that is not theirs.
+ */
+const jsonOnly = defineMiddleware<AccountsApp>(async (c, next) => {
+  if (!/^application\/json\b/i.test(c.req.header('Content-Type') ?? ''))
+    throw fail(400, 'Invalid request');
+  await next();
+});
 
-/** Emails a code. Null when this address has had too many. */
-export const startSignIn = async (
-  db: D1Database,
-  send: SendEmailTo,
-  email: string,
-): Promise<SignInStarted | null> => {
-  const requestId = randomToken();
-  const requestHash = await hashToken(requestId);
-  const code = randomDigits();
-  const now = Date.now();
-  // Counting and saving in one statement, so requests at the same moment cannot pass the limit.
-  const { meta } = await db
-    .prepare(
-      `INSERT INTO sign_in_codes (request_hash, code_hash, email, created_at)
-       SELECT ?1, ?2, ?3, ?4 WHERE
-         (SELECT COUNT(*) FROM sign_in_codes WHERE email = ?3 AND created_at > ?5) < ?6`,
-    )
-    .bind(
-      requestHash,
-      await hashCode(requestId, code),
-      email,
-      now,
-      now - HOUR_MS,
-      MAX_CODES_PER_HOUR,
-    )
-    .run();
-  if (meta.changes === 0) return null;
+/** Passes on a request with only what we checked, so nothing else the library takes gets in. */
+const pass = (c: Context<AccountsApp>, body: object) => {
+  const headers = new Headers(c.req.raw.headers);
+  headers.delete('content-length');
+  headers.set('content-type', 'application/json');
 
-  try {
-    await send({
-      to: email,
-      subject: `${code} is your No Whining code`,
-      text: `Your code is ${code}. It works once, for the next 10 minutes.\n\nIf you did not ask for it, you can ignore this email.`,
-    });
-  } catch (error) {
-    await forget(db, requestHash);
-    throw error;
-  }
-
-  return { requestId, expiresAt: now + CODE_MS };
+  return auth(c).handler(
+    new Request(c.req.url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+    }),
+  );
 };
 
-/** The address the code proves, or null if the code is wrong, used or too old. */
-export const finishSignIn = async (
-  db: D1Database,
-  requestId: string,
-  code: string,
-): Promise<string | null> => {
-  const requestHash = await hashToken(requestId);
-  // Counts the guess before checking it, so guesses sent together cannot pass the limit.
-  const row = await db
-    .prepare(
-      `UPDATE sign_in_codes SET attempts = attempts + 1
-       WHERE request_hash = ? AND attempts < ? AND created_at > ?
-       RETURNING email, code_hash AS codeHash`,
-    )
-    .bind(requestHash, MAX_ATTEMPTS, Date.now() - CODE_MS)
-    .first<{ email: string; codeHash: string }>();
-  if (!row) return null;
-  if (!(await secretsMatch(await hashCode(requestId, code), row.codeHash)))
-    return null;
+/** For someone signed in. Only the session in the header counts, never a cookie beside it. */
+const passSignedIn = (c: Context<AccountsApp>, body: object) =>
+  auth(c).handler(
+    new Request(c.req.url, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${bearer(c)}`,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    }),
+  );
 
-  // Only one of two requests with the right code gets to delete it.
-  return (await forget(db, requestHash)) ? row.email : null;
+/**
+ * The library's own endpoints, for its client in the app. It has more: only the ones listed
+ * here can be reached, and only with the fields we check.
+ */
+export const signIn = new Hono<AccountsApp>().basePath(
+  AUTH_PATH.replace('/v1', ''),
+);
+
+signIn.use(authLimit);
+
+// The library's client reads `message`, as its own errors have.
+signIn.onError((error, c) => {
+  if (!(error instanceof HTTPException)) throw error;
+
+  return c.json({ message: error.message }, error.status);
+});
+
+signIn.post(
+  '/email-otp/send-verification-otp',
+  jsonOnly,
+  signInLimit,
+  async (c) => {
+    const { email } = await parseBody(c, StartSignIn);
+    await sendSignInCode(c.env, originOf(c), email);
+
+    return c.json({ success: true });
+  },
+);
+
+signIn.post('/sign-in/email-otp', jsonOnly, async (c) =>
+  pass(c, await parseBody(c, FinishSignIn)),
+);
+
+signIn.post('/sign-in/social', jsonOnly, async (c) =>
+  pass(c, await parseBody(c, StartWithProvider)),
+);
+
+// Browsers come here, not the app: to go to a provider, and on the way back from it.
+signIn.get('/expo-authorization-proxy', async (c) => {
+  const to = c.req.query('authorizationURL') ?? '';
+  const started = await startedInApp(c.env, to);
+  if (!started) return c.redirect(`${PROBLEM_PATH}?error=state_mismatch`);
+
+  // Anyone can pass on this link, so connecting to an account is confirmed first: see ./web.ts.
+  return started.connectTo
+    ? c.redirect(`${CONNECT_PATH}?${new URLSearchParams({ to }).toString()}`)
+    : openProvider(c.env, originOf(c), to);
+});
+
+/** The first time, Apple also sends the person's name and address, which would end up in a URL. */
+const withoutProfile = async (request: Request) => {
+  if (request.method !== 'POST') return request;
+  const answer = new URLSearchParams(await request.text());
+  answer.delete('user');
+  const headers = new Headers(request.headers);
+  headers.delete('content-length');
+
+  return new Request(request.url, {
+    method: 'POST',
+    headers,
+    body: answer.toString(),
+  });
 };
+
+signIn.on(['GET', 'POST'], '/callback/:provider', async (c) => {
+  const response = await auth(c).handler(await withoutProfile(c.req.raw));
+  if (!response.headers.get('Location')?.startsWith(APP_SCHEME))
+    return response;
+  // The app gets its session in the address. The browser it used must not stay signed in too.
+  const headers = new Headers(response.headers);
+  headers.delete('Set-Cookie');
+
+  return new Response(null, { status: response.status, headers });
+});
+
+signIn.post('/link-social', signedIn, async (c) =>
+  passSignedIn(c, await parseBody(c, StartWithProvider)),
+);
+
+signIn.post('/unlink-account', signedIn, async (c) => {
+  const { accountId } = await parseBody(c, DisconnectProvider);
+  const { user } = c.var;
+  if (await disconnect(c.env, user, accountId)) return c.json({ status: true });
+  const connections = await connectionsOf(c.env.DB, user.id);
+  if (!connections.some(({ id }) => id === accountId))
+    throw fail(404, 'Not connected');
+
+  throw fail(409, 'Add another way to sign in first, or you could not get in');
+});
+
+signIn.post(
+  '/email-otp/request-email-change',
+  signedIn,
+  signInLimit,
+  async (c) => {
+    const body = await parseBody(c, StartEmailChange);
+    await requireCodeAllowance(c.env, body.newEmail);
+
+    return passSignedIn(c, body);
+  },
+);
+
+signIn.post('/email-otp/change-email', signedIn, async (c) =>
+  passSignedIn(c, await parseBody(c, FinishEmailChange)),
+);

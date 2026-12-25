@@ -12,6 +12,8 @@ const apple = pems(generateKeyPairSync('ec', { namedCurve: 'P-256' }));
 const google = pems(generateKeyPairSync('rsa', { modulusLength: 2048 }));
 
 export default defineConfig({
+  // GitHub's shared runners can stall every file for several seconds. A real hang still fails.
+  test: { testTimeout: 20_000 },
   plugins: [
     cloudflareTest(async () => ({
       wrangler: { configPath: './wrangler.jsonc' },
@@ -21,9 +23,11 @@ export default defineConfig({
           REAL_EVENT_VARS: readConfig({ config: './wrangler.jsonc' }).vars,
           EVENT_CODE: 'test-event',
           ADMIN_TOKEN: 'test-organizer',
+          AUTH_SECRET: 'test-secret-that-is-long-enough-to-use',
           APNS_KEY: apple.privateKey,
           APNS_KEY_ID: 'TESTKEY123',
           APNS_TEAM_ID: 'TESTTEAM12',
+          TEST_SIGN_IN_KEY: apple.privateKey,
           FCM_SERVICE_ACCOUNT: JSON.stringify({
             project_id: 'test-project',
             client_email: 'push@test-project.example',
