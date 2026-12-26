@@ -148,6 +148,7 @@ beforeEach(async () => {
       'sent_codes',
       'registrations',
       'administrators',
+      'role_members',
       'devices',
     ].map((table) => env.DB.prepare(`DELETE FROM ${table}`)),
   );
@@ -168,6 +169,8 @@ describe('signing in by email', () => {
       email: 'pat@example.com',
       connections: [],
       administrator: false,
+      roles: [],
+      permissions: [],
       year: YEAR,
       registrations: [],
       request: null,
@@ -879,11 +882,14 @@ describe('personal data', () => {
       '"session"',
       'join_requests',
       'administrators',
+      'role_members',
       '"verification"',
       'registrations',
       'devices',
     ];
-    expect(await Promise.all(tables.map(count))).toEqual([0, 0, 0, 0, 0, 1, 0]);
+    expect(await Promise.all(tables.map(count))).toEqual([
+      0, 0, 0, 0, 0, 0, 1, 0,
+    ]);
     expect((await call('GET', '/account', { token: admin })).status).toBe(401);
   });
 

@@ -1,3 +1,7 @@
+import {
+  configuredAdministrators,
+  EMAILS_WITH_PERMISSION,
+} from '../accounts/roles';
 import type { Announcement, PushDevice } from '@romp/shared';
 import { prepareApple } from './apple';
 import { prepareGoogle } from './google';
@@ -49,21 +53,26 @@ export const saveDevice = (
     )
     .run();
 
+/** Those who answer requests to join. */
 const ADMINISTRATORS_ONLY = `AND session_id IN (
   SELECT "session"."id" FROM "session"
   JOIN "user" ON "user"."id" = "session"."userId" AND "user"."emailVerified" = 1
-  JOIN administrators ON administrators.email = "user"."email")`;
+  WHERE "user"."email" IN (${EMAILS_WITH_PERMISSION}))`;
 
 const devicesOn = async (
-  db: D1Database,
+  env: Env,
   platform: Platform,
   audience: Audience,
 ): Promise<PushDevice[]> => {
-  const { results } = await db
-    .prepare(
-      `SELECT token, sandbox FROM devices WHERE platform = ? ${audience === 'administrators' ? ADMINISTRATORS_ONLY : ''}`,
+  const { results } = await env.DB.prepare(
+    `SELECT token, sandbox FROM devices WHERE platform = ? ${audience === 'administrators' ? ADMINISTRATORS_ONLY : ''}`,
+  )
+    .bind(
+      platform,
+      ...(audience === 'administrators'
+        ? ['people', JSON.stringify(configuredAdministrators(env))]
+        : []),
     )
-    .bind(platform)
     .all<{ token: string; sandbox: number }>();
 
   return results.map(({ token, sandbox }) =>
@@ -83,7 +92,7 @@ const queueMessage = async (
   const platforms: Platform[] = ['ios', 'android'];
   const counts = await Promise.all(
     platforms.map(async (platform) => {
-      const devices = await devicesOn(env.DB, platform, audience);
+      const devices = await devicesOn(env, platform, audience);
       if (devices.length === 0) return 0;
 
       if (!setUp[platform]) {

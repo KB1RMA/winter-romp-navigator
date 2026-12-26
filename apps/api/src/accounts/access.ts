@@ -13,6 +13,7 @@ import { queueForAdministrators } from '../push';
 import { emailProblem, emailSender } from './email';
 import { eventYear } from './event-year';
 import { registrationsOf } from './registrations';
+import { emailsWith } from './roles';
 import { connectionsOf, PROVEN_EMAIL, type User } from './sessions';
 
 const REQUEST_COLUMNS = 'name, message, status, created_at AS createdAt';
@@ -48,7 +49,7 @@ const decide = (
   mode,
   allowed:
     mode === 'open' ||
-    user.administrator ||
+    user.roles.length > 0 ||
     registrations.length > 0 ||
     request?.status === 'approved',
 });
@@ -70,6 +71,8 @@ export const accountOf = async (
     email: user.email,
     connections,
     administrator: user.administrator,
+    roles: user.roles,
+    permissions: user.permissions,
     year,
     registrations,
     request,
@@ -160,11 +163,8 @@ export const notifyAdministrators = async (env: Env) => {
     return;
   }
 
-  const { results } = await env.DB.prepare(
-    'SELECT email FROM administrators',
-  ).all<{ email: string }>();
   const sent = await Promise.allSettled(
-    results.map(({ email }) =>
+    (await emailsWith(env, 'people')).map((email) =>
       send({ to: email, subject: NOTICE.title, text: NOTICE.body }),
     ),
   );

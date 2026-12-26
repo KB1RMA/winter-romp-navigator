@@ -1,3 +1,4 @@
+import type { Permission } from '@romp/shared';
 import { type Context } from 'hono';
 import { defineMiddleware } from 'hono/handler';
 import { secretsMatch } from '../security';
@@ -74,10 +75,12 @@ export const signedIn = defineMiddleware<AccountsApp>(async (c, next) => {
 });
 
 /** Use after `signedIn`. */
-export const administrator = defineMiddleware<AccountsApp>(async (c, next) => {
-  if (!c.var.user.administrator) throw fail(403, 'Only for administrators');
-  await next();
-});
+export const permitted = (permission: Permission) =>
+  defineMiddleware<AccountsApp>(async (c, next) => {
+    if (!c.var.user.permissions.includes(permission))
+      throw fail(403, 'Your account may not do this');
+    await next();
+  });
 
 export const organizerKey = defineMiddleware<AccountsApp>(async (c, next) => {
   if (!(await secretsMatch(bearer(c), c.env.ADMIN_TOKEN)))

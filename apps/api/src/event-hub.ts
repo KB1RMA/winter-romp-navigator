@@ -1,4 +1,5 @@
 import type {
+  AdminGroup,
   FlaggedGroup,
   Member,
   NearbyFix,
@@ -180,6 +181,58 @@ export class EventHub extends DurableObject<Env> {
         return found ? [{ id, name, tag, ...found }] : [];
       })
       .sort((a, b) => b.flags - a.flags);
+  }
+
+  /** Counts only: positions stay here. Simulated groups are marked, and listed after real ones. */
+  async allGroups(): Promise<AdminGroup[]> {
+    const moderated = this.moderated();
+    const cutoff = Date.now() - FRESH_MS;
+    const summaries = (
+      groups: (Pick<GroupReport, 'id' | 'name' | 'tag' | 'published'> & {
+        trucks: TruckFix[];
+      })[],
+      simulated: boolean,
+    ): AdminGroup[] =>
+      groups
+        .map(({ id, name, tag, published, trucks }) => {
+          const sharing = trucks.filter(({ at }) => at > cutoff);
+          const { flags = 0, removed = false } = moderated.get(id) ?? {};
+
+          return {
+            id,
+            name,
+            tag,
+            published,
+            sharing: sharing.length,
+            onTrails: sharing.filter(({ onTrails }) => onTrails).length,
+            at: sharing.length
+              ? Math.max(...sharing.map(({ at }) => at))
+              : null,
+            flags,
+            removed,
+            simulated,
+          };
+        })
+        .sort((a, b) => a.name.localeCompare(b.name));
+    const simulation = await this.simulation();
+
+    return [
+      ...summaries(this.groups(), false),
+      ...(simulation
+        ? summaries(
+            // Every attendee can see them. They never count as trucks on the trails.
+            simulatedReports(simulation, Date.now()).map((group) => ({
+              ...group,
+              published: true,
+              trucks: group.trucks.map((truck) => ({
+                ...truck,
+                onTrails: false,
+              })),
+            })),
+            true,
+          )
+        : []),
+    ];
   }
 
   publishedGroups(): PublishedGroup[] {

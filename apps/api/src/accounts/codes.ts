@@ -1,3 +1,4 @@
+import { rolesOf } from './roles';
 import { hashToken } from '../security';
 import { codeEmail, createAuth } from './auth';
 import { emailProblem, emailSender } from './email';
@@ -36,13 +37,9 @@ export const isReviewAddress = ({ REVIEW_EMAIL }: Env, email: string) =>
 const reviewCode = async (env: Env, email: string) => {
   if (!isReviewAddress(env, email) || !/^\d{6}$/.test(env.REVIEW_CODE ?? ''))
     return null;
-  const administrator = await env.DB.prepare(
-    'SELECT 1 FROM administrators WHERE email = ?',
-  )
-    .bind(email)
-    .first();
+  const roles = await rolesOf(env, email);
 
-  return administrator ? null : env.REVIEW_CODE;
+  return roles.length > 0 ? null : env.REVIEW_CODE;
 };
 
 /** Emails a code to sign in with. The library makes it, keeps it and checks it. */

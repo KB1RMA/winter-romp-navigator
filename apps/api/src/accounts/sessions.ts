@@ -1,13 +1,16 @@
-import { type Connection, isRelay } from '@romp/shared';
+import { type Connection, isRelay, type Permission } from '@romp/shared';
 import { createAuth } from './auth';
 import { emailSender } from './email';
 import { type ConnectedAccount, revokeLater } from './providers';
+import { ADMIN, permissionsOf, rolesOf } from './roles';
 
 export type User = {
   id: string;
   /** Null unless proven to be theirs. */
   email: string | null;
   administrator: boolean;
+  roles: string[];
+  permissions: Permission[];
 };
 
 /** Reading a session from a token does not depend on where the server was reached. */
@@ -16,12 +19,6 @@ const ANY_ORIGIN = 'https://sessions.invalid';
 /** Never let a placeholder address out: see `identity` in ./providers.ts. */
 export const PROVEN_EMAIL =
   'CASE WHEN "user"."emailVerified" = 1 THEN "user"."email" END AS email';
-
-const isAdministrator = async (db: D1Database, email: string) =>
-  (await db
-    .prepare('SELECT 1 FROM administrators WHERE email = ?')
-    .bind(email)
-    .first()) !== null;
 
 /**
  * Whoever a request's headers belong to, whether the session is in a cookie or a token. A
@@ -39,11 +36,15 @@ export const sessionOf = async (
   const { id, email: address, emailVerified } = found.user;
   const email = emailVerified ? address : null;
 
+  const roles = email === null ? [] : await rolesOf(env, email);
+
   return {
     user: {
       id,
       email,
-      administrator: email !== null && (await isAdministrator(env.DB, email)),
+      administrator: roles.includes(ADMIN),
+      roles,
+      permissions: await permissionsOf(env.DB, roles),
     },
     session: found.session.id,
     // For browsers: a cookie that lasts as long as the session, which each use makes longer.
@@ -101,6 +102,8 @@ export const disconnect = async (
  */
 export const deleteUser = async (env: Env, { id, email }: User) => {
   await env.DB.batch([
+    env.DB.prepare('DELETE FROM role_members WHERE email = ?').bind(email),
+    // What the previous version reads.
     env.DB.prepare('DELETE FROM administrators WHERE email = ?').bind(email),
     env.DB.prepare(
       'DELETE FROM devices WHERE session_id IN (SELECT "id" FROM "session" WHERE "userId" = ?)',
