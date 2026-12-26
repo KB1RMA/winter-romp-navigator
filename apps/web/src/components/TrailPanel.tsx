@@ -9,6 +9,7 @@ import {
 } from '@/model/hills';
 import { type TrailProperties, trails } from '@/model/trailMap';
 import { trailNetwork } from '@/model/trailNetwork';
+import { TrailConditions } from './TrailConditions';
 
 const directionLabels: Record<TrailProperties['direction'], string | null> = {
   'one-way': 'One-way',
@@ -140,6 +141,7 @@ export const TrailPanel = ({
       ) : null}
       {notes ? <p className="muted">{notes}</p> : null}
       <Profile id={trailId} />
+      <TrailConditions trailId={trailId} />
     </section>
   );
 };

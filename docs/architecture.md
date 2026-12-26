@@ -41,6 +41,9 @@ What people type is seen by others, so it can be filtered, reported and blocked.
 | `GET /organizer/groups/flagged`          | Organizer | Groups with any flag, and those removed                           |
 | `POST /organizer/groups/:id/keep`        | Organizer | Clears the flags, and ignores new ones until name or tag changes  |
 | `DELETE /organizer/groups/:id`           | Organizer | Hides the group from outsiders for as long as it exists, for good |
+| `GET /organizer/groups`                  | Organizer | Every current group's name, tag and counts                        |
+
+"Organizer" is the organizer key, or the session of someone whose [role](accounts.md#roles) permits it. The [website](web.md#moderation) has pages for all of this, for reports, and for editing and deleting announcements (`GET`, `PUT`, `DELETE /organizer/announcements`).
 
 Simulated groups cannot be flagged: the server answers 404.
 

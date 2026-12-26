@@ -2,17 +2,21 @@ import { type ReactNode, useMemo, useState } from 'react';
 import type { MapLayers } from '@/model/mapLayers';
 import { DEFAULT_HILL_SCALE, type HillScale } from '@/model/reliefScene';
 import { loadLayers, saveLayers } from './storedLayers';
-import { ViewStateContext } from './viewState';
+import { type Mark, ViewStateContext } from './viewState';
 
 export const ViewStateProvider = ({ children }: { children: ReactNode }) => {
   const [layers, setLayers] = useState(loadLayers);
   const [hillScale, setHillScale] = useState<HillScale>(DEFAULT_HILL_SCALE);
+
+  const [marks, setMarks] = useState<Mark[]>([]);
 
   // Memoized because the React Compiler, which the phone app relies on for this, is not on here.
   const state = useMemo(
     () => ({
       layers,
       hillScale,
+      marks,
+      showMarks: setMarks,
       changeHills: setHillScale,
       changeLayers: (changes: Partial<MapLayers>) => {
         const next = { ...layers, ...changes };
@@ -20,7 +24,7 @@ export const ViewStateProvider = ({ children }: { children: ReactNode }) => {
         setLayers(next);
       },
     }),
-    [layers, hillScale],
+    [layers, hillScale, marks],
   );
 
   return <ViewStateContext value={state}>{children}</ViewStateContext>;

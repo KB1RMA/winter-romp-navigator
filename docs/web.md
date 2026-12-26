@@ -1,6 +1,8 @@
-# Web map
+# Website
 
-The map in a browser: flat and 3D, terrain and aerial photos, trail details and each year's map. It only shows the map. Groups, locations, news, reports and offline use stay in the phone app.
+The map in a browser, what attendees share, and the moderation pages. The map is flat or 3D, with terrain and aerial photos, trail details and each year's map. Under **Menu** are the trail list, trail conditions, news, groups and your account, which work as in the app.
+
+The phone app still does everything that needs a phone on the trails: the driving view, sharing or recording a location, offline use and notifications. A browser can watch a group, but never shares a position. It shows in the group as watching, never leads it, and is left behind when signed out of the site or another account signs in. A group ends when only browsers are left.
 
 It is `apps/web`, built with Vite and `maplibre-gl`. It imports the phone app's models, map style, 3D engine and bundled files, so a map change reaches both.
 
@@ -14,10 +16,36 @@ It is `apps/web`, built with Vite and `maplibre-gl`. It imports the phone app's 
 | `/layers`          | What the map draws |
 | `/trails/:trailId` | One trail          |
 | `/history/:year`   | That year's map    |
+| `/trails`          | Every trail        |
+| `/places/:placeId` | Reports on a place |
+| `/reports`         | Latest conditions  |
+| `/news`            | Announcements      |
+| `/groups`          | Groups             |
+| `/me`              | Your account       |
+| `/admin`           | Moderation         |
 
 `?view=3d` draws the hills on any of them.
 
 Each view, the map engine, React and the trail data are separate chunks. Loading uses React Suspense: views get a skeleton and the map gets a bouncing truck.
+
+## The API
+
+The site reaches the API through a service binding named `API` in `wrangler.jsonc`, under `/api`. `worker/calls.ts` lists every call it passes on; nothing else gets through. A browser's session is a cookie that scripts cannot read, and the Worker puts it where the API looks for it. Changes are refused unless they come from the site itself.
+
+News, reports and groups need the [event code and a sign-in](accounts.md), as in the app. **Deploy the API before the site**: the binding needs that Worker, and the API's database changes must be there.
+
+## Moderation
+
+`/admin` is for people with a [role](accounts.md#roles).
+
+| Tab     | Does                                                                                  | Needs             |
+| ------- | ------------------------------------------------------------------------------------- | ----------------- |
+| Groups  | Every current group's name, tag and truck counts; keeps or hides flagged ones         | `moderate`        |
+| Reports | Every trail report with its photo; keeps or removes                                   | `moderate`        |
+| News    | Sends, edits and deletes announcements                                                | `announce`        |
+| People  | Gives and takes away roles; answers requests to join; imports and links registrations | `roles`, `people` |
+
+The list has published groups, and others only while they are sharing, reported or hidden. Member names, positions and group codes are not shown to anyone outside the group. Reports carry no account, so their authors cannot be banned.
 
 ## Who can see it
 
@@ -25,13 +53,13 @@ The official map is private, so the site sits behind [Cloudflare Access](https:/
 
 ### Let members in
 
-Off by default. With it on, registered attendees, people whose request was approved, and administrators can also sign in with their [account](accounts.md) instead of Cloudflare Access. Having an account is not enough, even while the app is open to everyone. **Wait for the organizer's permission**, as for any other way of sharing the map.
+Off by default. With it on, registered attendees, people whose request was approved, and anyone with a [role](accounts.md#roles), moderators included, can also sign in with their [account](accounts.md) instead of Cloudflare Access. Having an account is not enough, even while the app is open to everyone. **Wait for the organizer's permission**, as for any other way of sharing the map.
 
-1. In `apps/web/wrangler.jsonc`, add the variable `"MEMBERS": "on"` and a service binding named `API` to the API's Worker, such as `"services": [{ "binding": "API", "service": "winter-romp-api-test" }]`.
+1. In `apps/web/wrangler.jsonc`, add the variable `"MEMBERS": "on"`.
 2. Turn off Access for the Worker, or it asks first. The Worker then does all of the checking.
 3. [Register the site's return addresses](accounts.md#setting-up-apple-google-and-facebook) with each provider.
 
-The site passes `/account`, `/v1/auth` and the policy pages on to the API, and nothing else.
+The site passes `/account`, `/v1/auth` and the policy pages on to the API, for members and for anyone Access let in.
 
 ## Run it
 
