@@ -21,7 +21,7 @@ scripts          Turns GPX and older maps into the map pack: see map-pack.md
 
 Access has three levels: an event code for attendees, a token per group member, and one organizer key. Tokens are stored as hashes, and requests are rate-limited to slow down guessing.
 
-Members get updates over a WebSocket. Published groups and announcements are polled every 15 seconds, which is simpler and quick enough.
+Members get updates over a WebSocket. It sends the whole group when it opens and when anyone joins, leaves or changes something, and only one member's position when a truck moves, which is far more often. Published groups and announcements are polled every 15 seconds, which is simpler and quick enough.
 
 Positions are deleted after 12 hours and groups after 5 days. A truck counts as on the trails if its last position is under 15 minutes old and inside `TRAIL_BOUNDS`. The count covers only people sharing their location, so it is a minimum and not a safety check that everyone is out.
 
@@ -41,6 +41,9 @@ What people type is seen by others, so it can be filtered, reported and blocked.
 | `GET /organizer/groups/flagged`          | Organizer | Groups with any flag, and those removed                           |
 | `POST /organizer/groups/:id/keep`        | Organizer | Clears the flags, and ignores new ones until name or tag changes  |
 | `DELETE /organizer/groups/:id`           | Organizer | Hides the group from outsiders for as long as it exists, for good |
+| `GET /organizer/groups`                  | Organizer | Every current group's name, tag and counts                        |
+
+"Organizer" is the organizer key, or the session of someone whose [role](accounts.md#roles) permits it. The [website](web.md#moderation) has pages for all of this, for reports, and for editing and deleting announcements (`GET`, `PUT`, `DELETE /organizer/announcements`).
 
 Simulated groups cannot be flagged: the server answers 404.
 

@@ -10,9 +10,21 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
+import { Route as GroupsRouteImport } from './routes/groups'
 import { Route as LayersRouteImport } from './routes/layers'
+import { Route as MeRouteImport } from './routes/me'
+import { Route as MenuRouteImport } from './routes/menu'
+import { Route as NewsRouteImport } from './routes/news'
+import { Route as ReportsRouteImport } from './routes/reports'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminNewsRouteImport } from './routes/admin.news'
+import { Route as AdminPeopleRouteImport } from './routes/admin.people'
+import { Route as AdminReportsRouteImport } from './routes/admin.reports'
 import { Route as HistoryIndexRouteImport } from './routes/history.index'
 import { Route as HistoryYearRouteImport } from './routes/history.$year'
+import { Route as PlacesPlaceIdRouteImport } from './routes/places.$placeId'
+import { Route as TrailsIndexRouteImport } from './routes/trails.index'
 import { Route as TrailsTrailIdRouteImport } from './routes/trails.$trailId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -20,10 +32,60 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GroupsRoute = GroupsRouteImport.update({
+  id: '/groups',
+  path: '/groups',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LayersRoute = LayersRouteImport.update({
   id: '/layers',
   path: '/layers',
   getParentRoute: () => rootRouteImport,
+} as any)
+const MeRoute = MeRouteImport.update({
+  id: '/me',
+  path: '/me',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MenuRoute = MenuRouteImport.update({
+  id: '/menu',
+  path: '/menu',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NewsRoute = NewsRouteImport.update({
+  id: '/news',
+  path: '/news',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReportsRoute = ReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminNewsRoute = AdminNewsRouteImport.update({
+  id: '/news',
+  path: '/news',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPeopleRoute = AdminPeopleRouteImport.update({
+  id: '/people',
+  path: '/people',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminReportsRoute = AdminReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => AdminRoute,
 } as any)
 const HistoryIndexRoute = HistoryIndexRouteImport.update({
   id: '/history/',
@@ -35,6 +97,16 @@ const HistoryYearRoute = HistoryYearRouteImport.update({
   path: '/history/$year',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PlacesPlaceIdRoute = PlacesPlaceIdRouteImport.update({
+  id: '/places/$placeId',
+  path: '/places/$placeId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TrailsIndexRoute = TrailsIndexRouteImport.update({
+  id: '/trails/',
+  path: '/trails/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TrailsTrailIdRoute = TrailsTrailIdRouteImport.update({
   id: '/trails/$trailId',
   path: '/trails/$trailId',
@@ -43,47 +115,134 @@ const TrailsTrailIdRoute = TrailsTrailIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
+  '/groups': typeof GroupsRoute
   '/layers': typeof LayersRoute
+  '/me': typeof MeRoute
+  '/menu': typeof MenuRoute
+  '/news': typeof NewsRoute
+  '/reports': typeof ReportsRoute
+  '/admin/news': typeof AdminNewsRoute
+  '/admin/people': typeof AdminPeopleRoute
+  '/admin/reports': typeof AdminReportsRoute
   '/history/$year': typeof HistoryYearRoute
+  '/places/$placeId': typeof PlacesPlaceIdRoute
   '/trails/$trailId': typeof TrailsTrailIdRoute
+  '/admin/': typeof AdminIndexRoute
   '/history/': typeof HistoryIndexRoute
+  '/trails/': typeof TrailsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/groups': typeof GroupsRoute
   '/layers': typeof LayersRoute
+  '/me': typeof MeRoute
+  '/menu': typeof MenuRoute
+  '/news': typeof NewsRoute
+  '/reports': typeof ReportsRoute
+  '/admin/news': typeof AdminNewsRoute
+  '/admin/people': typeof AdminPeopleRoute
+  '/admin/reports': typeof AdminReportsRoute
   '/history/$year': typeof HistoryYearRoute
+  '/places/$placeId': typeof PlacesPlaceIdRoute
   '/trails/$trailId': typeof TrailsTrailIdRoute
+  '/admin': typeof AdminIndexRoute
   '/history': typeof HistoryIndexRoute
+  '/trails': typeof TrailsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
+  '/groups': typeof GroupsRoute
   '/layers': typeof LayersRoute
+  '/me': typeof MeRoute
+  '/menu': typeof MenuRoute
+  '/news': typeof NewsRoute
+  '/reports': typeof ReportsRoute
+  '/admin/news': typeof AdminNewsRoute
+  '/admin/people': typeof AdminPeopleRoute
+  '/admin/reports': typeof AdminReportsRoute
   '/history/$year': typeof HistoryYearRoute
+  '/places/$placeId': typeof PlacesPlaceIdRoute
   '/trails/$trailId': typeof TrailsTrailIdRoute
+  '/admin/': typeof AdminIndexRoute
   '/history/': typeof HistoryIndexRoute
+  '/trails/': typeof TrailsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/layers' | '/history/$year' | '/trails/$trailId' | '/history/'
+    | '/'
+    | '/admin'
+    | '/groups'
+    | '/layers'
+    | '/me'
+    | '/menu'
+    | '/news'
+    | '/reports'
+    | '/admin/news'
+    | '/admin/people'
+    | '/admin/reports'
+    | '/history/$year'
+    | '/places/$placeId'
+    | '/trails/$trailId'
+    | '/admin/'
+    | '/history/'
+    | '/trails/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/layers' | '/history/$year' | '/trails/$trailId' | '/history'
+  to:
+    | '/'
+    | '/groups'
+    | '/layers'
+    | '/me'
+    | '/menu'
+    | '/news'
+    | '/reports'
+    | '/admin/news'
+    | '/admin/people'
+    | '/admin/reports'
+    | '/history/$year'
+    | '/places/$placeId'
+    | '/trails/$trailId'
+    | '/admin'
+    | '/history'
+    | '/trails'
   id:
     | '__root__'
     | '/'
+    | '/admin'
+    | '/groups'
     | '/layers'
+    | '/me'
+    | '/menu'
+    | '/news'
+    | '/reports'
+    | '/admin/news'
+    | '/admin/people'
+    | '/admin/reports'
     | '/history/$year'
+    | '/places/$placeId'
     | '/trails/$trailId'
+    | '/admin/'
     | '/history/'
+    | '/trails/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRouteWithChildren
+  GroupsRoute: typeof GroupsRoute
   LayersRoute: typeof LayersRoute
+  MeRoute: typeof MeRoute
+  MenuRoute: typeof MenuRoute
+  NewsRoute: typeof NewsRoute
+  ReportsRoute: typeof ReportsRoute
   HistoryYearRoute: typeof HistoryYearRoute
+  PlacesPlaceIdRoute: typeof PlacesPlaceIdRoute
   TrailsTrailIdRoute: typeof TrailsTrailIdRoute
   HistoryIndexRoute: typeof HistoryIndexRoute
+  TrailsIndexRoute: typeof TrailsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -95,12 +254,82 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/groups': {
+      id: '/groups'
+      path: '/groups'
+      fullPath: '/groups'
+      preLoaderRoute: typeof GroupsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/layers': {
       id: '/layers'
       path: '/layers'
       fullPath: '/layers'
       preLoaderRoute: typeof LayersRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/me': {
+      id: '/me'
+      path: '/me'
+      fullPath: '/me'
+      preLoaderRoute: typeof MeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/menu': {
+      id: '/menu'
+      path: '/menu'
+      fullPath: '/menu'
+      preLoaderRoute: typeof MenuRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/news': {
+      id: '/news'
+      path: '/news'
+      fullPath: '/news'
+      preLoaderRoute: typeof NewsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reports': {
+      id: '/reports'
+      path: '/reports'
+      fullPath: '/reports'
+      preLoaderRoute: typeof ReportsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/news': {
+      id: '/admin/news'
+      path: '/news'
+      fullPath: '/admin/news'
+      preLoaderRoute: typeof AdminNewsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/people': {
+      id: '/admin/people'
+      path: '/people'
+      fullPath: '/admin/people'
+      preLoaderRoute: typeof AdminPeopleRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/reports': {
+      id: '/admin/reports'
+      path: '/reports'
+      fullPath: '/admin/reports'
+      preLoaderRoute: typeof AdminReportsRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/history/': {
       id: '/history/'
@@ -116,6 +345,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HistoryYearRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/places/$placeId': {
+      id: '/places/$placeId'
+      path: '/places/$placeId'
+      fullPath: '/places/$placeId'
+      preLoaderRoute: typeof PlacesPlaceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/trails/': {
+      id: '/trails/'
+      path: '/trails'
+      fullPath: '/trails/'
+      preLoaderRoute: typeof TrailsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/trails/$trailId': {
       id: '/trails/$trailId'
       path: '/trails/$trailId'
@@ -126,12 +369,36 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AdminRouteChildren {
+  AdminNewsRoute: typeof AdminNewsRoute
+  AdminPeopleRoute: typeof AdminPeopleRoute
+  AdminReportsRoute: typeof AdminReportsRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminNewsRoute: AdminNewsRoute,
+  AdminPeopleRoute: AdminPeopleRoute,
+  AdminReportsRoute: AdminReportsRoute,
+  AdminIndexRoute: AdminIndexRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRouteWithChildren,
+  GroupsRoute: GroupsRoute,
   LayersRoute: LayersRoute,
+  MeRoute: MeRoute,
+  MenuRoute: MenuRoute,
+  NewsRoute: NewsRoute,
+  ReportsRoute: ReportsRoute,
   HistoryYearRoute: HistoryYearRoute,
+  PlacesPlaceIdRoute: PlacesPlaceIdRoute,
   TrailsTrailIdRoute: TrailsTrailIdRoute,
   HistoryIndexRoute: HistoryIndexRoute,
+  TrailsIndexRoute: TrailsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

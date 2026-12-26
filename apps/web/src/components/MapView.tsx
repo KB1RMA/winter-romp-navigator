@@ -26,7 +26,7 @@ const Arrived = ({ file }: { file: ReliefFile }) => {
  * Its own chunk, so the buttons appear before the map engine and trail data arrive.
  */
 export const MapView = ({ threeD }: { threeD: boolean }) => {
-  const { layers, hillScale } = useViewState();
+  const { layers, hillScale, marks } = useViewState();
   // Suspends until the files are here, so the map starts only once.
   use(loadMapFiles(layers));
   const containerRef = useRef<HTMLDivElement>(null);
@@ -46,6 +46,7 @@ export const MapView = ({ threeD }: { threeD: boolean }) => {
           null)
         : null,
       trailId: trailId ?? null,
+      marks,
     },
     {
       onTrail: (id) => {

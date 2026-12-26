@@ -24,7 +24,7 @@ database(
   'execute',
   'DB',
   '--command',
-  "INSERT INTO administrators (email, added_at) VALUES ('admin@gmail.com', 0)",
+  "INSERT INTO role_members (email, role_id, added_at) VALUES ('admin@gmail.com', 'admin', 0)",
 );
 
 // The pack that `npm install` built, so the app has a map to download.

@@ -15,6 +15,8 @@
     // Any other address is a view in the app.
     "not_found_handling": "single-page-application",
   },
+  // Where the site's news, reports, groups and accounts come from. Deploy that Worker first.
+  "services": [{ "binding": "API", "service": "winter-romp-api" }],
   // Secrets ACCESS_TEAM_DOMAIN and ACCESS_AUD turn the site on. See docs/web.md.
   "env": {
     // A copy for trying changes. Bindings are not inherited, so they repeat here.
@@ -22,6 +24,7 @@
       "name": "winter-romp-web-test",
       "workers_dev": true,
       "preview_urls": false,
+      "services": [{ "binding": "API", "service": "winter-romp-api-test" }],
       "assets": {
         "directory": "dist",
         "binding": "ASSETS",
