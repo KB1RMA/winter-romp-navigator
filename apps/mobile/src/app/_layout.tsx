@@ -40,6 +40,10 @@ export default function RootLayout() {
           />
           <Stack.Screen name="trail/[id]" options={{ title: 'Trail' }} />
           <Stack.Screen
+            name="poi/[id]"
+            options={{ title: 'Point of interest' }}
+          />
+          <Stack.Screen
             name="drive"
             // Not a modal: iOS leaves its safe area as it was when the screen turns.
             // No swipe back either, since a stray glove would close the view.
