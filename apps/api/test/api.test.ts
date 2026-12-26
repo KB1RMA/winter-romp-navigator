@@ -291,6 +291,68 @@ describe('groups', () => {
   });
 });
 
+describe('live updates', () => {
+  const watch = async ({ group, token }: Membership) => {
+    const socket = (
+      await exports.default.fetch(
+        new Request(`https://api.test/v1/groups/${group.code}/live`, {
+          headers: {
+            Upgrade: 'websocket',
+            'Sec-WebSocket-Protocol': `romp, ${token}`,
+          },
+        }),
+      )
+    ).webSocket!;
+    const messages: LiveMessage[] = [];
+    socket.addEventListener('message', ({ data }) =>
+      messages.push(JSON.parse(data as string) as LiveMessage),
+    );
+    socket.accept();
+
+    return { socket, messages };
+  };
+
+  it('tells other members who moved, and catches up whoever reconnects', async () => {
+    const leader = await createGroup();
+    const friend = await join(leader.group.code);
+    const first = await watch(friend);
+    await report(leader, ON_TRAILS);
+    await vi.waitFor(() => {
+      expect(first.messages.at(-1)).toMatchObject({
+        type: 'position',
+        memberId: leader.memberId,
+        position: ON_TRAILS,
+      });
+    });
+    first.socket.close();
+
+    await report(leader, OFF_TRAILS, Date.now() + 1);
+    const again = await watch(friend);
+    await vi.waitFor(() => {
+      expect(again.messages[0]).toMatchObject({
+        type: 'group',
+        group: { members: [{ position: OFF_TRAILS }, { position: null }] },
+      });
+    });
+    again.socket.close();
+  });
+
+  it('sends the whole group when the clean-up clears an old position', async () => {
+    const leader = await createGroup();
+    await report(leader, ON_TRAILS, Date.now() - 13 * 3_600_000);
+    const { socket, messages } = await watch(leader);
+    await runDurableObjectAlarm(env.GROUP_ROOM.getByName(leader.group.code));
+    await vi.waitFor(() => {
+      expect(messages.at(-1)).toMatchObject({
+        type: 'group',
+        group: { members: [{ position: null }] },
+      });
+    });
+    expect(messages).toHaveLength(2);
+    socket.close();
+  });
+});
+
 describe('event-wide view', () => {
   it('shows a group to everyone only after its leader publishes it', async () => {
     const leader = await createGroup('Published');

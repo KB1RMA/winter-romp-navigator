@@ -40,6 +40,8 @@ export const connectToGroup = (
     };
 
     socket.onmessage = ({ data }) => {
+      // Messages can still arrive after closing, and would overwrite the next connection's.
+      if (stopped) return;
       heardAt = Date.now();
       if (data !== 'pong') onMessage(JSON.parse(data as string) as LiveMessage);
     };
