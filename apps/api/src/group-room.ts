@@ -5,6 +5,7 @@ import type {
   JoinRequest,
   JoinStatus,
   JoinTicket,
+  LiveMessage,
   Member,
   MemberDetails,
   Membership,
@@ -48,6 +49,8 @@ type MemberRow = {
   joined_at: number;
   position: string | null;
 };
+
+const liveMessage = (message: LiveMessage) => JSON.stringify(message);
 
 /** One instance per group: its members, their latest positions, and their live connections. */
 export class GroupRoom extends DurableObject<Env> {
@@ -238,20 +241,11 @@ export class GroupRoom extends DurableObject<Env> {
     const at = Math.min(position.at, Date.now());
     const current = this.members().find(({ id }) => id === memberId);
     if (!current || (current.position && current.position.at >= at)) return;
-    this.ctx.storage.sql.exec(
-      'UPDATE members SET position = ? WHERE id = ?',
-      JSON.stringify({ ...position, at }),
-      memberId,
-    );
-    await this.changed();
+    await this.move(memberId, { ...position, at });
   }
 
   async clearPosition(memberId: string) {
-    this.ctx.storage.sql.exec(
-      'UPDATE members SET position = NULL WHERE id = ?',
-      memberId,
-    );
-    await this.changed();
+    await this.move(memberId, null);
   }
 
   /** Only the leader may rename, tag or publish the group. */
@@ -321,7 +315,8 @@ export class GroupRoom extends DurableObject<Env> {
     }
 
     this.ctx.acceptWebSocket(server, [memberId]);
-    server.send(JSON.stringify(this.state()));
+    const group = this.state();
+    if (group) server.send(liveMessage({ type: 'group', group }));
 
     return new Response(null, accepted);
   }
@@ -366,8 +361,25 @@ export class GroupRoom extends DurableObject<Env> {
     this.createTables();
   }
 
+  /** Tells the group about one truck only: these are most of what changes. */
+  private async move(memberId: string, position: Position | null) {
+    this.ctx.storage.sql.exec(
+      'UPDATE members SET position = ? WHERE id = ?',
+      position && JSON.stringify(position),
+      memberId,
+    );
+    this.send({ type: 'position', memberId, position });
+    await this.report();
+  }
+
+  /** For any other change, the group gets everything again. */
   private async changed() {
     this.broadcast();
+    await this.report();
+  }
+
+  /** Tells the event-wide view what it may know about this group. */
+  private async report() {
     const settings = this.settings();
     if (!settings) return;
     const { id, name, tag, published } = settings;
@@ -406,7 +418,12 @@ export class GroupRoom extends DurableObject<Env> {
   }
 
   private broadcast() {
-    const message = JSON.stringify(this.state());
+    const group = this.state();
+    if (group) this.send({ type: 'group', group });
+  }
+
+  private send(content: LiveMessage) {
+    const message = liveMessage(content);
     this.ctx.getWebSockets().forEach((socket) => {
       try {
         socket.send(message);

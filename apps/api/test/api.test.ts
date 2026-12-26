@@ -1,6 +1,7 @@
 import type {
   Announcement,
   GroupState,
+  LiveMessage,
   JoinStatus,
   JoinTicket,
   Membership,
@@ -241,14 +242,50 @@ describe('groups', () => {
     expect(await closed).toBe(4001);
     expect(leaked).not.toHaveBeenCalled();
     const socket = (await connect(leader.token)).webSocket!;
-    const messages: GroupState[] = [];
+    const messages: LiveMessage[] = [];
     socket.addEventListener('message', ({ data }) =>
-      messages.push(JSON.parse(data as string) as GroupState),
+      messages.push(JSON.parse(data as string) as LiveMessage),
     );
     socket.accept();
-    await report(leader, ON_TRAILS);
-    await vi.waitFor(() => {
-      expect(messages.at(-1)?.members[0]!.position).toMatchObject(ON_TRAILS);
+
+    const next = async (count: number) => {
+      await vi.waitFor(() => {
+        expect(messages).toHaveLength(count);
+      });
+
+      return messages.at(-1);
+    };
+
+    // The whole group comes first.
+    expect(await next(1)).toMatchObject({
+      type: 'group',
+      group: { members: [{ id: leader.memberId, position: null }] },
+    });
+
+    // A truck moving sends that truck alone.
+    const at = Date.now();
+    await report(leader, ON_TRAILS, at);
+    expect(await next(2)).toEqual({
+      type: 'position',
+      memberId: leader.memberId,
+      position: expect.objectContaining({ ...ON_TRAILS, at }) as unknown,
+    });
+
+    // An older fix changes nothing, so the next message is about the newcomer.
+    await report(leader, ON_TRAILS, at - 1000);
+    await join(leader.group.code);
+    expect(await next(3)).toMatchObject({
+      type: 'group',
+      group: { members: [{ position: { at } }, { name: 'Pat' }] },
+    });
+
+    await call('DELETE', `/groups/${leader.group.code}/position`, {
+      token: leader.token,
+    });
+    expect(await next(4)).toEqual({
+      type: 'position',
+      memberId: leader.memberId,
+      position: null,
     });
     socket.close();
   });

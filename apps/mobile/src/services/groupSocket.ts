@@ -1,4 +1,4 @@
-import type { GroupState } from '@romp/shared';
+import type { LiveMessage } from '@romp/shared';
 import type { Session } from '@/storage/appState';
 import { liveUrl } from './api';
 
@@ -9,7 +9,7 @@ const MAX_RETRY_MS = 30_000;
 const GROUP_CLOSED_CODES = [4001, 4002];
 
 type Handlers = {
-  onGroup: (group: GroupState) => void;
+  onMessage: (message: LiveMessage) => void;
   onConnected: (connected: boolean) => void;
   onClosed: () => void;
 };
@@ -17,7 +17,7 @@ type Handlers = {
 /** Keeps a live connection to the group, reconnecting as needed. Returns a function that closes it for good. */
 export const connectToGroup = (
   session: Session,
-  { onGroup, onConnected, onClosed }: Handlers,
+  { onMessage, onConnected, onClosed }: Handlers,
 ) => {
   let stopped = false;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
@@ -41,7 +41,7 @@ export const connectToGroup = (
 
     socket.onmessage = ({ data }) => {
       heardAt = Date.now();
-      if (data !== 'pong') onGroup(JSON.parse(data as string) as GroupState);
+      if (data !== 'pong') onMessage(JSON.parse(data as string) as LiveMessage);
     };
 
     socket.onclose = ({ code }) => {
