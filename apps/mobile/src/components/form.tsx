@@ -355,8 +355,6 @@ export const ActionRow = ({
                   height: 18,
                   borderRadius: 5,
                   borderWidth: 1,
-                  // A plain color: `@expo/ui` turns this one into text on Android,
-                  // which a color that follows the theme does not survive.
                   borderColor: SWATCH_EDGE,
                   backgroundColor: swatch,
                 }}

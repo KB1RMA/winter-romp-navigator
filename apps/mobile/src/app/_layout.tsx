@@ -1,7 +1,6 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Fragment } from 'react';
-import { Platform, useColorScheme } from 'react-native';
+import { useColorScheme } from 'react-native';
 import { LockedScreen } from '@/components/LockedScreen';
 import { colors } from '@/components/ui';
 import { LiveProvider } from '@/hooks/LiveProvider';
@@ -19,9 +18,6 @@ export default function RootLayout() {
   const scheme = useColorScheme();
   // Headers and screen backgrounds, which `colors` does not reach.
   const theme = scheme === 'dark' ? DarkTheme : DefaultTheme;
-  // Android keeps drawing a view in the colors it was made with, so make the screens again.
-  // The key leaves the navigators alone, and with them where someone is.
-  const redraw = Platform.OS === 'android' ? scheme : '';
   useAccountSync();
   useReportSync();
   if (!loaded) return null;
@@ -34,11 +30,7 @@ export default function RootLayout() {
           screenOptions={{ headerTintColor: colors.accent }}
           // Covers every route, so a link cannot open a map that the tabs hide.
           screenLayout={({ route, children }) =>
-            isHidden(route.name, locked) ? (
-              <LockedScreen />
-            ) : (
-              <Fragment key={redraw}>{children}</Fragment>
-            )
+            isHidden(route.name, locked) ? <LockedScreen /> : <>{children}</>
           }
         >
           <Stack.Screen

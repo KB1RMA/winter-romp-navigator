@@ -39,7 +39,7 @@ In `apps/mobile/src`, each layer imports only from the ones above it. ESLint enf
 - The React Compiler is on. Add `useMemo` only where a native view needs a stable value, such as map sources.
 - Prefer `map`, `filter` and `reduce`, `const`, and new values over mutation.
 - Build forms and lists from `components/form.tsx`, which draws SwiftUI and Material controls. Use `components/ui.tsx` only for panels over the map.
-- Colors are in `components/palette.json`, light and dark, and reach styles through `colors`. `@expo/ui` turns a style's `borderColor` and `backgroundColor` into text on Android, so give it plain colors there. Draw symbols with `components/Icon.tsx`.
+- Colors are in `components/palette.json`, light and dark, and reach styles through `colors`. iOS follows the system's theme live; Android keeps the one it started with. Draw symbols with `components/Icon.tsx`.
 - Check layouts on a phone and a tablet, upright and sideways. Use `useLayout`. Touch targets are at least 48 points: people wear gloves.
 - D1 migrations run before the new Worker is live, so each must also work with the previous version.
 

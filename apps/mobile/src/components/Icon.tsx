@@ -1,6 +1,5 @@
 import { type SFSymbol, SymbolView } from 'expo-symbols';
 import type { ComponentProps } from 'react';
-import { usePlainColor } from './colors';
 
 type Names = Extract<
   ComponentProps<typeof SymbolView>['name'],
@@ -51,8 +50,4 @@ export const Icon = ({
   name: IconName;
   size: number;
   color: string;
-}) => {
-  const tintColor = usePlainColor(color);
-
-  return <SymbolView name={icons[name]} size={size} tintColor={tintColor} />;
-};
+}) => <SymbolView name={icons[name]} size={size} tintColor={color} />;

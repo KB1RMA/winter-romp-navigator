@@ -1,45 +1,30 @@
-import {
-  DynamicColorIOS,
-  Platform,
-  PlatformColor,
-  useColorScheme,
-} from 'react-native';
+import { Appearance, DynamicColorIOS, Platform } from 'react-native';
 import palette from './palette.json';
 
 type Name = keyof typeof palette;
 
-// The system switches these between light and dark itself, so styles can stay static.
-// Android reads them from resources that `plugins/with-theme-colors` writes.
+// Android keeps the theme it started with. After a live change, React Native goes on drawing
+// text in the old colors, and a driver could not read it.
+const startedIn =
+  Platform.OS === 'android' && Appearance.getColorScheme() === 'dark'
+    ? 'dark'
+    : 'light';
+// So that headers and Material controls hold still with the rest.
+if (Platform.OS === 'android') Appearance.setColorScheme(startedIn);
+
+// iOS switches these itself, so styles can stay static.
 const themed = (name: Name): string => {
   const { light, dark } = palette[name];
 
-  // Typed as strings, since style props and `@expo/ui` take either.
-  if (Platform.OS === 'ios')
-    return DynamicColorIOS({ light, dark }) as unknown as string;
-  if (Platform.OS === 'android')
-    return PlatformColor(`@color/romp_${name}`) as unknown as string;
-
-  return light;
+  // Typed as a string, since style props and `@expo/ui` take either.
+  return Platform.OS === 'ios'
+    ? (DynamicColorIOS({ light, dark }) as unknown as string)
+    : palette[name][startedIn];
 };
 
 export const colors = Object.fromEntries(
   (Object.keys(palette) as Name[]).map((name) => [name, themed(name)]),
 ) as Record<Name, string>;
-
-const names = new Map(
-  (Object.keys(palette) as Name[]).map((name) => [colors[name], name]),
-);
-
-/**
- * The plain color for the theme showing now. For Android's symbols, which are drawn as text
- * that keeps a themed color's old value when the theme changes.
- */
-export const usePlainColor = (color: string) => {
-  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
-  const name = names.get(color);
-
-  return Platform.OS === 'android' && name ? palette[name][scheme] : color;
-};
 
 /** For what takes only a plain color, and so cannot follow the theme. */
 export const BRAND_COLOR = palette.forest.light;

@@ -75,7 +75,7 @@ export const ElevationChart = ({
               x2={x(junction)}
               y1={0}
               y2={height}
-              stroke="#1864AB"
+              stroke={colors.junction}
               strokeWidth={3}
               strokeDasharray="5 4"
             />
