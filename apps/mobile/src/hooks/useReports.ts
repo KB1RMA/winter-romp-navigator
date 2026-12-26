@@ -2,32 +2,32 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { reportActions } from '@/actions/reportActions';
 import { buildObstacles, findObstacle } from '@/model/obstacles';
 import { buildPointsOfInterest } from '@/model/pointsOfInterest';
-import { places } from '@/model/trailMap';
 import { unfinishedReport } from '@/model/reports';
 import { photoFile } from '@/services/reportPhotos';
 import { getReportState, subscribeToReports } from '@/storage/reportStore';
 import { useAccount } from './useAccount';
 import { useAppState } from './useAppState';
+import { useMapData } from './useMapData';
 import { useForeground } from './useForeground';
 
 /** Slower than groups: conditions change by the hour, not by the second. */
 const POLL_MS = 60_000;
-
-const PLACES = places.features.map(({ properties, geometry }) => ({
-  id: properties.id,
-  name: properties.name,
-  notes: properties.notes,
-  unconfirmed: properties.unconfirmed,
-  point: geometry.coordinates,
-}));
 
 /** Every obstacle this device knows, with what people said about it. Works with no signal. */
 export const useReports = () => {
   const state = useSyncExternalStore(subscribeToReports, getReportState);
   const { eventCode } = useAppState();
   const { signedIn } = useAccount();
-  const obstacles = buildObstacles(PLACES, state);
-  const points = buildPointsOfInterest(PLACES, obstacles);
+  const { places } = useMapData();
+  const onMap = places.features.map(({ properties, geometry }) => ({
+    id: properties.id,
+    name: properties.name,
+    notes: properties.notes,
+    unconfirmed: properties.unconfirmed,
+    point: geometry.coordinates,
+  }));
+  const obstacles = buildObstacles(onMap, state);
+  const points = buildPointsOfInterest(onMap, obstacles);
 
   return {
     obstacles,

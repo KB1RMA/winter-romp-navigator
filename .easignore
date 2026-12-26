@@ -1,5 +1,6 @@
-# EAS uses this instead of .gitignore. The private map in data/ must be uploaded,
-# so unlike .gitignore this file does not list it.
+# EAS uses this instead of .gitignore.
+# The apps download the private map, so it stays on this computer.
+/data/romp*
 node_modules/
 .DS_Store
 .git/

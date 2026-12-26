@@ -1,3 +1,4 @@
+import type { MapPack } from '@romp/shared';
 import {
   addProtocol,
   type GetResourceResponse,
@@ -11,10 +12,11 @@ import {
   type HeightHeader,
   unpackHeights,
 } from '@/model/heightGrid';
+import { toMapData } from '@/model/mapData';
 import type { MapLayers } from '@/model/mapLayers';
 import type { ReliefFile } from '@/model/reliefScene';
 import { LOCAL, reliefStyle } from '@/model/reliefStyle';
-import { aerialCorners, trailBounds } from '@/model/trailMap';
+import { aerialCorners, photoBounds } from '@/model/trailMap';
 
 /** Hands over a bundled file as base64 text, the only form that crosses from the app to a web view. */
 export type ReadFile = (file: ReliefFile) => Promise<string>;
@@ -60,7 +62,14 @@ const serve =
     return toBytes(await readFile(file)).buffer;
   };
 
-/** Starts the 3D map with nothing but bundled files. */
+/** The downloaded map, read here rather than handed over as a prop, which would copy it at every change. */
+const readMapData = async (readFile: ReadFile) => {
+  const text = new TextDecoder().decode(toBytes(await readFile('map')));
+
+  return toMapData(text ? (JSON.parse(text) as MapPack) : null, photoBounds);
+};
+
+/** Starts the 3D map with nothing but what is on the device. */
 export const startRelief = async (
   container: HTMLElement,
   readFile: ReadFile,
@@ -70,9 +79,10 @@ export const startRelief = async (
     tablet = false,
   }: { layers: MapLayers; hillScale: number; tablet?: boolean },
 ) => {
-  const [worker, packed] = await Promise.all([
+  const [worker, packed, mapData] = await Promise.all([
     readFile('worker').then(toBytes),
     readFile('heights').then(toBytes),
+    readMapData(readFile),
   ]);
   setWorkerUrl(
     URL.createObjectURL(new Blob([worker], { type: 'text/javascript' })),
@@ -88,9 +98,9 @@ export const startRelief = async (
   const [northwest, , southeast] = aerialCorners.wide;
   const map = new ReliefMap({
     container,
-    style: reliefStyle(layers, hillScale, tablet),
+    style: reliefStyle(mapData, layers, hillScale, tablet),
     // Where to look until there is a position to follow.
-    bounds: trailBounds,
+    bounds: mapData.trailBounds,
     attributionControl: false,
     maxPitch: MAX_PITCH,
     minZoom: 12,
@@ -121,5 +131,5 @@ export const startRelief = async (
     });
   });
 
-  return map;
+  return { map, mapData };
 };

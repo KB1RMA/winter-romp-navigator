@@ -10,7 +10,7 @@ const EnterEventCode = () => {
 
   return (
     <>
-      <Section footer="Organizers give this to registered attendees. The trail map works without it.">
+      <Section footer="Organizers give this to registered attendees. It unlocks the trail map, groups and news.">
         <TextRow
           label="Event code"
           placeholder="Required"
@@ -30,7 +30,7 @@ const EnterEventCode = () => {
   );
 };
 
-/** Group and event features need an account and the code organizers hand out. The map never does. */
+/** The trail map, groups and news need an account and the code organizers hand out. */
 export const EventGate = ({ children }: { children: ReactNode }) => {
   const { eventCode } = useAppState();
   const { signedIn } = useAccount();

@@ -6,7 +6,7 @@ import { escape, list, page } from './page';
 type SupportSettings = { SUPPORT_EMAIL?: string };
 type PagesApp = { Bindings: Env & SupportSettings };
 
-const UPDATED = 'December 24, 2026';
+const UPDATED = 'December 26, 2026';
 
 const contact = ({ SUPPORT_EMAIL }: SupportSettings) => {
   if (!SUPPORT_EMAIL) return '<p>Ask the event organizers for help.</p>';
@@ -18,10 +18,10 @@ const contact = ({ SUPPORT_EMAIL }: SupportSettings) => {
 const privacy = (env: SupportSettings) =>
   page(
     'Privacy policy',
-    `<p>Updated ${UPDATED}. No Whining is a trail map app for the Winter Romp off-road event. It has no ads or tracking, we add no analytics of our own, and we do not sell your data. The map works without an account.</p>
+    `<p>Updated ${UPDATED}. No Whining is a trail map app for the Winter Romp off-road event. It has no ads or tracking, we add no analytics of our own, and we do not sell your data. The trail map is downloaded after you sign in and enter the event code, then works without a signal.</p>
 
 <h2>What stays on your device</h2>
-<p>The map works without sending anything. The tracks you record and any record of where you have driven stay on your device and are not sent to our server. A track leaves your device only if you export or share it yourself. Deleting the app deletes them. Your own device backups may include app data.</p>
+<p>Once downloaded, the map works without sending anything. The tracks you record and any record of where you have driven stay on your device and are not sent to our server. A track leaves your device only if you export or share it yourself. Deleting the app deletes them. Your own device backups may include app data.</p>
 
 <h2>Your account</h2>
 <p>Groups, news and sending trail reports need an account, so that they are only for people at the event. You sign in with a code we email you, or with Apple, Google or Facebook.</p>

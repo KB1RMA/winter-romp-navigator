@@ -1,3 +1,4 @@
+import { useMapData } from '@/hooks/useMapData';
 import { useReducer, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { readReliefFile } from '@/actions/reliefActions';
@@ -18,7 +19,7 @@ import {
   type ReliefTruck,
   type ReliefView,
 } from '@/model/reliefScene';
-import { trails } from '@/model/trailMap';
+import type { Trails } from '@/model/trailMap';
 
 type Props = {
   view: ReliefView;
@@ -51,7 +52,7 @@ type Props = {
 const NOTHING_COVERED = { top: 0, right: 0, bottom: 0, left: 0 };
 
 /** Whether what the view is about reaches past the lidar, where the ground is drawn level. */
-const leavesSurvey = (view: ReliefView) => {
+const leavesSurvey = (view: ReliefView, trails: Trails) => {
   if (view.kind === 'area') return false;
   const points =
     view.kind === 'trail'
@@ -84,15 +85,28 @@ export const ReliefMap = ({
   northings = 0,
 }: Props) => {
   const { layers } = useAppState();
+  const { builtAt, trails } = useMapData();
+  const unsurveyed = leavesSurvey(view, trails);
   const { tablet } = useLayout();
   const [starts, setStarts] = useState(0);
   const [problem, setProblem] = useState<string | null>(null);
   const [paceLog, logPace] = useReducer(addPace, emptyPaceLog);
   const load = useDeviceLoad(measuring);
 
+  // A new map builds the scene again, so it is unbuilt until it says otherwise.
+  const [builtFrom, setBuiltFrom] = useState(builtAt);
+
+  if (builtFrom !== builtAt) {
+    setBuiltFrom(builtAt);
+    setStarts(0);
+    setProblem(null);
+  }
+
   return (
     <View style={[styles.frame, seamless && styles.clear]}>
       <ReliefScene
+        // It reads the map once, so a new one means building it again.
+        key={builtAt}
         view={view}
         layers={layers}
         hillScale={layers.hillScale ?? DEFAULT_HILL_SCALE}
@@ -154,7 +168,7 @@ export const ReliefMap = ({
           </View>
         </View>
       ) : null}
-      {leavesSurvey(view) || measuring ? (
+      {unsurveyed || measuring ? (
         <View
           pointerEvents="none"
           style={[
@@ -162,7 +176,7 @@ export const ReliefMap = ({
             { top: covered.top + 10, left: covered.left + 10 },
           ]}
         >
-          {leavesSurvey(view) ? (
+          {unsurveyed ? (
             <Text maxFontSizeMultiplier={1.3} style={styles.fact}>
               Ground beyond the survey is drawn level
             </Text>

@@ -1,4 +1,5 @@
-// Creates the bucket for report photos if it is missing. See docs/reports.md > Setting up photos.
+// Creates the buckets for report photos and the trail map if they are missing.
+// See docs/reports.md > Setting up photos, and docs/map-pack.md.
 // Usage, from apps/api: node scripts/ensure-bucket.ts [--env test]
 import { spawnSync } from 'node:child_process';
 import { env } from 'node:process';
@@ -10,9 +11,6 @@ const { values } = parseArgs({
   options: { env: { type: 'string', default: '' } },
 });
 const config = readConfig({ config: './wrangler.jsonc', env: values.env });
-const bucket = config.r2_buckets.find(
-  ({ binding }) => binding === 'PHOTOS',
-)?.bucket_name;
 
 const wrangler = (...args: string[]) => {
   const { status, stdout, stderr } = spawnSync('npx', ['wrangler', ...args], {
@@ -22,16 +20,24 @@ const wrangler = (...args: string[]) => {
   return { ok: status === 0, output: `${stdout}${stderr}` };
 };
 
-if (bucket) {
+const PURPOSES = { PHOTOS: 'report photos', MAP: 'the trail map' };
+
+if (config.r2_buckets.length === 0)
+  console.log('No buckets in wrangler.jsonc: no photos and no map download.');
+
+config.r2_buckets.forEach(({ binding, bucket_name: bucket }) => {
+  if (!bucket) return;
+  const purpose = PURPOSES[binding as keyof typeof PURPOSES];
+
   try {
-    console.log(`${bucket}: ${ensureBucket(bucket, wrangler)}`);
+    console.log(`${bucket}: ${ensureBucket(bucket, wrangler, purpose)}`);
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
     // GitHub shows this on the run's summary page. It needs line breaks written this way.
     if (env.GITHUB_ACTIONS)
-      console.log(`::error::${bucketHelp(bucket).replaceAll('\n', '%0A')}`);
+      console.log(
+        `::error::${bucketHelp(bucket, purpose).replaceAll('\n', '%0A')}`,
+      );
     process.exitCode = 1;
   }
-} else {
-  console.log('No bucket in wrangler.jsonc: reports are without photos.');
-}
+});

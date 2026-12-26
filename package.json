@@ -8,6 +8,7 @@
   "scripts": {
     "trails": "node scripts/build-trails.mjs",
     "heights": "node scripts/pack-heights.mjs",
+    "map:publish": "npm run map:publish -w apps/api --",
     "postinstall": "node scripts/build-trails.mjs && node scripts/copy-map-worker.mjs",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix --max-warnings 0",

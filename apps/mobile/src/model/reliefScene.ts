@@ -51,6 +51,8 @@ export type OtherTruck = {
 /** Bundled files the 3D view asks for by name. */
 export type ReliefFile =
   | 'heights'
+  /** The downloaded map pack. Empty until there is one. */
+  | 'map'
   | 'worker'
   | 'terrain'
   | `photo-${PhotoYear}`

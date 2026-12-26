@@ -1,8 +1,8 @@
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { toGpx } from '@/model/gpx';
-import { places, trails } from '@/model/trailMap';
 import type { SavedTrack } from '@/model/scoutTrack';
+import { getMapData } from '@/storage/mapStore';
 
 const shareFile = async (name: string, contents: string) => {
   const file = new File(Paths.cache, name);
@@ -17,8 +17,10 @@ const shareFile = async (name: string, contents: string) => {
 export const shareTracks = (tracks: SavedTrack[]) =>
   shareFile('romp-scouting.gpx', toGpx(tracks));
 
-export const shareTrailMap = () =>
-  shareFile(
+export const shareTrailMap = () => {
+  const { trails, places } = getMapData();
+
+  return shareFile(
     'romp-trails.gpx',
     toGpx(
       trails.features.map(({ properties, geometry }) => ({
@@ -39,3 +41,4 @@ export const shareTrailMap = () =>
       })),
     ),
   );
+};

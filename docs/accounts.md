@@ -1,6 +1,6 @@
 # Accounts
 
-People sign in with Apple, Google, Facebook or a code by email. The API matches them to their registration for the event by email address. **Groups, news and reports need a sign-in. The trail map in the app does not**, and access can later be limited to registered attendees.
+People sign in with Apple, Google, Facebook or a code by email. The API matches them to their registration for the event by email address. **The trail map, groups, news and reports need a sign-in and the event code**, and access can later be limited to registered attendees.
 
 The API, the app and the web map are built. A deployed API needs `AUTH_SECRET` and at least one way to sign in: until then, nobody can start or join a group. See [What is left](#what-is-left).
 
@@ -213,17 +213,18 @@ With `registered`:
 
 | What                                  | Someone without access                                          | Enforced by |
 | ------------------------------------- | --------------------------------------------------------------- | ----------- |
+| Downloading the trail map             | Refused                                                         | The server  |
 | The map and the rest of the app       | Sees a screen that asks them to sign in, on every route         | The app     |
 | Published groups, starting or joining | Refused                                                         | The server  |
 | Live positions                        | Refused, because only members of a group get them               | The server  |
 | News                                  | Refused. Phones already set up for notifications still get them | The server  |
 | A group they are already in           | **Keeps working**, positions included, until the group ends     | -           |
 
-**This hides the map. It does not protect it.** The map stays built into the app, so there are no map downloads to run and pay for. Anyone who installs the app has the map file, and someone who takes the app apart can read it. If it ever has to be truly hidden, take it out of the app and the repository.
+**The server decides who may [download the map](map-pack.md).** A phone that already has it keeps it, and the lock screen only hides it there.
 
 The lock is in one place, the app's root layout. It covers every route except those listed in `model/access.ts`, so a link such as `romp://history` does not get around it, and a new screen is hidden without having to remember it.
 
-The server refuses with 403, never 401: installed versions take a 401 to mean the event code changed, and forget it. Versions from before accounts keep the map, and lose only groups and news.
+The server refuses with 403, never 401: installed versions take a 401 to mean the event code changed, and forget it. Versions from before accounts have the map built in and keep it, and lose only groups and news.
 
 Turn it on before the event rather than during it, so that people without access are not surprised on the trails.
 

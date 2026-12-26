@@ -13,6 +13,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { type ReadFile, startRelief } from '@/components/reliefEngine';
 import { glide, type Pose } from '@/model/glide';
+import type { MapData } from '@/model/mapData';
 import type { MapLayers } from '@/model/mapLayers';
 import type { MapMarks } from '@/model/mapStyle';
 import type { Pace } from '@/model/pace';
@@ -31,7 +32,6 @@ import {
   switchedLayers,
   WIDE_BRIGHTNESS,
 } from '@/model/reliefStyle';
-import { trailBounds, trails } from '@/model/trailMap';
 import { resolveTrailStyle, type TrailStyle } from '@/model/trailStyle';
 import { TRUCK_Y } from '@/model/driveView';
 
@@ -97,7 +97,10 @@ const useRelief = (
   { layers, hillScale, tablet, readFile, onReady, onProblem }: Props,
   containerRef: React.RefObject<HTMLDivElement | null>,
 ) => {
-  const [map, setMap] = useState<Map | null>(null);
+  const [built, setBuilt] = useState<{
+    map: Map;
+    mapData: MapData;
+  } | null>(null);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -110,7 +113,7 @@ const useRelief = (
     starting
       .then((started) => {
         if (stay.over) return;
-        setMap(started);
+        setBuilt(started);
         onReady();
       })
       .catch((error: unknown) => {
@@ -121,10 +124,10 @@ const useRelief = (
     return () => {
       stay.over = true;
       // Nothing may touch a map that has been removed.
-      setMap(null);
+      setBuilt(null);
       starting.then(
         (started) => {
-          started.remove();
+          started.map.remove();
         },
         () => undefined,
       );
@@ -133,7 +136,7 @@ const useRelief = (
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return map;
+  return built;
 };
 
 /** Changes when the screen turns, once the map has its new shape. */
@@ -401,7 +404,8 @@ const useFollow = (
 export default function ReliefScene(props: Props) {
   const { view, layers, hillScale, tablet, covered, restarts } = props;
   const containerRef = useRef<HTMLDivElement>(null);
-  const map = useRelief(props, containerRef);
+  const built = useRelief(props, containerRef);
+  const map = built?.map ?? null;
   const following = view.kind === 'follow';
   const trailId = view.kind === 'area' ? null : view.trailId;
   const { selectedTrailId, own, marks, start, target, onSight } = props;
@@ -616,11 +620,12 @@ export default function ReliefScene(props: Props) {
       return;
     }
 
-    const line = trails.features.find(
+    if (!built) return;
+    const line = built.mapData.trails.features.find(
       ({ properties }) => properties.id === subject,
     )?.geometry.coordinates;
     map.setPadding({ top: 0, right: 0, bottom: 0, left: 0 });
-    map.fitBounds(line ? boundsOf(line) : trailBounds, {
+    map.fitBounds(line ? boundsOf(line) : built.mapData.trailBounds, {
       padding: {
         top: covered.top + 30,
         right: covered.right + 30,

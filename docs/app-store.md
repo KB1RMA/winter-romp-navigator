@@ -6,7 +6,7 @@ What to enter in App Store Connect for the first review of No Whining, and what 
 
 ## Before you submit
 
-1. **Ask the organizer, in writing**, to allow the trail map and the name "Winter Romp" in the app and its listing. The build you upload contains the map, and anyone who installs the app has it (see [Limiting access](accounts.md#limiting-access)). Until permission is granted, keep the map private: do not release, share the link, or show the real map in screenshots or a public video. Without permission for the name, take it out of the subtitle, description, keywords and the app's own text.
+1. **Ask the organizer, in writing**, to allow the trail map and the name "Winter Romp" in the app and its listing. The build holds no map: attendees [download it](map-pack.md) after sign-in. Until permission is granted, do not publish the real map to the server, or show it in screenshots or a public video. Without permission for the name, take it out of the subtitle, description, keywords and the app's own text.
 2. Accept the agreements in App Store Connect.
 3. Create the app record: platform iOS, bundle ID `me.winterromp.navigator`, primary language English (U.S.).
 4. [Deploy the production server](#production) and check that all three pages load.
@@ -27,7 +27,7 @@ What to enter in App Store Connect for the first review of No Whining, and what 
 | Terms              | `<API address>/terms` (link it in the description)                                      |
 | Copyright          | The year and your legal name, entered there only                                        |
 
-Content rights: the app contains third-party content (the trail map, USDA and USGS data). Answer that you have the rights only once the organizer has granted permission.
+Content rights: the app shows third-party content (the trail map, USDA and USGS data). Answer that you have the rights only once the organizer has granted permission.
 
 ### Promotional text
 
@@ -52,7 +52,7 @@ Content rights: the app contains third-party content (the trail map, USDA and US
 > ALSO
 > Announcements from the organizers, and track recording with GPX export.
 >
-> Group and event features need an account and the event code that organizers give to registered attendees. The map does not.
+> The trail map, groups and news need an account and the event code that organizers give to registered attendees. Once downloaded, the map works with no signal.
 >
 > The map and reports can be wrong. Obey signs and organizers, and do not operate the screen while driving.
 >
@@ -69,7 +69,7 @@ Paste into **App Review Information > Notes**, filling in the placeholders. Turn
 > EVENT CODE: `<event code>` (enter it on the Group or News tab)
 > DEMO GROUP CODE: `<group code>` (Group tab, after entering the event code)
 >
-> The trail map works without an account or a code. Groups, news and sending reports need both, because they show where people at the event are.
+> Aerial photos and terrain work without an account or a code. The trail map, groups, news and sending reports need both, because the map is the event's own and the rest shows where people are. To get the map: Map tab > "Get the trail map", sign in, then enter the event code.
 >
 > PRACTICE DRIVE (works anywhere): on the Map tab, tap the layers button, then "Map settings", and turn on "Demo mode" under Developer. Go back, tap a trail, then "Practice". It drives a made-up truck, clearly marked, so you do not need to be at the event.
 >
@@ -145,7 +145,7 @@ Accept the rating App Store Connect calculates; these answers should give 4+.
 
 ## Screenshots
 
-PNG or JPEG without transparency, up to 10 for each size. **Use made-up names, trucks and group codes only**, and no real map until permission is granted (a build without `data/romp*` uses the sample map).
+PNG or JPEG without transparency, up to 10 for each size. **Use made-up names, trucks and group codes only**, and no real map until permission is granted (run `npm run map:publish -- test --sample`, which replaces the map on the test server with the made-up one; publish the real one again afterwards).
 
 | Device           | Size (portrait) |
 | ---------------- | --------------- |
@@ -195,7 +195,7 @@ From `apps/api`, following [Deploying](../README.md#deploying):
 4. `npm run deploy`. It applies the database migrations.
 5. Check `<API address>/privacy`, `/terms` and `/support`, with the contact address showing.
 
-Then the app, from `apps/mobile`, on a computer that has the private map:
+[Publish the map](map-pack.md#publishing-a-map), then build the app, from `apps/mobile`:
 
 ```bash
 npx eas-cli@latest init
