@@ -1,7 +1,10 @@
 import type { MapUp } from '@/model/driveView';
 import type { MapLayers } from '@/model/mapLayers';
 import { resolveTrailStyle, type TrailStyle } from '@/model/trailStyle';
+import { downloadMap } from '@/services/mapApi';
+import { getAccountState } from '@/storage/accountState';
 import { getState, setState } from '@/storage/appState';
+import { getMapState, saveMap, setMapStatus } from '@/storage/mapStore';
 
 export const changeLayers = (changes: Partial<MapLayers>) =>
   setState({ layers: { ...getState().layers, ...changes } });
@@ -21,3 +24,27 @@ export const changeSpeedStats = (speedStats: boolean) =>
 export const changeDemoMode = (demoMode: boolean) => setState({ demoMode });
 
 export const changeMapUp = (mapUp: MapUp) => setState({ mapUp });
+
+/**
+ * Gets the trail map, or a newer one, if this person may have it. Whatever goes wrong,
+ * the map already on the phone stays.
+ */
+export const syncMap = async () => {
+  const { syncing, etag } = getMapState();
+  if (syncing || !getState().eventCode || !getAccountState().token) return;
+  setMapStatus({ syncing: true });
+
+  try {
+    const found = await downloadMap(etag);
+    if (found) saveMap(found.text, found.etag);
+    setMapStatus({ syncing: false, problem: null });
+  } catch (error) {
+    setMapStatus({
+      syncing: false,
+      problem:
+        error instanceof Error
+          ? error.message
+          : 'The map could not be downloaded',
+    });
+  }
+};

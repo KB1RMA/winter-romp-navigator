@@ -1,3 +1,4 @@
+import { useMapData } from '@/hooks/useMapData';
 import type { CameraRef } from '@maplibre/maplibre-react-native';
 import {
   router,
@@ -48,7 +49,7 @@ import { useReports } from '@/hooks/useReports';
 import { useTracks } from '@/hooks/useTracks';
 import { boundsAround, formatAge } from '@/model/geo';
 import { type ReliefCamera } from '@/model/reliefScene';
-import { type TrailProperties, trails } from '@/model/trailMap';
+import type { TrailProperties } from '@/model/trailMap';
 
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
@@ -85,6 +86,7 @@ export default function MapScreen() {
   const [restarts, setRestarts] = useState(0);
   const [northings, setNorthings] = useState(0);
   const tracks = useTracks();
+  const { builtAt, trails, trailBounds } = useMapData();
   const now = useNow();
   const marks = useMapMarks({ now, tracks });
   const [showLayers, setShowLayers] = useState(false);
@@ -315,8 +317,8 @@ export default function MapScreen() {
         map={
           <>
             <TrailMap
-              // A fresh map fits the trails to the new shape after rotating.
-              key={controls}
+              // A fresh map fits the trails to the new shape after rotating, or after they arrive.
+              key={`${controls}-${String(builtAt)}`}
               cameraRef={cameraRef}
               marks={marks}
               selectedTrailId={trail?.id ?? null}
@@ -466,7 +468,8 @@ export default function MapScreen() {
                 if (threeD) {
                   setFocusId(null);
                   setRestarts(restarts + 1);
-                } else showAllTrails(cameraRef.current, mapPadding);
+                } else
+                  showAllTrails(cameraRef.current, trailBounds, mapPadding);
               }}
             />
             <RoundButton
@@ -482,6 +485,19 @@ export default function MapScreen() {
         }
         pinned={
           <>
+            {builtAt === null ? (
+              <Card title="No trail map yet">
+                <Body>
+                  The photos show the ground, not where you may drive.
+                </Body>
+                <Button
+                  label="Get the trail map"
+                  onPress={() => {
+                    router.push('/get-map');
+                  }}
+                />
+              </Card>
+            ) : null}
             {unfinishedReport}
             {stopRecordingButton}
             {stopSharingButton}

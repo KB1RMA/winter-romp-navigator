@@ -48,6 +48,7 @@
   ],
   "r2_buckets": [
     { "binding": "PHOTOS", "bucket_name": "winter-romp-photos-e2e" },
+    { "binding": "MAP", "bucket_name": "winter-romp-map-pack-e2e" },
   ],
   "queues": {
     "producers": [{ "binding": "PUSH_QUEUE", "queue": "winter-romp-push-e2e" }],

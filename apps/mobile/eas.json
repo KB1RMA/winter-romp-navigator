@@ -7,11 +7,11 @@
     },
     "preview": {
       "distribution": "internal",
-      "env": { "ROMP_MAP_REQUIRED": "1", "ROMP_API_REQUIRED": "1" }
+      "env": { "ROMP_API_REQUIRED": "1" }
     },
     "production": {
       "autoIncrement": true,
-      "env": { "ROMP_MAP_REQUIRED": "1", "ROMP_API_REQUIRED": "1" }
+      "env": { "ROMP_API_REQUIRED": "1" }
     }
   },
   "submit": {

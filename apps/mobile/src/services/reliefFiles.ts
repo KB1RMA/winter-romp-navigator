@@ -10,8 +10,9 @@ import {
   reliefWorker,
 } from '@/model/assets';
 import type { ReliefFile } from '@/model/reliefScene';
+import { readSavedMap } from '@/storage/mapStore';
 
-const files: Record<ReliefFile, number> = {
+const files: Record<Exclude<ReliefFile, 'map'>, number> = {
   heights: reliefHeights,
   worker: reliefWorker,
   terrain: relief,
@@ -26,10 +27,14 @@ const files: Record<ReliefFile, number> = {
   'glyphs/8192-8447': glyphRanges['8192-8447'],
 };
 
-/** A bundled file as base64 text. Unknown names give nothing, so the web view can only read what is listed here. */
+/**
+ * A bundled file, or the downloaded map, as base64 text. Unknown names give nothing, so the
+ * web view can only read what is listed here.
+ */
 export const readBundled = async (name: string) => {
+  if (name === 'map') return readSavedMap();
   if (!Object.hasOwn(files, name)) return '';
-  const asset = Asset.fromModule(files[name as ReliefFile]);
+  const asset = Asset.fromModule(files[name as keyof typeof files]);
   const { localUri, uri } = await asset.downloadAsync();
 
   return new File(localUri ?? uri).base64();

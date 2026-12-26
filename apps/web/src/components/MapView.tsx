@@ -7,7 +7,7 @@ import {
 } from '@tanstack/react-router';
 import { Suspense, use, useRef, useState } from 'react';
 import type { ReliefFile } from '@/model/reliefScene';
-import { history } from '@/model/trailHistory';
+import { mapData } from '../mapData';
 import { groundFile, loadFile, loadMapFiles } from '../mapFiles';
 import { useMap } from '../useMap';
 import { useViewState } from '../viewState';
@@ -42,7 +42,8 @@ export const MapView = ({ threeD }: { threeD: boolean }) => {
       threeD,
       hillScale,
       year: inHistory
-        ? (history.find((map) => String(map.year) === year)?.year ?? null)
+        ? (mapData.history.find((map) => String(map.year) === year)?.year ??
+          null)
         : null,
       trailId: trailId ?? null,
     },

@@ -5,7 +5,7 @@ apps/mobile      Expo app for iOS and Android
 apps/api         Cloudflare Worker
 apps/web         The map in a browser: see web.md
 packages/shared  Schemas and types both sides use
-scripts          Turns GPX and older maps into the bundled map data
+scripts          Turns GPX and older maps into the map pack: see map-pack.md
 ```
 
 ## API
@@ -90,13 +90,13 @@ A position has a `source` (`app`, `aprs` or `mesh`). Only `app` is used today. A
 
 ## Map data
 
-`npm run trails` builds one file from several maps:
+`npm run trails` builds one file from several maps, which the apps [download](map-pack.md):
 
 1. **Tidy** (`connect.mjs`): the GPX was drawn by hand. Lines in `data/romp-traced.geojson`, traced from the 2023 photo, replace the stretches they cover, and trail ends up to 25 m short of another trail are joined to it. Names and directions do not change, and the history keeps the lines as drawn.
 2. **Merge** (`merge.mjs`): the current GPX decides lines and names. The 2021 map adds difficulty, warnings and arrows where its lines run along the same path. Trails only on the 2021 map stay, marked unconfirmed.
 3. **Check**: if a recorded drive passes an arrow the wrong way, or runs 30 m against a trail's arrows, those arrows are hidden and the trail is marked disputed.
 4. **History** (`history.mjs`): each year is compared with the one before by where trails run, not by name.
-5. **Network** (`network.mjs`): where trails meet, the ways out of each junction, and grades. It goes in `navigation.generated.json`, which git ignores like the trails.
+5. **Network** (`network.mjs`): where trails meet, the ways out of each junction, and grades. It goes in the same file.
 
 To correct another road, add a line to `romp-traced.geojson` with its `trailId`. Trace only what the photo clearly shows.
 

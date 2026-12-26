@@ -7,8 +7,8 @@ import {
   heightsAlong,
   steepness,
 } from '@/model/hills';
-import { type TrailProperties, trails } from '@/model/trailMap';
-import { trailNetwork } from '@/model/trailNetwork';
+import type { TrailProperties } from '@/model/trailMap';
+import { mapData } from '../mapData';
 
 const directionLabels: Record<TrailProperties['direction'], string | null> = {
   'one-way': 'One-way',
@@ -69,11 +69,11 @@ const Chart = ({
 
 /** The whole trail from the side. Drawn the way a one-way trail runs; otherwise it says which end is which. */
 const Profile = ({ id }: { id: string }) => {
-  const trail = trailNetwork.trails.find((candidate) => candidate.id === id);
+  const trail = mapData.network.trails.find((candidate) => candidate.id === id);
   if (!trail) return null;
   const heights = heightsAlong(
     trail,
-    trailNetwork.profileStep,
+    mapData.network.profileStep,
     trail.oneWay ?? 'forward',
   );
   if (!heights) return <p className="muted">No height data for this trail</p>;
@@ -110,7 +110,7 @@ export const TrailPanel = ({
   trailId: string;
   onClose: () => void;
 }) => {
-  const trail = trails.features.find(
+  const trail = mapData.trails.features.find(
     ({ properties }) => properties.id === trailId,
   );
   if (!trail) return null;

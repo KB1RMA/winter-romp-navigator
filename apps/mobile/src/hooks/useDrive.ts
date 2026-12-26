@@ -1,4 +1,5 @@
 import { useEffect, useReducer, useState } from 'react';
+import { useMapData } from '@/hooks/useMapData';
 import { useNow } from '@/hooks/useNow';
 import { lookAhead } from '@/model/lookAhead';
 import {
@@ -19,23 +20,37 @@ import {
   startMatching,
   whereabouts,
 } from '@/model/trailMatch';
-import { trailNetwork } from '@/model/trailNetwork';
+import type { Network } from '@/model/network';
 import { watchPosition } from '@/services/location';
 
 const TICK_MS = 1_000;
 
-type State = { match: MatchState; practice: Practice | null };
+type State = {
+  network: Network;
+  match: MatchState;
+  practice: Practice | null;
+};
 type Action =
+  | { type: 'new-map'; network: Network; practiceTrailId: string | null }
   | { type: 'position'; fix: Fix }
   | { type: 'practice-tick'; at: number }
   | { type: 'practice-turn' }
   | { type: 'practice-signal' }
   | { type: 'practice-speed' };
 
+/** A new map starts over: what was believed was about other lines. */
+const starting = (network: Network, trailId: string | null): State => ({
+  network,
+  match: startMatching(network),
+  practice: trailId === null ? null : startPractice(network, trailId),
+});
+
 const reduce = (state: State, action: Action): State => {
-  const { match, practice } = state;
+  if (action.type === 'new-map')
+    return starting(action.network, action.practiceTrailId);
+  const { network, match, practice } = state;
   if (action.type === 'position')
-    return { ...state, match: matchFix(trailNetwork, match, action.fix) };
+    return { ...state, match: matchFix(network, match, action.fix) };
   if (!practice) return state;
   if (action.type === 'practice-turn')
     return { ...state, practice: turnAround(practice) };
@@ -46,12 +61,13 @@ const reduce = (state: State, action: Action): State => {
   // One step is one second, so going faster takes more of them.
   const moved = Array.from({
     length: practice.faster ? FASTER : 1,
-  }).reduce<Practice>((truck) => drivePractice(trailNetwork, truck), practice);
-  const fix = moved.signal ? practiceFix(trailNetwork, moved, action.at) : null;
+  }).reduce<Practice>((truck) => drivePractice(network, truck), practice);
+  const fix = moved.signal ? practiceFix(network, moved, action.at) : null;
 
   return {
+    network,
     practice: moved,
-    match: fix ? matchFix(trailNetwork, match, fix) : match,
+    match: fix ? matchFix(network, match, fix) : match,
   };
 };
 
@@ -61,14 +77,13 @@ const reduce = (state: State, action: Action): State => {
  * With `practiceTrailId` it follows a made-up truck instead and never asks for the real position.
  */
 export const useDrive = (practiceTrailId: string | null) => {
-  const [{ match, practice }, dispatch] = useReducer(
-    reduce,
-    practiceTrailId,
-    (trailId): State => ({
-      match: startMatching(trailNetwork),
-      practice: trailId === null ? null : startPractice(trailNetwork, trailId),
-    }),
+  const { network } = useMapData();
+  const [state, dispatch] = useReducer(reduce, practiceTrailId, (trailId) =>
+    starting(network, trailId),
   );
+  if (state.network !== network)
+    dispatch({ type: 'new-map', network, practiceTrailId });
+  const { match, practice } = state;
   const [problem, setProblem] = useState<string | null>(null);
   // Ticks on its own, so a lost signal shows even though no position arrives.
   const now = useNow(TICK_MS);
@@ -97,7 +112,7 @@ export const useDrive = (practiceTrailId: string | null) => {
 
   const { fix } = match;
   const where = whereabouts(match, now);
-  const ahead = lookAhead(trailNetwork, where);
+  const ahead = lookAhead(state.network, where);
 
   return {
     fix,
@@ -115,10 +130,10 @@ export const useDrive = (practiceTrailId: string | null) => {
     away:
       !practicing &&
       (problem !== null ||
-        (fix !== null && isAway(trailNetwork, [fix.lon, fix.lat]))),
+        (fix !== null && isAway(state.network, [fix.lon, fix.lat]))),
     practice: practice && {
       ...describePractice(practice),
-      trucks: practiceTrucks(trailNetwork, practice),
+      trucks: practiceTrucks(state.network, practice),
       signal: practice.signal,
       faster: practice.faster,
       toggleSpeed: () => {

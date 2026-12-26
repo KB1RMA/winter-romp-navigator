@@ -9,10 +9,9 @@ import {
   terrainLayers,
   trailLayers,
 } from '@/model/mapStyle';
-import { markDirections } from '@/model/reliefScene';
 import { contours, streams } from '@/model/terrain';
-import { aerialCorners, places, trails } from '@/model/trailMap';
-import { settledArrows, trailNetwork } from '@/model/trailNetwork';
+import type { MapData } from '@/model/mapData';
+import { aerialCorners } from '@/model/trailMap';
 import {
   groundBrightness,
   resolveTrailStyle,
@@ -25,7 +24,6 @@ export const LOCAL = 'romp';
 export const HAZE = '#AEBFC6';
 
 const empty: FeatureCollection = { type: 'FeatureCollection', features: [] };
-const markedTrails = markDirections(trails, trailNetwork.trails);
 
 export { switchedLayers };
 
@@ -93,6 +91,7 @@ export const groundUrl = (layers: MapLayers) =>
 
 /** The layers of `mapStyle`, over the ground as a surface, in the form the 3D engine reads. */
 export const reliefStyle = (
+  { markedTrails, settledArrows, places }: MapData,
   layers: MapLayers,
   hillScale: number,
   tablet = false,

@@ -170,7 +170,7 @@ const AccountContent = () => {
   if (!account)
     return (
       <Form>
-        <Section footer="Groups, news and reports need an account. The trail map works without one.">
+        <Section footer="The trail map, groups, news and reports need an account.">
           <Paragraph>
             Sign in to match this device with your Winter Romp registration.
           </Paragraph>

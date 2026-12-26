@@ -30,7 +30,7 @@ Before opening a pull request, run `npm run lint`, `npm run type:check` and `npm
 
 ## Update the trail map
 
-The official map is private until the organizer approves publishing it, so everything matching `data/romp*` is ignored by git. Without it the app builds with a made-up sample.
+The official map is private until the organizer approves publishing it, so everything matching `data/romp*` is ignored by git, and the apps do not have it built in: they [download it](docs/map-pack.md) after sign-in. Without the private files, the pack holds a made-up sample.
 
 | File                                               | What it is                                                |
 | -------------------------------------------------- | --------------------------------------------------------- |
@@ -56,6 +56,12 @@ Words in a track's notes set its details, and always win over the 2021 map:
 For a new year, first add the outgoing map to the list in `scripts/build-trails.mjs` and update `CURRENT_YEAR`.
 
 When a 2021 arrow disagrees with a recorded drive, the trail shows "Direction unconfirmed" and no arrow. Add `one-way` to its notes to settle it.
+
+Then send it to phones, with no app release: see [the map download](docs/map-pack.md#publishing-a-map).
+
+```bash
+npm run map:publish -- production
+```
 
 ## Deploying
 
@@ -103,7 +109,7 @@ Never commit the `.p8` or service account files. Cloudflare's local runtime can'
 
 ### Apps (Expo EAS)
 
-Run builds from a computer that has the private map; preview and production builds stop if it is missing.
+Builds hold no trail map, so any computer can make them. [Publish the map](docs/map-pack.md#publishing-a-map) to the server they use.
 
 ```bash
 npx eas-cli@latest init

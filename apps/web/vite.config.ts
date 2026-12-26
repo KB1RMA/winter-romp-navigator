@@ -28,7 +28,7 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             { name: 'maplibre', test: /node_modules\/maplibre-gl/ },
-            { name: 'map-data', test: /mobile\/src\/data\// },
+            { name: 'map-data', test: /mobile\/src\/data\/|data\/romp-pack/ },
             {
               name: 'react',
               test: /node_modules\/(react|react-dom|scheduler)\//,

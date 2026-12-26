@@ -1,3 +1,4 @@
+import { useMapData } from '@/hooks/useMapData';
 import { RNHostView } from '@expo/ui';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
@@ -25,16 +26,15 @@ import {
   directionLabels,
   trailWarnings,
 } from '@/model/trailFacts';
-import { history } from '@/model/trailHistory';
-import { type TrailProperties, trails } from '@/model/trailMap';
-import { trailNetwork } from '@/model/trailNetwork';
+import type { TrailProperties } from '@/model/trailMap';
 
 const PlaceRow = ({ place, now }: { place: Obstacle; now: number }) => {
   const [latest] = place.reports;
+  const { network } = useMapData();
 
   return (
     <ActionRow
-      label={obstacleName(trailNetwork, place)}
+      label={obstacleName(network, place)}
       detail={[
         place.unconfirmed ? 'May not be there' : null,
         latest ? describeReport(latest, now) : 'No reports yet',
@@ -55,8 +55,9 @@ const PlaceRow = ({ place, now }: { place: Obstacle; now: number }) => {
  */
 const Conditions = ({ id }: { id: string }) => {
   const { obstacles, points } = useReports();
+  const { network } = useMapData();
   const now = useNow();
-  const trail = trailNetwork.trails.find((candidate) => candidate.id === id);
+  const trail = network.trails.find((candidate) => candidate.id === id);
   const spots = trail
     ? alongTrail(
         trail,
@@ -98,6 +99,7 @@ const Conditions = ({ id }: { id: string }) => {
 /** A switch for each year there could have been a drive. */
 const Driven = ({ id }: { id: string }) => {
   const { drives } = useDriven();
+  const { history } = useMapData();
   const now = useNow();
   const drive = drives.get(id);
   const thisYear = new Date(now).getFullYear();
@@ -131,6 +133,7 @@ const Driven = ({ id }: { id: string }) => {
 };
 
 const MapHistory = ({ trail }: { trail: TrailProperties }) => {
+  const { history } = useMapData();
   const added = describeAdded(trail, history[0]?.year ?? 0);
 
   return (
@@ -151,6 +154,7 @@ const MapHistory = ({ trail }: { trail: TrailProperties }) => {
 
 export default function TrailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { trails } = useMapData();
   const found = trails.features.find(({ properties }) => properties.id === id);
 
   if (!found)

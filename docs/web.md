@@ -2,7 +2,7 @@
 
 The map in a browser: flat and 3D, terrain and aerial photos, trail details and each year's map. It only shows the map. Groups, locations, news, reports and offline use stay in the phone app.
 
-It is `apps/web`, built with Vite and `maplibre-gl`. It imports the phone app's models, map style, 3D engine and bundled files, so a map change reaches both.
+It is `apps/web`, built with Vite and `maplibre-gl`. It imports the phone app's models, map style, 3D engine and bundled files. It builds the trail map in, unlike the phone apps, which [download it](map-pack.md).
 
 ## How it is put together
 
@@ -69,4 +69,4 @@ After that, merging to `main` checks, builds and deploys. The Access secrets sta
 
 ## Update the map
 
-After [updating the trail map](../README.md#update-the-trail-map), run `npm run map:push -w apps/web`, then run **Deploy web map** from the Actions tab. CI builds from the bucket, not from your computer.
+After [updating the trail map](../README.md#update-the-trail-map), run `npm run map:push -w apps/web`, then run **Deploy web map** from the Actions tab. CI builds from the bucket, not from your computer. The phones are separate: [publish to them](map-pack.md#publishing-a-map) too.

@@ -13,6 +13,7 @@ import {
 } from '@/components/BaseMap';
 import { TrailMap } from '@/components/TrailMap';
 import { useLayout } from '@/hooks/useLayout';
+import { useMapData } from '@/hooks/useMapData';
 import {
   angleOnScreen,
   type DriveView,
@@ -102,6 +103,7 @@ export const DriveMap = ({
   const cameraRef = useRef<CameraRef>(null);
   const { landscape } = useLayout();
   const padding = useMapPadding();
+  const { trailBounds } = useMapData();
   const [height, setHeight] = useState(0);
   const { lon, lat } = fix ?? {};
   const area = mode === 'area';
@@ -134,7 +136,7 @@ export const DriveMap = ({
     // Flat and north up first: iOS fits the area to the tilt it starts from.
     if (lon !== undefined && lat !== undefined)
       cameraRef.current?.jumpTo({ center: [lon, lat], pitch: 0, bearing: 0 });
-    showAllTrails(cameraRef.current, padding);
+    showAllTrails(cameraRef.current, trailBounds, padding);
     // Only when the driver asks for it or the screen turns, so it never undoes
     // their own panning.
     // eslint-disable-next-line react-hooks/exhaustive-deps

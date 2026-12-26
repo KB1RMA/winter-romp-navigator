@@ -1,3 +1,4 @@
+import { useMapData } from '@/hooks/useMapData';
 import type { Condition } from '@romp/shared';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -24,7 +25,6 @@ import {
   suggestObstacles,
 } from '@/model/obstacles';
 import { conditions } from '@/model/reports';
-import { trailNetwork } from '@/model/trailNetwork';
 
 export type Reported = {
   id: string;
@@ -64,6 +64,7 @@ const Notice = () => (
 export const ReportPicker = ({ about, at, onReported }: Props) => {
   const { tablet } = useLayout();
   const { obstacles, noticeSeen } = useReports();
+  const { network } = useMapData();
   const { termsAcceptedAt } = useAppState();
   // Settled once, so that buttons never move under a finger.
   const [{ choices, suggested }] = useState(() => {
@@ -75,7 +76,7 @@ export const ReportPicker = ({ about, at, onReported }: Props) => {
       choices: [
         ...near.map(({ obstacle, distance }) => ({
           obstacle,
-          label: `${obstacleName(trailNetwork, obstacle)} · ${formatAhead(distance)} away`,
+          label: `${obstacleName(network, obstacle)} · ${formatAhead(distance)} away`,
         })),
         ...(canAdd
           ? [{ obstacle: added, label: 'A new spot, right here' }]
@@ -124,7 +125,7 @@ export const ReportPicker = ({ about, at, onReported }: Props) => {
   return (
     <>
       <Text style={[styles.title, tablet && { fontSize: 26 }]}>
-        {`${obstacleName(trailNetwork, chosen)}: what is it like?`}
+        {`${obstacleName(network, chosen)}: what is it like?`}
       </Text>
       <View style={styles.choices}>
         {conditions.map(({ value, label }) => (

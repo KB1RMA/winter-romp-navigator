@@ -6,7 +6,7 @@ The [App Store guide](app-store.md) has what both stores share: asking the organ
 
 ## Start early
 
-1. **Ask the organizer** as in [Before you submit](app-store.md#before-you-submit). Testers get the map with the app, so until permission is granted, test only with people who may see it.
+1. **Ask the organizer** as in [Before you submit](app-store.md#before-you-submit). Testers who have the event code can download the published map, so until permission is granted, give it only to people who may see it.
 2. **Open a developer account** (a one-time fee) and finish identity verification.
 3. **Plan for the testing period.** A personal account created after November 13, 2023 cannot publish to everyone until a closed test has had at least **12 testers opted in for 14 days in a row**, and then Google approves a production access request (usually within 7 days). A tester who leaves and rejoins starts their 14 days again, so invite more than 12. Organization accounts are not covered by this rule.
 4. **Verify an Android phone** (new personal accounts): sign in to the Play Console app on a real, unrooted phone with Android 10 or later.
@@ -53,7 +53,7 @@ The icon and feature graphic are ready: [play-icon.png](store/play-icon.png) and
 
 **App access instructions:**
 
-> The trail map works without an account. For the rest, sign in: News tab > the person at the top right > Sign in, enter `<review address>`, tap "Email me a code", and type `<review code>`. No email is sent to this address; that code always works for it. Then enter event code `<event code>` on the Group or News tab, then join group `<group code>` on the Group tab, or start your own group there. To try the driving view anywhere: on the Map tab, tap the layers button, then "Map settings", and turn on "Demo mode" under Developer. Go back, tap a trail, then "Practice". To report or block: open a report on the map. To report a group name: Group tab > "Groups on the map" > "Report and hide".
+> The trail map and the rest need an account. Sign in: News tab > the person at the top right > Sign in, enter `<review address>`, tap "Email me a code", and type `<review code>`. No email is sent to this address; that code always works for it. Then enter event code `<event code>` on the Group or News tab, which also downloads the trail map, then join group `<group code>` on the Group tab, or start your own group there. To try the driving view anywhere: on the Map tab, tap the layers button, then "Map settings", and turn on "Demo mode" under Developer. Go back, tap a trail, then "Practice". To report or block: open a report on the map. To report a group name: Group tab > "Groups on the map" > "Report and hide".
 
 Google requires these details to work at any time, and reviews again for new releases. A group is deleted about 5 days after it starts, so put a fresh group code here before every submission and [keep the demo alive](app-store.md#keep-the-demo-alive).
 
@@ -112,7 +112,7 @@ Google's policy asks for terms accepted before posting, in-app reporting and blo
 
 1. Set up [Android notifications](../README.md#push-notifications): put `google-services.json` in `apps/mobile`, and set `FCM_SERVICE_ACCOUNT` on the production server.
 2. Deploy the server and set the app's address, as in [Production](app-store.md#production).
-3. From `apps/mobile`, on a computer that has the private map:
+3. [Publish the map](map-pack.md#publishing-a-map), then from `apps/mobile`:
 
 ```bash
 npx eas-cli@latest build --platform android --profile production

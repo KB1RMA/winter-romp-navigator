@@ -3,9 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler d1 migrations apply DB --local && wrangler dev --var LOG_EMAILS:true --var SIMULATION:on",
+    "dev": "wrangler d1 migrations apply DB --local && node scripts/publish-map.ts local && wrangler dev --var LOG_EMAILS:true --var SIMULATION:on",
     "deploy": "npm run check:bundle && node scripts/check-secrets.ts && node scripts/ensure-bucket.ts && wrangler d1 migrations apply DB --env=\"\" --remote && wrangler deploy --env=\"\"",
     "deploy:test": "npm run check:bundle && node scripts/ensure-bucket.ts --env test && wrangler d1 migrations apply DB --env test --remote && wrangler deploy --env test --secrets-file .dev.vars.test",
+    "map:publish": "node scripts/publish-map.ts",
     "registrations": "node scripts/import-registrations.ts",
     "test": "vitest run",
     "test:e2e": "playwright test -c e2e/playwright.config.ts",

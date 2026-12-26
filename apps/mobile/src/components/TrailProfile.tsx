@@ -1,8 +1,8 @@
+import { useMapData } from '@/hooks/useMapData';
 import { StyleSheet, Text, View } from 'react-native';
 import { ElevationChart } from '@/components/ElevationChart';
 import { colors } from '@/components/ui';
 import { climbOf, endsOf, gradesOf, heightsAlong } from '@/model/hills';
-import { trailNetwork } from '@/model/trailNetwork';
 
 const tens = (feet: number) => String(Math.round(feet / 10) * 10);
 
@@ -15,10 +15,11 @@ export const TrailProfile = ({
   /** Short, to leave room for the map. The steepness stays in words. */
   compact?: boolean;
 }) => {
-  const trail = trailNetwork.trails.find((candidate) => candidate.id === id);
+  const { network } = useMapData();
+  const trail = network.trails.find((candidate) => candidate.id === id);
   if (!trail) return null;
   const way = trail.oneWay ?? 'forward';
-  const heights = heightsAlong(trail, trailNetwork.profileStep, way);
+  const heights = heightsAlong(trail, network.profileStep, way);
   if (!heights)
     return <Text style={styles.facts}>No height data for this trail</Text>;
   const { up, down } = climbOf(heights);

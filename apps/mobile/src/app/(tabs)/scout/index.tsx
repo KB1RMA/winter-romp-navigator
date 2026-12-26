@@ -1,3 +1,4 @@
+import { useMapData } from '@/hooks/useMapData';
 import { shareTracks, shareTrailMap } from '@/actions/gpxActions';
 import { startRecording, stopRecording } from '@/actions/locationActions';
 import { router } from 'expo-router';
@@ -30,6 +31,7 @@ const edit = (id: string) => {
 export default function ScoutScreen() {
   const { recordingId } = useAppState();
   const tracks = useTracks();
+  const hasMap = useMapData().builtAt !== null;
   const recording = tracks.find(({ id }) => id === recordingId);
   const finished = tracks.filter(({ id }) => id !== recordingId);
 
@@ -73,12 +75,14 @@ export default function ScoutScreen() {
           <ActionRow label="Export all" onPress={() => shareTracks(finished)} />
         </Section>
       ) : null}
-      <Section
-        title="Use the trails in onX or Gaia"
-        footer="Saves the trail map as a GPX file you can open in other apps."
-      >
-        <ActionRow label="Export trail map" onPress={shareTrailMap} />
-      </Section>
+      {hasMap ? (
+        <Section
+          title="Use the trails in onX or Gaia"
+          footer="Saves the trail map as a GPX file you can open in other apps."
+        >
+          <ActionRow label="Export trail map" onPress={shareTrailMap} />
+        </Section>
+      ) : null}
     </Form>
   );
 }

@@ -235,3 +235,4 @@ export * from './accounts.ts';
 export * from './jpeg.ts';
 export * from './language.ts';
 export * from './reports.ts';
+export * from './map.ts';

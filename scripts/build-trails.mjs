@@ -1,10 +1,12 @@
-// Turns the Romp maps into the data bundled in the app.
+// Turns the Romp maps into the map pack: data/romp-pack.json, which the apps download and the
+// web map is built with. It is ignored by git, like the files it comes from. See docs/map-pack.md.
 //   data/romp.gpx           the current map; decides where trails run
 //   data/romp-traced.geojson  roads traced from the aerial photo, to correct that map's lines
 //   data/romp-2021.geojson  older map with directions, difficulty and warnings
 //   data/romp-2022.geojson, romp-2023.geojson  maps in between, for the trail history
 //   data/romp-drives.geojson  recorded drives, used to check those directions
 //   data/elevation.*        public terrain from terrain.py, for grades
+//   data/romp-license.txt   the terms the map is shared under, if there are any
 // Without them it uses a made-up sample (for CI and new contributors).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -22,11 +24,9 @@ const path = (relative) => fileURLToPath(new URL(relative, import.meta.url));
 const read = (file) => readFileSync(file, 'utf8');
 const official = path('../data/romp.gpx');
 const useOfficial = existsSync(official);
-// Set for store builds, so the made-up sample can never ship.
+// Set wherever the map goes out, so the made-up sample can never be published.
 if (process.env.ROMP_MAP_REQUIRED && !useOfficial)
-  throw new Error(
-    'data/romp.gpx is missing, and this build needs the real map',
-  );
+  throw new Error('data/romp.gpx is missing, and the real map is needed here');
 // Without it the app would look for the server on the phone itself.
 // Only the app's store builds set this: the web app needs the map, but no address.
 if (process.env.ROMP_API_REQUIRED && !process.env.EXPO_PUBLIC_API_URL)
@@ -70,35 +70,37 @@ const history = trailHistory(maps);
 const drawn = new Map(
   current.trails.features.map((trail) => [trail.id, trail]),
 );
-writeFileSync(
-  path('../apps/mobile/src/data/trails.generated.json'),
-  JSON.stringify({
-    ...map,
-    trails: {
-      ...map.trails,
-      features: map.trails.features.map((trail) => ({
-        ...trail,
-        properties: {
-          ...trail.properties,
-          ...mapRecord(drawn.get(trail.id) ?? trail, maps, history),
-          ...(trail.properties.unconfirmed
-            ? { lastSeen: lastSeen(trail, maps) }
-            : {}),
-        },
-      })),
+const trailsWithHistory = {
+  ...map.trails,
+  features: map.trails.features.map((trail) => ({
+    ...trail,
+    properties: {
+      ...trail.properties,
+      ...mapRecord(drawn.get(trail.id) ?? trail, maps, history),
+      ...(trail.properties.unconfirmed
+        ? { lastSeen: lastSeen(trail, maps) }
+        : {}),
     },
-    history,
-  }),
-);
+  })),
+};
 
 const network = buildNetwork(
   map,
   readElevation(path('../data/elevation.json'), path('../data/elevation.bin')),
 );
-// Built from the private map, so this is ignored by git too.
+const license = path('../data/romp-license.txt');
 writeFileSync(
-  path('../apps/mobile/src/data/navigation.generated.json'),
-  JSON.stringify(network),
+  path('../data/romp-pack.json'),
+  JSON.stringify({
+    format: 1,
+    builtAt: Date.now(),
+    license:
+      useOfficial && existsSync(license) ? read(license).trim() || null : null,
+    ...map,
+    trails: trailsWithHistory,
+    history,
+    network,
+  }),
 );
 
 const trails = map.trails.features.map(({ properties }) => properties);

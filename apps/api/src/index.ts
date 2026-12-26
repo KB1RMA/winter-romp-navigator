@@ -20,6 +20,7 @@ import type { User } from './accounts/sessions';
 import { signIn } from './accounts/sign-in';
 import { accountPages } from './accounts/web';
 import { attendee, organizer, reporter, requireAllowedText } from './guards';
+import { map } from './map';
 import { pages } from './pages';
 import { deliver, type PushJob, queueAnnouncement, saveDevice } from './push';
 import { reports } from './reports';
@@ -342,6 +343,7 @@ app.post('/organizer/announcements', organizer, async (c) => {
 app.route('/', signIn);
 app.route('/', accounts);
 app.route('/', reports);
+app.route('/', map);
 
 export default {
   fetch: root.fetch,
