@@ -2,7 +2,7 @@
 
 The map in a browser, what attendees share, and the moderation pages. The map is flat or 3D, with terrain and aerial photos, trail details and each year's map. Under **Menu** are the trail list, trail conditions, news, groups and your account, which work as in the app.
 
-The phone app still does everything that needs a phone on the trails: the driving view, sharing or recording a location, offline use and notifications. A browser can watch a group, but never shares a position.
+The phone app still does everything that needs a phone on the trails: the driving view, sharing or recording a location, offline use and notifications. A browser can watch a group, but never shares a position. It shows in the group as watching, never leads it, and is left behind when signed out of the site or another account signs in. A group ends when only browsers are left.
 
 It is `apps/web`, built with Vite and `maplibre-gl`. It imports the phone app's models, map style, 3D engine and bundled files, so a map change reaches both.
 
@@ -45,7 +45,7 @@ News, reports and groups need the [event code and a sign-in](accounts.md), as in
 | News    | Sends, edits and deletes announcements                                                | `announce`        |
 | People  | Gives and takes away roles; answers requests to join; imports and links registrations | `roles`, `people` |
 
-Member names, positions and group codes are not shown to anyone outside the group. Reports carry no account, so their authors cannot be banned.
+The list has published groups, and others only while they are sharing, reported or hidden. Member names, positions and group codes are not shown to anyone outside the group. Reports carry no account, so their authors cannot be banned.
 
 ## Who can see it
 
@@ -53,7 +53,7 @@ The official map is private, so the site sits behind [Cloudflare Access](https:/
 
 ### Let members in
 
-Off by default. With it on, registered attendees, people whose request was approved, and administrators can also sign in with their [account](accounts.md) instead of Cloudflare Access. Having an account is not enough, even while the app is open to everyone. **Wait for the organizer's permission**, as for any other way of sharing the map.
+Off by default. With it on, registered attendees, people whose request was approved, and anyone with a [role](accounts.md#roles), moderators included, can also sign in with their [account](accounts.md) instead of Cloudflare Access. Having an account is not enough, even while the app is open to everyone. **Wait for the organizer's permission**, as for any other way of sharing the map.
 
 1. In `apps/web/wrangler.jsonc`, add the variable `"MEMBERS": "on"`.
 2. Turn off Access for the Worker, or it asks first. The Worker then does all of the checking.

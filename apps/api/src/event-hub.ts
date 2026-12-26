@@ -213,6 +213,10 @@ export class EventHub extends DurableObject<Env> {
             simulated,
           };
         })
+        .filter(
+          ({ published, sharing, flags, removed }) =>
+            published || sharing > 0 || flags > 0 || removed,
+        )
         .sort((a, b) => a.name.localeCompare(b.name));
     const simulation = await this.simulation();
 

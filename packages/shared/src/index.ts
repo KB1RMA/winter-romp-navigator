@@ -74,6 +74,12 @@ export type GroupUpdate = z.output<typeof GroupUpdate>;
 export const MemberDetails = z.object({ name, truck: shortText.default('') });
 export type MemberDetails = z.output<typeof MemberDetails>;
 
+/** A browser only watches: it shares no position and never leads the group. */
+export const JoinGroup = MemberDetails.extend({
+  watching: z.boolean().optional(),
+});
+export type JoinGroup = z.output<typeof JoinGroup>;
+
 export const CreateGroup = z.object({
   group: GroupDetails,
   member: MemberDetails,
@@ -117,6 +123,8 @@ export type Member = {
   name: string;
   truck: string;
   leader: boolean;
+  /** Joined from a browser, to watch. Missing from servers that don't say. */
+  watching?: boolean;
   /** Made up by a simulation. Always mark these wherever they appear. */
   simulated: boolean;
   position: Position | null;

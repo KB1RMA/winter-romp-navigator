@@ -63,11 +63,17 @@ export const Reports = () => {
   );
   if (!data)
     return error ? <Problem error={error} onRetry={reload} /> : <Waiting />;
-  const shown = flaggedOnly ? data.filter(({ flags }) => flags > 0) : data;
+  const newest = [...data].sort((a, b) => b.at - a.at);
+  const shown = flaggedOnly ? newest.filter(({ flags }) => flags > 0) : newest;
 
   return (
     <>
       {error ? <Failure message="Can't update right now." /> : null}
+      {data.length >= 500 ? (
+        <p className="warning">
+          Only 500 reports are listed. Flagged ones come first.
+        </p>
+      ) : null}
       <div className="row">
         <button
           type="button"

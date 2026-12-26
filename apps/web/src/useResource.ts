@@ -18,14 +18,25 @@ export const useResource = <T>(
 
   useEffect(() => {
     let over = false;
+    let asked = 0;
+    let shown = 0;
 
     const refresh = () => {
+      const mine = ++asked;
+
+      const current = () => {
+        if (over || mine < shown) return false;
+        shown = mine;
+
+        return true;
+      };
+
       get().then(
         (data) => {
-          if (!over) setHeld({ key, data });
+          if (current()) setHeld({ key, data });
         },
         (error: unknown) => {
-          if (!over)
+          if (current())
             setHeld((before) => ({
               ...(before.key === key ? before : { key }),
               error,

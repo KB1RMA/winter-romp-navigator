@@ -1,8 +1,15 @@
-import type { GroupState, Membership, PublishedGroup } from '@romp/shared';
+import type {
+  Account,
+  GroupState,
+  Member,
+  Membership,
+  PublishedGroup,
+} from '@romp/shared';
 import { useEffect, useState } from 'react';
 import { formatAge } from '@/model/geo';
 import { describeRadio } from '@/model/radio';
 import { ApiError, call } from '../api';
+import { useAccount } from '../useAccount';
 import { type Joined, joinedGroup, saveJoinedGroup } from '../stored';
 import { useAction, useNow, useResource } from '../useResource';
 import { type Mark, useViewState } from '../viewState';
@@ -40,13 +47,23 @@ const Mine = ({ joined, onLeft }: { joined: Joined; onLeft: () => void }) => {
     () => call<GroupState>('GET', path, { headers: bearer(joined) }),
     POLL_MS,
   );
+  // Practice members come apart from the group, so they never mix with real ones.
+  const practice = useResource(
+    `practice-${joined.code}`,
+    () =>
+      call<Member[]>('GET', `${path}/simulated-members`, {
+        headers: bearer(joined),
+      }),
+    POLL_MS,
+  );
+  const members = [...(data?.members ?? []), ...(practice.data ?? [])];
   // The group ended, or someone removed this browser from it.
   const gone = error instanceof ApiError && [401, 404].includes(error.status);
 
   useMarks(
     gone
       ? []
-      : (data?.members ?? []).flatMap(({ id, name, position, simulated }) =>
+      : members.flatMap(({ id, name, position, simulated }) =>
           position
             ? [
                 {
@@ -86,14 +103,16 @@ const Mine = ({ joined, onLeft }: { joined: Joined; onLeft: () => void }) => {
       ) : null}
       {data.radio ? <p>{describeRadio(data.radio)}</p> : null}
       <ul className="cards">
-        {data.members.map((member) => (
+        {members.map((member) => (
           <li key={member.id} className="card">
             {member.simulated ? <b className="mark">Simulated</b> : null}
             <b>{[member.name, member.truck].filter(Boolean).join(' · ')}</b>
             <span className="muted">
               {member.position
                 ? `Position ${formatAge(member.position.at, now)}`
-                : 'Not sharing'}
+                : member.watching
+                  ? 'Watching in a browser'
+                  : 'Not sharing'}
             </span>
           </li>
         ))}
@@ -117,7 +136,13 @@ const Mine = ({ joined, onLeft }: { joined: Joined; onLeft: () => void }) => {
   );
 };
 
-const Join = ({ onJoined }: { onJoined: (joined: Joined) => void }) => {
+const Join = ({
+  owner,
+  onJoined,
+}: {
+  owner: string;
+  onJoined: (joined: Joined) => void;
+}) => {
   const { busy, problem, run } = useAction();
 
   return (
@@ -133,10 +158,10 @@ const Join = ({ onJoined }: { onJoined: (joined: Joined) => void }) => {
           const { token } = await call<Membership>(
             'POST',
             `/groups/${encodeURIComponent(code)}/members`,
-            { body: { name: fields.get('name') } },
+            { body: { name: fields.get('name'), watching: true } },
           );
-          saveJoinedGroup({ code, token });
-          onJoined({ code, token });
+          saveJoinedGroup({ code, token, owner });
+          onJoined({ code, token, owner });
         });
       }}
     >
@@ -222,23 +247,55 @@ const Published = ({ showOnMap }: { showOnMap: boolean }) => {
   );
 };
 
+/** Stays the same for one account, so another can't pick up its group. */
+const ownerOf = ({ email, connections }: Account) =>
+  email ?? connections[0]?.id ?? '';
+
 export const Groups = () => {
+  const account = useAccount();
   const [joined, setJoined] = useState(joinedGroup);
+  const owner = account.data ? ownerOf(account.data) : null;
+  // Signed out, or someone else signed in: this group is not theirs to see.
+  const stale =
+    joined !== null &&
+    account.data !== undefined &&
+    (account.data === null || joined.owner !== owner);
+
+  useEffect(() => {
+    if (!stale) return;
+    saveJoinedGroup(null);
+    // Best effort: the group also ends on its own.
+    call('DELETE', `/groups/${joined.code}/members/me`, {
+      headers: bearer(joined),
+    }).catch(() => undefined);
+  }, [stale, joined]);
+
+  const mine = joined && !stale && owner !== null ? joined : null;
 
   return (
     <Panel title="Groups">
-      {joined ? (
+      {account.data === undefined ? (
+        account.error ? (
+          <Problem error={account.error} onRetry={account.reload} />
+        ) : (
+          <Waiting />
+        )
+      ) : mine ? (
         <Mine
-          joined={joined}
+          joined={mine}
           onLeft={() => {
             setJoined(null);
           }}
         />
+      ) : owner === null ? (
+        <a href="/account" role="button">
+          Sign in to watch your group
+        </a>
       ) : (
-        <Join onJoined={setJoined} />
+        <Join owner={owner} onJoined={setJoined} />
       )}
       {/* The map shows one set at a time: your group's trucks once you are in one. */}
-      <Published showOnMap={!joined} />
+      <Published showOnMap={!mine} />
     </Panel>
   );
 };

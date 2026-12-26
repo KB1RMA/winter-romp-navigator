@@ -111,7 +111,7 @@ const WHEN = [
   { minutes: 0, label: 'Just now' },
   { minutes: 60, label: 'About an hour ago' },
   { minutes: 180, label: 'About 3 hours ago' },
-  { minutes: 360, label: '6 hours ago or more' },
+  { minutes: 360, label: 'About 6 hours ago' },
 ];
 
 const Add = ({
@@ -124,18 +124,51 @@ const Add = ({
   onSent: () => void;
 }) => {
   const { busy, problem, run } = useAction();
-  const [sent, setSent] = useState(0);
+  // One id per report being written, so sending again after a lost answer changes nothing.
+  const [draft, setDraft] = useState(() => crypto.randomUUID());
+  /** The photo of a report already sent, still to go. */
+  const [unsent, setUnsent] = useState<Blob | null>(null);
+
+  const finish = () => {
+    setUnsent(null);
+    setDraft(crypto.randomUUID());
+    onSent();
+  };
+
+  const sendPhoto = async (picture: Blob) => {
+    await call('PUT', `/reports/${draft}/photo`, { file: picture });
+    finish();
+  };
+
+  if (unsent)
+    return (
+      <div className="stack card">
+        <p>Your report was sent, but its photo was not.</p>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            run(() => sendPhoto(unsent));
+          }}
+        >
+          Try the photo again
+        </button>
+        <button type="button" disabled={busy} onClick={finish}>
+          Leave the photo off
+        </button>
+        <Failure message={problem} />
+      </div>
+    );
 
   return (
     <form
-      key={sent}
+      key={draft}
       className="stack card"
       onSubmit={(event) => {
         event.preventDefault();
         const fields = new FormData(event.currentTarget);
         const note = fields.get('note');
         const photo = fields.get('photo');
-        const id = crypto.randomUUID();
         run(async () => {
           // Checked first, so a bad picture does not leave a report behind without it.
           const picture =
@@ -148,13 +181,18 @@ const Add = ({
             note: typeof note === 'string' ? note : '',
             at: Date.now() - Number(fields.get('when')) * 60_000,
           };
-          await call('PUT', `/reports/${id}`, { body });
-          addTo('romp.myReports', id);
+          await call('PUT', `/reports/${draft}`, { body });
+          addTo('romp.myReports', draft);
+
+          if (!picture) {
+            finish();
+
+            return;
+          }
+
+          setUnsent(picture);
           onSent();
-          if (picture)
-            await call('PUT', `/reports/${id}/photo`, { file: picture });
-          setSent((count) => count + 1);
-          onSent();
+          await sendPhoto(picture);
         });
       }}
     >

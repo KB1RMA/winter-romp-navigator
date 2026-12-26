@@ -91,6 +91,7 @@ export const Roles = () => {
         <p className="muted">
           It applies once they sign in with that address. Moderators handle
           groups, reports and news. Administrators also handle people and roles.
+          Either role can open the map once members are let in.
         </p>
         <Failure message={problem} />
       </form>

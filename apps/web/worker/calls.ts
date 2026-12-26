@@ -38,6 +38,7 @@ const CALLS: [methods: string, path: string][] = [
   ['GET', '/v1/event/groups'],
   ['POST', `/v1/event/groups/${ID}/flag`],
   ['GET', `/v1/groups/${ID}`],
+  ['GET', `/v1/groups/${ID}/simulated-members`],
   ['POST', `/v1/groups/${ID}/members`],
   ['DELETE', `/v1/groups/${ID}/members/me`],
 ];

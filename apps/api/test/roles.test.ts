@@ -95,3 +95,21 @@ describe('roles', () => {
     });
   });
 });
+
+describe('the table the previous version writes to', () => {
+  it('still gives and takes away the administrator role', async () => {
+    const email = 'old@example.com';
+    const session = await sessionFor(email);
+    await env.DB.prepare(
+      'INSERT INTO administrators (email, added_at) VALUES (?, 0)',
+    )
+      .bind(email)
+      .run();
+    expect(await account(session)).toMatchObject({ roles: ['admin'] });
+
+    await env.DB.prepare('DELETE FROM administrators WHERE email = ?')
+      .bind(email)
+      .run();
+    expect(await account(session)).toMatchObject({ roles: [] });
+  });
+});

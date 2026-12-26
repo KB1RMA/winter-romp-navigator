@@ -202,7 +202,8 @@ The tables are `roles`, `permissions`, `role_permissions` and `role_members`. Th
 The first administrators come from the secret `ADMIN_EMAILS`, a list with commas between addresses. **Keep it out of the repository, which is public.** Set it with `npx wrangler secret put ADMIN_EMAILS --env test`, or in `.dev.vars.test`. They cannot be removed in the site. Administrators give other people roles under **People** on the [website](web.md#moderation). The organizer key can also add administrators.
 
 - Requests, registrations and roles open only to a person's own session, not to the key.
-- Nobody can remove their own administrator role, so there is always one left.
+- Nobody can remove their own administrator role. Deleting your account does remove it: `ADMIN_EMAILS` or the organizer key can then add another.
+- Any role opens the app and, where [members are let in](web.md#let-members-in), the website's map.
 - The key alone can choose administrators and the access setting. **So anyone with the key could make themselves an administrator.** Give it to as few people as possible, and change it once administrators can sign in.
 
 ## Fitting in with today's access
@@ -217,7 +218,7 @@ The first administrators come from the secret `ADMIN_EMAILS`, a list with commas
 
 ## Limiting access
 
-The setting lives on the server: `open` or `registered`. It starts as `open`. `GET /access` tells an app the setting and whether this person has access. A person has access if the setting is open, they have a registration for the year, their request was approved, or they are an administrator.
+The setting lives on the server: `open` or `registered`. It starts as `open`. `GET /access` tells an app the setting and whether this person has access. A person has access if the setting is open, they have a registration for the year, their request was approved, or they have a role.
 
 With `registered`:
 

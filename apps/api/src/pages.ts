@@ -32,7 +32,7 @@ ${list([
   '<strong>What it is not connected to:</strong> your groups, positions and trail reports do not record which account they came from.',
   '<strong>How long:</strong> until you delete the account, or 18 months after you last use it. Sign-in codes are deleted within about a day. Registrations and requests to join are deleted on July 1 after the event.',
 ])}
-<p>Delete your account at any time in the app, or on the <a href="/account">account page</a>. It takes effect right away. On the web, we use cookies only to sign you in and keep you signed in. The website also remembers, in your browser, your event code, the random key sent with your reports, and a group you joined there.</p>
+<p>Delete your account at any time in the app, or on the <a href="/account">account page</a>. It takes effect right away. On the web, we use cookies only to sign you in and keep you signed in. The website also remembers, in your browser, your event code, the random key sent with your reports, which reports you wrote or flagged, and a group you joined there.</p>
 
 <h2>Location</h2>
 <p>The app uses your location to show where you are. It can keep using it in the background while you are sharing with your group or recording a track, so that this still works with the screen off. Your location is sent to our server only when:</p>

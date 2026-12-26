@@ -2,6 +2,7 @@ import type {
   AdminGroup,
   Announcement,
   FlaggedReport,
+  GroupState,
   Membership,
 } from '@romp/shared';
 import { env, exports } from 'cloudflare:workers';
@@ -122,5 +123,58 @@ describe('news', () => {
     expect(await list()).toEqual([]);
     const again = await asOrganizer('DELETE', `/organizer/announcements/${id}`);
     expect(again.status).toBe(404);
+  });
+});
+
+describe('a browser watching a group', () => {
+  const join = async (code: string, name: string, watching?: boolean) =>
+    (
+      await call('POST', `/groups/${code}/members`, {
+        body: { name, watching },
+      })
+    ).json<Membership>();
+  const start = async () =>
+    (
+      await call('POST', '/groups', {
+        body: { group: { name: 'Watched' }, member: { name: 'Phone' } },
+      })
+    ).json<Membership>();
+  const leave = ({ group, token }: Membership) =>
+    call('DELETE', `/groups/${group.code}/members/me`, { token });
+
+  it('never leads, even when it joined first', async () => {
+    const phone = await start();
+    const { code } = phone.group;
+    const browser = await join(code, 'Laptop', true);
+    await join(code, 'Friend');
+    await leave(phone);
+    const { members } = await (
+      await call('GET', `/groups/${code}`, { token: browser.token })
+    ).json<GroupState>();
+
+    expect(members).toMatchObject([
+      { name: 'Laptop', leader: false, watching: true },
+      { name: 'Friend', leader: true, watching: false },
+    ]);
+  });
+
+  it('does not keep a group going', async () => {
+    const phone = await start();
+    const browser = await join(phone.group.code, 'Laptop', true);
+    await leave(phone);
+    const after = await call('GET', `/groups/${phone.group.code}`, {
+      token: browser.token,
+    });
+
+    expect(after.status).toBe(401);
+  });
+
+  it('leaves an unpublished group that is not sharing off the list', async () => {
+    const { group } = await start();
+    const groups = await (
+      await asOrganizer('GET', '/organizer/groups')
+    ).json<AdminGroup[]>();
+
+    expect(groups.map(({ id }) => id)).not.toContain(group.id);
   });
 });

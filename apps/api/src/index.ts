@@ -3,8 +3,8 @@ import {
   AskToJoin,
   CODE_PATTERN,
   CreateGroup,
+  JoinGroup,
   GroupUpdate,
-  MemberDetails,
   NearbyFix,
   NewAnnouncement,
   Position,
@@ -148,7 +148,7 @@ app.post('/groups', attendee, async (c) => {
 });
 
 app.post('/groups/:code/members', attendee, async (c) => {
-  const details = await parseBody(c, MemberDetails);
+  const details = await parseBody(c, JoinGroup);
   requireAllowedText(details.name, details.truck);
   const membership = await room(c).join(details);
   if (membership) return c.json(membership, 201);

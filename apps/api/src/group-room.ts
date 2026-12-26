@@ -2,6 +2,7 @@ import type {
   GroupDetails,
   GroupState,
   GroupUpdate,
+  JoinGroup,
   JoinRequest,
   JoinStatus,
   JoinTicket,
@@ -28,6 +29,8 @@ const HOUR_MS = 3_600_000;
 const GROUP_LIFETIME_MS = 5 * 24 * HOUR_MS;
 const POSITION_LIFETIME_MS = 12 * HOUR_MS;
 const MAX_MEMBERS = 60;
+/** Browsers watching, counted apart so they never crowd out a truck. */
+const MAX_WATCHERS = 20;
 
 type Settings = {
   id: string;
@@ -47,6 +50,7 @@ type MemberRow = {
   truck: string;
   joined_at: number;
   position: string | null;
+  watching: number;
 };
 
 /** One instance per group: its members, their latest positions, and their live connections. */
@@ -79,10 +83,10 @@ export class GroupRoom extends DurableObject<Env> {
     return this.join(member);
   }
 
-  async join(member: MemberDetails): Promise<Membership | null> {
+  async join(member: JoinGroup): Promise<Membership | null> {
     const token = randomToken();
     const tokenHash = await hashToken(token);
-    if (!this.settings() || this.isFull()) return null;
+    if (!this.settings() || this.isFull(member.watching)) return null;
     const memberId = this.addMember(member, tokenHash);
     this.broadcast();
 
@@ -292,7 +296,8 @@ export class GroupRoom extends DurableObject<Env> {
     this.ctx.getWebSockets(memberId).forEach((socket) => {
       socket.close(4001, 'left');
     });
-    if (this.members().length === 0) return this.destroy();
+    // Watching alone doesn't keep a group going.
+    if (this.members().every(({ watching }) => watching)) return this.destroy();
     // The window holds roughly where they are, so it goes with them.
     if (this.settings()?.nearby?.openedBy === memberId) this.forgetWindow();
     await this.changed();
@@ -456,39 +461,49 @@ export class GroupRoom extends DurableObject<Env> {
     return this.members().some(({ id, leader }) => leader && id === memberId);
   }
 
-  private isFull() {
-    return this.members().length >= MAX_MEMBERS;
+  private isFull(watching = false) {
+    return (
+      this.members().filter((member) => Boolean(member.watching) === watching)
+        .length >= (watching ? MAX_WATCHERS : MAX_MEMBERS)
+    );
   }
 
-  private addMember({ name, truck }: MemberDetails, tokenHash: string) {
+  private addMember(
+    { name, truck, watching = false }: JoinGroup,
+    tokenHash: string,
+  ) {
     const memberId = crypto.randomUUID();
     this.ctx.storage.sql.exec(
-      'INSERT INTO members (id, name, truck, token_hash, joined_at) VALUES (?, ?, ?, ?, ?)',
+      'INSERT INTO members (id, name, truck, token_hash, joined_at, watching) VALUES (?, ?, ?, ?, ?, ?)',
       memberId,
       name,
       truck,
       tokenHash,
       Date.now(),
+      watching ? 1 : 0,
     );
 
     return memberId;
   }
 
   private members(): Member[] {
-    return this.ctx.storage.sql
+    const rows = this.ctx.storage.sql
       .exec<MemberRow>(
-        'SELECT id, name, truck, joined_at, position FROM members ORDER BY joined_at, rowid',
+        'SELECT id, name, truck, joined_at, position, watching FROM members ORDER BY joined_at, rowid',
       )
-      .toArray()
-      .map(({ id, name, truck, position }, index) => ({
-        id,
-        name,
-        truck,
-        // The longest-standing member leads, so leadership passes on when a leader leaves.
-        leader: index === 0,
-        simulated: false,
-        position: position ? (JSON.parse(position) as Position) : null,
-      }));
+      .toArray();
+    // The longest-standing truck leads, so leadership passes on when a leader leaves.
+    const leader = rows.find(({ watching }) => !watching)?.id;
+
+    return rows.map(({ id, name, truck, position, watching }) => ({
+      id,
+      name,
+      truck,
+      leader: id === leader,
+      watching: watching === 1,
+      simulated: false,
+      position: position ? (JSON.parse(position) as Position) : null,
+    }));
   }
 
   private settings(): Settings | null {
@@ -515,7 +530,8 @@ export class GroupRoom extends DurableObject<Env> {
         truck TEXT NOT NULL,
         token_hash TEXT NOT NULL UNIQUE,
         joined_at INTEGER NOT NULL,
-        position TEXT
+        position TEXT,
+        watching INTEGER NOT NULL DEFAULT 0
       );
       CREATE TABLE IF NOT EXISTS requests (
         id TEXT PRIMARY KEY,
@@ -526,5 +542,13 @@ export class GroupRoom extends DurableObject<Env> {
         declined INTEGER NOT NULL DEFAULT 0
       );
     `);
+    // Groups made before browsers could watch have no column for it.
+    const columns = this.ctx.storage.sql
+      .exec<{ name: string }>("SELECT name FROM pragma_table_info('members')")
+      .toArray();
+    if (!columns.some(({ name }) => name === 'watching'))
+      this.ctx.storage.sql.exec(
+        'ALTER TABLE members ADD COLUMN watching INTEGER NOT NULL DEFAULT 0',
+      );
   }
 }

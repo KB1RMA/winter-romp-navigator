@@ -42,3 +42,15 @@ INSERT INTO role_permissions (role_id, permission_id) VALUES
 
 INSERT INTO role_members (email, role_id, added_at)
   SELECT email, 'admin', added_at FROM administrators;
+
+-- Until `administrators` is dropped, what the previous version does to it counts too.
+CREATE TRIGGER administrators_added AFTER INSERT ON administrators
+BEGIN
+  INSERT OR IGNORE INTO role_members (email, role_id, added_at)
+    VALUES (NEW.email, 'admin', NEW.added_at);
+END;
+
+CREATE TRIGGER administrators_removed AFTER DELETE ON administrators
+BEGIN
+  DELETE FROM role_members WHERE email = OLD.email AND role_id = 'admin';
+END;

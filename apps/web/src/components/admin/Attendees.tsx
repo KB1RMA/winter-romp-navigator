@@ -87,7 +87,8 @@ const Import = ({ year, onDone }: { year: number; onDone: () => void }) => {
   const [file, setFile] = useState<{
     entries: RegistrationEntry[];
     problems: string[];
-    summary: ImportSummary;
+    /** Null when no row could be read. */
+    summary: ImportSummary | null;
   } | null>(null);
   const [done, setDone] = useState(false);
   const send = (entries: RegistrationEntry[], dryRun: boolean) =>
@@ -119,7 +120,7 @@ const Import = ({ year, onDone }: { year: number; onDone: () => void }) => {
               setFile({
                 entries,
                 problems,
-                summary: await send(entries, true),
+                summary: entries.length ? await send(entries, true) : null,
               });
             });
           }}
@@ -130,21 +131,27 @@ const Import = ({ year, onDone }: { year: number; onDone: () => void }) => {
           {file.problems.map((text) => (
             <p key={text} className="warning">{`Skipped. ${text}`}</p>
           ))}
-          <p>{`${String(file.summary.added)} new, ${String(file.summary.updated)} changed, ${String(file.summary.unchanged)} the same. ${String(file.summary.missing)} saved before but not in this file, which stay.`}</p>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              run(async () => {
-                await send(file.entries, false);
-                setFile(null);
-                setDone(true);
-                onDone();
-              });
-            }}
-          >
-            Import
-          </button>
+          {file.summary ? (
+            <>
+              <p>{`${String(file.summary.added)} new, ${String(file.summary.updated)} changed, ${String(file.summary.unchanged)} the same. ${String(file.summary.missing)} saved before but not in this file, which stay.`}</p>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  run(async () => {
+                    await send(file.entries, false);
+                    setFile(null);
+                    setDone(true);
+                    onDone();
+                  });
+                }}
+              >
+                Import
+              </button>
+            </>
+          ) : (
+            <p>No entry in this file can be imported.</p>
+          )}
         </>
       ) : null}
       {done ? <p role="status">Imported.</p> : null}

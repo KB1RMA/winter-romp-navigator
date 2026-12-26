@@ -38,7 +38,7 @@ export const reporterKey = () => {
 };
 
 /** A group joined in this browser. */
-export type Joined = { code: string; token: string };
+export type Joined = { code: string; token: string; owner: string };
 
 export const joinedGroup = (): Joined | null => {
   try {

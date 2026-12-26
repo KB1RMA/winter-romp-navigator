@@ -325,9 +325,9 @@ const forOrganizers = async (
 export const flaggedReports = (db: D1Database) =>
   forOrganizers(db, `WHERE ${FLAGS} > 0`, 'flags DESC, observed_at DESC', 100);
 
-/** Newest first, hidden ones and their words included. */
+/** Flagged ones first, so the limit never cuts them off, then newest. Hidden ones included. */
 export const everyReport = (db: D1Database) =>
-  forOrganizers(db, '', 'observed_at DESC', SHOWN);
+  forOrganizers(db, '', `${FLAGS} > 0 DESC, observed_at DESC`, SHOWN);
 
 /** Shows it again, whoever flags it from now on. */
 export const keepReport = (db: D1Database, id: string) =>
