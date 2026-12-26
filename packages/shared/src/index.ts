@@ -140,6 +140,14 @@ export type GroupState = {
 
 export type Membership = { memberId: string; token: string; group: GroupState };
 
+/**
+ * What arrives over a group's live connection. The whole group comes first and after anything
+ * else changes. A truck moving sends only that member's position.
+ */
+export type LiveMessage =
+  | { type: 'group'; group: GroupState }
+  | { type: 'position'; memberId: string; position: Position | null };
+
 /** What attendees outside a group see: never names or individual trucks. */
 export type PublishedGroup = {
   id: string;
