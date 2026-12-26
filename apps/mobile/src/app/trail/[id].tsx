@@ -35,7 +35,12 @@ const PlaceRow = ({ place, now }: { place: Obstacle; now: number }) => {
   return (
     <ActionRow
       label={obstacleName(trailNetwork, place)}
-      detail={latest ? describeReport(latest, now) : 'No reports yet'}
+      detail={[
+        place.unconfirmed ? 'May not be there' : null,
+        latest ? describeReport(latest, now) : 'No reports yet',
+      ]
+        .filter(Boolean)
+        .join(' · ')}
       opens
       onPress={() => {
         router.push(reportsPage(place));
@@ -59,21 +64,28 @@ const Conditions = ({ id }: { id: string }) => {
       )
     : [];
   const passed = trail ? alongTrail(trail, points) : [];
+  const reportedNearby = passed.some(({ reports }) => reports.length > 0);
+  const footer =
+    "Each report is one person's opinion at the time. It never means that a trail is open or safe.";
 
   return (
     <>
-      <Section
-        title="Conditions and reports"
-        footer="Each report is one person's opinion at the time. It never means that a trail is open or safe."
-      >
+      <Section title="Conditions and reports" footer={footer}>
         {spots.length === 0 ? (
-          <Paragraph muted>Nothing has been reported on this trail.</Paragraph>
+          <Paragraph muted>
+            {reportedNearby
+              ? 'See the points of interest here: there are reports on them.'
+              : 'Nothing has been reported on this trail.'}
+          </Paragraph>
         ) : (
           spots.map((spot) => <PlaceRow key={spot.id} place={spot} now={now} />)
         )}
       </Section>
       {passed.length > 0 ? (
-        <Section title="Points of interest here">
+        <Section
+          title="Points of interest here"
+          {...(reportedNearby ? { footer } : {})}
+        >
           {passed.map((point) => (
             <PlaceRow key={point.id} place={point} now={now} />
           ))}

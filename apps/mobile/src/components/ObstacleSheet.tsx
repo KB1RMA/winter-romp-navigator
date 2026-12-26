@@ -5,6 +5,7 @@ import { conditionStyles } from '@/components/conditionStyles';
 import { reportsPage } from '@/components/reportsPage';
 import { Button, colors } from '@/components/ui';
 import {
+  MAY_BE_GONE,
   mapWarnings,
   type Obstacle,
   obstacleName,
@@ -61,7 +62,10 @@ export const ObstacleSheet = ({
   return (
     <View style={styles.sheet}>
       <Text style={styles.name}>{obstacleName(trailNetwork, obstacle)}</Text>
-      {mapWarnings(trailNetwork, point).map((warning) => (
+      {[
+        ...(obstacle.unconfirmed ? [MAY_BE_GONE] : []),
+        ...mapWarnings(trailNetwork, point),
+      ].map((warning) => (
         <Text key={warning} style={styles.warning}>
           {warning}
         </Text>

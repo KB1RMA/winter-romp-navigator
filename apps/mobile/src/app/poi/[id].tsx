@@ -10,7 +10,7 @@ import {
 import { ReportList } from '@/components/ReportList';
 import { useReports } from '@/hooks/useReports';
 import { trailsAt } from '@/model/alongTrail';
-import { mapWarnings } from '@/model/obstacles';
+import { MAY_BE_GONE, mapWarnings } from '@/model/obstacles';
 import { ON_TRAIL_M } from '@/model/pointsOfInterest';
 import { trailNetwork } from '@/model/trailNetwork';
 
@@ -29,9 +29,7 @@ export default function PointOfInterestScreen() {
       </Form>
     );
   const warnings = [
-    ...(point.unconfirmed
-      ? ['Only on an older map. It may not be there.']
-      : []),
+    ...(point.unconfirmed ? [MAY_BE_GONE] : []),
     ...mapWarnings(trailNetwork, point.point),
   ];
   const trails = trailsAt(trailNetwork, point.point, ON_TRAIL_M);
