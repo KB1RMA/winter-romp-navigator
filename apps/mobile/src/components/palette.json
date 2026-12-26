@@ -24,6 +24,8 @@
   "hard": { "light": "#B35900", "dark": "#FFA94D" },
   "winch": { "light": "#A61E4D", "dark": "#F783AC" },
   "blocked": { "light": "#C92A2A", "dark": "#FF8787" },
+  "climbSteep": { "light": "#C92A2A", "dark": "#FF6B6B" },
+  "descentSteep": { "light": "#1C3FAA", "dark": "#748FFC" },
   "junction": { "light": "#1864AB", "dark": "#4DABF7" },
   "clear": { "light": "#0B7285", "dark": "#66D9E8" }
 }

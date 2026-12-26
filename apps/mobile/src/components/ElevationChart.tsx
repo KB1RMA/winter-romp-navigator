@@ -5,8 +5,8 @@ import { colors } from '@/components/ui';
 import { gradesOf, type Height, steepness } from '@/model/hills';
 
 /** By steepness. Climbs are warm and descents blue, so they differ even at a glance. */
-const CLIMB = ['#8A9A83', '#F08C00', '#C92A2A'];
-const DESCENT = ['#8A9A83', '#339AF0', '#1C3FAA'];
+const CLIMB = ['#8A9A83', '#F08C00', colors.climbSteep];
+const DESCENT = ['#8A9A83', '#339AF0', colors.descentSteep];
 /** Never stretch less than this over the whole chart, or flat ground would look like hills. */
 const MIN_RANGE_FT = 60;
 
