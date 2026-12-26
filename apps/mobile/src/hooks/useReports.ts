@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { reportActions } from '@/actions/reportActions';
 import { buildObstacles, findObstacle } from '@/model/obstacles';
+import { buildPointsOfInterest } from '@/model/pointsOfInterest';
 import { places } from '@/model/trailMap';
 import { unfinishedReport } from '@/model/reports';
 import { photoFile } from '@/services/reportPhotos';
@@ -15,6 +16,8 @@ const POLL_MS = 60_000;
 const PLACES = places.features.map(({ properties, geometry }) => ({
   id: properties.id,
   name: properties.name,
+  notes: properties.notes,
+  unconfirmed: properties.unconfirmed,
   point: geometry.coordinates,
 }));
 
@@ -24,10 +27,17 @@ export const useReports = () => {
   const { eventCode } = useAppState();
   const { signedIn } = useAccount();
   const obstacles = buildObstacles(PLACES, state);
+  const points = buildPointsOfInterest(PLACES, obstacles);
 
   return {
     obstacles,
-    find: (id: string) => findObstacle(obstacles, state, id),
+    /** The named places on the map, each with its own reports. */
+    points,
+    find: (id: string) =>
+      findObstacle(obstacles, state, id) ??
+      // One left off the obstacles, such as a parking area, can still be reported on.
+      points.find((point) => point.id === id) ??
+      null,
     /** A report made on this device, which may be added to. */
     own: (id: string) => state.own.find((report) => report.id === id) ?? null,
     /** The latest one made here that could still use a photo or note. */

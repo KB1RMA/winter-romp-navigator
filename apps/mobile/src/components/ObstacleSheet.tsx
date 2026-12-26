@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { reportActions } from '@/actions/reportActions';
 import { conditionStyles } from '@/components/conditionStyles';
+import { reportsPage } from '@/components/reportsPage';
 import { Button, colors } from '@/components/ui';
 import {
   mapWarnings,
@@ -91,17 +92,19 @@ export const ObstacleSheet = ({
             }}
           />
         </View>
-        {latest ? (
+        {latest || obstacle.onMap ? (
           <View style={styles.action}>
             <Button
               label={
                 obstacle.reports.length > 1
                   ? `See ${obstacle.reports.length} reports`
-                  : 'More'
+                  : obstacle.onMap
+                    ? 'Details'
+                    : 'More'
               }
               kind="secondary"
               onPress={() => {
-                router.push({ pathname: '/obstacle/[id]', params: { id } });
+                router.push(reportsPage(obstacle));
               }}
             />
           </View>

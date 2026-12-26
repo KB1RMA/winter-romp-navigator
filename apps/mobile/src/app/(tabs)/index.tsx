@@ -93,7 +93,7 @@ export default function MapScreen() {
   } = useMapCompass(cameraRef);
   const [trail, setTrail] = useState<TrailProperties | null>(null);
 
-  const { find } = useReports();
+  const { find, points } = useReports();
   const [obstacleId, setObstacleId] = useState<string | null>(null);
   const obstacle = obstacleId ? find(obstacleId) : null;
 
@@ -158,10 +158,15 @@ export default function MapScreen() {
     setShowGroup(false);
   };
 
-  // A trail picked in the list, to show here.
-  const { trail: askedFor, view: askedView } = useLocalSearchParams<{
+  // A trail or point of interest picked in the list, to show here.
+  const {
+    trail: askedFor,
+    view: askedView,
+    poi: askedPoi,
+  } = useLocalSearchParams<{
     trail?: string;
     view?: '3d';
+    poi?: string;
   }>();
   const [shown, setShown] = useState<string>();
   const asked = askedFor
@@ -173,10 +178,26 @@ export default function MapScreen() {
     if (asked) selectTrail(asked.properties);
   }
 
+  const [shownPoi, setShownPoi] = useState<string>();
+  const askedPoint = points.find(({ placeId }) => placeId === askedPoi);
+
+  const selectObstacle = (id: string) => {
+    setObstacleId(id);
+    setTrail(null);
+    setShowLayers(false);
+    setShowGroup(false);
+  };
+
+  if (askedPoi !== shownPoi) {
+    setShownPoi(askedPoi);
+    if (askedPoint) selectObstacle(askedPoint.id);
+  }
+
   const showAsked = useEffectEvent(() => {
     const line = asked?.geometry.coordinates;
     const middle = line?.[Math.floor(line.length / 2)];
-    router.setParams({ trail: undefined, view: undefined });
+    router.setParams({ trail: undefined, view: undefined, poi: undefined });
+    if (askedPoint) flyTo(askedPoint.point);
     if (!asked || !line || !middle) return;
 
     if (askedView === '3d') {
@@ -201,7 +222,7 @@ export default function MapScreen() {
   });
 
   useEffect(() => {
-    if (!askedFor) return undefined;
+    if (!askedFor && !askedPoi) return undefined;
     // Long enough for the map to be back and its panel measured.
     const timer = setTimeout(() => {
       showAsked();
@@ -210,14 +231,7 @@ export default function MapScreen() {
     return () => {
       clearTimeout(timer);
     };
-  }, [askedFor]);
-
-  const selectObstacle = (id: string) => {
-    setObstacleId(id);
-    setTrail(null);
-    setShowLayers(false);
-    setShowGroup(false);
-  };
+  }, [askedFor, askedPoi]);
 
   // A docked panel takes map away, so it only opens when asked for.
   const docked = controls !== 'overlay';
