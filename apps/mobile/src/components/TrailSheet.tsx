@@ -45,6 +45,10 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   name: { fontSize: 20, fontWeight: '700', color: colors.text },
-  warning: { fontSize: 16, fontWeight: '700', color: colors.orange },
-  facts: { fontSize: 16, color: colors.muted },
+  warning: { fontSize: 16, fontWeight: '700', color: colors.warning },
+  facts: {
+    fontSize: 16,
+    color: colors.muted,
+    fontVariant: ['tabular-nums'],
+  },
 });

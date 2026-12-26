@@ -29,7 +29,7 @@ const Latest = ({ report, now }: { report: ObstacleReport; now: number }) => {
         style={[
           styles.condition,
           {
-            color: old ? colors.muted : conditionStyles[report.condition].color,
+            color: old ? colors.muted : conditionStyles[report.condition].text,
           },
         ]}
       >
@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   name: { fontSize: 20, fontWeight: '700', color: colors.text },
-  warning: { fontSize: 16, fontWeight: '700', color: colors.orange },
+  warning: { fontSize: 16, fontWeight: '700', color: colors.warning },
   condition: { fontSize: 19, fontWeight: '800' },
   note: { fontSize: 16, color: colors.text },
   detail: { fontSize: 15, color: colors.muted },

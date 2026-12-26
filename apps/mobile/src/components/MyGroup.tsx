@@ -103,7 +103,8 @@ const Invite = ({ group }: { group: GroupState }) => {
       <Section title={group.tag ? `${group.name} · ${group.tag}` : group.name}>
         <RNHostView matchContents={{ vertical: true }}>
           <View style={styles.invite}>
-            <QRCode value={link} size={170} />
+            {/* Scanners need a light margin, which a dark card does not give. */}
+            <QRCode value={link} size={170} quietZone={12} />
             <Text
               style={styles.code}
               accessibilityLabel={`Group code ${group.code.split('').join(' ')}`}

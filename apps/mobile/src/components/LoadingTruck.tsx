@@ -99,7 +99,7 @@ export const LoadingTruck = () => {
             viewBox={`0 0 ${String(TRUCK_BOX.width)} ${String(TRUCK_BOX.height)}`}
           >
             {TRUCK_BODY.map((d) => (
-              <Path key={d} d={d} fill={colors.card} />
+              <Path key={d} d={d} fill={colors.onFill} />
             ))}
             <Path d={TRUCK_GLASS} fill={GLASS} />
           </Svg>
@@ -115,7 +115,7 @@ export const LoadingTruck = () => {
             }}
           >
             <Svg width={size} height={size} viewBox="-14 -14 28 28">
-              <Circle r={WHEEL.radius} fill={colors.card} />
+              <Circle r={WHEEL.radius} fill={colors.onFill} />
               <Path d={WHEEL_SPOKES} fill={GLASS} />
             </Svg>
           </Animated.View>
@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
   line: {
     fontSize: 17,
     fontWeight: '700',
-    color: colors.card,
+    color: colors.onFill,
     textAlign: 'center',
   },
 });

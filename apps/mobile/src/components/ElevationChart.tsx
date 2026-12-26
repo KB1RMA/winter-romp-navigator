@@ -5,8 +5,8 @@ import { colors } from '@/components/ui';
 import { gradesOf, type Height, steepness } from '@/model/hills';
 
 /** By steepness. Climbs are warm and descents blue, so they differ even at a glance. */
-const CLIMB = ['#8A9A83', '#F08C00', '#C92A2A'];
-const DESCENT = ['#8A9A83', '#339AF0', '#1C3FAA'];
+const CLIMB = ['#8A9A83', '#F08C00', colors.climbSteep];
+const DESCENT = ['#8A9A83', '#339AF0', colors.descentSteep];
 /** Never stretch less than this over the whole chart, or flat ground would look like hills. */
 const MIN_RANGE_FT = 60;
 
@@ -75,7 +75,7 @@ export const ElevationChart = ({
               x2={x(junction)}
               y1={0}
               y2={height}
-              stroke="#1864AB"
+              stroke={colors.junction}
               strokeWidth={3}
               strokeDasharray="5 4"
             />
@@ -86,7 +86,7 @@ export const ElevationChart = ({
               cy={y(heights[0].feet)}
               r={6}
               fill={colors.orange}
-              stroke={colors.card}
+              stroke={colors.onFill}
               strokeWidth={2}
             />
           ) : null}
