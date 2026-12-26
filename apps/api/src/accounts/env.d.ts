@@ -13,6 +13,11 @@ type AccountSettings = {
   GOOGLE_CLIENT_SECRET?: string;
   FACEBOOK_APP_ID?: string;
   FACEBOOK_APP_SECRET?: string;
+  /**
+   * SHA-256 fingerprints of the certificates the Android app is signed with, separated by commas.
+   * Turns on passkeys there. On iOS, APPLE_TEAM_ID alone does.
+   */
+  ANDROID_CERT_SHA256?: string;
   /** The Services ID, not the app's bundle identifier: everyone signs in through Apple's website. */
   APPLE_SERVICE_ID?: string;
   APPLE_TEAM_ID?: string;

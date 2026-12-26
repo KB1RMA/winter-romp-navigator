@@ -38,6 +38,7 @@ import {
   link,
   unlink,
 } from './registrations';
+import { removePasskey } from './passkeys';
 import { deleteUser, endSession } from './sessions';
 import { signInOptions } from './sign-in';
 
@@ -71,6 +72,14 @@ accounts.delete('/account', signedIn, async (c) => {
 
 accounts.delete('/account/session', signedIn, async (c) => {
   await endSession(c.env.DB, c.var.session);
+
+  return c.body(null, 204);
+});
+
+accounts.delete('/account/passkeys/:id', signedIn, async (c) => {
+  const { user } = c.var;
+  if (!(await removePasskey(c.env.DB, user.id, c.req.param('id'))))
+    throw fail(404, 'Passkey not found');
 
   return c.body(null, 204);
 });

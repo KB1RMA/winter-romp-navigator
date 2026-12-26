@@ -4,6 +4,7 @@ import { bearer, emailOTP } from 'better-auth/plugins';
 import { waitUntil } from 'cloudflare:workers';
 import { emailProblem, emailSender } from './email';
 import { fail } from './fail';
+import { passkeyPlugin } from './passkeys';
 import { availableProviders, revokeLater, socialProviders } from './providers';
 
 export const AUTH_PATH = '/v1/auth';
@@ -158,6 +159,7 @@ export const createAuth = (
       // For the app, which sends its session in a header. It must carry our signature.
       bearer({ requireSignature: true }),
       expo(),
+      passkeyPlugin(env, origin),
     ],
   });
 };

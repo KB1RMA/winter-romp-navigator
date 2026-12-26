@@ -27,7 +27,37 @@ export const PROVIDER_NAMES: Record<Provider, string> = {
 };
 
 /** What this server is set up for. */
-export type SignInOptions = { email: boolean; providers: Provider[] };
+export type PasskeyPlatform = 'ios' | 'android';
+
+export type SignInOptions = {
+  email: boolean;
+  providers: Provider[];
+  /** The kinds of phone that can use a passkey here. Older servers do not say. */
+  passkeys?: PasskeyPlatform[];
+};
+
+// What a phone answers with for a passkey, in WebAuthn's own names. Anything else is dropped.
+const Encoded = z.string().max(2_000);
+const passkeyResponse = <T extends z.ZodRawShape>(shape: T) =>
+  z.object({
+    response: z.object({
+      id: Encoded,
+      rawId: Encoded,
+      type: z.literal('public-key'),
+      clientExtensionResults: z.object({}).default({}),
+      response: z.object({ clientDataJSON: Encoded, ...shape }),
+    }),
+  });
+
+export const FinishPasskeySignIn = passkeyResponse({
+  authenticatorData: Encoded,
+  signature: Encoded,
+  userHandle: Encoded.nullish().transform((value) => value ?? undefined),
+});
+export const NewPasskey = passkeyResponse({
+  attestationObject: z.string().max(20_000),
+  transports: z.array(z.string().max(20)).max(10).optional(),
+});
 
 // These have the names the sign-in library expects. Anything else it would take is left out.
 /** The same answer for every address, registered or not. */
@@ -79,10 +109,14 @@ export type AccessRequest = z.output<typeof AskForAccess> & {
 /** A provider someone can sign in with. The id is for disconnecting it. */
 export type Connection = { id: string; provider: Provider };
 
+export type SavedPasskey = { id: string; createdAt: string };
+
 export type Account = {
   /** The address proven to be theirs. Null for someone whose provider gave none it can prove. */
   email: string | null;
   connections: Connection[];
+  /** Missing from older servers, and from accounts this device saved before them. */
+  passkeys?: SavedPasskey[];
   administrator: boolean;
   /** The event the registrations and request are for. */
   year: number;

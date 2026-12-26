@@ -13,6 +13,7 @@ import {
 import { CloseAccountButton } from '@/components/HeaderButtons';
 import { showError } from '@/components/ui';
 import { useAccount } from '@/hooks/useAccount';
+import { offersPasskeys } from '@/hooks/offersPasskeys';
 import { useSignInOptions } from '@/hooks/useSignInOptions';
 
 const signIn = () => {
@@ -137,6 +138,56 @@ const Connections = ({ email, connections }: Account) => {
   );
 };
 
+const confirmRemovePasskey = (id: string) => {
+  Alert.alert(
+    'Remove this passkey?',
+    "It will no longer sign you in. To clear it from your device too, delete it in your device's password settings.",
+    [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Remove',
+        style: 'destructive',
+        onPress: () => {
+          accountActions.removePasskey(id).catch(showError);
+        },
+      },
+    ],
+  );
+};
+
+const addedOn = (createdAt: string) =>
+  `Added ${new Date(createdAt).toLocaleDateString(undefined, { dateStyle: 'medium' })}`;
+
+/** Ones already saved can be removed from any device, including one that cannot use them. */
+const Passkeys = ({ passkeys }: Account) => {
+  const { data } = useSignInOptions();
+  const available = offersPasskeys(data);
+  const saved = passkeys ?? [];
+  if (!available && saved.length === 0) return null;
+
+  return (
+    <Section
+      title="Passkeys"
+      footer="A passkey signs you in with your face, fingerprint or screen lock. They never leave your device."
+    >
+      {saved.map(({ id, createdAt }) => (
+        <ActionRow
+          key={id}
+          label="Remove passkey"
+          detail={addedOn(createdAt)}
+          danger
+          onPress={() => {
+            confirmRemovePasskey(id);
+          }}
+        />
+      ))}
+      {available ? (
+        <ActionRow label="Add a passkey" onPress={accountActions.addPasskey} />
+      ) : null}
+    </Section>
+  );
+};
+
 const confirmDelete = () => {
   Alert.alert(
     'Delete your account?',
@@ -204,6 +255,7 @@ const AccountContent = () => {
         )}
       </Section>
       {ended ? null : <Connections {...account} />}
+      {ended ? null : <Passkeys {...account} />}
       {ended ? (
         <Section footer="You were signed out after a long time without using your account.">
           <ActionRow label="Sign in again" opens onPress={signIn} />

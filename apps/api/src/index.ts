@@ -17,6 +17,7 @@ import { HTTPException } from 'hono/http-exception';
 import { accounts, purge } from './accounts';
 import { bearer, caller, fail, parseBody } from './accounts/http';
 import type { User } from './accounts/sessions';
+import { wellKnown } from './accounts/passkeys';
 import { signIn } from './accounts/sign-in';
 import { accountPages } from './accounts/web';
 import { attendee, organizer, reporter, requireAllowedText } from './guards';
@@ -84,6 +85,7 @@ export const root = new Hono<App>();
 // For people and the store listings: privacy, terms, support, and an account without the app.
 root.route('/', pages);
 root.route('/', accountPages);
+root.route('/', wellKnown);
 const app = root.basePath('/v1');
 
 root.onError((error, c) => {

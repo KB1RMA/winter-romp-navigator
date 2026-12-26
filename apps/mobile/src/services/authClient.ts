@@ -4,6 +4,7 @@ import { createAuthClient } from 'better-auth/client';
 import { emailOTPClient } from 'better-auth/client/plugins';
 import { sessionIn, SIGNED_IN_URL } from '@/model/signIn';
 import { ApiError, BASE, NO_CONNECTION } from './api';
+import { passkeys } from './passkey';
 
 /**
  * The library's cookies, for as long as one sign-in takes. What lasts is the session, and
@@ -32,7 +33,8 @@ const client = createAuthClient({
   ],
 });
 
-type Answer = {
+type Answer<T> = {
+  data?: T | null;
   error: {
     code?: string | undefined;
     message?: string | undefined;
@@ -45,11 +47,14 @@ const PLAINER: Record<string, string> = {
   INVALID_OTP: "That code isn't right. Check the email and try again.",
   OTP_EXPIRED: 'That code has expired. Send another one.',
   TOO_MANY_ATTEMPTS: 'Too many wrong tries. Send another code.',
+  PASSKEY_NOT_FOUND:
+    'That passkey was removed from the account. Sign in another way.',
+  CHALLENGE_NOT_FOUND: 'That took too long. Try again.',
 };
 
 /** The library returns what the server refuses, and throws when there is no signal. */
-const ask = async (asking: Promise<Answer>) => {
-  const { error } = await asking.catch(() => {
+const askFor = async <T>(asking: Promise<Answer<T>>) => {
+  const { data, error } = await asking.catch(() => {
     throw new ApiError(NO_CONNECTION, 0);
   });
   if (error)
@@ -57,6 +62,13 @@ const ask = async (asking: Promise<Answer>) => {
       PLAINER[error.code ?? ''] ?? error.message ?? 'Something went wrong',
       error.status,
     );
+
+  return data;
+};
+
+/** For requests whose answer is only that they worked. */
+const ask = async (asking: Promise<Answer<unknown>>) => {
+  await askFor(asking);
 };
 
 const as = (token: string) => ({
@@ -82,6 +94,46 @@ export const authClient = {
     await ask(client.signIn.social({ provider, callbackURL: SIGNED_IN_URL }));
 
     return session();
+  },
+  /** Returns the new session, or null if they closed the sheet. */
+  signInWithPasskey: async () => {
+    jar.clear();
+    const options = await askFor(
+      client.$fetch('/passkey/generate-authenticate-options', {
+        method: 'GET',
+      }),
+    );
+    const response = await passkeys.get(options);
+    if (!response) return null;
+    await ask(
+      client.$fetch('/passkey/verify-authentication', {
+        method: 'POST',
+        body: { response },
+      }),
+    );
+
+    return session();
+  },
+  /** Returns false if they closed the sheet. */
+  addPasskey: async (token: string) => {
+    jar.clear();
+    const options = await askFor(
+      client.$fetch('/passkey/generate-register-options', {
+        method: 'GET',
+        ...as(token),
+      }),
+    );
+    const response = await passkeys.create(options);
+    if (!response) return false;
+    await ask(
+      client.$fetch('/passkey/verify-registration', {
+        method: 'POST',
+        body: { response },
+        ...as(token),
+      }),
+    );
+
+    return true;
   },
   /** Resolves when the browser closes, whether or not it worked. */
   connect: (token: string, provider: Provider) => {

@@ -1,7 +1,9 @@
 import {
   DisconnectProvider,
+  FinishPasskeySignIn,
   FinishEmailChange,
   FinishSignIn,
+  NewPasskey,
   type SignInOptions,
   StartEmailChange,
   StartSignIn,
@@ -17,7 +19,7 @@ import {
   openProvider,
   startedInApp,
 } from './browser';
-import { requireCodeAllowance, sendSignInCode } from './codes';
+import { isReviewAddress, requireCodeAllowance, sendSignInCode } from './codes';
 import { emailSender } from './email';
 import {
   type AccountsApp,
@@ -28,12 +30,14 @@ import {
   signedIn,
   signInLimit,
 } from './http';
+import { MAX_PASSKEYS, passkeyPlatforms, passkeysOf } from './passkeys';
 import { availableProviders } from './providers';
 import { connectionsOf, disconnect } from './sessions';
 
 export const signInOptions = (env: Env): SignInOptions => ({
   email: emailSender(env) !== null,
   providers: availableProviders(env),
+  passkeys: passkeyPlatforms(env),
 });
 
 const originOf = (c: Context<AccountsApp>) => new URL(c.req.url).origin;
@@ -182,4 +186,88 @@ signIn.post(
 
 signIn.post('/email-otp/change-email', signedIn, async (c) =>
   passSignedIn(c, await parseBody(c, FinishEmailChange)),
+);
+
+// Passkeys. The library keeps each challenge in a signed cookie, between the two requests.
+
+const passkeysSetUp = defineMiddleware<AccountsApp>(async (c, next) => {
+  if (passkeyPlatforms(c.env).length === 0)
+    throw fail(503, 'Passkeys are not set up yet');
+  await next();
+});
+
+const CHALLENGE_COOKIE = /^(__Secure-)?better-auth\.better-auth-passkey=/;
+
+const challengeOf = (c: Context<AccountsApp>) =>
+  (c.req.header('Cookie') ?? '')
+    .split(';')
+    .map((each) => each.trim())
+    .filter((each) => CHALLENGE_COOKIE.test(each))
+    .join('; ');
+
+// Nothing the caller sends goes along: a cookie with a session would change the answer.
+signIn.get('/passkey/generate-authenticate-options', passkeysSetUp, (c) =>
+  auth(c).handler(new Request(c.req.url.split('?')[0] ?? c.req.url)),
+);
+
+signIn.post(
+  '/passkey/verify-authentication',
+  passkeysSetUp,
+  jsonOnly,
+  async (c) => pass(c, await parseBody(c, FinishPasskeySignIn)),
+);
+
+/** What the phone's own sheet calls this account. Never a placeholder address. */
+const passkeyName = (email: string | null) => email ?? 'No Whining account';
+
+signIn.get(
+  '/passkey/generate-register-options',
+  signedIn,
+  passkeysSetUp,
+  async (c) => {
+    const { id, email } = c.var.user;
+    // Its code is written down in the stores' review notes, and a passkey would outlive it.
+    if (email && isReviewAddress(c.env, email))
+      throw fail(403, 'The address for app review cannot add a passkey');
+    if ((await passkeysOf(c.env.DB, id)).length >= MAX_PASSKEYS)
+      throw fail(409, 'Remove a passkey before adding another');
+    const url = new URL(c.req.url);
+    const name = passkeyName(email);
+    url.search = new URLSearchParams({ name }).toString();
+    const response = await auth(c).handler(
+      new Request(url, {
+        headers: { authorization: `Bearer ${bearer(c)}` },
+      }),
+    );
+    if (!response.ok) return response;
+    const options = await response.json<{ user: object }>();
+
+    // Some phones show this one instead, which the library fills with the account's id.
+    return Response.json(
+      { ...options, user: { ...options.user, displayName: name } },
+      { headers: response.headers },
+    );
+  },
+);
+
+signIn.post(
+  '/passkey/verify-registration',
+  signedIn,
+  passkeysSetUp,
+  async (c) => {
+    const body = await parseBody(c, NewPasskey);
+
+    return auth(c).handler(
+      new Request(c.req.url, {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${bearer(c)}`,
+          cookie: challengeOf(c),
+          origin: new URL(c.req.url).origin,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify(body),
+      }),
+    );
+  },
 );

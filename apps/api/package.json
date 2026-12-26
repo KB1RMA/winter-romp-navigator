@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@better-auth/expo": "^1.7.32",
+    "@better-auth/passkey": "^1.7.32",
     "better-auth": "^1.7.32",
     "hono": "^5.0.5"
   },

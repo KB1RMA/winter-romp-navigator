@@ -24,9 +24,9 @@ const privacy = (env: SupportSettings) =>
 <p>The map works without sending anything. The tracks you record and any record of where you have driven stay on your device and are not sent to our server. A track leaves your device only if you export or share it yourself. Deleting the app deletes them. Your own device backups may include app data.</p>
 
 <h2>Your account</h2>
-<p>Groups, news and sending trail reports need an account, so that they are only for people at the event. You sign in with a code we email you, or with Apple, Google or Facebook.</p>
+<p>Groups, news and sending trail reports need an account, so that they are only for people at the event. You sign in with a code we email you, with Apple, Google or Facebook, or with a passkey you add later.</p>
 ${list([
-  '<strong>What we keep:</strong> your email address, the number that Apple, Google or Facebook knows you by if you use one, and when you last used the account. We do not keep your name or picture from them, or read anything else there. We do not ask Facebook for your address.',
+  '<strong>What we keep:</strong> your email address, the number that Apple, Google or Facebook knows you by if you use one, and when you last used the account. We do not keep your name or picture from them, or read anything else there. We do not ask Facebook for your address. If you add a passkey, the public half of its key. Your face and fingerprints stay on your phone, and we never receive them.',
   '<strong>What it is for:</strong> signing you in, and matching you to your registration for the event if the organizers share those with us. A registration is a name, email address, vehicle and party size.',
   '<strong>If you ask to join:</strong> the name and message you write. Administrators of the app see them with your email address, and whether you are registered.',
   '<strong>What it is not connected to:</strong> your groups, positions and trail reports do not record which account they came from.',

@@ -13,6 +13,7 @@ import { queueForAdministrators } from '../push';
 import { emailProblem, emailSender } from './email';
 import { eventYear } from './event-year';
 import { registrationsOf } from './registrations';
+import { passkeysOf } from './passkeys';
 import { connectionsOf, PROVEN_EMAIL, type User } from './sessions';
 
 const REQUEST_COLUMNS = 'name, message, status, created_at AS createdAt';
@@ -58,17 +59,19 @@ export const accountOf = async (
   user: User,
 ): Promise<Account> => {
   const year = eventYear();
-  const [mode, { results: registrations }, request, connections] =
+  const [mode, { results: registrations }, request, connections, passkeys] =
     await Promise.all([
       accessMode(db),
       registrationsOf(db, user, year),
       requestOf(db, user.id, year),
       connectionsOf(db, user.id),
+      passkeysOf(db, user.id),
     ]);
 
   return {
     email: user.email,
     connections,
+    passkeys,
     administrator: user.administrator,
     year,
     registrations,
