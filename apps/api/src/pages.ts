@@ -26,13 +26,13 @@ const privacy = (env: SupportSettings) =>
 <h2>Your account</h2>
 <p>Groups, news and sending trail reports need an account, so that they are only for people at the event. You sign in with a code we email you, with Apple, Google or Facebook, or with a passkey you add later.</p>
 ${list([
-  '<strong>What we keep:</strong> your email address, the number that Apple, Google or Facebook knows you by if you use one, and when you last used the account. We do not keep your name or picture from them, or read anything else there. We do not ask Facebook for your address. If you add a passkey, the public half of its key. Your face and fingerprints stay on your phone, and we never receive them.',
+  '<strong>What we keep:</strong> your email address, the number that Apple, Google or Facebook knows you by if you use one, and when you last used the account. We do not keep your name or picture from them, or read anything else there. We do not ask Facebook for your address. If you add a passkey: the public half of its key, when you added it, and what kind it is, such as which password manager made it and whether it syncs. Your face and fingerprints stay on your phone, and we never receive them.',
   '<strong>What it is for:</strong> signing you in, and matching you to your registration for the event if the organizers share those with us. A registration is a name, email address, vehicle and party size.',
   '<strong>If you ask to join:</strong> the name and message you write. Administrators of the app see them with your email address, and whether you are registered.',
   '<strong>What it is not connected to:</strong> your groups, positions and trail reports do not record which account they came from.',
   '<strong>How long:</strong> until you delete the account, or 18 months after you last use it. Sign-in codes are deleted within about a day. Registrations and requests to join are deleted on July 1 after the event.',
 ])}
-<p>Delete your account at any time in the app, or on the <a href="/account">account page</a>. It takes effect right away. On the web, we use cookies only to sign you in and keep you signed in.</p>
+<p>Delete your account at any time in the app, or on the <a href="/account">account page</a>. It takes effect right away. On the web, we use cookies only to sign you in and keep you signed in. The website also remembers, in your browser, your event code, the random key sent with your reports, which reports you wrote or flagged, and a group you joined there.</p>
 
 <h2>Location</h2>
 <p>The app uses your location to show where you are. It can keep using it in the background while you are sharing with your group or recording a track, so that this still works with the screen off. Your location is sent to our server only when:</p>
@@ -59,7 +59,7 @@ ${list([
 ${list([
   'Anyone who is in your group sees its members’ names, trucks and shared positions. People need the group code, or a member letting them in.',
   'If your group is published, everyone at the event can see its name, tag, number of trucks and center point, but not who is in it. While a member lets people nearby join, people close by can see its name and tag.',
-  'Event organizers can see how many trucks in each group are sharing and on the trails, with the group’s name and tag, even if it is not published. They also review reported content.',
+  'Event organizers and the moderators they choose can see how many trucks in each group are sharing and on the trails, with the group’s name and tag, even if it is not published. They also review reported content.',
   'Trail reports and their photos are visible to people at the event. They carry no name or group, but they do show that someone was at that place at that time.',
 ])}
 

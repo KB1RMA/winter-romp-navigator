@@ -100,7 +100,12 @@ wellKnown.get('/assetlinks.json', (c) => {
 
   return c.json([
     {
-      relation: ['delegate_permission/common.get_login_creds'],
+      // Google's example for passkeys has both. The app claims no web links, so the first does
+      // nothing more.
+      relation: [
+        'delegate_permission/common.handle_all_urls',
+        'delegate_permission/common.get_login_creds',
+      ],
       target: {
         namespace: 'android_app',
         // The same identifier on both kinds of phone.

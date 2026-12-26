@@ -156,12 +156,13 @@ const confirmRemovePasskey = (id: string) => {
 };
 
 const addedOn = (createdAt: string) =>
-  `Added ${new Date(createdAt).toLocaleDateString(undefined, { dateStyle: 'medium' })}`;
+  `Added ${new Date(createdAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}`;
 
 /** Ones already saved can be removed from any device, including one that cannot use them. */
 const Passkeys = ({ passkeys }: Account) => {
   const { data } = useSignInOptions();
-  const available = offersPasskeys(data);
+  // The server leaves the list out for an account that cannot have one.
+  const available = offersPasskeys(data) && passkeys !== undefined;
   const saved = passkeys ?? [];
   if (!available && saved.length === 0) return null;
 

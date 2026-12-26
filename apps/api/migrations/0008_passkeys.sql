@@ -15,4 +15,5 @@ CREATE TABLE "passkey" (
   "aaguid" TEXT
 );
 CREATE INDEX "passkey_userId_idx" ON "passkey" ("userId");
-CREATE INDEX "passkey_credentialID_idx" ON "passkey" ("credentialID");
+-- Unique, which the library leaves to us: two accounts must never share one.
+CREATE UNIQUE INDEX "passkey_credentialID_idx" ON "passkey" ("credentialID");

@@ -2,6 +2,7 @@ import {
   type GeoJSONSource,
   type ImageSource,
   type Map,
+  Marker,
   NavigationControl,
 } from 'maplibre-gl';
 import { type RefObject, useEffect, useRef, useState } from 'react';
@@ -16,6 +17,7 @@ import {
 import { history } from '@/model/trailHistory';
 import { groundBrightness, resolveTrailStyle } from '@/model/trailStyle';
 import { loadFile } from './mapFiles';
+import type { Mark } from './viewState';
 
 /** How far from a tap a trail still counts, in pixels. */
 const TOUCH = 16;
@@ -28,6 +30,7 @@ export type View = {
   /** An older or current year's map, or null for the live trails. */
   year: number | null;
   trailId: string | null;
+  marks: Mark[];
 };
 
 const useStarted = (
@@ -100,7 +103,7 @@ export const useMap = (
   },
 ) => {
   const map = useStarted(containerRef, view, onProblem);
-  const { layers, threeD, hillScale, year, trailId } = view;
+  const { layers, threeD, hillScale, year, trailId, marks } = view;
   const tappedRef = useRef(onTrail);
 
   useEffect(() => {
@@ -186,6 +189,23 @@ export const useMap = (
   useEffect(() => {
     map?.setPaintProperty('trail-casing', 'line-color', casingColor(trailId));
   }, [map, trailId]);
+
+  useEffect(() => {
+    if (!map) return;
+    const placed = marks.map(({ lat, lon, label, tone }) => {
+      const element = document.createElement('div');
+      element.className = `mark-pin ${tone}`;
+      element.textContent = label;
+
+      return new Marker({ element, anchor: 'bottom' })
+        .setLngLat([lon, lat])
+        .addTo(map);
+    });
+
+    return () => {
+      placed.forEach((marker) => marker.remove());
+    };
+  }, [map, marks]);
 
   return map !== null;
 };

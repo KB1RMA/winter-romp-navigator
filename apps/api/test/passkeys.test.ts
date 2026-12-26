@@ -156,24 +156,35 @@ describe('passkeys', () => {
     });
   });
 
-  it('refuses another website, another domain and a mere tap', async () => {
-    const token = await sessionFor('careful@example.com');
-    const phone = await newPasskey();
-    for (const changes of [
-      { origin: 'https://evil.example' },
-      { rpId: 'evil.example' },
-      { verified: false },
-    ])
-      expect((await register(phone, token, changes)).status).toBe(400);
+  const WRONG = [
+    ['another website', { origin: 'https://evil.example' }],
+    ['another domain', { rpId: 'evil.example' }],
+    ['a mere tap', { verified: false }],
+  ] as const;
 
-    expect((await register(phone, token)).status).toBe(200);
-    for (const changes of [
-      { origin: 'https://evil.example' },
-      { rpId: 'evil.example' },
-      { verified: false },
-      { challenge: 'bm90LXRoZS1jaGFsbGVuZ2U' },
-    ])
-      expect((await signIn(phone, changes)).answer.ok).toBe(false);
+  it.each(WRONG)('is not added for %s', async (_, changes) => {
+    const token = await sessionFor(`${crypto.randomUUID()}@example.com`);
+    const answer = await register(await newPasskey(), token, changes);
+    expect(answer.status).toBe(400);
+  });
+
+  it.each([
+    ...WRONG,
+    ['another challenge', { challenge: 'bm90LXRoZS1jaGFsbGVuZ2U' }],
+  ] as const)('does not sign in for %s', async (_, changes) => {
+    const token = await sessionFor(`${crypto.randomUUID()}@example.com`);
+    const phone = await newPasskey();
+    await register(phone, token);
+    expect((await signIn(phone, changes)).answer.ok).toBe(false);
+  });
+
+  it('belongs to one account only', async () => {
+    const phone = await newPasskey();
+    const first = await sessionFor('first@example.com');
+    const second = await sessionFor('second@example.com');
+    expect((await register(phone, first)).status).toBe(200);
+    expect((await register(phone, second)).ok).toBe(false);
+    expect((await accountOf(second)).passkeys).toEqual([]);
   });
 
   it('takes each answer once', async () => {
@@ -210,17 +221,20 @@ describe('passkeys', () => {
     expect((await signIn(phone)).answer.status).toBe(401);
   });
 
-  it('is not for the address app reviewers use', async () => {
+  it('is not for the address app reviewers use, which is not offered one', async () => {
     const token = await sessionFor('review@example.com');
+    const review = {
+      REVIEW_EMAIL: 'review@example.com',
+      REVIEW_CODE: '246810',
+    };
     const response = await call(
       'GET',
       '/v1/auth/passkey/generate-register-options',
-      {
-        token,
-        env: { REVIEW_EMAIL: 'review@example.com', REVIEW_CODE: '246810' },
-      },
+      { token, env: review },
     );
     expect(response.status).toBe(403);
+    const account = await call('GET', '/v1/account', { token, env: review });
+    expect(await account.json<Account>()).not.toHaveProperty('passkeys');
   });
 
   it('is offered only where the server is set up for it', async () => {
@@ -236,10 +250,12 @@ describe('passkeys', () => {
       { env: without },
     );
     expect(refused.status).toBe(503);
-    for (const file of ['apple-app-site-association', 'assetlinks.json'])
-      expect(
-        (await call('GET', `/.well-known/${file}`, { env: without })).status,
-      ).toBe(404);
+    const files = await Promise.all(
+      ['apple-app-site-association', 'assetlinks.json'].map((file) =>
+        call('GET', `/.well-known/${file}`, { env: without }),
+      ),
+    );
+    expect(files.map(({ status }) => status)).toEqual([404, 404]);
   });
 
   it('tells Apple and Google which app this domain belongs with', async () => {
@@ -256,6 +272,10 @@ describe('passkeys', () => {
     const google = await call('GET', '/.well-known/assetlinks.json');
     expect(await google.json()).toMatchObject([
       {
+        relation: [
+          'delegate_permission/common.handle_all_urls',
+          'delegate_permission/common.get_login_creds',
+        ],
         target: {
           package_name: 'me.winterromp.navigator',
           sha256_cert_fingerprints: [FINGERPRINT],

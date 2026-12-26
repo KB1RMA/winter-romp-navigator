@@ -115,7 +115,12 @@ export const accountActions = {
     if (await signedIn(authClient.addPasskey)) await refresh();
   },
   removePasskey: async (id: string) => {
-    await signedIn((token) => accountApi.removePasskey(token, id));
+    await signedIn((token) => accountApi.removePasskey(token, id)).catch(
+      (error: unknown) => {
+        // Already removed, on another device. The list is out of date.
+        if (!(error instanceof ApiError) || error.status !== 404) throw error;
+      },
+    );
     await refresh();
   },
 

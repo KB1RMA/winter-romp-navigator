@@ -19,7 +19,7 @@ import {
   openProvider,
   startedInApp,
 } from './browser';
-import { isReviewAddress, requireCodeAllowance, sendSignInCode } from './codes';
+import { requireCodeAllowance, sendSignInCode } from './codes';
 import { emailSender } from './email';
 import {
   type AccountsApp,
@@ -225,9 +225,8 @@ signIn.get(
   signedIn,
   passkeysSetUp,
   async (c) => {
-    const { id, email } = c.var.user;
-    // Its code is written down in the stores' review notes, and a passkey would outlive it.
-    if (email && isReviewAddress(c.env, email))
+    const { id, email, reviewer } = c.var.user;
+    if (reviewer)
       throw fail(403, 'The address for app review cannot add a passkey');
     if ((await passkeysOf(c.env.DB, id)).length >= MAX_PASSKEYS)
       throw fail(409, 'Remove a passkey before adding another');
