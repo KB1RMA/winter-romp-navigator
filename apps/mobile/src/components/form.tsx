@@ -28,6 +28,8 @@ import { colors, showError } from './ui';
 // These draw SwiftUI controls on iOS and Material ones on Android.
 
 const LABEL_WIDTH = 116;
+/** Seen against a light card and a dark one. */
+const SWATCH_EDGE = '#868E96';
 const ios = Platform.OS === 'ios';
 
 export { Form, rowPadding, Section };
@@ -272,8 +274,8 @@ export const PrimaryButton = (action: Action) => {
         textStyle={{
           fontSize: 17,
           fontWeight: '600',
-          // Material greys the button out but leaves a color set here as it is.
-          color: blocked && !ios ? colors.muted : '#FFFFFF',
+          // Material picks its own, which suits its light or dark button and greys out.
+          ...(ios ? { color: '#FFFFFF' } : {}),
         }}
         modifiers={ios ? [frame({ maxWidth: Infinity })] : []}
       >
@@ -304,10 +306,10 @@ export const ActionRow = ({
   const color = blocked
     ? colors.muted
     : danger
-      ? colors.danger
+      ? colors.dangerText
       : opens
         ? colors.text
-        : colors.forest;
+        : colors.accent;
 
   return (
     <ListItem
@@ -353,7 +355,7 @@ export const ActionRow = ({
                   height: 18,
                   borderRadius: 5,
                   borderWidth: 1,
-                  borderColor: colors.muted,
+                  borderColor: SWATCH_EDGE,
                   backgroundColor: swatch,
                 }}
               >
