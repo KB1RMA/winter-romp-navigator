@@ -5,6 +5,8 @@ import { places } from '@/model/trailMap';
 export const PLACES = places.features.map(({ properties, geometry }) => ({
   id: properties.id,
   name: properties.name,
+  notes: properties.notes,
+  unconfirmed: properties.unconfirmed,
   point: geometry.coordinates,
 }));
 

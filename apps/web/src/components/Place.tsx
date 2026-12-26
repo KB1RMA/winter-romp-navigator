@@ -206,8 +206,11 @@ const Add = ({
 
 export const Place = ({ id }: { id: string }) => {
   const now = useNow();
-  const { obstacles, photos, error, reload } = useReports();
-  const obstacle = obstacles?.find((candidate) => candidate.id === id);
+  const { obstacles, points, photos, error, reload } = useReports();
+  // A place left off the obstacles, such as a parking area, can still be reported on.
+  const obstacle =
+    obstacles?.find((candidate) => candidate.id === id) ??
+    points?.find((candidate) => candidate.id === id);
 
   return (
     <Panel

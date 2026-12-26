@@ -1,8 +1,10 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useState } from 'react';
+import { placeObstacleId } from '@romp/shared';
 import { formatMiles, lengthMiles } from '@/model/geo';
 import { trails } from '@/model/trailMap';
 import { Panel } from '../components/ui';
+import { PLACES } from '../places';
 
 const ALL = trails.features
   .map(({ properties, geometry }) => ({
@@ -10,6 +12,8 @@ const ALL = trails.features
     miles: lengthMiles(geometry.coordinates),
   }))
   .sort((a, b) => a.name.localeCompare(b.name));
+
+const POINTS = [...PLACES].sort((a, b) => a.name.localeCompare(b.name));
 
 const Trails = () => {
   const [search, setSearch] = useState('');
@@ -27,6 +31,25 @@ const Trails = () => {
           }}
         />
       </label>
+      <h3>Points of interest</h3>
+      <ul className="list">
+        {POINTS.filter(({ name }) => name.toLowerCase().includes(wanted)).map(
+          (place) => (
+            <li key={place.id}>
+              <Link
+                to="/places/$placeId"
+                params={{ placeId: placeObstacleId(place.id) }}
+              >
+                <b>{place.name}</b>
+                {place.unconfirmed ? (
+                  <span className="muted">may not be there</span>
+                ) : null}
+              </Link>
+            </li>
+          ),
+        )}
+      </ul>
+      <h3>Trails</h3>
       <ul className="list">
         {ALL.filter(({ name }) => name.toLowerCase().includes(wanted)).map(
           (trail) => (
