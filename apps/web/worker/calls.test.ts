@@ -5,10 +5,7 @@ import { forwardCall } from './calls.ts';
 const SITE = 'https://map.example';
 const COOKIE = 'other=1; __Secure-better-auth.session_token=abc.def%3D';
 
-const send = async (
-  path: string,
-  { method = 'GET', headers = {} as Record<string, string> } = {},
-) => {
+const send = async (path: string, { method = 'GET', headers = {} } = {}) => {
   const passed: Request[] = [];
   const response = await forwardCall(
     new Request(`${SITE}${path}`, { method, headers }),

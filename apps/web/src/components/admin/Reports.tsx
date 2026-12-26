@@ -1,0 +1,95 @@
+import type { FlaggedReport } from '@romp/shared';
+import { useState } from 'react';
+import { conditionLabel, reportAge } from '@/model/reports';
+import { call } from '../../api';
+import { obstacleTitle } from '../../places';
+import { useAction, useNow, useResource } from '../../useResource';
+import { Photo } from '../Photo';
+import { ConfirmButton, Failure, Problem, Waiting } from '../ui';
+
+const Item = ({
+  report,
+  now,
+  onChange,
+}: {
+  report: FlaggedReport;
+  now: number;
+  onChange: () => void;
+}) => {
+  const { busy, problem, run } = useAction();
+  const path = `/organizer/reports/${report.id}`;
+
+  return (
+    <li className="card">
+      <h3>{obstacleTitle(report.obstacleId, report.obstacleName)}</h3>
+      <p className="muted">{`${conditionLabel(report.condition)} · ${reportAge(report.at, now)}`}</p>
+      {report.note ? <p>{report.note}</p> : null}
+      {report.photo ? <Photo path={`${path}/photo`} /> : null}
+      {report.flags > 0 ? (
+        <p className="warning">{`Flagged ${String(report.flags)} times${report.flagged ? '. Its note and photo are hidden.' : ''}`}</p>
+      ) : null}
+      <div className="row">
+        {report.flags > 0 ? (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              run(() => call('POST', `${path}/keep`).then(onChange));
+            }}
+          >
+            Keep
+          </button>
+        ) : null}
+        <ConfirmButton
+          label="Remove"
+          disabled={busy}
+          onConfirm={() => {
+            run(() => call('DELETE', path).then(onChange));
+          }}
+        />
+      </div>
+      <Failure message={problem} />
+    </li>
+  );
+};
+
+export const Reports = () => {
+  const now = useNow();
+  const [flaggedOnly, setFlaggedOnly] = useState(false);
+  const { data, error, reload } = useResource(
+    'admin-reports',
+    () => call<FlaggedReport[]>('GET', '/organizer/reports/all'),
+    60_000,
+  );
+  if (!data)
+    return error ? <Problem error={error} onRetry={reload} /> : <Waiting />;
+  const shown = flaggedOnly ? data.filter(({ flags }) => flags > 0) : data;
+
+  return (
+    <>
+      {error ? <Failure message="Can't update right now." /> : null}
+      <div className="row">
+        <button
+          type="button"
+          aria-pressed={!flaggedOnly}
+          onClick={() => {
+            setFlaggedOnly(false);
+          }}
+        >{`All (${String(data.length)})`}</button>
+        <button
+          type="button"
+          aria-pressed={flaggedOnly}
+          onClick={() => {
+            setFlaggedOnly(true);
+          }}
+        >{`Flagged (${String(data.filter(({ flags }) => flags > 0).length)})`}</button>
+      </div>
+      {shown.length === 0 ? <p>Nothing to review.</p> : null}
+      <ul className="cards">
+        {shown.map((report) => (
+          <Item key={report.id} report={report} now={now} onChange={reload} />
+        ))}
+      </ul>
+    </>
+  );
+};

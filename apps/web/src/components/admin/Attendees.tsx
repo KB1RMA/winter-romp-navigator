@@ -1,0 +1,249 @@
+import type {
+  ImportSummary,
+  PendingUser,
+  RegistrationDetails,
+  RegistrationEntry,
+} from '@romp/shared';
+import { useState } from 'react';
+import { readRegistrations } from '../../../../api/scripts/registrations-csv';
+import { call } from '../../api';
+import { useAccount } from '../../useAccount';
+import { useAction, useResource } from '../../useResource';
+import { ConfirmButton, Failure, Problem, Waiting } from '../ui';
+
+const Request = ({
+  request,
+  registrations,
+  onChange,
+}: {
+  request: PendingUser;
+  registrations: RegistrationDetails[];
+  onChange: () => void;
+}) => {
+  const { busy, problem, run } = useAction();
+  const [registration, setRegistration] = useState('');
+  const path = `/admin/access-requests/${encodeURIComponent(request.userId)}`;
+
+  return (
+    <li className="card">
+      <h3>{request.name}</h3>
+      <p className="muted">
+        {[request.email ?? 'No email address', request.status].join(' · ')}
+      </p>
+      {request.message ? <p>{request.message}</p> : null}
+      {request.status === 'approved' ? null : (
+        <label>
+          Link to a registration
+          <select
+            value={registration}
+            onChange={(event) => {
+              setRegistration(event.target.value);
+            }}
+          >
+            <option value="">None: I vouch for them</option>
+            {registrations.map((entry) => (
+              <option key={entry.id} value={entry.id}>
+                {`${entry.name} · ${entry.vehicle}`}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <div className="row">
+        {request.status === 'approved' ? null : (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              const body = registration
+                ? { registrationId: Number(registration) }
+                : {};
+              run(() =>
+                call('POST', `${path}/approve`, { body }).then(onChange),
+              );
+            }}
+          >
+            Approve
+          </button>
+        )}
+        {request.status === 'declined' ? null : (
+          <ConfirmButton
+            label="Decline"
+            disabled={busy}
+            onConfirm={() => {
+              run(() => call('POST', `${path}/decline`).then(onChange));
+            }}
+          />
+        )}
+      </div>
+      <Failure message={problem} />
+    </li>
+  );
+};
+
+/** The same file and rules as `npm run registrations`: only the listed columns leave the browser. */
+const Import = ({ year, onDone }: { year: number; onDone: () => void }) => {
+  const { busy, problem, run } = useAction();
+  const [file, setFile] = useState<{
+    entries: RegistrationEntry[];
+    problems: string[];
+    summary: ImportSummary;
+  } | null>(null);
+  const [done, setDone] = useState(false);
+  const send = (entries: RegistrationEntry[], dryRun: boolean) =>
+    call<ImportSummary>('POST', '/admin/registrations/import', {
+      body: { year, entries, dryRun },
+    });
+
+  return (
+    <div className="stack card">
+      <h3>{`Import registrations for ${String(year)}`}</h3>
+      <p className="warning">
+        Import real entries only once the organizer has agreed to share them.
+      </p>
+      <label>
+        The form&apos;s CSV export
+        <input
+          type="file"
+          accept=".csv,text/csv"
+          disabled={busy}
+          onChange={(event) => {
+            const [chosen] = event.target.files ?? [];
+            setFile(null);
+            setDone(false);
+            if (!chosen) return;
+            run(async () => {
+              const { entries, problems } = readRegistrations(
+                await chosen.text(),
+              );
+              setFile({
+                entries,
+                problems,
+                summary: await send(entries, true),
+              });
+            });
+          }}
+        />
+      </label>
+      {file ? (
+        <>
+          {file.problems.map((text) => (
+            <p key={text} className="warning">{`Skipped. ${text}`}</p>
+          ))}
+          <p>{`${String(file.summary.added)} new, ${String(file.summary.updated)} changed, ${String(file.summary.unchanged)} the same. ${String(file.summary.missing)} saved before but not in this file, which stay.`}</p>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              run(async () => {
+                await send(file.entries, false);
+                setFile(null);
+                setDone(true);
+                onDone();
+              });
+            }}
+          >
+            Import
+          </button>
+        </>
+      ) : null}
+      {done ? <p role="status">Imported.</p> : null}
+      <Failure message={problem} />
+    </div>
+  );
+};
+
+const Registration = ({
+  entry,
+  onChange,
+}: {
+  entry: RegistrationDetails;
+  onChange: () => void;
+}) => {
+  const { busy, problem, run } = useAction();
+
+  return (
+    <li className="card">
+      <h3>{entry.name}</h3>
+      <p className="muted">
+        {[entry.email, entry.vehicle, `Party of ${String(entry.partySize)}`]
+          .filter(Boolean)
+          .join(' · ')}
+      </p>
+      {entry.users.map((user) => (
+        <div key={user.id} className="row">
+          <span>{`${user.email ?? 'No email address'} (${user.via === 'email' ? 'same address' : 'linked by hand'})`}</span>
+          {user.via === 'administrator' ? (
+            <ConfirmButton
+              label="Unlink"
+              disabled={busy}
+              onConfirm={() => {
+                run(() =>
+                  call(
+                    'DELETE',
+                    `/admin/registrations/${String(entry.id)}/links/${encodeURIComponent(user.id)}`,
+                  ).then(onChange),
+                );
+              }}
+            />
+          ) : null}
+        </div>
+      ))}
+      <Failure message={problem} />
+    </li>
+  );
+};
+
+export const Attendees = () => {
+  const account = useAccount();
+  const { data, error, reload } = useResource('admin-attendees', () =>
+    Promise.all([
+      call<PendingUser[]>('GET', '/admin/access-requests'),
+      call<RegistrationDetails[]>('GET', '/admin/registrations'),
+    ]),
+  );
+  const [search, setSearch] = useState('');
+  if (!data)
+    return error ? <Problem error={error} onRetry={reload} /> : <Waiting />;
+  const [requests, registrations] = data;
+  const wanted = search.trim().toLowerCase();
+  const found = registrations.filter(({ name, email, vehicle }) =>
+    `${name} ${email} ${vehicle}`.toLowerCase().includes(wanted),
+  );
+
+  return (
+    <>
+      <h2>Requests to join</h2>
+      {requests.length === 0 ? <p>Nobody has asked.</p> : null}
+      <ul className="cards">
+        {requests.map((request) => (
+          <Request
+            key={request.userId}
+            request={request}
+            registrations={registrations}
+            onChange={reload}
+          />
+        ))}
+      </ul>
+      <h2>{`Registrations (${String(registrations.length)})`}</h2>
+      {account.data ? (
+        <Import year={account.data.year} onDone={reload} />
+      ) : null}
+      <label>
+        Search
+        <input
+          type="search"
+          value={search}
+          onChange={(event) => {
+            setSearch(event.target.value);
+          }}
+        />
+      </label>
+      <ul className="cards">
+        {found.map((entry) => (
+          <Registration key={entry.id} entry={entry} onChange={reload} />
+        ))}
+      </ul>
+    </>
+  );
+};
