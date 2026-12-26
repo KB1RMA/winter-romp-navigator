@@ -86,7 +86,7 @@ export const ElevationChart = ({
               cy={y(heights[0].feet)}
               r={6}
               fill={colors.orange}
-              stroke={colors.card}
+              stroke={colors.onFill}
               strokeWidth={2}
             />
           ) : null}

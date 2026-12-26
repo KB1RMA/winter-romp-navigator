@@ -15,6 +15,7 @@ import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardTop } from '../hooks/useKeyboardTop';
 import type { FormProps, SectionProps } from './formContainers';
+import { BRAND_COLOR } from './colors';
 import { colors } from './ui';
 
 // `FieldGroup` only knows its own section component. It takes a wrapper, such as
@@ -67,8 +68,8 @@ const FormList = ({ children }: FormProps) => {
 };
 
 export const Form = ({ children }: FormProps) => (
-  // Always light, like the rest of the app. Android would follow the phone's dark theme.
-  <Host style={{ flex: 1 }} colorScheme="light" seedColor={colors.forest}>
+  // Material builds its own light and dark colors from this one.
+  <Host style={{ flex: 1 }} seedColor={BRAND_COLOR}>
     <FormList>{children}</FormList>
   </Host>
 );

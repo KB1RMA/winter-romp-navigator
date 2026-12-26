@@ -199,7 +199,7 @@ const styles = StyleSheet.create({
   message: {
     fontSize: 17,
     fontWeight: '600',
-    color: colors.card,
+    color: colors.onFill,
     textAlign: 'center',
   },
   clear: { backgroundColor: 'transparent' },
@@ -221,5 +221,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
-  fact: { fontSize: 14, fontWeight: '600', color: colors.card },
+  fact: { fontSize: 14, fontWeight: '600', color: colors.onFill },
 });

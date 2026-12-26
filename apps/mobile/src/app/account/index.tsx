@@ -1,7 +1,7 @@
 import { accountActions } from '@/actions/accountActions';
 import { type Account, isRelay, PROVIDER_NAMES } from '@romp/shared';
 import { router } from 'expo-router';
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import {
   ActionRow,
   Form,
@@ -10,6 +10,7 @@ import {
   PrimaryButton,
   Section,
 } from '@/components/form';
+import { CloseAccountButton } from '@/components/HeaderButtons';
 import { showError } from '@/components/ui';
 import { useAccount } from '@/hooks/useAccount';
 import { useSignInOptions } from '@/hooks/useSignInOptions';
@@ -153,7 +154,7 @@ const confirmDelete = () => {
   );
 };
 
-export default function AccountScreen() {
+const AccountContent = () => {
   const { account, ended, signedIn } = useAccount();
 
   if (!account && signedIn)
@@ -229,5 +230,17 @@ export default function AccountScreen() {
         )}
       </Section>
     </Form>
+  );
+};
+
+export default function AccountScreen() {
+  return (
+    <>
+      {/* Android already shows a back arrow here, which does the same. */}
+      {Platform.OS === 'android' && router.canGoBack() ? null : (
+        <CloseAccountButton />
+      )}
+      <AccountContent />
+    </>
   );
 }

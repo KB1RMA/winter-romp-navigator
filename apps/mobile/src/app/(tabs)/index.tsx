@@ -1,11 +1,11 @@
 import type { CameraRef } from '@maplibre/maplibre-react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   router,
   useIsFocused,
   useLocalSearchParams,
   usePathname,
 } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,6 +17,7 @@ import {
 } from '@/actions/locationActions';
 import { showAllTrails, useMapPadding } from '@/components/BaseMap';
 import { CornerCompass } from '@/components/Compass';
+import { Icon } from '@/components/Icon';
 import { KeepScreenOn } from '@/components/KeepScreenOn';
 import { LayerPicker } from '@/components/LayerPicker';
 import { MapFrame } from '@/components/MapFrame';
@@ -28,7 +29,15 @@ import { SimulationBanner } from '@/components/SimulationBanner';
 import { TrailMap } from '@/components/TrailMap';
 import { TrailSheet } from '@/components/TrailSheet';
 import { UnfinishedReport } from '@/components/UnfinishedReport';
-import { Body, Button, Card, colors, showError } from '@/components/ui';
+import {
+  Body,
+  Button,
+  Card,
+  colors,
+  pressedStyle,
+  ripple,
+  showError,
+} from '@/components/ui';
 import { useLive } from '@/hooks/liveContext';
 import { useBackCloses } from '@/hooks/useBackCloses';
 import { useAppState } from '@/hooks/useAppState';
@@ -280,6 +289,11 @@ export default function MapScreen() {
 
   return (
     <>
+      {/* The map looks the same in dark mode, so the clock over it must not turn light.
+          Beside an open panel, the clock is over that instead. */}
+      {focused && !(controls === 'beside' && panelOpen) ? (
+        <StatusBar style="dark" />
+      ) : null}
       {tablet || sharingUntil || recordingId ? <KeepScreenOn /> : null}
       <MapFrame
         open={overlayOpen}
@@ -367,18 +381,19 @@ export default function MapScreen() {
                   setTrail(null);
                   setObstacleId(null);
                 }}
+                android_ripple={ripple}
                 style={({ pressed }) => [
                   styles.status,
                   styles.statusButton,
                   { top: insets.top + 8 },
-                  pressed && { opacity: 0.7 },
+                  pressed && pressedStyle,
                 ]}
               >
                 {status}
-                <Ionicons
-                  name={groupOpen ? 'chevron-up' : 'chevron-down'}
+                <Icon
+                  name={groupOpen ? 'chevronUp' : 'chevronDown'}
                   size={18}
-                  color={colors.forest}
+                  color={colors.accent}
                 />
               </Pressable>
             ) : group ? (
@@ -405,7 +420,7 @@ export default function MapScreen() {
         tools={
           <>
             <RoundButton
-              icon="car-sport"
+              icon="car"
               label="Driving view"
               onPress={() => {
                 openDrive();
@@ -429,7 +444,7 @@ export default function MapScreen() {
               }}
             />
             <RoundButton
-              icon="scan"
+              icon="area"
               label="Show all trails"
               onPress={() => {
                 stopFollowing();
@@ -572,7 +587,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
-  statusButton: { minHeight: 48, borderRadius: 24 },
+  statusButton: { minHeight: 48, borderRadius: 24, overflow: 'hidden' },
   trailActions: { flexDirection: 'row', gap: 8 },
   trailAction: { flex: 1 },
   statusText: { fontSize: 15, fontWeight: '600', color: colors.text },
