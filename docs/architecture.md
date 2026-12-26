@@ -124,7 +124,7 @@ The layer picker holds what people change while looking at a map: flat or 3D, th
 
 ## Trail list and drive history
 
-The Trails tab lists every trail, and `/trail/<id>` shows one: its facts and profile, what people reported along it, the years it was driven and which yearly maps had it. `npm run trails` puts `mapYears`, `formerNames` and `rerouted` on each trail by comparing lines, so a first year is the first map we have that shows it, not the year it was cut.
+The Trails tab lists the points of interest and every trail. `/poi/<id>` shows a point of interest with its own conditions and photos, and `/trail/<id>` shows a trail: its facts and profile, what people reported on it, the points of interest it passes, the years it was driven and which yearly maps had it. `npm run trails` puts `mapYears`, `formerNames` and `rerouted` on each trail by comparing lines, so a first year is the first map we have that shows it, not the year it was cut.
 
 `model/driven.ts` works out what was driven. While the driving view is open, or location is shared or recorded, positions near the trails are saved as crumbs: a place and the line of travel. A trail counts for a year when crumbs heading along it cover three quarters of it, so crossing one does not. Recorded tracks count too, and people can switch a year on by hand. Only the crumbs and those switches are saved, on the device. Nothing is sent, and the Trails tab can forget the crumbs.
 

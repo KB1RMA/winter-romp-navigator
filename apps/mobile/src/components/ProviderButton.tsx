@@ -2,7 +2,14 @@ import { RNHostView } from '@expo/ui';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type Provider, PROVIDER_NAMES } from '@romp/shared';
 import { type ReactNode, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  useColorScheme,
+} from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { showError } from './ui';
 
@@ -30,17 +37,23 @@ const GoogleLogo = () => (
   </Svg>
 );
 
+type Look = {
+  background: string;
+  border: string;
+  text: string;
+  logo: ReactNode;
+};
+
+const apple = (background: string, text: string): Look => ({
+  background,
+  border: background,
+  text,
+  logo: <Ionicons name="logo-apple" size={LOGO} color={text} />,
+});
+
 /** Each company's own colors, as its rules for these buttons ask. */
-const LOOKS: Record<
-  Provider,
-  { background: string; border: string; text: string; logo: ReactNode }
-> = {
-  apple: {
-    background: '#000000',
-    border: '#000000',
-    text: '#FFFFFF',
-    logo: <Ionicons name="logo-apple" size={LOGO} color="#FFFFFF" />,
-  },
+const LOOKS: Record<Provider, Look> = {
+  apple: apple('#000000', '#FFFFFF'),
   google: {
     background: '#FFFFFF',
     border: '#747775',
@@ -55,6 +68,9 @@ const LOOKS: Record<
   },
 };
 
+/** Apple asks for its white button on a dark background. */
+const APPLE_ON_DARK = apple('#FFFFFF', '#000000');
+
 /** "Continue with Google" and so on, as a row in a `Form`. */
 export const ProviderButton = ({
   provider,
@@ -64,7 +80,9 @@ export const ProviderButton = ({
   onPress: () => Promise<unknown>;
 }) => {
   const [busy, setBusy] = useState(false);
-  const { background, border, text, logo } = LOOKS[provider];
+  const dark = useColorScheme() === 'dark';
+  const { background, border, text, logo } =
+    provider === 'apple' && dark ? APPLE_ON_DARK : LOOKS[provider];
   const label = `Continue with ${PROVIDER_NAMES[provider]}`;
 
   const run = () => {

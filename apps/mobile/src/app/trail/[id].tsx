@@ -11,13 +11,14 @@ import {
   Section,
   SwitchRow,
 } from '@/components/form';
+import { reportsPage } from '@/components/reportsPage';
 import { TrailProfile } from '@/components/TrailProfile';
 import { useDriven } from '@/hooks/useDriven';
 import { useNow } from '@/hooks/useNow';
 import { useReports } from '@/hooks/useReports';
-import { visitsTo } from '@/model/alongTrail';
 import { formatMiles, lengthMiles } from '@/model/geo';
-import { obstacleName } from '@/model/obstacles';
+import { type Obstacle, obstacleName } from '@/model/obstacles';
+import { alongTrail } from '@/model/pointsOfInterest';
 import { describeReport } from '@/model/reports';
 import {
   describeAdded,
@@ -28,52 +29,69 @@ import { history } from '@/model/trailHistory';
 import { type TrailProperties, trails } from '@/model/trailMap';
 import { trailNetwork } from '@/model/trailNetwork';
 
-/** How far from a trail's line something on it can be. */
-const ON_TRAIL_M = 30;
-
-/** What people reported along this trail, in the order the line passes it. */
-const Conditions = ({ id }: { id: string }) => {
-  const { obstacles } = useReports();
-  const now = useNow();
-  const trail = trailNetwork.trails.find((candidate) => candidate.id === id);
-  const along = trail
-    ? obstacles
-        .flatMap((obstacle) =>
-          visitsTo(trail, obstacle.point, ON_TRAIL_M)
-            .slice(0, 1)
-            .map(({ at }) => ({ obstacle, at })),
-        )
-        .sort((a, b) => a.at - b.at)
-    : [];
+const PlaceRow = ({ place, now }: { place: Obstacle; now: number }) => {
+  const [latest] = place.reports;
 
   return (
-    <Section
-      title="Conditions and reports"
-      footer="Each report is one person's opinion at the time. It never means that a trail is open or safe."
-    >
-      {along.length === 0 ? (
-        <Paragraph muted>Nothing has been reported on this trail.</Paragraph>
-      ) : (
-        along.map(({ obstacle }) => {
-          const [latest] = obstacle.reports;
+    <ActionRow
+      label={obstacleName(trailNetwork, place)}
+      detail={[
+        place.unconfirmed ? 'May not be there' : null,
+        latest ? describeReport(latest, now) : 'No reports yet',
+      ]
+        .filter(Boolean)
+        .join(' · ')}
+      opens
+      onPress={() => {
+        router.push(reportsPage(place));
+      }}
+    />
+  );
+};
 
-          return (
-            <ActionRow
-              key={obstacle.id}
-              label={obstacleName(trailNetwork, obstacle)}
-              detail={latest ? describeReport(latest, now) : 'No reports yet'}
-              opens
-              onPress={() => {
-                router.push({
-                  pathname: '/obstacle/[id]',
-                  params: { id: obstacle.id },
-                });
-              }}
-            />
-          );
-        })
-      )}
-    </Section>
+/**
+ * What people reported on this trail itself, and the points of interest it passes, each in
+ * the order the line reaches them. A point of interest's conditions are its own.
+ */
+const Conditions = ({ id }: { id: string }) => {
+  const { obstacles, points } = useReports();
+  const now = useNow();
+  const trail = trailNetwork.trails.find((candidate) => candidate.id === id);
+  const spots = trail
+    ? alongTrail(
+        trail,
+        obstacles.filter(({ onMap }) => !onMap),
+      )
+    : [];
+  const passed = trail ? alongTrail(trail, points) : [];
+  const reportedNearby = passed.some(({ reports }) => reports.length > 0);
+  const footer =
+    "Each report is one person's opinion at the time. It never means that a trail is open or safe.";
+
+  return (
+    <>
+      <Section title="Conditions and reports" footer={footer}>
+        {spots.length === 0 ? (
+          <Paragraph muted>
+            {reportedNearby
+              ? 'See the points of interest here: there are reports on them.'
+              : 'Nothing has been reported on this trail.'}
+          </Paragraph>
+        ) : (
+          spots.map((spot) => <PlaceRow key={spot.id} place={spot} now={now} />)
+        )}
+      </Section>
+      {passed.length > 0 ? (
+        <Section
+          title="Points of interest here"
+          {...(reportedNearby ? { footer } : {})}
+        >
+          {passed.map((point) => (
+            <PlaceRow key={point.id} place={point} now={now} />
+          ))}
+        </Section>
+      ) : null}
+    </>
   );
 };
 

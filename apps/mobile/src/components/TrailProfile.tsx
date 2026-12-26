@@ -64,6 +64,10 @@ const styles = StyleSheet.create({
   profile: { gap: 4, marginTop: 6 },
   ends: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   end: { fontSize: 14, fontWeight: '700', color: colors.text },
-  facts: { fontSize: 16, color: colors.muted },
+  facts: {
+    fontSize: 16,
+    color: colors.muted,
+    fontVariant: ['tabular-nums'],
+  },
   small: { fontSize: 14, color: colors.muted },
 });
