@@ -26,6 +26,9 @@ type AccountSettings = {
    */
   REVIEW_EMAIL?: string;
   REVIEW_CODE?: string;
+
+  /** Addresses that may moderate, with commas between them. A secret: this repository is public. */
+  ADMIN_EMAILS?: string;
 };
 // Both names exist: the global one types handlers, the other types `cloudflare:workers`.
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- merging needs an interface

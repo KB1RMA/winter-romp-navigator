@@ -1,5 +1,6 @@
 import { createRemoteJWKSet } from 'jose';
 import { signedIn } from './access.ts';
+import { forwardCall, isCall } from './calls.ts';
 import { isForApi, toApi, visitorOf } from './members.ts';
 
 type Env = {
@@ -50,8 +51,23 @@ const serve = async (request: Request, env: Env) => {
     fixed ? 'private, max-age=31536000, immutable' : 'private, no-cache',
   );
   response.headers.set('X-Robots-Tag', 'noindex');
+  // Nobody else's page may frame this one and trick an administrator into pressing things.
+  response.headers.set('X-Frame-Options', 'DENY');
 
   return response;
+};
+
+/** For someone who may see the site: signing in, the site's calls to the API, or a file. */
+const open = async (request: Request, env: Env) => {
+  const { API: api } = env;
+  if (isCall(request))
+    return api
+      ? forwardCall(request, api)
+      : refuse(503, 'This site is not connected to the server yet.');
+
+  return api && isForApi(request)
+    ? api.fetch(toApi(request))
+    : serve(request, env);
 };
 
 const allowedByAccess = async (request: Request, env: Env) => {
@@ -65,7 +81,7 @@ const allowedByAccess = async (request: Request, env: Env) => {
 const forMembers = async (request: Request, env: Env, api: Fetcher) => {
   if (isForApi(request)) return api.fetch(toApi(request));
   const visitor = await visitorOf(request, api);
-  if (visitor === 'member') return serve(request, env);
+  if (visitor === 'member') return open(request, env);
   if (visitor === 'unknown')
     return refuse(503, 'Could not check your account. Try again in a minute.');
   if (visitor === 'stranger')
@@ -81,8 +97,8 @@ const forMembers = async (request: Request, env: Env, api: Fetcher) => {
 
 export default {
   fetch: async (request, env) => {
-    if (env.ACCESS_OFF === 'true') return serve(request, env);
-    if (await allowedByAccess(request, env)) return serve(request, env);
+    if (env.ACCESS_OFF === 'true') return open(request, env);
+    if (await allowedByAccess(request, env)) return open(request, env);
     if (env.MEMBERS === 'on' && env.API)
       return forMembers(request, env, env.API);
 

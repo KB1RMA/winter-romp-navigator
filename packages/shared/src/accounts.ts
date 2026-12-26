@@ -84,6 +84,9 @@ export type Account = {
   email: string | null;
   connections: Connection[];
   administrator: boolean;
+  /** Ids of their roles, and what those let them do. Missing from servers without roles. */
+  roles?: string[];
+  permissions?: Permission[];
   /** The event the registrations and request are for. */
   year: number;
   registrations: Registration[];
@@ -145,3 +148,20 @@ export type ImportSummary = {
 
 export const AddAdministrator = z.object({ email: EmailAddress });
 export type Administrator = { id: number; email: string; addedAt: number };
+
+/** One thing a role lets someone do. The rows in `permissions` are the same list. */
+export type Permission =
+  'moderate' | 'announce' | 'people' | 'roles' | 'simulate';
+export type Role = { id: string; name: string; permissions: Permission[] };
+/** Null id and time for those named in the server's settings, who stay. */
+export type RoleMember = {
+  id: number | null;
+  email: string;
+  role: string;
+  addedAt: number | null;
+};
+export type Roles = { roles: Role[]; members: RoleMember[] };
+export const GiveRole = z.object({
+  email: EmailAddress,
+  role: z.string().min(1).max(40),
+});

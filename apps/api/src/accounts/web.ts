@@ -102,7 +102,7 @@ ${c.req.header(MAP_HEADER) ? '<p><a href="/">Open the map</a></p>' : ''}
 ${button('sign-out', 'Sign out', 'quiet')}
 <h2>Delete your account</h2>
 <p>This deletes your address, your connections, your requests to join and all of your sessions right away. Phones signed in to it get no more notifications. It cannot be undone.</p>
-<p>Your group and your trail reports are kept apart from your account. To remove them, leave the group and delete the reports in the app first, or let them expire: see <a href="/privacy">Privacy</a>. What you gave the organizers to register for the event is theirs, and stays.</p>
+<p>Your group and your trail reports are kept apart from your account. To remove them, leave the group and delete the reports first, where you made them (the app or the website),, or let them expire: see <a href="/privacy">Privacy</a>. What you gave the organizers to register for the event is theirs, and stays.</p>
 ${button(
   'delete',
   'Delete my account',

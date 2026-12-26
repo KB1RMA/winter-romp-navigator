@@ -304,19 +304,30 @@ export const setPhoto = async (db: D1Database, id: string, bytes: number) => {
 };
 
 // Organizers
-export const flaggedReports = async (
+const forOrganizers = async (
   db: D1Database,
+  where: string,
+  order: string,
+  limit: number,
 ): Promise<FlaggedReport[]> => {
   const { results } = await db
     .prepare(
       `SELECT ${COLUMNS}, COALESCE(obstacles.name, '') AS obstacleName, ${FLAGS} AS flags
        FROM reports LEFT JOIN obstacles ON obstacles.id = obstacle_id
-       WHERE ${FLAGS} > 0 ORDER BY flags DESC, observed_at DESC LIMIT 100`,
+       ${where} ORDER BY ${order} LIMIT ?`,
     )
+    .bind(limit)
     .all<Row & { obstacleName: string; flags: number }>();
 
   return results.map(toReport);
 };
+
+export const flaggedReports = (db: D1Database) =>
+  forOrganizers(db, `WHERE ${FLAGS} > 0`, 'flags DESC, observed_at DESC', 100);
+
+/** Flagged ones first, so the limit never cuts them off, then newest. Hidden ones included. */
+export const everyReport = (db: D1Database) =>
+  forOrganizers(db, '', `${FLAGS} > 0 DESC, observed_at DESC`, SHOWN);
 
 /** Shows it again, whoever flags it from now on. */
 export const keepReport = (db: D1Database, id: string) =>

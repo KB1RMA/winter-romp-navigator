@@ -1,4 +1,4 @@
-import { isAllowedText, LANGUAGE_REFUSAL } from '@romp/shared';
+import { isAllowedText, LANGUAGE_REFUSAL, type Permission } from '@romp/shared';
 import type { Context } from 'hono';
 import { defineMiddleware } from 'hono/handler';
 import { mayAttend } from './accounts/access';
@@ -55,19 +55,21 @@ export const attendee = defineMiddleware<AttendeeApp>(async (c, next) => {
   await next();
 });
 
-/** An administrator's session, or the shared key. */
-export const organizer = defineMiddleware<App>(async (c, next) => {
-  // The key first, so that it works even while signing in is not set up.
-  if (!(await secretsMatch(bearer(c), c.env.ADMIN_TOKEN))) {
-    const session = hasSecret(c.env)
-      ? await authenticate(c.env, bearer(c))
-      : null;
-    if (!session?.user.administrator)
-      throw await wrongGuess(c, 'Wrong organizer key');
-  }
+/** The shared key, or the session of someone whose role permits this. */
+export const organizer = (permission: Permission) =>
+  defineMiddleware<App>(async (c, next) => {
+    // The key first, so that it works even while signing in is not set up.
+    if (!(await secretsMatch(bearer(c), c.env.ADMIN_TOKEN))) {
+      const session = hasSecret(c.env)
+        ? await authenticate(c.env, bearer(c))
+        : null;
+      // The same answer for anyone else, which the app takes to mean the key is wrong.
+      if (!session?.user.permissions.includes(permission))
+        throw await wrongGuess(c, 'Wrong organizer key');
+    }
 
-  await next();
-});
+    await next();
+  });
 
 /**
  * Each app makes up a random key and sends it with everything it reports or writes about

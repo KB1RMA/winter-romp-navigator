@@ -5,8 +5,10 @@ import {
   type Administrator,
   ApproveAccess,
   AskForAccess,
+  GiveRole,
   ImportRegistrations,
   PushDevice,
+  type Roles,
   type SignInOptions,
 } from '@romp/shared';
 import { Hono } from 'hono';
@@ -25,11 +27,11 @@ import { isReviewAddress } from './codes';
 import { eventYear } from './event-year';
 import {
   type AccountsApp,
-  administrator,
   currentUser,
   fail,
   organizerKey,
   parseBody,
+  permitted,
   signedIn,
 } from './http';
 import {
@@ -38,6 +40,7 @@ import {
   link,
   unlink,
 } from './registrations';
+import { addRole, ADMIN, allRoles, roleMembers } from './roles';
 import { deleteUser, endSession } from './sessions';
 import { signInOptions } from './sign-in';
 
@@ -94,14 +97,17 @@ accounts.put('/account/access-request', signedIn, async (c) => {
 });
 
 // Administrators
-accounts.get('/admin/access-requests', signedIn, administrator, async (c) =>
-  c.json(await accessRequests(c.env.DB)),
+accounts.get(
+  '/admin/access-requests',
+  signedIn,
+  permitted('people'),
+  async (c) => c.json(await accessRequests(c.env.DB)),
 );
 
 accounts.post(
   '/admin/access-requests/:userId/approve',
   signedIn,
-  administrator,
+  permitted('people'),
   async (c) => {
     const userId = c.req.param('userId');
     const { registrationId } = await parseBody(c, ApproveAccess);
@@ -121,7 +127,7 @@ accounts.post(
 accounts.post(
   '/admin/access-requests/:userId/decline',
   signedIn,
-  administrator,
+  permitted('people'),
   async (c) => {
     if (!(await answerRequest(c.env.DB, c.req.param('userId'), 'declined')))
       throw fail(404, 'Request not found');
@@ -130,14 +136,14 @@ accounts.post(
   },
 );
 
-accounts.get('/admin/registrations', signedIn, administrator, async (c) =>
+accounts.get('/admin/registrations', signedIn, permitted('people'), async (c) =>
   c.json(await allRegistrations(c.env.DB, eventYear())),
 );
 
 accounts.post(
   '/admin/registrations/import',
   signedIn,
-  administrator,
+  permitted('people'),
   async (c) => {
     const request = await parseBody(c, ImportRegistrations);
     if (request.year < eventYear())
@@ -150,7 +156,7 @@ accounts.post(
 accounts.put(
   '/admin/registrations/:id/links/:userId',
   signedIn,
-  administrator,
+  permitted('people'),
   async (c) => {
     const { id, userId } = c.req.param();
     if (!(await link(c.env.DB, userId, Number(id), eventYear())))
@@ -163,7 +169,7 @@ accounts.put(
 accounts.delete(
   '/admin/registrations/:id/links/:userId',
   signedIn,
-  administrator,
+  permitted('people'),
   async (c) => {
     const { id, userId } = c.req.param();
     await unlink(c.env.DB, userId, Number(id));
@@ -172,11 +178,67 @@ accounts.delete(
   },
 );
 
+// Roles
+accounts.get('/admin/roles', signedIn, permitted('roles'), async (c) => {
+  const [roles, members] = await Promise.all([
+    allRoles(c.env.DB),
+    roleMembers(c.env),
+  ]);
+
+  return c.json<Roles>({ roles, members });
+});
+
+accounts.post(
+  '/admin/roles/members',
+  signedIn,
+  permitted('roles'),
+  async (c) => {
+    const { email, role } = await parseBody(c, GiveRole);
+    // Its code never changes, and is written down in the stores' review notes.
+    if (isReviewAddress(c.env, email))
+      throw fail(409, 'The address for app review cannot have a role');
+    const added = await addRole(c.env.DB, email, role);
+    if (!added) throw fail(404, 'No such role');
+
+    return c.json(added, 201);
+  },
+);
+
+accounts.delete(
+  '/admin/roles/members/:id',
+  signedIn,
+  permitted('roles'),
+  async (c) => {
+    const found = await c.env.DB.prepare(
+      'SELECT email, role_id AS role FROM role_members WHERE id = ?',
+    )
+      .bind(Number(c.req.param('id')))
+      .first<{ email: string; role: string }>();
+    if (!found) throw fail(404, 'Not found');
+    // Or the last administrator could lock everyone out.
+    if (found.role === ADMIN && found.email === c.var.user.email)
+      throw fail(409, 'Another administrator has to remove your own role');
+    await c.env.DB.batch([
+      c.env.DB.prepare('DELETE FROM role_members WHERE id = ?').bind(
+        Number(c.req.param('id')),
+      ),
+      // Or a return to the previous version would give it back.
+      c.env.DB.prepare(
+        'DELETE FROM administrators WHERE email = ? AND ? = ?',
+      ).bind(found.email, found.role, ADMIN),
+    ]);
+
+    return c.body(null, 204);
+  },
+);
+
 // The organizer key
 accounts.get('/admin/administrators', organizerKey, async (c) => {
   const { results } = await c.env.DB.prepare(
-    'SELECT id, email, added_at AS addedAt FROM administrators ORDER BY email',
-  ).all<Administrator>();
+    'SELECT id, email, added_at AS addedAt FROM role_members WHERE role_id = ? ORDER BY email',
+  )
+    .bind(ADMIN)
+    .all<Administrator>();
 
   return c.json(results);
 });
@@ -186,21 +248,24 @@ accounts.post('/admin/administrators', organizerKey, async (c) => {
   // Its code never changes, and is written down in the stores' review notes.
   if (isReviewAddress(c.env, email))
     throw fail(409, 'The address for app review cannot be an administrator');
-  const added = await c.env.DB.prepare(
-    `INSERT INTO administrators (email, added_at) VALUES (?, ?)
-     ON CONFLICT (email) DO UPDATE SET email = excluded.email
-     RETURNING id, email, added_at AS addedAt`,
-  )
-    .bind(email, Date.now())
-    .first<Administrator>();
+  const added = await addRole(c.env.DB, email, ADMIN);
 
-  return c.json(added, 201);
+  return c.json(
+    added && { id: added.id, email: added.email, addedAt: added.addedAt },
+    201,
+  );
 });
 
 accounts.delete('/admin/administrators/:id', organizerKey, async (c) => {
-  await c.env.DB.prepare('DELETE FROM administrators WHERE id = ?')
-    .bind(Number(c.req.param('id')))
-    .run();
+  const id = Number(c.req.param('id'));
+  await c.env.DB.batch([
+    c.env.DB.prepare(
+      'DELETE FROM administrators WHERE email IN (SELECT email FROM role_members WHERE id = ? AND role_id = ?)',
+    ).bind(id, ADMIN),
+    c.env.DB.prepare(
+      'DELETE FROM role_members WHERE id = ? AND role_id = ?',
+    ).bind(id, ADMIN),
+  ]);
 
   return c.body(null, 204);
 });

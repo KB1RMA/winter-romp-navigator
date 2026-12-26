@@ -23,6 +23,7 @@
     "wrangler": "^4.177.0"
   },
   "dependencies": {
+    "@romp/shared": "0.0.0",
     "@tanstack/react-router": "^1.172.1",
     "@types/react": "~19.3.0",
     "jose": "^6.3.1",
