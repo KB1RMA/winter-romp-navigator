@@ -21,7 +21,7 @@ scripts          Turns GPX and older maps into the bundled map data
 
 Access has three levels: an event code for attendees, a token per group member, and one organizer key. Tokens are stored as hashes, and requests are rate-limited to slow down guessing.
 
-Members get updates over a WebSocket. Published groups and announcements are polled every 15 seconds, which is simpler and quick enough.
+Members get updates over a WebSocket. It sends the whole group when it opens and when anyone joins, leaves or changes something, and only one member's position when a truck moves, which is far more often. Published groups and announcements are polled every 15 seconds, which is simpler and quick enough.
 
 Positions are deleted after 12 hours and groups after 5 days. A truck counts as on the trails if its last position is under 15 minutes old and inside `TRAIL_BOUNDS`. The count covers only people sharing their location, so it is a minimum and not a safety check that everyone is out.
 
