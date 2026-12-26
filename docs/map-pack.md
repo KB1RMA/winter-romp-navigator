@@ -39,7 +39,7 @@ A download that fails, or that this version of the app cannot read, leaves the m
 
 ### Formats
 
-The pack says which format it has, and is stored as `map-v1.json`. A change that older apps cannot read gets a new number and a new file, and the old one stays published for as long as those apps are in use.
+The pack says which format it has, and is stored as `map-v1.json`. A change that older apps cannot read gets a new number and a new file. The server must then keep serving the old file to older apps, which send no format, for as long as they are in use.
 
 ## Publishing a map
 

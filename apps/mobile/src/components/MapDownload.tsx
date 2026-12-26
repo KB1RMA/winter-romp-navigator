@@ -1,4 +1,7 @@
+import { router, usePathname } from 'expo-router';
 import { syncMap } from '@/actions/mapActions';
+import { useAccount } from '@/hooks/useAccount';
+import { useAppState } from '@/hooks/useAppState';
 import { useMapData, useMapStatus } from '@/hooks/useMapData';
 import { ActionRow, InfoRow, Paragraph, Section } from './form';
 
@@ -6,6 +9,11 @@ import { ActionRow, InfoRow, Paragraph, Section } from './form';
 export const MapDownload = () => {
   const { builtAt, license } = useMapData();
   const { syncing, problem } = useMapStatus();
+  const { eventCode } = useAppState();
+  const { signedIn } = useAccount();
+  // That screen asks for both before showing this again, where there is nothing to open.
+  const onGetMap = usePathname() === '/get-map';
+  const needsAccess = !onGetMap && !(eventCode && signedIn);
 
   return (
     <Section
@@ -30,7 +38,13 @@ export const MapDownload = () => {
               ? 'Download the trail map'
               : 'Check for a newer map'
         }
-        onPress={syncMap}
+        onPress={
+          needsAccess
+            ? () => {
+                router.push('/get-map');
+              }
+            : syncMap
+        }
       />
     </Section>
   );

@@ -93,6 +93,15 @@ export const ReliefMap = ({
   const [paceLog, logPace] = useReducer(addPace, emptyPaceLog);
   const load = useDeviceLoad(measuring);
 
+  // A new map builds the scene again, so it is unbuilt until it says otherwise.
+  const [builtFrom, setBuiltFrom] = useState(builtAt);
+
+  if (builtFrom !== builtAt) {
+    setBuiltFrom(builtAt);
+    setStarts(0);
+    setProblem(null);
+  }
+
   return (
     <View style={[styles.frame, seamless && styles.clear]}>
       <ReliefScene

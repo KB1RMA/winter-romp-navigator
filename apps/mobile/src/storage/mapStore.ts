@@ -17,6 +17,19 @@ export type MapState = {
   problem: string | null;
 };
 
+/** Losing this only means downloading the same map again. */
+const readEtag = () => {
+  try {
+    return metaFile.exists
+      ? (JSON.parse(metaFile.textSync()) as { etag: string | null }).etag
+      : null;
+  } catch (error) {
+    console.warn('Could not read which map is saved', error);
+
+    return null;
+  }
+};
+
 const load = (): Pick<MapState, 'data' | 'etag'> => {
   try {
     if (packFile.exists) {
@@ -25,11 +38,8 @@ const load = (): Pick<MapState, 'data' | 'etag'> => {
         JSON.parse(packFile.textSync()) as MapPack,
         photoBounds,
       );
-      const etag = metaFile.exists
-        ? (JSON.parse(metaFile.textSync()) as { etag: string | null }).etag
-        : null;
 
-      return { data, etag };
+      return { data, etag: readEtag() };
     }
   } catch (error) {
     console.warn('Could not read the saved map', error);

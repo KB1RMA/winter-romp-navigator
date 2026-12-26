@@ -102,7 +102,11 @@ export default function MapScreen() {
     compass,
     onRegionIsChanging,
   } = useMapCompass(cameraRef);
-  const [trail, setTrail] = useState<TrailProperties | null>(null);
+  // By id, so that a new map's direction and warnings show at once.
+  const [trailId, setTrailId] = useState<string | null>(null);
+  const trail =
+    trails.features.find(({ properties }) => properties.id === trailId)
+      ?.properties ?? null;
 
   const { find, points } = useReports();
   const [obstacleId, setObstacleId] = useState<string | null>(null);
@@ -163,7 +167,7 @@ export default function MapScreen() {
   };
 
   const selectTrail = (selected: TrailProperties | null) => {
-    setTrail(selected);
+    setTrailId(selected?.id ?? null);
     setObstacleId(null);
     setShowLayers(false);
     setShowGroup(false);
@@ -194,7 +198,7 @@ export default function MapScreen() {
 
   const selectObstacle = (id: string) => {
     setObstacleId(id);
-    setTrail(null);
+    setTrailId(null);
     setShowLayers(false);
     setShowGroup(false);
   };
@@ -394,7 +398,7 @@ export default function MapScreen() {
                 onPress={() => {
                   setShowGroup(!showGroup);
                   setShowLayers(false);
-                  setTrail(null);
+                  setTrailId(null);
                   setObstacleId(null);
                 }}
                 android_ripple={ripple}

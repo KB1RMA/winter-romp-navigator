@@ -6,7 +6,7 @@
  *   npm run map:pull -w apps/web   in CI, or on a new computer
  */
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, renameSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -18,6 +18,8 @@ const FILES = [
   'romp-2023.geojson',
   'romp-drives.geojson',
 ];
+/** Not every map has these, so a missing one is not a failure. */
+const OPTIONAL = ['romp-traced.geojson', 'romp-license.txt'];
 
 const action = process.argv[2];
 if (action !== 'push' && action !== 'pull')
@@ -25,21 +27,44 @@ if (action !== 'push' && action !== 'pull')
 
 const DATA = fileURLToPath(new URL('../../../data/', import.meta.url));
 
-const copy = (verb, folder) => {
-  FILES.forEach((name) => {
-    execFileSync(
-      'npx',
-      [
-        'wrangler',
-        'r2',
-        'object',
-        verb,
-        `${BUCKET}/${name}`,
-        `--file=${join(folder, name)}`,
-        '--remote',
-      ],
-      { stdio: 'inherit' },
-    );
+const copy = (verb, folder, name) => {
+  execFileSync(
+    'npx',
+    [
+      'wrangler',
+      'r2',
+      'object',
+      verb,
+      `${BUCKET}/${name}`,
+      `--file=${join(folder, name)}`,
+      '--remote',
+    ],
+    { stdio: 'pipe' },
+  );
+  console.log(`${verb} ${name}`);
+};
+
+/** Only "no such file" may be passed over: any other failure could leave a stale one in use. */
+const fetchOptional = (folder, name) => {
+  try {
+    copy('get', folder, name);
+
+    return [name];
+  } catch (error) {
+    if (!`${error.stdout}${error.stderr}`.includes('key does not exist'))
+      throw error;
+    console.warn(`The bucket has no ${name}`);
+
+    return [];
+  }
+};
+
+const push = () => {
+  [
+    ...FILES,
+    ...OPTIONAL.filter((name) => existsSync(join(DATA, name))),
+  ].forEach((name) => {
+    copy('put', DATA, name);
   });
 };
 
@@ -52,8 +77,11 @@ const pull = () => {
   const arrivals = mkdtempSync(join(DATA, 'romp-pull-'));
 
   try {
-    copy('get', arrivals);
     FILES.forEach((name) => {
+      copy('get', arrivals, name);
+    });
+    const found = OPTIONAL.flatMap((name) => fetchOptional(arrivals, name));
+    [...FILES, ...found].forEach((name) => {
       renameSync(join(arrivals, name), join(DATA, name));
     });
   } finally {
@@ -61,5 +89,5 @@ const pull = () => {
   }
 };
 
-if (action === 'push') copy('put', DATA);
+if (action === 'push') push();
 else pull();

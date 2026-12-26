@@ -7,7 +7,7 @@
 //   data/romp-drives.geojson  recorded drives, used to check those directions
 //   data/elevation.*        public terrain from terrain.py, for grades
 //   data/romp-license.txt   the terms the map is shared under, if there are any
-// Without them it uses a made-up sample (for CI and new contributors).
+// Without them, or with ROMP_SAMPLE_MAP set, it uses a made-up sample (for CI and new contributors).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { tidyTrails } from './connect.mjs';
@@ -23,7 +23,7 @@ const CURRENT_YEAR = 2025;
 const path = (relative) => fileURLToPath(new URL(relative, import.meta.url));
 const read = (file) => readFileSync(file, 'utf8');
 const official = path('../data/romp.gpx');
-const useOfficial = existsSync(official);
+const useOfficial = !process.env.ROMP_SAMPLE_MAP && existsSync(official);
 // Set wherever the map goes out, so the made-up sample can never be published.
 if (process.env.ROMP_MAP_REQUIRED && !useOfficial)
   throw new Error('data/romp.gpx is missing, and the real map is needed here');

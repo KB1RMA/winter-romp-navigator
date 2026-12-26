@@ -145,7 +145,7 @@ Accept the rating App Store Connect calculates; these answers should give 4+.
 
 ## Screenshots
 
-PNG or JPEG without transparency, up to 10 for each size. **Use made-up names, trucks and group codes only**, and no real map until permission is granted (publish a pack made without `data/romp*`, which holds the sample map, to the test server).
+PNG or JPEG without transparency, up to 10 for each size. **Use made-up names, trucks and group codes only**, and no real map until permission is granted (run `npm run map:publish -- test --sample`, which replaces the map on the test server with the made-up one; publish the real one again afterwards).
 
 | Device           | Size (portrait) |
 | ---------------- | --------------- |
