@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import site from './index.ts';
@@ -71,7 +72,7 @@ test('reads one byte range, and leaves anything else alone', () => {
 });
 
 test('answers a range request for a video with that part', async () => {
-  const url = 'https://site.test/walkthrough.mp4';
+  const url = 'https://site.test/media/walkthrough.mp4';
   const part = await get(url, { Range: 'bytes=2-4' });
   assert.equal(part.status, 206);
   assert.equal(part.headers.get('Content-Range'), 'bytes 2-4/10');
@@ -100,4 +101,35 @@ test('has every file the landing page names', () => {
   names.forEach((name = '') => {
     assert.ok(existsSync(join(import.meta.dirname, '../public', name)), name);
   });
+});
+
+// A file cached for a year under an old name would never be fetched again.
+test('names each cached file after what is in it', () => {
+  const media = join(import.meta.dirname, '../public/media');
+  readdirSync(media).forEach((name) => {
+    const [stem = '', , extension = ''] = name.split('.');
+    const hash = createHash('sha256')
+      .update(readFileSync(join(media, name)))
+      .digest('hex')
+      .slice(0, 8);
+    assert.equal(name, `${stem}.${hash}.${extension}`);
+  });
+});
+
+test('does not let a browser keep a video that is missing', async () => {
+  const missing = {
+    fetch: () =>
+      Promise.resolve(
+        new Response('Not found', {
+          status: 404,
+          headers: { 'Cache-Control': 'public, max-age=31536000, immutable' },
+        }),
+      ),
+  } as unknown as Fetcher;
+  const response = await site.fetch(
+    new Request('https://site.test/media/gone.mp4'),
+    { ...env, ASSETS: missing },
+  );
+  assert.equal(response.status, 404);
+  assert.equal(response.headers.get('Cache-Control'), 'no-store');
 });

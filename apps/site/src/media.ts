@@ -26,6 +26,8 @@ export const video = async (request: Request, assets: Fetcher) => {
   });
   const headers = new Headers(found.headers);
   headers.set('Accept-Ranges', 'bytes');
+  // The year-long rule goes by path, so it lands on a missing file too. Never keep that.
+  if (found.status >= 400) headers.set('Cache-Control', 'no-store');
 
   const header = request.headers.get('Range');
   const condition = request.headers.get('If-Range');
