@@ -57,7 +57,13 @@ export const saveDevice = (
 const ADMINISTRATORS_ONLY = `AND session_id IN (
   SELECT "session"."id" FROM "session"
   JOIN "user" ON "user"."id" = "session"."userId" AND "user"."emailVerified" = 1
-  WHERE "user"."email" IN (${EMAILS_WITH_PERMISSION}))`;
+  WHERE "user"."email" IN (${EMAILS_WITH_PERMISSION})
+    AND "user"."id" NOT IN (SELECT user_id FROM notification_settings WHERE join_requests = 0))`;
+
+/** Leaves out phones whose signed-in owner turned news off. A signed-out phone still gets it. */
+const WANTING_NEWS = `AND (session_id IS NULL OR session_id NOT IN (
+  SELECT "session"."id" FROM "session"
+  JOIN notification_settings ON user_id = "session"."userId" AND news = 0))`;
 
 const devicesOn = async (
   env: Env,
@@ -65,7 +71,7 @@ const devicesOn = async (
   audience: Audience,
 ): Promise<PushDevice[]> => {
   const { results } = await env.DB.prepare(
-    `SELECT token, sandbox FROM devices WHERE platform = ? ${audience === 'administrators' ? ADMINISTRATORS_ONLY : ''}`,
+    `SELECT token, sandbox FROM devices WHERE platform = ? ${audience === 'administrators' ? ADMINISTRATORS_ONLY : WANTING_NEWS}`,
   )
     .bind(
       platform,

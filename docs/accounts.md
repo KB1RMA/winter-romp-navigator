@@ -152,21 +152,22 @@ Put the address in the secret `ADMIN_EMAILS`, as under [Roles](#roles). That per
 
 ## Data
 
-| Table                | Holds                                                                                 |
-| -------------------- | ------------------------------------------------------------------------------------- |
-| `user`               | Address, whether it is proven, and when they last used the app                        |
-| `account`            | Ways to sign in: the provider, and its permanent id for the person                    |
-| `passkey`            | Each passkey: id, public key, when it was added, and what kind it is                  |
-| `session`            | Each session, and its user                                                            |
-| `verification`       | Codes, encrypted, and sign-ins under way                                              |
-| `sent_codes`         | When codes were sent, by hashed address, to limit them                                |
-| `registrations`      | Year, the form's entry id, email, name, vehicle and party size                        |
-| `registration_links` | Users linked to a registration by an administrator                                    |
-| `vehicles`           | One per user: kind, year, model and color they drive                                  |
-| `join_requests`      | One per user and year: name, message, and whether it is pending, approved or declined |
-| `administrators`     | Email addresses                                                                       |
-| `settings`           | Whether access is open                                                                |
-| `devices.session_id` | Whose phone it is, so administrators can be notified                                  |
+| Table                   | Holds                                                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------- |
+| `user`                  | Address, whether it is proven, and when they last used the app                        |
+| `account`               | Ways to sign in: the provider, and its permanent id for the person                    |
+| `passkey`               | Each passkey: id, public key, when it was added, and what kind it is                  |
+| `session`               | Each session, and its user                                                            |
+| `verification`          | Codes, encrypted, and sign-ins under way                                              |
+| `sent_codes`            | When codes were sent, by hashed address, to limit them                                |
+| `registrations`         | Year, the form's entry id, email, name, vehicle and party size                        |
+| `registration_links`    | Users linked to a registration by an administrator                                    |
+| `vehicles`              | One per user: kind, year, model and color they drive                                  |
+| `join_requests`         | One per user and year: name, message, and whether it is pending, approved or declined |
+| `notification_settings` | What a user turned off. No row means everything is on                                 |
+| `administrators`        | Email addresses                                                                       |
+| `settings`              | Whether access is open                                                                |
+| `devices.session_id`    | Whose phone it is, so administrators can be notified                                  |
 
 The first four, and `passkey`, belong to the library. `test/auth-schema.test.ts` fails when an update of it needs a migration. An address that is not proven is stored as a placeholder ending in `.invalid`, which matches nobody.
 
@@ -206,6 +207,20 @@ Expected causes are another address, a typo, a passenger, or a sponsored driver.
 **Push is the first way to notify, and email is the backup.** Push reaches an administrator who signed in on a phone with notifications on. If no administrator has one, each gets an email. Neither says who asked. Requests wait in the list either way. Tapping the notification opens the list.
 
 Administrators also see how many are waiting, whether or not they were notified: on the app's map, the News tab and the Account screen, and on the website's map, menu and **People** tab. The website shows a browser notification too, while it is open and notifications are allowed. It does not push to a closed browser.
+
+## Notifications
+
+Everything is on until someone turns it off, under **Notifications** on the Account screen.
+
+| Notice           | Who can get it                        | How                                               |
+| ---------------- | ------------------------------------- | ------------------------------------------------- |
+| News             | Everyone with notifications turned on | Push                                              |
+| Requests to join | Those with the `people` permission    | Push, or email if none of them has a phone set up |
+| New sign-ups     | Those with the `people` permission    | Email, for each new account. It does not say who  |
+
+A phone that has signed out gets news again, because it no longer belongs to anyone.
+
+**Sign-up emails share the daily limit with sign-in codes**, one for each administrator. With Resend's 100 a day, turn them off before a day when many people will sign up.
 
 ## Roles
 

@@ -211,6 +211,7 @@ describe('signing in by email', () => {
     expect(account).toEqual({
       email: 'pat@example.com',
       connections: [],
+      notifications: { news: true, joinRequests: true, signUps: true },
       passkeys: [],
       administrator: false,
       roles: [],
@@ -975,5 +976,48 @@ describe('personal data', () => {
         eventYear(new Date(day)),
       ),
     ).toEqual([2027, 2027, 2027, 2028]);
+  });
+});
+
+describe('notifications', () => {
+  const told = () =>
+    sendEmail.mock.calls
+      .map(([email]) => email)
+      .filter(({ subject }) => subject === 'Someone signed up');
+  const choose = (token: string, body: unknown) =>
+    call('PUT', '/account/notifications', { token, body });
+
+  it('has everything on until it is turned off', async () => {
+    const { token, account } = await signIn('pat@example.com');
+    expect(account.notifications).toEqual({
+      news: true,
+      joinRequests: true,
+      signUps: true,
+    });
+    await choose(token, { news: false });
+    await choose(token, { signUps: false });
+    expect((await accountOf(token)).notifications).toEqual({
+      news: false,
+      joinRequests: true,
+      signUps: false,
+    });
+    expect((await choose(token, { news: 'no' })).status).toBe(400);
+  });
+
+  it('emails administrators who want it about each new account, once', async () => {
+    await addRole(env.DB, 'boss@example.com', ADMIN);
+    const quiet = await signInAdministrator('quiet@example.com');
+    await choose(quiet, { signUps: false });
+
+    // Sign-ins run the hook outside the request, so wait for it.
+    sendEmail.mockClear();
+    await signIn('new@example.com');
+    await vi.waitFor(() => {
+      expect(told().map(({ to }) => to)).toEqual(['boss@example.com']);
+    });
+    expect(JSON.stringify(told())).not.toContain('new@');
+
+    await signIn('new@example.com');
+    expect(told()).toHaveLength(1);
   });
 });

@@ -143,6 +143,23 @@ export type Registration = {
   partySize: number;
 };
 
+/** What an account wants to be told. Everything, until they say otherwise. */
+export type NotificationSettings = {
+  /** Announcements, by push. */
+  news: boolean;
+  /** For administrators: someone asked to join, by push or email. */
+  joinRequests: boolean;
+  /** For administrators: a new account, by email. */
+  signUps: boolean;
+};
+
+export const NotificationChanges = z.object({
+  news: z.boolean().optional(),
+  joinRequests: z.boolean().optional(),
+  signUps: z.boolean().optional(),
+});
+export type NotificationChanges = z.output<typeof NotificationChanges>;
+
 export const AskForAccess = z.object({
   name: z.string().trim().min(1).max(80),
   message: z.string().trim().max(300).default(''),
@@ -171,6 +188,8 @@ export type Account = {
   /** Ids of their roles, and what those let them do. Missing from servers without roles. */
   roles?: string[];
   permissions?: Permission[];
+  /** Missing from servers that cannot change them. */
+  notifications?: NotificationSettings;
   /** The event the registrations and request are for. */
   year: number;
   registrations: Registration[];

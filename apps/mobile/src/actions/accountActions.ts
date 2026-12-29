@@ -1,6 +1,7 @@
 import {
   type Account,
   describeVehicle,
+  type NotificationChanges,
   type Provider,
   type Vehicle,
 } from '@romp/shared';
@@ -183,6 +184,12 @@ export const accountActions = {
     );
     await setAccountState({ account });
     await adoptVehicle(account);
+  },
+  saveNotifications: async (changes: NotificationChanges) => {
+    const account = await signedIn((token) =>
+      accountApi.saveNotifications(token, changes),
+    );
+    await setAccountState({ account });
   },
   askForAccess: async (name: string, message: string) => {
     const account = await signedIn((token) =>
