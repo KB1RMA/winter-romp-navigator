@@ -19,8 +19,8 @@ const directionLabels: Record<TrailProperties['direction'], string | null> = {
 };
 
 /** As in the app: climbs are warm and descents blue. */
-const CLIMB = ['#8A9A83', '#F08C00', '#C92A2A'];
-const DESCENT = ['#8A9A83', '#339AF0', '#1C3FAA'];
+const CLIMB = ['#8A9A83', '#F08C00', 'var(--climbSteep)'];
+const DESCENT = ['#8A9A83', '#339AF0', 'var(--descentSteep)'];
 const MIN_RANGE_FT = 60;
 const WIDTH = 300;
 const HEIGHT = 72;
@@ -59,7 +59,7 @@ const Chart = ({
           <path
             key={from.at}
             d={`M${String(x(from.at))} ${String(y(from.feet))} L${String(x(to.at))} ${String(y(to.feet))} V${String(HEIGHT)} H${String(x(from.at))} Z`}
-            fill={(grade > 0 ? CLIMB : DESCENT)[steepness(grade)]}
+            style={{ fill: (grade > 0 ? CLIMB : DESCENT)[steepness(grade)] }}
             fillOpacity={0.85}
           />
         );

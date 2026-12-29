@@ -1,4 +1,4 @@
-import { NearbyFix, type Position } from '@romp/shared';
+import { NearbyFix, PALETTE, type Position } from '@romp/shared';
 import * as Crypto from 'expo-crypto';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
@@ -194,7 +194,7 @@ const syncUpdates = async () => {
       notificationBody: recordingId
         ? 'Open the app to stop recording.'
         : 'Your group can see your truck. Open the app to stop.',
-      notificationColor: '#1F3D2B',
+      notificationColor: PALETTE.forest.light,
     },
   });
 };

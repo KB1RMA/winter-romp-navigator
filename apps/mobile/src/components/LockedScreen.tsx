@@ -1,8 +1,8 @@
-import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAccount } from '@/hooks/useAccount';
 import { ApprovalSection } from './ApprovalSection';
-import { Form, Paragraph, PrimaryButton, Section } from './form';
+import { Form, Paragraph, Section } from './form';
+import { SignInChoices } from './SignInChoices';
 import { colors } from './ui';
 
 /** Stands in for the whole app until someone is let in. It hides the map, but does not protect it: see docs/accounts.md. */
@@ -22,14 +22,7 @@ export const LockedScreen = () => {
                 Sign in with the email address you registered with.
               </Paragraph>
             </Section>
-            <Section>
-              <PrimaryButton
-                label="Sign in"
-                onPress={() => {
-                  router.push('/account');
-                }}
-              />
-            </Section>
+            <SignInChoices />
           </>
         )}
       </Form>

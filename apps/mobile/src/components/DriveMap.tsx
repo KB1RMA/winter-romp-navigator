@@ -1,3 +1,4 @@
+import { PALETTE } from '@romp/shared';
 import {
   type CameraRef,
   GeoJSONSource,
@@ -26,7 +27,7 @@ import type { Fix } from '@/model/trailMatch';
 /** Positions arrive about once a second, so the map glides from each to the next. */
 const GLIDE_MS = 1_000;
 
-const TRUCK_COLOR = '#D9480F';
+const TRUCK_COLOR = PALETTE.orange.light;
 const OLD_COLOR = '#868E96';
 const PUCK = 76;
 

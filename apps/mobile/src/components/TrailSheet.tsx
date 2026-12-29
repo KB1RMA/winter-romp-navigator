@@ -1,3 +1,4 @@
+import { RADIUS } from '@romp/shared';
 import { useMapData } from '@/hooks/useMapData';
 import { StyleSheet, Text, View } from 'react-native';
 import { TrailProfile } from '@/components/TrailProfile';
@@ -42,7 +43,7 @@ export const TrailSheet = ({ trail }: { trail: TrailProperties }) => {
 const styles = StyleSheet.create({
   sheet: {
     backgroundColor: colors.card,
-    borderRadius: 14,
+    borderRadius: RADIUS.card,
     padding: 14,
     gap: 2,
   },

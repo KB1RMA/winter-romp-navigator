@@ -1,3 +1,4 @@
+import { PALETTE } from '@romp/shared';
 import { useMapData } from '@/hooks/useMapData';
 import {
   Camera,
@@ -104,7 +105,7 @@ export const BaseMap = ({
         {
           id: 'background',
           type: 'background',
-          paint: { 'background-color': '#3E4A3C' },
+          paint: { 'background-color': PALETTE.mapBackground.light },
         },
       ],
     }),

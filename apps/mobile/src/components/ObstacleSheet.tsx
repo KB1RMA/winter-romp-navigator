@@ -1,3 +1,4 @@
+import { RADIUS } from '@romp/shared';
 import { useMapData } from '@/hooks/useMapData';
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
@@ -128,7 +129,7 @@ export const ObstacleSheet = ({
 const styles = StyleSheet.create({
   sheet: {
     backgroundColor: colors.card,
-    borderRadius: 14,
+    borderRadius: RADIUS.card,
     padding: 14,
     gap: 4,
   },

@@ -1,3 +1,4 @@
+import { RADIUS } from '@romp/shared';
 import { useMapData } from '@/hooks/useMapData';
 import type { Condition } from '@romp/shared';
 import { useState } from 'react';
@@ -182,7 +183,7 @@ const styles = StyleSheet.create({
   choice: {
     flexGrow: 1,
     flexBasis: '30%',
-    borderRadius: 12,
+    borderRadius: RADIUS.button,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
