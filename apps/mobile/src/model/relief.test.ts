@@ -117,6 +117,13 @@ test('other trucks carry their age, and made-up ones say so', () => {
   assert.equal(found.length, 1);
   assert.equal(found[0]?.label, 'Alex\n12 min ago');
   assert.equal(found[0].stale, true);
+  // The vehicle is labeled apart, so a long one cannot crowd the age off the map.
+  const [driving] = otherTrucks(
+    [{ ...member, truck: '1995 Discovery, green' }],
+    now,
+  );
+  assert.equal(driving?.label, 'Alex\n12 min ago');
+  assert.equal(driving.vehicle, '1995 Discovery, green');
   assert.ok(
     practiceOthers([{ number: 2, lon: 0, lat: 0 }], 0).every(
       ({ simulated, label }) => simulated && label.startsWith('Practice'),

@@ -1,7 +1,7 @@
 import { describeVehicle, Vehicle } from '@romp/shared';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { draftFromRegistration } from './vehicle.ts';
+import { draftFromRegistration, maySuggestVehicle } from './vehicle.ts';
 
 const draft = (year: string, model: string, color: string) => ({
   kind: 'land-rover',
@@ -38,4 +38,14 @@ test('the longest description still fits what a group accepts', () => {
     color: 'y'.repeat(30),
   });
   assert.ok(describeVehicle(vehicle).length <= 80);
+});
+
+test('asks only where nothing is in progress', () => {
+  const idle = { sharing: false, recording: false };
+  assert.ok(maySuggestVehicle('/', idle));
+  assert.ok(maySuggestVehicle('/account', idle));
+  assert.ok(!maySuggestVehicle('/report/new', idle));
+  assert.ok(!maySuggestVehicle('/scan', idle));
+  assert.ok(!maySuggestVehicle('/', { ...idle, sharing: true }));
+  assert.ok(!maySuggestVehicle('/', { ...idle, recording: true }));
 });

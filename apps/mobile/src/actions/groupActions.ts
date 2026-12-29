@@ -139,6 +139,7 @@ export const groupActions = {
   keepGroup: (key: string, groupId: string) => api.keepGroup(key, groupId),
   removeGroup: (key: string, groupId: string) => api.removeGroup(key, groupId),
 
+  updateTruck: (truck: string) => api.updateTruck(currentSession(), truck),
   updateGroup: (changes: GroupUpdate) =>
     api.updateGroup(currentSession(), changes),
   leaveGroup: async () => {

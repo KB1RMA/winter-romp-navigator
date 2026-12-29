@@ -1,6 +1,5 @@
 import type { RegisteredUser, Role } from '@romp/shared';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
 import { Alert } from 'react-native';
 import { accountActions } from '@/actions/accountActions';
 import {
@@ -106,14 +105,8 @@ export default function PersonScreen() {
   const { userId } = useLocalSearchParams<{ userId: string }>();
   const users = useUsers();
   const roles = useRoles();
-  // A change is read back before the screen shows it, so it never shows a guess.
-  const [changed, setChanged] = useState<RegisteredUser[] | null>(null);
-  const data = changed ?? users.data;
+  const { data } = users;
   const user = data?.find((candidate) => candidate.userId === userId);
-
-  const reload = async () => {
-    setChanged(await accountActions.users());
-  };
 
   if (!user)
     return (
@@ -158,7 +151,8 @@ export default function PersonScreen() {
           <RoleRows
             user={{ ...user, email }}
             roles={roles.data.roles}
-            onChange={reload}
+            // A change is read back before the screen shows it, so it never shows a guess.
+            onChange={users.reload}
           />
         ) : roles.problem ? (
           <Section title="Roles">

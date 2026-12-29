@@ -1,6 +1,8 @@
 import type { PendingUser } from '@romp/shared';
 import { router } from 'expo-router';
 import { ActionRow, Form, Paragraph, Section } from '@/components/form';
+import { SignInSection } from '@/components/SignInSection';
+import { useAccount } from '@/hooks/useAccount';
 import { useAccessRequests } from '@/hooks/useAccessRequests';
 
 const RequestRow = ({ userId, name, email, message, status }: PendingUser) => (
@@ -25,8 +27,17 @@ const RequestRow = ({ userId, name, email, message, status }: PendingUser) => (
 
 export default function RequestsScreen() {
   const { data, problem } = useAccessRequests();
+  const { signedIn } = useAccount();
   const waiting = data?.filter(({ status }) => status === 'pending') ?? [];
   const answered = data?.filter(({ status }) => status !== 'pending') ?? [];
+
+  // A tapped notification can arrive after the sign-in has ended.
+  if (!signedIn)
+    return (
+      <Form>
+        <SignInSection />
+      </Form>
+    );
 
   return (
     <Form>

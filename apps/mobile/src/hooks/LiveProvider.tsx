@@ -33,8 +33,9 @@ const ACCESS_REQUESTS_POLL_MS = 30_000;
 
 /** Everything that arrives from the server while the app is open. */
 export const LiveProvider = ({ children }: { children: ReactNode }) => {
-  const { session, joinRequest, hiddenGroups, positionToClear } = useAppState();
-  const { signedIn, allowed } = useAccount();
+  const { session, joinRequest, hiddenGroups, positionToClear, profile } =
+    useAppState();
+  const { account, signedIn, allowed } = useAccount();
   const waiting = joinRequest?.status === 'pending';
   const foreground = useForeground();
   const [group, setGroup] = useState<GroupState | null>(null);
@@ -141,6 +142,37 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
       clearInterval(timer);
     };
   }, [waiting, allowed, foreground]);
+
+  // What the group shows for this truck, once it has arrived.
+  const shownTruck =
+    session && group?.code === session.code
+      ? group.members.find(({ id }) => id === session.memberId)?.truck
+      : undefined;
+  // Differs after a change, or after being let in with a request sent before one.
+  const truckToSend =
+    signedIn &&
+    account?.vehicle &&
+    shownTruck !== undefined &&
+    shownTruck !== profile.truck
+      ? profile.truck
+      : null;
+
+  useEffect(() => {
+    if (truckToSend === null || !foreground) return undefined;
+
+    const send = () => {
+      groupActions.updateTruck(truckToSend).catch(() => {
+        // Likely no signal: the next try sends it.
+      });
+    };
+
+    send();
+    const timer = setInterval(send, POLL_MS);
+
+    return () => {
+      clearInterval(timer);
+    };
+  }, [truckToSend, foreground]);
 
   // Sharing stopped without a signal, so the group may still show where this device was.
   useEffect(() => {

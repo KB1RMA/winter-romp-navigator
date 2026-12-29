@@ -42,6 +42,8 @@ export type ReliefTruck = {
 export type OtherTruck = {
   id: string;
   label: string;
+  /** Labeled apart, so that it never takes the age down with it. Empty if unknown. */
+  vehicle: string;
   lon: number;
   lat: number;
   simulated: boolean;
@@ -145,9 +147,8 @@ export const otherTrucks = (members: Member[], now: number): OtherTruck[] =>
       ? [
           {
             id,
-            label: [name, truck, formatAge(position.at, now)]
-              .filter(Boolean)
-              .join('\n'),
+            label: `${name}\n${formatAge(position.at, now)}`,
+            vehicle: truck,
             lon: position.lon,
             lat: position.lat,
             simulated,
@@ -164,6 +165,7 @@ export const practiceOthers = (
   trucks.map(({ number, lon, lat }) => ({
     id: `practice-${String(number)}`,
     label: `Practice ${String(number)}\n${formatAge(now, now)}`,
+    vehicle: '',
     lon,
     lat,
     simulated: true,

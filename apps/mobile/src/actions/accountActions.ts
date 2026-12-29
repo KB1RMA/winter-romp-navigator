@@ -36,17 +36,32 @@ const signedIn = async <T>(run: (token: string) => Promise<T>): Promise<T> => {
   }
 };
 
-/** Puts the account's vehicle where groups read it, and tells a group they are already in. */
+/**
+ * Puts the account's vehicle where groups read it. A group they are already in is told by
+ * LiveProvider, which keeps trying until it shows.
+ */
 const adoptVehicle = async ({ vehicle }: Account) => {
-  if (!vehicle) return;
+  // An older server keeps no vehicle, so what was typed stays.
+  if (vehicle === undefined) return;
   // Saving before the state has loaded would replace what is saved.
   await ready;
-  const truck = describeVehicle(vehicle);
-  const { profile, session } = getState();
-  if (profile.truck === truck) return;
-  await setState({ profile: { ...profile, truck } });
-  // An older server cannot do this. The group sees it the next time they join.
-  if (session) await api.updateTruck(session, truck).catch(console.warn);
+  // With none, whatever is left here may be someone else's.
+  const truck = vehicle ? describeVehicle(vehicle) : '';
+  const { profile } = getState();
+  if (profile.truck !== truck)
+    await setState({ profile: { ...profile, truck } });
+};
+
+/** For signing out: a vehicle from this account must not pass to whoever is next. */
+const leaveVehicle = async () => {
+  const { account } = getAccountState();
+  const { profile } = getState();
+  await setState({
+    vehicleAsked: false,
+    ...(account?.vehicle === undefined
+      ? {}
+      : { profile: { ...profile, truck: '' } }),
+  });
 };
 
 /** Asks the server again. With no signal it fails, and everything stays as it was. */
@@ -182,8 +197,8 @@ export const accountActions = {
         // Already signed out as far as the server is concerned.
         if (!hasEnded(error)) throw error;
       });
+    await leaveVehicle();
     await setAccountState({ token: null, ...signedOut(getAccountState()) });
-    await setState({ vehicleAsked: false });
   },
   /** Leaves the group and takes back this device's reports as well. */
   deleteAccount: async () => {
@@ -191,11 +206,8 @@ export const accountActions = {
     await refresh();
     await removeTraces();
     await signedIn(accountApi.deleteAccount);
+    await leaveVehicle();
     await setAccountState({ token: null, ...signedOut(getAccountState()) });
-    await setState({
-      vehicleAsked: false,
-      profile: { ...getState().profile, truck: '' },
-    });
   },
 
   // Administrators

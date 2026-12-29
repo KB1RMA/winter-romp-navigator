@@ -33,3 +33,21 @@ export const draftFromRegistration = (vehicle: string): VehicleDraft => {
     ? { ...EMPTY, year, model, color: rest.trim().slice(model.length).trim() }
     : { ...EMPTY, year };
 };
+
+/**
+ * Where asking for a vehicle interrupts nothing. Listed rather than the busy ones, so a new
+ * screen is left alone until someone decides otherwise. Sign-in ends on one of these.
+ */
+const RESTING: readonly string[] = [
+  '/',
+  '/trails',
+  '/group',
+  '/news',
+  '/scout',
+  '/account',
+];
+
+export const maySuggestVehicle = (
+  pathname: string,
+  { sharing, recording }: { sharing: boolean; recording: boolean },
+) => !sharing && !recording && RESTING.includes(pathname);
