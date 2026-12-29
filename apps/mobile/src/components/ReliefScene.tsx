@@ -1,5 +1,6 @@
 'use dom';
 
+import { PALETTE } from '@romp/shared';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { DOMProps } from 'expo/dom';
 import {
@@ -84,7 +85,7 @@ const FOLLOW_ZOOM = { phone: 18, tablet: 18.4 };
 const TOUCH = 16;
 
 const puckShape = ({ course, current }: ReliefTruck) => {
-  const color = current ? '#D9480F' : '#868E96';
+  const color = current ? PALETTE.orange.light : '#868E96';
 
   return `<svg width="84" height="84" viewBox="0 0 76 76"><circle cx="38" cy="38" r="35" fill="#fff" fill-opacity=".4"/>${
     course === null

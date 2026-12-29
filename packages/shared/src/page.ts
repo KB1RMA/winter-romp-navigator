@@ -1,4 +1,4 @@
-import { PALETTE, RADIUS, THEME_CSS, TOUCH_TARGET } from './theme.ts';
+import { RADIUS, THEME_COLORS, THEME_CSS, TOUCH_TARGET } from './theme.ts';
 
 const ENTITIES: Record<string, string> = {
   '&': '&amp;',
@@ -56,7 +56,7 @@ export const page = (
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="${PALETTE.forest.light}">
+${THEME_COLORS.map(({ media, color }) => `<meta name="theme-color" media="${media}" content="${color}">`).join('')}
 <title>${home ? title : `${title} - No Whining`}</title>
 <style>${THEME_CSS}${STYLES}</style>
 </head>

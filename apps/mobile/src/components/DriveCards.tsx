@@ -1,3 +1,4 @@
+import { PALETTE, RADIUS, TOUCH_TARGET } from '@romp/shared';
 import { StyleSheet, Text, View } from 'react-native';
 import { ElevationChart } from '@/components/ElevationChart';
 import { Icon } from '@/components/Icon';
@@ -329,7 +330,7 @@ const styles = StyleSheet.create({
     columnGap: 10,
     paddingHorizontal: 16,
     paddingVertical: 8,
-    backgroundColor: '#1864AB',
+    backgroundColor: PALETTE.junction.light,
   },
   signText: { fontWeight: '800', color: colors.onFill },
   turns: { padding: 6, gap: 2 },
@@ -337,10 +338,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    minHeight: 48,
+    minHeight: TOUCH_TARGET,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 10,
+    borderRadius: RADIUS.control,
   },
   stays: { backgroundColor: colors.stays },
   about: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 },

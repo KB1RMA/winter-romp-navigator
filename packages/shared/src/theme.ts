@@ -32,8 +32,9 @@ export const PALETTE = {
   descentSteep: { light: '#1C3FAA', dark: '#748FFC' },
   junction: { light: '#1864AB', dark: '#4DABF7' },
   clear: { light: '#0B7285', dark: '#66D9E8' },
-  /** For anything made up. */
+  /** For anything made up: text and edges, then what sits under white text. */
   simulated: { light: '#5F3DC4', dark: '#B197FC' },
+  simulatedFill: { light: '#5F3DC4', dark: '#5F3DC4' },
   /** Behind the map while it loads, the same in either theme. */
   mapBackground: { light: '#3E4A3C', dark: '#3E4A3C' },
 } as const;
@@ -63,3 +64,9 @@ const sizes = [
 
 /** The theme as CSS variables, such as var(--paper), following the system's light or dark. */
 export const THEME_CSS = `:root{color-scheme:light dark;${declarations('light')}${sizes}}@media (prefers-color-scheme:dark){:root{${declarations('dark')}}}`;
+
+/** Colors the browser's own bar like the header, in light and dark. */
+export const THEME_COLORS = (['light', 'dark'] as const).map((mode) => ({
+  media: `(prefers-color-scheme: ${mode})`,
+  color: PALETTE.forest[mode],
+}));

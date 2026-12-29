@@ -27,7 +27,7 @@ export const ripple = {
 export const pressedStyle = Platform.OS === 'android' ? null : { opacity: 0.7 };
 
 /** For anything made up. Practice drives use the same purple. */
-export const SIMULATED_COLOR: string = PALETTE.simulated.light;
+export const SIMULATED_COLOR: string = PALETTE.simulatedFill.light;
 
 export const showError = (error: unknown) => {
   Alert.alert(

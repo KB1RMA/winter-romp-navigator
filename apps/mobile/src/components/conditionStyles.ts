@@ -1,3 +1,4 @@
+import { PALETTE } from '@romp/shared';
 import type { Condition } from '@romp/shared';
 import { colors } from './colors';
 import type { IconName } from './Icon';
@@ -8,11 +9,11 @@ export const conditionStyles: Record<
   /** `color` fills and marks the map in either theme. `text` is read against a card. */
   { color: string; text: string; icon: IconName }
 > = {
-  easy: { color: '#2B7A3B', text: colors.easy, icon: 'easy' },
-  hard: { color: '#B35900', text: colors.hard, icon: 'warning' },
-  winch: { color: '#A61E4D', text: colors.winch, icon: 'link' },
-  blocked: { color: '#C92A2A', text: colors.blocked, icon: 'ban' },
-  clear: { color: '#0B7285', text: colors.clear, icon: 'refresh' },
+  easy: { color: PALETTE.easy.light, text: colors.easy, icon: 'easy' },
+  hard: { color: PALETTE.hard.light, text: colors.hard, icon: 'warning' },
+  winch: { color: PALETTE.winch.light, text: colors.winch, icon: 'link' },
+  blocked: { color: PALETTE.blocked.light, text: colors.blocked, icon: 'ban' },
+  clear: { color: PALETTE.clear.light, text: colors.clear, icon: 'refresh' },
 };
 
 /** For a report old enough that things have likely changed. */

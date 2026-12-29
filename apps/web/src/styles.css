@@ -434,7 +434,7 @@ h3 {
   flex-shrink: 0;
 }
 
-.page .card {
+.page .card:not(.stale) {
   background: var(--card);
 }
 
@@ -453,7 +453,7 @@ h3 {
 }
 
 .mark-pin.simulated {
-  background: #5f3dc4;
+  background: var(--simulatedFill);
 }
 
 /* Narrow phones: four buttons must clear the zoom control. */
@@ -485,6 +485,11 @@ h3 {
   :root .maplibregl-ctrl-icon,
   :root .maplibregl-ctrl-attrib-button {
     filter: invert(1);
+  }
+
+  /* Its south half is light gray, which inverting alone would hide on a dark card. */
+  :root .maplibregl-ctrl-compass .maplibregl-ctrl-icon {
+    filter: invert(1) brightness(1.6);
   }
 
   :root .maplibregl-ctrl-attrib a {

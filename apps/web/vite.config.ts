@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
-import { THEME_CSS } from '../../packages/shared/src/theme.ts';
+import { THEME_COLORS, THEME_CSS } from '../../packages/shared/src/theme.ts';
 
 export default defineConfig({
   // The router plugin goes first. It writes src/routeTree.gen.ts and gives each view its own chunk.
@@ -18,6 +18,11 @@ export default defineConfig({
       name: 'theme',
       transformIndexHtml: () => [
         { tag: 'style', children: THEME_CSS, injectTo: 'head' },
+        ...THEME_COLORS.map(({ media, color }) => ({
+          tag: 'meta',
+          attrs: { name: 'theme-color', media, content: color },
+          injectTo: 'head' as const,
+        })),
       ],
     },
   ],

@@ -1,3 +1,4 @@
+import { TOUCH_TARGET } from '@romp/shared';
 import type { CameraRef } from '@maplibre/maplibre-react-native';
 import {
   router,
@@ -601,7 +602,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
-  statusButton: { minHeight: 48, borderRadius: 24, overflow: 'hidden' },
+  statusButton: {
+    minHeight: TOUCH_TARGET,
+    borderRadius: 24,
+    overflow: 'hidden',
+  },
   trailActions: { flexDirection: 'row', gap: 8 },
   trailAction: { flex: 1 },
   statusText: { fontSize: 15, fontWeight: '600', color: colors.text },

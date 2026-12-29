@@ -1,4 +1,4 @@
-import { PALETTE } from '@romp/shared';
+import { PALETTE, RADIUS } from '@romp/shared';
 import { useReducer, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { readReliefFile } from '@/actions/reliefActions';
@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
   facts: {
     position: 'absolute',
     backgroundColor: 'rgba(16,22,15,0.72)',
-    borderRadius: 10,
+    borderRadius: RADIUS.control,
     paddingHorizontal: 10,
     paddingVertical: 6,
   },

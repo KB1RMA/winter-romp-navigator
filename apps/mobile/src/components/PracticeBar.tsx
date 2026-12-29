@@ -1,3 +1,4 @@
+import { RADIUS, TOUCH_TARGET } from '@romp/shared';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/Icon';
@@ -86,14 +87,14 @@ export const PracticeBar = ({
 const styles = StyleSheet.create({
   bar: {
     backgroundColor: SIMULATED_COLOR,
-    borderRadius: 14,
+    borderRadius: RADIUS.card,
     paddingHorizontal: 10,
     maxWidth: 420,
   },
   // Only as wide as the word, so the map around it can be touched.
   closed: { alignSelf: 'flex-start' },
   header: {
-    minHeight: 48,
+    minHeight: TOUCH_TARGET,
     paddingVertical: 8,
     flexDirection: 'row',
     alignItems: 'center',
@@ -105,8 +106,8 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: 8, marginBottom: 10 },
   action: {
     flex: 1,
-    minHeight: 48,
-    borderRadius: 10,
+    minHeight: TOUCH_TARGET,
+    borderRadius: RADIUS.control,
     paddingHorizontal: 2,
     alignItems: 'center',
     justifyContent: 'center',

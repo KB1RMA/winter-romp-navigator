@@ -21,7 +21,7 @@ import {
 
 /** Matches the font bundled in assets/glyphs. */
 const FONT = ['Noto Sans Medium'];
-export const SIMULATED: string = PALETTE.simulated.light;
+export const SIMULATED: string = PALETTE.simulatedFill.light;
 const OLD = '#868E96';
 
 /** Everything on a map that changes while the app runs. Both renderers get the same. */
@@ -420,7 +420,7 @@ export const markLayers = (look: MapLook): LayerSpecification[] => [
     source: 'groups',
     paint: {
       'circle-radius': 16,
-      'circle-color': unlessSimulated('#1864AB'),
+      'circle-color': unlessSimulated(PALETTE.junction.light),
       'circle-stroke-color': '#FFFFFF',
       'circle-stroke-width': 2.5,
     },
@@ -451,7 +451,7 @@ export const markLayers = (look: MapLook): LayerSpecification[] => [
     },
     paint: {
       'text-color': '#FFFFFF',
-      'text-halo-color': unlessSimulated('#1864AB'),
+      'text-halo-color': unlessSimulated(PALETTE.junction.light),
       'text-halo-width': 2,
     },
   },
@@ -504,10 +504,10 @@ export const markLayers = (look: MapLook): LayerSpecification[] => [
         OLD,
         ['get', 'simulated'],
         SIMULATED,
-        '#D9480F',
+        PALETTE.orange.light,
       ],
       // Old ones are gray like any other, so the ring still tells them apart.
-      'circle-stroke-color': unlessSimulated('#FFFFFF', '#B197FC'),
+      'circle-stroke-color': unlessSimulated('#FFFFFF', PALETTE.simulated.dark),
       'circle-stroke-width': look.truck.stroke,
     },
   },
