@@ -22,9 +22,9 @@ What to enter in App Store Connect for the first review of No Whining, and what 
 | Category           | Navigation; secondary Travel                                                            |
 | Price              | Free                                                                                    |
 | Keywords (100 max) | `offroad,4x4,trail,map,offline,group,convoy,gps,truck,overland,terrain,gpx,winter,romp` |
-| Privacy Policy URL | `<API address>/privacy`                                                                 |
-| Support URL        | `<API address>/support`                                                                 |
-| Terms              | `<API address>/terms` (link it in the description)                                      |
+| Privacy Policy URL | `https://nowhining.me/privacy`                                                          |
+| Support URL        | `https://nowhining.me/support`                                                          |
+| Terms              | `https://nowhining.me/terms` (link it in the description)                               |
 | Copyright          | The year and your legal name, entered there only                                        |
 
 Content rights: the app contains third-party content (the trail map, USDA and USGS data). Answer that you have the rights only once the organizer has granted permission.
@@ -56,7 +56,7 @@ Content rights: the app contains third-party content (the trail map, USDA and US
 >
 > The map and reports can be wrong. Obey signs and organizers, and do not operate the screen while driving.
 >
-> Terms of use: `<API address>/terms`
+> Terms of use: `https://nowhining.me/terms`
 
 ## Review notes
 
@@ -126,7 +126,7 @@ Do you collect data? **Yes.** Used for tracking? **No**, for every type. Purpose
 
 Not collected: contacts, browsing or search history, purchases, financial or health data, usage data, diagnostics. Recorded tracks and driving history stay on the device.
 
-The account can be deleted in the app (Account > Delete account) and at `<API address>/account`.
+The account can be deleted in the app (Account > Delete account) and at `https://api.nowhining.me/account`.
 
 ## Age rating
 
@@ -193,7 +193,7 @@ From `apps/api`, following [Deploying](../README.md#deploying):
    Then set up [ways to sign in](accounts.md#signing-in). Offer Google or Facebook only together with Apple ([guideline 4.8](https://developer.apple.com/app-store/review/guidelines/)).
 
 4. `npm run deploy`. It applies the database migrations.
-5. Check `<API address>/privacy`, `/terms` and `/support`, with the contact address showing.
+5. Check `https://nowhining.me/privacy`, `/terms` and `/support`, with the contact address showing.
 
 Then the app, from `apps/mobile`, on a computer that has the private map:
 
@@ -202,7 +202,7 @@ npx eas-cli@latest init
 ```
 
 ```bash
-npx eas-cli@latest env:create --environment production --name EXPO_PUBLIC_API_URL --value <API address> --visibility plaintext
+npx eas-cli@latest env:create --environment production --name EXPO_PUBLIC_API_URL --value https://api.nowhining.me --visibility plaintext
 ```
 
 ```bash
@@ -213,6 +213,6 @@ npx eas-cli@latest build --platform ios --profile production
 npx eas-cli@latest submit --platform ios --profile production
 ```
 
-`<API address>` has no trailing slash and no `/v1`. Do not import real registrations before the organizer agrees.
+Do not import real registrations before the organizer agrees.
 
 During the event, check reported content at least daily, and read the support address.

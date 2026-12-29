@@ -4,7 +4,8 @@
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
-  "workers_dev": true,
+  "workers_dev": false,
+  "routes": [{ "pattern": "map.nowhining.me", "custom_domain": true }],
   // Each preview would be another address to protect.
   "preview_urls": false,
   // Every request goes through the Worker, so no file is served before Access has been checked.
@@ -20,7 +21,8 @@
     // A copy for trying changes. Bindings are not inherited, so they repeat here.
     "test": {
       "name": "winter-romp-web-test",
-      "workers_dev": true,
+      "workers_dev": false,
+      "routes": [{ "pattern": "map-test.nowhining.me", "custom_domain": true }],
       "preview_urls": false,
       "assets": {
         "directory": "dist",

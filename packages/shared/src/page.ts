@@ -13,12 +13,17 @@ export const list = (items: string[]) =>
   `<ul>${items.map((item) => `<li>${item}</li>`).join('')}</ul>`;
 
 /** Plain HTML with no scripts, for anything people open in a browser. */
-export const page = (title: string, body: string) => `<!doctype html>
+export const page = (
+  title: string,
+  body: string,
+  /** The account page is on the API, so other sites give its full address. */
+  account = '/account',
+) => `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title} - No Whining</title>
+<title>${title === 'No Whining' ? title : `${title} - No Whining`}</title>
 <style>
   :root { color-scheme: light dark; }
   body { font: 17px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; overflow-wrap: anywhere; }
@@ -40,7 +45,7 @@ export const page = (title: string, body: string) => `<!doctype html>
 </style>
 </head>
 <body>
-<nav><a href="/privacy">Privacy</a> <a href="/terms">Terms</a> <a href="/support">Support</a> <a href="/account">Account</a></nav>
+<nav><a href="/privacy">Privacy</a> <a href="/terms">Terms</a> <a href="/support">Support</a> <a href="${account}">Account</a></nav>
 <h1>${title}</h1>
 ${body}
 </body>

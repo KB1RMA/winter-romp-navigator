@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 const server = (name: 'api' | 'map', port: number) => ({
   command: `node serve.ts ${name}`,
-  url: `http://127.0.0.1:${port}/privacy`,
+  url: `http://127.0.0.1:${port}/account`,
   timeout: 90_000,
   // One left running keeps what earlier tests did.
   reuseExistingServer: false,
