@@ -30,6 +30,39 @@ const FEATURES: [title: string, text: string][] = [
   ['News', 'Announcements from the organizers.'],
 ];
 
+type Video = { name: string; width: number; height: number; label: string };
+
+const video = ({ name, width, height, label }: Video) =>
+  `<video controls autoplay muted loop playsinline preload="metadata" poster="/${name}.jpg" width="${width}" height="${height}" aria-label="${label}"><source src="/${name}.mp4" type="video/mp4"></video>`;
+
+const PHONE: Video = {
+  name: 'walkthrough',
+  width: 600,
+  height: 1392,
+  label:
+    "A walkthrough of the app on a phone with a sample map: the trail map with simulated groups, the 3D view, a trail's details and the driving view.",
+};
+
+/** Sideways first: that is how a tablet usually sits on a windshield. */
+const TABLETS: (Video & { caption: string })[] = [
+  {
+    name: 'tablet-landscape',
+    width: 960,
+    height: 810,
+    caption: 'Sideways',
+    label:
+      'The app on a tablet held sideways, with a sample map: controls beside the map, the 3D view and the driving view.',
+  },
+  {
+    name: 'tablet-portrait',
+    width: 720,
+    height: 1050,
+    caption: 'Upright',
+    label:
+      'The app on a tablet held upright, with a sample map: the whole map, the 3D view and the driving view.',
+  },
+];
+
 const STYLES = `
   body { font: 17px/1.5 var(--font); margin: 0; background: var(--paper); color: var(--text); }
   a { color: var(--accent); }
@@ -45,15 +78,22 @@ const STYLES = `
   a.button { display: inline-flex; align-items: center; justify-content: center; min-height: ${TOUCH_TARGET}px; padding: 0 1.75rem; border-radius: ${RADIUS.button}px; background: var(--orange); color: #fff; font-weight: 700; text-decoration: none; }
   .hero small { display: block; margin-top: 0.75rem; opacity: 0.85; }
   figure { margin: 0; width: min(100%, 19rem, max(14rem, (100svh - 7rem) * 600 / 1392)); }
-  video { display: block; width: 100%; height: auto; aspect-ratio: 600 / 1392; border-radius: 28px; border: 1px solid rgb(255 255 255 / 0.25); box-shadow: 0 1.5rem 3rem rgb(0 0 0 / 0.35); background: #000; }
+  video { display: block; width: 100%; height: auto; border-radius: ${RADIUS.control}px; border: 1px solid var(--line); box-shadow: 0 1.5rem 3rem rgb(0 0 0 / 0.25); background: #000; }
+  .hero video { aspect-ratio: 600 / 1392; border-radius: 28px; border-color: rgb(255 255 255 / 0.25); }
+  .tablets h2 { font-size: 1.6rem; text-align: center; margin-bottom: 1.25rem; }
+  .tablets div { display: grid; gap: 1.5rem; align-items: start; }
+  .tablets figure { width: auto; }
+  figcaption { margin-top: 0.5rem; text-align: center; }
   .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; padding: 0; margin-block: 2.5rem; list-style: none; }
   .features li { background: var(--card); border: 1px solid var(--line); border-radius: ${RADIUS.control}px; padding: 1.25rem; }
   h2 { font-size: 1.15rem; margin: 0 0 0.35rem; }
   .features p { margin: 0; }
+  .tablets { margin-top: 2.5rem; }
   footer { padding-block: 0 2.5rem; }
   @media (min-width: 48rem) {
     .hero { grid-template-columns: minmax(0, 1fr) 19rem; align-items: center; justify-items: start; text-align: left; gap: 3rem; }
     figure { justify-self: center; }
+    .tablets div { grid-template-columns: 1.185fr 0.686fr; }
     .hero p { margin-inline: 0; }
   }
 `;
@@ -80,11 +120,15 @@ ${THEME_COLORS.map(({ media, color }) => `<meta name="theme-color" media="${medi
 <small>For people the organizers have let in.</small>
 </div>
 <figure>
-<video controls autoplay muted loop playsinline preload="metadata" poster="/walkthrough.jpg" width="600" height="1392" aria-label="A walkthrough of the app on a sample map: the trail map with simulated groups, the 3D view, a trail's details and the driving view."><source src="/walkthrough.mp4" type="video/mp4"></video>
+${video(PHONE)}
 </figure>
 </div>
 </div>
 <main class="wrap">
+<section class="tablets">
+<h2>On a tablet, sideways or upright</h2>
+<div>${TABLETS.map((tablet) => `<figure>${video(tablet)}<figcaption>${tablet.caption}</figcaption></figure>`).join('')}</div>
+</section>
 <ul class="features">${FEATURES.map(([title, text]) => `<li><h2>${title}</h2><p>${text}</p></li>`).join('')}</ul>
 </main>
 <footer class="wrap"><nav><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/support">Support</a></nav></footer>
