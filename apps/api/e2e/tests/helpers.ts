@@ -34,7 +34,7 @@ export const signInWith = async (
   person: string,
 ) => {
   await page.goto(`${site}/account`);
-  await press(page, `Continue with ${provider}`);
+  await page.getByRole('link', { name: `Continue with ${provider}` }).click();
   await expect(
     page.getByRole('heading', { name: `Pretend ${provider}` }),
   ).toBeVisible();

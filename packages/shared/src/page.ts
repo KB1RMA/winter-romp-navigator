@@ -31,14 +31,15 @@ export const page = (
   h2 { font-size: 1.15rem; margin-top: 1.75rem; }
   form { margin: 0.75rem 0; }
   label { display: block; margin-bottom: 0.25rem; }
-  input, button { box-sizing: border-box; width: 100%; max-width: 22rem; min-height: 48px; padding: 0 1rem; font: inherit; border: 1px solid #747775; border-radius: 8px; }
+  a.button { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+  input, button, a.button { box-sizing: border-box; width: 100%; max-width: 22rem; min-height: 48px; padding: 0 1rem; font: inherit; border: 1px solid #747775; border-radius: 8px; }
   input[type=checkbox] { width: 24px; min-height: 24px; vertical-align: middle; }
   label.check { padding: 0.75rem 0; }
-  button { margin-top: 0.5rem; background: #1f3d2b; color: #fff; font-weight: 600; cursor: pointer; }
+  button, a.button { margin-top: 0.5rem; background: #1f3d2b; color: #fff; font-weight: 600; cursor: pointer; }
   button.quiet { background: none; color: inherit; }
-  button.apple { background: #000; color: #fff; }
-  button.google { background: #fff; color: #1f1f1f; }
-  button.facebook { background: #1877f2; color: #fff; border-color: #1877f2; }
+  button.apple, a.button.apple { background: #000; color: #fff; }
+  button.google, a.button.google { background: #fff; color: #1f1f1f; }
+  button.facebook, a.button.facebook { background: #1877f2; color: #fff; border-color: #1877f2; }
   button.danger { background: #b3261e; border-color: #b3261e; }
   [role=alert] { padding: 0.75rem 1rem; border: 1px solid #b3261e; border-radius: 8px; }
   nav a { display: inline-block; padding: 0.75rem 1rem 0.75rem 0; }

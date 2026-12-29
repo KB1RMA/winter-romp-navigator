@@ -105,14 +105,14 @@ describe('the account page', () => {
       Cookie: cookie.split(';')[0]!,
       Origin: 'https://evil.example',
     };
-    const paths = ['code', 'verify', 'provider', 'sign-out', 'delete'];
+    const paths = ['code', 'verify', 'sign-out', 'delete'];
     const statuses = await Promise.all(
       paths.map(
         async (path) =>
           (await open(`/account/${path}`, { form: {}, headers })).status,
       ),
     );
-    expect(statuses).toEqual([403, 403, 403, 403, 403]);
+    expect(statuses).toEqual([403, 403, 403, 403]);
     expect(
       await env.DB.prepare('SELECT COUNT(*) AS n FROM "user"').first('n'),
     ).toBe(1);
@@ -126,16 +126,27 @@ describe('the account page', () => {
     expect(await response.text()).toContain('value="pat@example.com"');
   });
 
-  it('goes to a provider, and only one that is set up', async () => {
-    const google = await open('/account/provider', {
-      form: { provider: 'google' },
-    });
-    expect(await google.text()).toContain('https://accounts.google.com/');
+  it('goes straight to a provider, and only one that is set up', async () => {
+    const list = await (await open('/account')).text();
+    expect(list).toContain('href="/account/provider/google"');
+    expect(list).not.toContain('/account/provider/apple');
+
+    const google = await open('/account/provider/google');
+    expect(google.status).toBe(303);
+    expect(google.headers.get('Location')).toContain(
+      'https://accounts.google.com/',
+    );
     expect(google.headers.getSetCookie().join()).toContain('state=');
-    const apple = await open('/account/provider', {
-      form: { provider: 'apple' },
-    });
+    const apple = await open('/account/provider/apple');
     expect(apple.headers.get('Location')).toBe('/account');
+  });
+
+  it('starts no sign-in for a link on another website', async () => {
+    const response = await open('/account/provider/google', {
+      headers: { 'Sec-Fetch-Site': 'cross-site' },
+    });
+    expect(response.headers.get('Location')).toBe('/account');
+    expect(response.headers.getSetCookie()).toEqual([]);
   });
 
   it('runs no scripts and repeats nothing from a link', async () => {

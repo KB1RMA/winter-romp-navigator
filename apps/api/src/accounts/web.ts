@@ -45,14 +45,12 @@ const hidden = (name: string, value: string) =>
 
 const signInPage = (env: Env, problem?: string) => {
   const { email, providers } = signInOptions(env);
+  // Links, not forms: browsers hold a form's redirects to `form-action`, so it could not go
+  // straight on to the provider.
   const byProvider = providers
-    .map((provider) =>
-      button(
-        'provider',
-        `Continue with ${PROVIDER_NAMES[provider]}`,
-        provider,
-        hidden('provider', provider),
-      ),
+    .map(
+      (provider) =>
+        `<p><a class="button ${provider}" href="${HOME}/provider/${provider}">Continue with ${PROVIDER_NAMES[provider]}</a></p>`,
     )
     .join('');
   const byEmail = email
@@ -123,7 +121,10 @@ ${button(
   );
 };
 
-/** Not a redirect: browsers would hold the provider's own redirects to `form-action`. */
+/**
+ * For a form that leads to a provider. Not a redirect: browsers would hold the provider's own
+ * redirects to `form-action`.
+ */
 const leavePage = (provider: Provider, url: string) =>
   page(
     `Continue to ${PROVIDER_NAMES[provider]}`,
@@ -218,9 +219,11 @@ accountPages.post('/verify', authLimit, async (c) => {
   return c.redirect(HOME, 303);
 });
 
-accountPages.post('/provider', authLimit, async (c) => {
-  const provider = Provider.safeParse(await field(c, 'provider'));
+accountPages.get('/provider/:provider', authLimit, async (c) => {
+  const provider = Provider.safeParse(c.req.param('provider'));
+  // Another website's link only gets as far as the list of buttons.
   if (
+    c.req.header('Sec-Fetch-Site') === 'cross-site' ||
     !provider.success ||
     !signInOptions(c.env).providers.includes(provider.data)
   )
@@ -239,7 +242,7 @@ accountPages.post('/provider', authLimit, async (c) => {
     return c.html(signInPage(c.env, 'Something went wrong.'), 503);
   withCookies(c, response);
 
-  return c.html(leavePage(provider.data, url));
+  return c.redirect(url, 303);
 });
 
 const expired = (c: Page) =>
