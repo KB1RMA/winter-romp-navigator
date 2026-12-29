@@ -1,3 +1,4 @@
+import { PALETTE, RADIUS, TOUCH_TARGET } from '@romp/shared';
 import { type ReactNode, useState } from 'react';
 import {
   ActivityIndicator,
@@ -26,7 +27,7 @@ export const ripple = {
 export const pressedStyle = Platform.OS === 'android' ? null : { opacity: 0.7 };
 
 /** For anything made up. Practice drives use the same purple. */
-export const SIMULATED_COLOR = '#5F3DC4';
+export const SIMULATED_COLOR: string = PALETTE.simulated.light;
 
 export const showError = (error: unknown) => {
   Alert.alert(
@@ -157,7 +158,7 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: colors.card,
-    borderRadius: 14,
+    borderRadius: RADIUS.card,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.line,
     padding: 16,
@@ -167,10 +168,10 @@ const styles = StyleSheet.create({
   body: { fontSize: 16, lineHeight: 22, color: colors.text },
   label: { fontSize: 14, fontWeight: '600', color: colors.muted },
   input: {
-    minHeight: 48,
+    minHeight: TOUCH_TARGET,
     borderWidth: 1,
     borderColor: colors.line,
-    borderRadius: 10,
+    borderRadius: RADIUS.control,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 17,
@@ -179,7 +180,7 @@ const styles = StyleSheet.create({
   // Large targets: people use this with gloves on.
   button: {
     minHeight: 52,
-    borderRadius: 12,
+    borderRadius: RADIUS.button,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',

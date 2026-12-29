@@ -2,6 +2,7 @@
  * What every map draws on top of the ground, written once for both renderers: MapLibre Native for the flat maps and
  * MapLibre GL JS for 3D and the web. A new feature is a source in `MapMarks` and its layers here.
  */
+import { PALETTE } from '@romp/shared';
 import type { FeatureCollection } from 'geojson';
 import type {
   ExpressionSpecification,
@@ -20,7 +21,7 @@ import {
 
 /** Matches the font bundled in assets/glyphs. */
 const FONT = ['Noto Sans Medium'];
-export const SIMULATED = '#5F3DC4';
+export const SIMULATED: string = PALETTE.simulated.light;
 const OLD = '#868E96';
 
 /** Everything on a map that changes while the app runs. Both renderers get the same. */

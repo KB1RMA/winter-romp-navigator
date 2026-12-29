@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { THEME_CSS } from '../../packages/shared/src/theme.ts';
 
 export default defineConfig({
   // The router plugin goes first. It writes src/routeTree.gen.ts and gives each view its own chunk.
@@ -12,6 +13,13 @@ export default defineConfig({
       quoteStyle: 'single',
     }),
     react(),
+    // The shared theme as CSS variables, in the page before anything draws.
+    {
+      name: 'theme',
+      transformIndexHtml: () => [
+        { tag: 'style', children: THEME_CSS, injectTo: 'head' },
+      ],
+    },
   ],
   // The models, map style and 3D engine are the phone app's own, so both draw the same map.
   resolve: {

@@ -1,3 +1,4 @@
+import { PALETTE } from '@romp/shared';
 import { useReducer, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { readReliefFile } from '@/actions/reliefActions';
@@ -187,14 +188,14 @@ export const ReliefMap = ({
 };
 
 const styles = StyleSheet.create({
-  frame: { flex: 1, backgroundColor: '#3E4A3C' },
+  frame: { flex: 1, backgroundColor: PALETTE.mapBackground.light },
   cover: {
     ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 14,
     padding: 30,
-    backgroundColor: '#3E4A3C',
+    backgroundColor: PALETTE.mapBackground.light,
   },
   message: {
     fontSize: 17,

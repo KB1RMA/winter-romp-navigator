@@ -1,3 +1,4 @@
+import { PALETTE } from '@romp/shared';
 import { useEffect, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -18,7 +19,7 @@ import {
   WHEEL_SPOKES,
 } from '@/model/loadingTruck';
 
-const GLASS = '#3E4A3C';
+const GLASS = PALETTE.mapBackground.light;
 const WIDTH = 160;
 const SCALE = WIDTH / TRUCK_BOX.width;
 const LINE_MS = 2_000;
