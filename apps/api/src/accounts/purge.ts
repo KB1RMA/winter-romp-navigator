@@ -49,6 +49,7 @@ export const purge = async (env: Env, now = Date.now()) => {
 
   await db.batch([
     remove('sent_codes WHERE sent_at', now - HOUR_MS),
+    remove('sign_up_emails WHERE sent_at', now - DAY_MS),
     remove('"verification" WHERE "expiresAt"', today),
     remove('"session" WHERE "expiresAt"', today),
     // From before migration 0006. The previous version can write here until this one is live.

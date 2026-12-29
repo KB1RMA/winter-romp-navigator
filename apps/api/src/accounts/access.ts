@@ -8,12 +8,11 @@ import type {
   Registration,
 } from '@romp/shared';
 import type { output } from 'zod';
-import { queueForAdministrators } from '../push';
-import { emailProblem, emailSender } from './email';
 import { eventYear } from './event-year';
 import { registrationsOf } from './registrations';
 import { passkeysOf } from './passkeys';
-import { configuredAdministrators, emailsWith } from './roles';
+import { notificationSettingsOf } from './preferences';
+import { configuredAdministrators } from './roles';
 import { connectionsOf, PROVEN_EMAIL, type User } from './sessions';
 import { vehicleOf } from './vehicles';
 
@@ -44,14 +43,21 @@ export const accountOf = async (
   user: User,
 ): Promise<Account> => {
   const year = eventYear();
-  const [{ results: registrations }, request, connections, passkeys, vehicle] =
-    await Promise.all([
-      registrationsOf(db, user, year),
-      requestOf(db, user.id, year),
-      connectionsOf(db, user.id),
-      passkeysOf(db, user.id),
-      vehicleOf(db, user.id),
-    ]);
+  const [
+    { results: registrations },
+    request,
+    connections,
+    passkeys,
+    vehicle,
+    notifications,
+  ] = await Promise.all([
+    registrationsOf(db, user, year),
+    requestOf(db, user.id, year),
+    connectionsOf(db, user.id),
+    passkeysOf(db, user.id),
+    vehicleOf(db, user.id),
+    notificationSettingsOf(db, user.id),
+  ]);
 
   return {
     email: user.email,
@@ -64,6 +70,7 @@ export const accountOf = async (
     year,
     registrations,
     vehicle,
+    notifications,
     request,
     access: decide(user, registrations, request),
   };
@@ -147,33 +154,4 @@ export const answerRequest = async (
   const [answered] = await db.batch([answer, unlink]);
 
   return (answered?.meta.changes ?? 0) > 0;
-};
-
-const NOTICE = {
-  title: 'Someone asked to join',
-  body: 'Open the app to answer.',
-};
-
-/** By push, or by email if no administrator has a phone set up. Leaves out who asked. */
-export const notifyAdministrators = async (env: Env) => {
-  if ((await queueForAdministrators(env, NOTICE)) > 0) return;
-
-  const send = emailSender(env);
-
-  if (!send) {
-    console.warn('Nobody was told about a request to join');
-
-    return;
-  }
-
-  const sent = await Promise.allSettled(
-    (await emailsWith(env, 'people')).map((email) =>
-      send({ to: email, subject: NOTICE.title, text: NOTICE.body }),
-    ),
-  );
-  const problems = sent.flatMap((result) =>
-    result.status === 'rejected' ? [emailProblem(result.reason)] : [],
-  );
-  if (problems.length > 0)
-    console.error('Administrators were not emailed', problems);
 };

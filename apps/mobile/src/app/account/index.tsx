@@ -13,6 +13,7 @@ import {
   InfoRow,
   Paragraph,
   Section,
+  SwitchRow,
 } from '@/components/form';
 import { CloseAccountButton } from '@/components/HeaderButtons';
 import { SignInChoices } from '@/components/SignInChoices';
@@ -242,7 +243,6 @@ const confirmDelete = (hasPasskeys: boolean) => {
 const Administration = () => {
   const managesPeople = useManagesPeople();
   const waiting = useWaitingCount();
-  const { allowed, enable } = useNotifications();
   if (!managesPeople) return null;
 
   return (
@@ -263,12 +263,51 @@ const Administration = () => {
           router.push('/account/people');
         }}
       />
+    </Section>
+  );
+};
+
+const Notifications = ({ notifications }: Account) => {
+  const managesPeople = useManagesPeople();
+  const { allowed, enable } = useNotifications();
+  // An older server has no choices to offer.
+  if (!notifications) return null;
+  const { news, joinRequests, signUps } = notifications;
+
+  return (
+    <Section
+      title="Notifications"
+      footer={
+        managesPeople
+          ? 'News and requests to join arrive on your device. New sign-ups arrive by email, as do requests to join when no administrator has notifications on.'
+          : 'News from the organizers arrives on your device.'
+      }
+    >
+      <SwitchRow
+        label="News"
+        value={news}
+        onChange={(value) => accountActions.saveNotifications({ news: value })}
+      />
+      {managesPeople ? (
+        <>
+          <SwitchRow
+            label="Requests to join"
+            value={joinRequests}
+            onChange={(value) =>
+              accountActions.saveNotifications({ joinRequests: value })
+            }
+          />
+          <SwitchRow
+            label="New sign-ups"
+            value={signUps}
+            onChange={(value) =>
+              accountActions.saveNotifications({ signUps: value })
+            }
+          />
+        </>
+      ) : null}
       {allowed ? null : (
-        <ActionRow
-          label="Turn on notifications"
-          detail="To hear when someone asks to join"
-          onPress={enable}
-        />
+        <ActionRow label="Turn on notifications" onPress={enable} />
       )}
     </Section>
   );
@@ -331,6 +370,7 @@ const AccountContent = () => {
       {ended ? null : <MyVehicle {...account} />}
       <Registrations {...account} />
       <Administration />
+      {ended ? null : <Notifications {...account} />}
       <Section
         footer={`Deleting your account removes your email address and request. The organizers' registration list is separate, and is deleted from this app on July 1, ${account.year}.`}
       >

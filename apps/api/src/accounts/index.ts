@@ -3,6 +3,7 @@ import {
   AskForAccess,
   GiveRole,
   ImportRegistrations,
+  NotificationChanges,
   PushDevice,
   Vehicle,
   type Access,
@@ -17,7 +18,6 @@ import {
   accountOf,
   answerRequest,
   askForAccess,
-  notifyAdministrators,
 } from './access';
 import { isReviewAddress } from './codes';
 import { eventYear } from './event-year';
@@ -29,6 +29,8 @@ import {
   permitted,
   signedIn,
 } from './http';
+import { notifyOfJoinRequest } from './notices';
+import { saveNotificationSettings } from './preferences';
 import {
   allRegistrations,
   importRegistrations,
@@ -90,6 +92,16 @@ accounts.put('/account/device', signedIn, async (c) => {
   return c.body(null, 204);
 });
 
+accounts.put('/account/notifications', signedIn, async (c) => {
+  await saveNotificationSettings(
+    c.env.DB,
+    c.var.user.id,
+    await parseBody(c, NotificationChanges),
+  );
+
+  return c.json(await accountOf(c.env.DB, c.var.user));
+});
+
 accounts.put('/account/vehicle', signedIn, async (c) => {
   const vehicle = await parseBody(c, Vehicle);
   requireAllowedText(vehicle.model, vehicle.color);
@@ -105,7 +117,7 @@ accounts.put('/account/access-request', signedIn, async (c) => {
     await parseBody(c, AskForAccess),
   );
   if (!asked) throw fail(409, 'Your request was already answered');
-  if (asked.isNew) c.executionCtx.waitUntil(notifyAdministrators(c.env));
+  if (asked.isNew) c.executionCtx.waitUntil(notifyOfJoinRequest(c.env));
 
   return c.json(await accountOf(c.env.DB, c.var.user));
 });

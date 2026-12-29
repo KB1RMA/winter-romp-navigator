@@ -25,6 +25,11 @@ import {
 import worker, { root } from '../src';
 import { purge } from '../src/accounts';
 import { eventYear } from '../src/accounts/event-year';
+import {
+  notifyOfJoinRequest,
+  notifyOfSignUp,
+  SIGN_UP_EMAILS_PER_DAY,
+} from '../src/accounts/notices';
 import { addRole, ADMIN } from '../src/accounts/roles';
 import type { PushJob } from '../src/push';
 import { approve, migrate } from './session';
@@ -143,6 +148,7 @@ beforeEach(async () => {
       '"user"',
       '"verification"',
       'sent_codes',
+      'sign_up_emails',
       'registrations',
       'administrators',
       'role_members',
@@ -211,6 +217,7 @@ describe('signing in by email', () => {
     expect(account).toEqual({
       email: 'pat@example.com',
       connections: [],
+      notifications: { news: true, joinRequests: true, signUps: true },
       passkeys: [],
       administrator: false,
       roles: [],
@@ -975,5 +982,101 @@ describe('personal data', () => {
         eventYear(new Date(day)),
       ),
     ).toEqual([2027, 2027, 2027, 2028]);
+  });
+});
+
+describe('notifications', () => {
+  const told = () =>
+    sendEmail.mock.calls
+      .map(([email]) => email)
+      .filter(({ subject }) => subject === 'Someone signed up');
+  const choose = (token: string, body: unknown) =>
+    call('PUT', '/account/notifications', { token, body });
+
+  it('has everything on until it is turned off', async () => {
+    const { token, account } = await signIn('pat@example.com');
+    expect(account.notifications).toEqual({
+      news: true,
+      joinRequests: true,
+      signUps: true,
+    });
+    await choose(token, { news: false });
+    await choose(token, { signUps: false });
+    expect((await accountOf(token)).notifications).toEqual({
+      news: false,
+      joinRequests: true,
+      signUps: false,
+    });
+    expect((await choose(token, { news: 'no' })).status).toBe(400);
+  });
+
+  it('emails administrators who want it about each new account, once', async () => {
+    await addRole(env.DB, 'boss@example.com', ADMIN);
+    const quiet = await signInAdministrator('quiet@example.com');
+    await choose(quiet, { signUps: false });
+
+    // Sign-ins run the hook outside the request, so wait for it.
+    sendEmail.mockClear();
+    await signIn('new@example.com');
+    await vi.waitFor(() => {
+      expect(told().map(({ to }) => to)).toEqual(['boss@example.com']);
+    });
+    expect(JSON.stringify(told())).not.toContain('new@');
+
+    // Signing in again tells nobody. The next new account shows the first has had its turn.
+    await signIn('new@example.com');
+    await signIn('newer@example.com');
+    await vi.waitFor(() => {
+      expect(told()).toHaveLength(2);
+    });
+  });
+
+  it('stops sign-up emails at the daily limit, leaving the rest for codes', async () => {
+    await addRole(env.DB, 'boss@example.com', ADMIN);
+    await env.DB.batch(
+      Array.from({ length: SIGN_UP_EMAILS_PER_DAY }, () =>
+        env.DB.prepare('INSERT INTO sign_up_emails VALUES (?)').bind(
+          Date.now(),
+        ),
+      ),
+    );
+    await notifyOfSignUp(testEnv(), 'new@example.com');
+    expect(told()).toEqual([]);
+
+    await env.DB.prepare('UPDATE sign_up_emails SET sent_at = 0').run();
+    await notifyOfSignUp(testEnv(), 'new@example.com');
+    expect(told()).toHaveLength(1);
+  });
+
+  it('signs people up even when the notice cannot be sent', async () => {
+    const problem = vi.spyOn(console, 'error').mockReturnValue();
+    await addRole(env.DB, 'boss@example.com', ADMIN);
+    sendEmail.mockImplementation(({ subject }) =>
+      subject === 'Someone signed up'
+        ? Promise.reject(new Error('refused'))
+        : Promise.resolve({}),
+    );
+    expect((await signIn('new@example.com')).token).not.toBe('');
+    await vi.waitFor(() => {
+      expect(problem).toHaveBeenCalled();
+    });
+  });
+
+  it('leaves whoever turned requests off out of the email', async () => {
+    await addRole(env.DB, 'boss@example.com', ADMIN);
+    const quiet = await signInAdministrator('quiet@example.com');
+    await choose(quiet, { joinRequests: false });
+    sendEmail.mockClear();
+    await notifyOfJoinRequest(testEnv());
+    expect(sendEmail.mock.calls.map(([{ to }]) => to)).toEqual([
+      'boss@example.com',
+    ]);
+  });
+
+  it('goes with a deleted account', async () => {
+    const { token } = await signIn('pat@example.com');
+    await choose(token, { news: false });
+    await call('DELETE', '/account', { token });
+    expect(await count('notification_settings')).toBe(0);
   });
 });

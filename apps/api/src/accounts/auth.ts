@@ -4,6 +4,7 @@ import { bearer, emailOTP } from 'better-auth/plugins';
 import { waitUntil } from 'cloudflare:workers';
 import { emailProblem, emailSender } from './email';
 import { fail } from './fail';
+import { notifyOfSignUp } from './notices';
 import { passkeyPlugin } from './passkeys';
 import { availableProviders, revokeLater, socialProviders } from './providers';
 
@@ -113,6 +114,16 @@ export const createAuth = (
       user: {
         create: {
           before: () => Promise.resolve({ data: { name: '', image: null } }),
+          // Not awaited: signing up must not wait for, or fail with, our email.
+          after: ({ email }) => {
+            waitUntil(
+              notifyOfSignUp(env, email).catch((error: unknown) => {
+                console.error('Sign-up notice failed', emailProblem(error));
+              }),
+            );
+
+            return Promise.resolve();
+          },
         },
       },
       session: {

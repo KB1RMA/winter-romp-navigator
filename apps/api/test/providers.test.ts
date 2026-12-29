@@ -23,6 +23,7 @@ import {
 import worker from '../src';
 import { purge } from '../src/accounts';
 import { googleVouches } from '../src/accounts/providers';
+import { addRole, ADMIN } from '../src/accounts/roles';
 import { migrate, sessionFor } from './session';
 
 const ORIGIN = 'https://api.test';
@@ -185,9 +186,13 @@ const rows = async (table: string) =>
 beforeAll(migrate);
 beforeEach(async () => {
   await env.DB.batch(
-    ['"user"', '"verification"', 'sent_codes', 'administrators'].map((table) =>
-      env.DB.prepare(`DELETE FROM ${table}`),
-    ),
+    [
+      '"user"',
+      '"verification"',
+      'sent_codes',
+      'sign_up_emails',
+      'administrators',
+    ].map((table) => env.DB.prepare(`DELETE FROM ${table}`)),
   );
   const answer = fakeProviders(toProviders);
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
@@ -631,4 +636,22 @@ it('keeps the other ways to sign in when Apple’s key is broken', async () => {
     );
   expect((await start('google')).status).toBe(200);
   expect((await start('apple')).status).toBe(500);
+});
+
+describe('the sign-up notice', () => {
+  it('goes out for an account with no proven address, without naming it', async () => {
+    await addRole(env.DB, 'boss@example.com', ADMIN);
+    const send = vi.fn<(email: { to: string }) => Promise<void>>();
+    send.mockResolvedValue(undefined);
+    const mail = {
+      EMAIL: { send } as unknown as SendEmail,
+      EMAIL_FROM: 'codes@example.com',
+    };
+    Object.assign(env, mail);
+    await signIn('facebook', FACEBOOK);
+    await vi.waitFor(() => {
+      expect(send).toHaveBeenCalledOnce();
+    });
+    expect(JSON.stringify(send.mock.calls)).not.toMatch(/pat@|invalid/);
+  });
 });
