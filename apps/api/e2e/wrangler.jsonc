@@ -10,7 +10,7 @@
   "preview_urls": false,
   "vars": {
     "TRAIL_BOUNDS": "-69.4730,44.6010,-69.4560,44.6210",
-    "APNS_TOPIC": "me.winterromp.navigator",
+    "APNS_TOPIC": "me.nowhining.navigator",
     "SIMULATION": "on",
     "ADMIN_EMAILS": "admin@gmail.com",
     "AUTH_SECRET": "only-for-end-to-end-tests-on-one-computer",
