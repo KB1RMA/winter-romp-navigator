@@ -183,7 +183,7 @@ describe('push', () => {
       `https://api.push.apple.com/3/device/${'c'.repeat(64)}`,
     ]);
     const { headers, body } = sent[0]!;
-    expect(headers.get('apns-topic')).toBe('me.winterromp.navigator');
+    expect(headers.get('apns-topic')).toBe('me.nowhining.navigator');
     expect(headers.get('apns-collapse-id')).toBe('announcement-7');
     expect(JSON.parse(body)).toMatchObject({
       aps: { alert: { title: 'Lunch is on', body: 'Habitat shed' } },

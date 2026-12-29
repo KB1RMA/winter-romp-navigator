@@ -268,7 +268,7 @@ describe('passkeys', () => {
     const apple = await call('GET', '/.well-known/apple-app-site-association');
     expect(apple.headers.get('content-type')).toContain('application/json');
     expect(await apple.json()).toEqual({
-      webcredentials: { apps: ['TESTTEAM12.me.winterromp.navigator'] },
+      webcredentials: { apps: ['TESTTEAM12.me.nowhining.navigator'] },
     });
     const google = await call('GET', '/.well-known/assetlinks.json');
     expect(await google.json()).toMatchObject([
@@ -278,7 +278,7 @@ describe('passkeys', () => {
           'delegate_permission/common.get_login_creds',
         ],
         target: {
-          package_name: 'me.winterromp.navigator',
+          package_name: 'me.nowhining.navigator',
           sha256_cert_fingerprints: [FINGERPRINT],
         },
       },
