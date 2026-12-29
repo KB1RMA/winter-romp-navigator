@@ -7,7 +7,6 @@ import { unfinishedReport } from '@/model/reports';
 import { photoFile } from '@/services/reportPhotos';
 import { getReportState, subscribeToReports } from '@/storage/reportStore';
 import { useAccount } from './useAccount';
-import { useAppState } from './useAppState';
 import { useForeground } from './useForeground';
 
 /** Slower than groups: conditions change by the hour, not by the second. */
@@ -24,8 +23,7 @@ const PLACES = places.features.map(({ properties, geometry }) => ({
 /** Every obstacle this device knows, with what people said about it. Works with no signal. */
 export const useReports = () => {
   const state = useSyncExternalStore(subscribeToReports, getReportState);
-  const { eventCode } = useAppState();
-  const { signedIn } = useAccount();
+  const { allowed } = useAccount();
   const obstacles = buildObstacles(PLACES, state);
   const points = buildPointsOfInterest(PLACES, obstacles);
 
@@ -48,14 +46,13 @@ export const useReports = () => {
     /** False once the server has said it cannot store them. */
     photosWork: state.feed?.photos !== false,
     noticeSeen: state.noticeSeen,
-    /** Reports go out only with the event code and a sign-in. */
-    canSend: eventCode !== '' && signedIn,
+    /** Reports go out only once someone has signed in and been let in. */
+    canSend: allowed,
   };
 };
 
 /** Sends what is waiting and gets the latest, for as long as the app is open. */
 export const useReportSync = () => {
-  const { eventCode } = useAppState();
   const { signedIn } = useAccount();
   const foreground = useForeground();
   useEffect(() => {
@@ -63,7 +60,7 @@ export const useReportSync = () => {
   }, []);
 
   useEffect(() => {
-    if (!eventCode || !signedIn || !foreground) return undefined;
+    if (!signedIn || !foreground) return undefined;
 
     const sync = () => {
       reportActions.sync().catch(() => {
@@ -77,5 +74,5 @@ export const useReportSync = () => {
     return () => {
       clearInterval(timer);
     };
-  }, [eventCode, signedIn, foreground]);
+  }, [signedIn, foreground]);
 };

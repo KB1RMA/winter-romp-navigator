@@ -1,7 +1,6 @@
 import type { Permission } from '@romp/shared';
 import { type Context } from 'hono';
 import { defineMiddleware } from 'hono/handler';
-import { secretsMatch } from '../security';
 import { hasSecret } from './auth';
 import { fail } from './fail';
 import { authenticate, type User } from './sessions';
@@ -81,9 +80,3 @@ export const permitted = (permission: Permission) =>
       throw fail(403, 'Your account may not do this');
     await next();
   });
-
-export const organizerKey = defineMiddleware<AccountsApp>(async (c, next) => {
-  if (!(await secretsMatch(bearer(c), c.env.ADMIN_TOKEN)))
-    throw await wrongGuess(c, 'Wrong organizer key');
-  await next();
-});

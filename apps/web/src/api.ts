@@ -1,5 +1,5 @@
 /** The site's calls to the API. The Worker adds the session, which scripts cannot read. */
-import { eventCode, reporterKey } from './stored';
+import { reporterKey } from './stored';
 
 export class ApiError extends Error {
   readonly status: number;
@@ -26,13 +26,11 @@ const answer = async (
   path: string,
   { body, file, headers }: Options,
 ) => {
-  const code = eventCode();
   const response = await fetch(`/api/v1${path}`, {
     method,
     headers: {
       ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       ...(file ? { 'Content-Type': file.type } : {}),
-      ...(code ? { 'X-Event-Code': code } : {}),
       'X-Reporter': reporterKey(),
       ...headers,
     },

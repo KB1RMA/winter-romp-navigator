@@ -14,8 +14,7 @@ const FORBIDDEN_VARS = [
   'REVIEW_CODE',
   'ACCESS_OFF',
   'AUTH_SECRET',
-  'ADMIN_TOKEN',
-  'EVENT_CODE',
+  'ADMIN_EMAILS',
 ];
 
 /** Every file that went into a Worker, as esbuild lists them. */

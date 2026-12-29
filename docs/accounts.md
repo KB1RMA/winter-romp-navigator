@@ -1,8 +1,8 @@
 # Accounts
 
-People sign in with Apple, Google, Facebook, a code by email, or a passkey they added after one of those. The API matches them to their registration for the event by email address. **Groups, news and reports need a sign-in. The trail map in the app does not**, and access can later be limited to registered attendees.
+People sign in with Apple, Google, Facebook, a code by email, or a passkey they added after one of those. The API matches them to their registration for the event by email address. **The map, groups, news and reports are for people who have signed in and been [let in](#who-is-let-in).** Everyone else waits for approval.
 
-The API, the app and the web map are built. A deployed API needs `AUTH_SECRET` and at least one way to sign in: until then, nobody can start or join a group. See [What is left](#what-is-left).
+The API, the app and the web map are built. A deployed API needs `AUTH_SECRET` and at least one way to sign in: until then, nobody can get past the sign-in screen. See [What is left](#what-is-left).
 
 ## What a registration is
 
@@ -44,7 +44,7 @@ Two ways to sign in become one account only when both prove the same address, or
 - A session ends after 180 days without use. The app keeps it in the device's secure storage and sends it in a header. Browsers keep it in a cookie that scripts cannot read.
 - Names, pictures, IP addresses and the providers' tokens are not kept. The exception is Apple's refresh token, encrypted, because Apple wants it revoked when an account is deleted.
 - **`AUTH_SECRET` signs sessions and encrypts codes.** The API refuses to sign anyone in when it is missing or short. Changing it signs everyone out.
-- Every endpoint outside a short list needs a session, a group's own token or the organizer key. `test/endpoints.test.ts` reads the list of routes, so a new one that is open to strangers fails the tests.
+- Every endpoint outside a short list needs a session, a group's own token or a role. `test/endpoints.test.ts` reads the list of routes, so a new one that is open to strangers fails the tests.
 
 ### Known limits
 
@@ -91,7 +91,7 @@ Each button appears once all of its secrets are set. Set them from `apps/api` wi
 
 ### A way in for app reviewers
 
-Apple's and Google's reviewers cannot read our email. Set the secrets `REVIEW_EMAIL`, an address you made up for them, and `REVIEW_CODE`, six random digits. That address then signs in with that code, and nothing is emailed. It works for one address only, never for an administrator, and guesses are limited as for any code. If access is set to `registered`, also [import a registration](#importing-registrations) with that address. Approving a request is not enough: reviewers test deleting the account, which deletes the approval with it. Delete both secrets when no review is running.
+Apple's and Google's reviewers cannot read our email. Set the secrets `REVIEW_EMAIL`, an address you made up for them, and `REVIEW_CODE`, six random digits. That address then signs in with that code, and nothing is emailed. It works for one address only, never for an administrator, and guesses are limited as for any code. That address also has to be let in, so [import a registration](#importing-registrations) with it. Approving it is not enough: reviewers test deleting the account, which deletes the approval with it. Delete both secrets when no review is running.
 
 ### Sending email
 
@@ -136,25 +136,13 @@ Checked against [Resend's docs](https://resend.com/docs/add-a-domain) in Decembe
 | `complained@resend.dev` | Someone who marks the email as spam      |
 | `suppressed@resend.dev` | An address Resend has stopped sending to |
 
-Their codes can be read in Resend's dashboard, under **Emails**. So can everyone else's, so protect that login like the organizer key. Resend refuses invented addresses at `example.com`.
+Their codes can be read in Resend's dashboard, under **Emails**. So can everyone else's, so protect that login like an administrator's. Resend refuses invented addresses at `example.com`.
 
 Before a domain is verified, Resend accepts `onboarding@resend.dev` as the sender, but only for emails to the address of the Resend account itself.
 
 ### Adding the first administrator
 
-This needs the organizer key, without showing it or leaving it in the shell's history. `test` keeps it in `apps/api/.dev.vars.test`. From `apps/api`, with the API's address and yours filled in:
-
-```bash
-sed -n 's/^ADMIN_TOKEN=/Authorization: Bearer /p' .dev.vars.test | tr -d '"' | curl --fail-with-body -H @- -d '{"email":"you@example.com"}' https://example.com/v1/admin/administrators
-```
-
-For the real event, whose key is in no file, paste it when this waits. Nothing appears as you paste:
-
-```bash
-read -rs KEY && printf 'Authorization: Bearer %s' "$KEY" | curl --fail-with-body -H @- -d '{"email":"you@example.com"}' https://example.com/v1/admin/administrators; unset KEY
-```
-
-The answer repeats the address. That person becomes an administrator when they next sign in with it, or at once if they already have.
+Put the address in the secret `ADMIN_EMAILS`, as under [Roles](#roles). That person is an administrator as soon as they sign in with it, and can approve everyone else.
 
 ## Data
 
@@ -202,11 +190,11 @@ It signs in with an emailed code, shows what would change, asks, and then import
 
 ### When nothing matches
 
-Expected causes are another address, a typo, a passenger, or a sponsored driver. They ask to join, with a name and a short message. Administrators are notified and then:
+Expected causes are another address, a typo, a passenger, or a sponsored driver. They wait for approval, and can send a name and a short message, which notifies the administrators. Everyone waiting is listed, whether or not they sent one, and an administrator can then:
 
 - approve and link them to a registration,
 - approve without one, for someone the organizer vouches for, or
-- decline. Another request in the same year is refused, but an administrator can still approve the first.
+- decline. Another request in the same year is refused, but an administrator can still approve them.
 
 **Push is the first way to notify, and email is the backup.** Push reaches an administrator who signed in on a phone with notifications on. If no administrator has one, each gets an email. Neither says who asked. Requests wait in the list either way.
 
@@ -221,63 +209,52 @@ A role is a set of permissions, given to an email address. It applies when that 
 
 The tables are `roles`, `permissions`, `role_permissions` and `role_members`. The code asks only about permissions, so another role is new rows in a migration.
 
-The first administrators come from the secret `ADMIN_EMAILS`, a list with commas between addresses. **Keep it out of the repository, which is public.** Set it with `npx wrangler secret put ADMIN_EMAILS --env test`, or in `.dev.vars.test`. They cannot be removed in the site. Administrators give other people roles under **People** on the [website](web.md#moderation). The organizer key can also add administrators.
+The first administrators come from the secret `ADMIN_EMAILS`, a list with commas between addresses. **Keep it out of the repository, which is public.** Set it with `npx wrangler secret put ADMIN_EMAILS --env test`, or in `.dev.vars.test`. They cannot be removed in the site. Administrators give other people roles under **People** on the [website](web.md#moderation).
 
-- Requests, registrations and roles open only to a person's own session, not to the key.
-- Nobody can remove their own administrator role. Deleting your account does remove it: `ADMIN_EMAILS` or the organizer key can then add another.
+- Every administrator endpoint needs a person's own session. There is no shared key.
+- Nobody can remove their own administrator role. Deleting your account does remove it: `ADMIN_EMAILS` can then add another.
 - Any role opens the app and, where [members are let in](web.md#let-members-in), the website's map.
-- The key alone can choose administrators and the access setting. **So anyone with the key could make themselves an administrator.** Give it to as few people as possible, and change it once administrators can sign in.
+- **Whoever can set the server's secrets can make themselves an administrator.** Protect the Cloudflare account.
 
-## Fitting in with today's access
+## Who is let in
 
-| What                 | Now                                                                                          |
-| -------------------- | -------------------------------------------------------------------------------------------- |
-| Shared event code    | Still needed, along with a session, to start, find or join a group, for news and for reports |
-| Being in a group     | The group's own token, as before. Nobody drops out of their group because a sign-in ended    |
-| Shared organizer key | Also accepts an administrator's session                                                      |
+Someone who signs in is waiting for approval until one of these is true: they have a registration for the year, an administrator approved them, or they have a role. `GET /access` tells an app whether this person has been let in.
 
-**Versions of the app from before accounts lose groups, news and reports** when this server is deployed. They keep the map. None had been published.
-
-## Limiting access
-
-The setting lives on the server: `open` or `registered`. It starts as `open`. `GET /access` tells an app the setting and whether this person has access. A person has access if the setting is open, they have a registration for the year, their request was approved, or they have a role.
-
-With `registered`:
-
-| What                                  | Someone without access                                          | Enforced by |
+| What                                  | Someone not let in                                              | Enforced by |
 | ------------------------------------- | --------------------------------------------------------------- | ----------- |
-| The map and the rest of the app       | Sees a screen that asks them to sign in, on every route         | The app     |
+| The map and the rest of the app       | Sees a screen that asks them to sign in or wait, on every route | The app     |
+| The web map                           | Sent to sign in, or told they are waiting                       | The server  |
 | Published groups, starting or joining | Refused                                                         | The server  |
 | Live positions                        | Refused, because only members of a group get them               | The server  |
 | News                                  | Refused. Phones already set up for notifications still get them | The server  |
 | A group they are already in           | **Keeps working**, positions included, until the group ends     | -           |
 
-**This hides the map. It does not protect it.** The map stays built into the app, so there are no map downloads to run and pay for. Anyone who installs the app has the map file, and someone who takes the app apart can read it. If it ever has to be truly hidden, take it out of the app and the repository.
+**In the phone app this hides the map. It does not protect it.** The map stays built into the app, so there are no map downloads to run and pay for. Anyone who installs the app has the map file, and someone who takes the app apart can read it. If it ever has to be truly hidden, take it out of the app and the repository.
 
 The lock is in one place, the app's root layout. It covers every route except those listed in `model/access.ts`, so a link such as `romp://history` does not get around it, and a new screen is hidden without having to remember it.
 
-The server refuses with 403, never 401: installed versions take a 401 to mean the event code changed, and forget it. Versions from before accounts keep the map, and lose only groups and news.
+The server refuses with 403, and names the reason: `sign-in` or `pending`.
 
-Turn it on before the event rather than during it, so that people without access are not surprised on the trails.
+Approval lasts for one year's event. **Import registrations well before the event**, so that people are not left waiting on the trails.
 
 ## No signal
 
 - The app remembers the last answer about access. No answer means "keep what you have", never "locked".
-- If a session ends, the app keeps the map and asks the person to sign in again. Only signing out, or the server saying that a signed-in person has no access, hides it.
+- If a session ends, the app keeps the map and asks the person to sign in again. Only signing out, or the server saying that someone has not been let in, hides it.
 - The app never hides anything from someone who is in a group or recording a track.
 - Reports made without a sign-in are saved, and sent after one.
 
 ## Personal data
 
-| Data                                                                | Who sees it                                  | Deleted                                                                                |
-| ------------------------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Email address, and ids from Apple, Google and Facebook              | The person; administrators see the address   | With the account, or after 18 months without use                                       |
-| A role holder's email address                                       | Administrators, holders of the organizer key | When the role is removed, or when they delete their account. Never for lack of use     |
-| Registration: email, name, vehicle, party size                      | People linked to it, administrators          | July 1 after the event                                                                 |
-| Request to join: name and message                                   | The person, administrators                   | July 1 after the event, or with the account                                            |
-| Passkey's id and public key, when it was added, and what kind it is | The person sees when                         | When they remove it, or with the account                                               |
-| Session and device                                                  | Nobody                                       | At sign-out (the device stays, for announcements), after 180 days, or with the account |
-| Sign-in code                                                        | Nobody                                       | Within a day or so of asking                                                           |
+| Data                                                                | Who sees it                                | Deleted                                                                                |
+| ------------------------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------- |
+| Email address, and ids from Apple, Google and Facebook              | The person; administrators see the address | With the account, or after 18 months without use                                       |
+| A role holder's email address                                       | Administrators                             | When the role is removed, or when they delete their account. Never for lack of use     |
+| Registration: email, name, vehicle, party size                      | People linked to it, administrators        | July 1 after the event                                                                 |
+| Request to join: name and message                                   | The person, administrators                 | July 1 after the event, or with the account                                            |
+| Passkey's id and public key, when it was added, and what kind it is | The person sees when                       | When they remove it, or with the account                                               |
+| Session and device                                                  | Nobody                                     | At sign-out (the device stays, for announcements), after 180 days, or with the account |
+| Sign-in code                                                        | Nobody                                     | Within a day or so of asking                                                           |
 
 People linked to a registration see its name, vehicle and party size, but not its email address. A daily job does the timed deletions. Cloudflare's database backups keep deleted rows for 7 more days, or 30 on the paid plan.
 
@@ -305,13 +282,13 @@ All under `/v1`. "Session" and "Administrator" mean `Authorization: Bearer <sess
 | `POST /auth/link-social`, `/auth/unlink-account`       | Session       | Connects or disconnects a provider                                        |
 | `POST /auth/email-otp/request-email-change`            | Session       | Emails a code to a new address                                            |
 | `POST /auth/email-otp/change-email`                    | Session       | Changes to that address                                                   |
-| `GET /access`                                          | Anyone        | The setting, and whether the caller has access                            |
+| `GET /access`                                          | Anyone        | Whether the caller has been let in                                        |
 | `GET /account`                                         | Session       | Email, registrations and request                                          |
 | `DELETE /account`                                      | Session       | Deletes the account                                                       |
 | `DELETE /account/session`                              | Session       | Signs out                                                                 |
 | `PUT /account/device`                                  | Session       | Says this phone is theirs                                                 |
 | `PUT /account/access-request`                          | Session       | Asks to join, or edits a pending request                                  |
-| `GET /admin/access-requests`                           | Administrator | This year's requests                                                      |
+| `GET /admin/access-requests`                           | Administrator | Who is waiting, and who was answered this year                            |
 | `POST /admin/access-requests/:userId/approve`          | Administrator | Approves, and links a registration if one is given                        |
 | `POST /admin/access-requests/:userId/decline`          | Administrator | Declines                                                                  |
 | `GET /admin/roles`                                     | Administrator | Roles, and who has them                                                   |
@@ -319,9 +296,6 @@ All under `/v1`. "Session" and "Administrator" mean `Authorization: Bearer <sess
 | `GET /admin/registrations`                             | Administrator | This year's registrations, and who is linked                              |
 | `POST /admin/registrations/import`                     | Administrator | Imports, or previews with `dryRun`                                        |
 | `PUT`, `DELETE /admin/registrations/:id/links/:userId` | Administrator | Links or unlinks by hand                                                  |
-| `GET`, `POST /admin/administrators`                    | Organizer key | Lists or adds administrators                                              |
-| `DELETE /admin/administrators/:id`                     | Organizer key | Removes one                                                               |
-| `PUT /admin/access`                                    | Organizer key | Sets `open` or `registered`                                               |
 
 `/account`, outside `/v1`, is the same for browsers: sign in, sign out and delete the account, without scripts. `/account/connect` is where the app's browser confirms which account a provider is being connected to.
 
@@ -346,13 +320,13 @@ npm run e2e:server -w apps/api
 EXPO_PUBLIC_API_URL=http://localhost:8788 npm run ios -w apps/mobile
 ```
 
-The event code is `e2e-event`. Emails wait at `http://localhost:8788/e2e/emails?to=<address>`. Each start empties the database.
+`admin@gmail.com` is the administrator. Emails wait at `http://localhost:8788/e2e/emails?to=<address>`. Each start empties the database.
 
 What this cannot show: that the providers' own settings are right, and how their real pages behave. Try each one by hand on the test backend after setting it up.
 
 ## What is left
 
-1. **Set `AUTH_SECRET`** on each server, before deploying this version. Deployment stops before touching the database if it is missing: `openssl rand -base64 32 | npx wrangler secret put AUTH_SECRET`.
+1. **Set `AUTH_SECRET`** on each server, before deploying this version. Deployment stops before touching the database if it is missing: `openssl rand -base64 32 | npx wrangler secret put AUTH_SECRET`. The secrets `EVENT_CODE` and `ADMIN_TOKEN` are no longer used, and can be deleted.
 2. **[Set up Resend](#setting-up-resend)** and the [providers](#setting-up-apple-google-and-facebook), then try each on a real iPhone, a real Android phone and the web.
 3. **Turn on [passkeys](#passkeys)**: settle the API's domain, set `ANDROID_CERT_SHA256`, and try them on a real iPhone and Android phone.
 4. **Decide** who the administrators are, and [add the first one](#adding-the-first-administrator).

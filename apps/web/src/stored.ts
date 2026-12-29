@@ -17,12 +17,6 @@ const write = (key: string, value: string | null) => {
   }
 };
 
-export const eventCode = () => read('romp.eventCode') ?? '';
-
-export const saveEventCode = (code: string) => {
-  write('romp.eventCode', code);
-};
-
 let madeKey = '';
 
 /** A random key this browser sends with what it reports, as each phone does. */

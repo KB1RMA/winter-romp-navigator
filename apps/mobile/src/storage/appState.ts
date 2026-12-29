@@ -16,7 +16,6 @@ export type SavedJoinRequest = {
 };
 
 export type AppState = {
-  eventCode: string;
   profile: MemberDetails;
   session: Session | null;
   joinRequest: SavedJoinRequest | null;
@@ -49,7 +48,6 @@ export type AppState = {
 
 const KEY = 'romp-state';
 const initial: AppState = {
-  eventCode: '',
   profile: { name: '', truck: '' },
   session: null,
   joinRequest: null,

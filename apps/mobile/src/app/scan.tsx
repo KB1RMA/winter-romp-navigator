@@ -61,7 +61,7 @@ export default function ScanScreen() {
     setDone(true);
     router.replace({
       pathname: '/join/[code]',
-      params: { code: invite.code, event: invite.eventCode },
+      params: { code: invite },
     });
   };
 

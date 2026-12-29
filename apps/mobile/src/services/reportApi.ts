@@ -6,7 +6,7 @@ import type {
 } from '@romp/shared';
 import { File, UploadType } from 'expo-file-system';
 import { getReporterKey } from '@/storage/reportStore';
-import { ApiError, attendeeHeaders, BASE, request } from './api';
+import { ApiError, BASE, request, sessionHeaders } from './api';
 
 const UPLOAD_TIMEOUT_MS = 60_000;
 
@@ -55,7 +55,7 @@ export const reportApi = {
           uploadType: UploadType.BINARY_CONTENT,
           mimeType: 'image/jpeg',
           headers: {
-            ...attendeeHeaders(),
+            ...sessionHeaders(),
             ...(await reporter()),
             'Content-Type': 'image/jpeg',
           },
@@ -72,7 +72,7 @@ export const reportApi = {
   },
   fetchPhoto: (id: string, to: File) =>
     File.downloadFileAsync(`${BASE}/reports/${id}/photo`, to, {
-      headers: attendeeHeaders(),
+      headers: sessionHeaders(),
       idempotent: true,
     }),
 

@@ -1,5 +1,5 @@
-EVENT_CODE=romp
-ADMIN_TOKEN=local-organizer-key
+# Administrators, by email address, with commas between them.
+ADMIN_EMAILS=you@example.com
 # Signs sessions. Any 32 characters or more locally; `openssl rand -base64 32` on a server.
 AUTH_SECRET=local-only-secret-that-is-long-enough
 # Shown on the public privacy and support pages. Set it on the server before submitting the app.

@@ -28,17 +28,18 @@ const STYLES = `
   a { color: var(--accent); }
   form { margin: 0.75rem 0; }
   label { display: block; margin-bottom: 0.25rem; }
-  input, button { box-sizing: border-box; width: 100%; max-width: 22rem; min-height: ${TOUCH_TARGET}px; padding: 0 1rem; font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: ${RADIUS.control}px; }
+  a.button { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+  input, button, a.button { box-sizing: border-box; width: 100%; max-width: 22rem; min-height: ${TOUCH_TARGET}px; padding: 0 1rem; font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: ${RADIUS.control}px; }
   input[type=checkbox] { width: 24px; min-height: 24px; vertical-align: middle; accent-color: var(--forest); }
   label.check { padding: 0.75rem 0; }
-  button { margin-top: 0.5rem; background: var(--forest); border-color: var(--forest); color: var(--onFill); border-radius: ${RADIUS.button}px; font-weight: 700; cursor: pointer; }
+  button, a.button { margin-top: 0.5rem; background: var(--forest); border-color: var(--forest); color: var(--onFill); border-radius: ${RADIUS.button}px; font-weight: 700; cursor: pointer; }
   button.quiet { background: var(--card); border-color: var(--line); color: var(--accent); }
-  button.apple { background: #000; border-color: #000; color: #fff; }
-  button.google { background: #fff; border-color: #747775; color: #1f1f1f; }
-  button.facebook { background: #1877f2; border-color: #1877f2; color: #fff; }
+  button.apple, a.button.apple { background: #000; border-color: #000; color: #fff; }
+  button.google, a.button.google { background: #fff; border-color: #747775; color: #1f1f1f; }
+  button.facebook, a.button.facebook { background: #1877f2; border-color: #1877f2; color: #fff; }
   button.danger { background: var(--danger); border-color: var(--danger); color: var(--onFill); }
   [role=alert] { padding: 0.75rem 1rem; border: 1px solid var(--danger); border-radius: ${RADIUS.control}px; color: var(--dangerText); }
-  @media (prefers-color-scheme: dark) { button.apple { background: #fff; border-color: #fff; color: #000; } }
+  @media (prefers-color-scheme: dark) { button.apple, a.button.apple { background: #fff; border-color: #fff; color: #000; } }
 `;
 
 /** Plain HTML with no scripts, for anything people open in a browser. */

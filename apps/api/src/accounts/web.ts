@@ -45,14 +45,12 @@ const hidden = (name: string, value: string) =>
 
 const signInPage = (env: Env, problem?: string) => {
   const { email, providers } = signInOptions(env);
+  // Links, not forms: browsers hold a form's redirects to `form-action`, so it could not go
+  // straight on to the provider.
   const byProvider = providers
-    .map((provider) =>
-      button(
-        'provider',
-        `Continue with ${PROVIDER_NAMES[provider]}`,
-        provider,
-        hidden('provider', provider),
-      ),
+    .map(
+      (provider) =>
+        `<p><a class="button ${provider}" href="${HOME}/provider/${provider}">Continue with ${PROVIDER_NAMES[provider]}</a></p>`,
     )
     .join('');
   const byEmail = email
@@ -88,7 +86,14 @@ const accountPage = async (c: Page, problem?: string) => {
   const found = await visitor(c);
   if (!found) return signInPage(c.env, problem);
   withCookies(c, { headers: found.renewed });
-  const { email, connections } = await accountOf(c.env.DB, found.user);
+  const { email, connections, access, request } = await accountOf(
+    c.env.DB,
+    found.user,
+  );
+  const waiting =
+    request?.status === 'declined'
+      ? '<p>The organizers declined your request. Contact them if you think this is a mistake.</p>'
+      : '<p>Your account is waiting for the organizers’ approval.</p>';
   const passkeys = await passkeysOf(c.env.DB, found.user.id);
 
   return page(
@@ -100,7 +105,8 @@ const accountPage = async (c: Page, problem?: string) => {
       ),
       ...(passkeys.length > 0 ? [`Passkeys: ${String(passkeys.length)}`] : []),
     ])}
-${c.req.header(MAP_HEADER) ? '<p><a href="/">Open the map</a></p>' : ''}
+${access.allowed ? '' : waiting}
+${access.allowed && c.req.header(MAP_HEADER) ? '<p><a href="/">Open the map</a></p>' : ''}
 <p>To change your address or what you are connected to, use the app: Account, on the News tab.</p>
 ${button('sign-out', 'Sign out', 'quiet')}
 <h2>Delete your account</h2>
@@ -115,7 +121,10 @@ ${button(
   );
 };
 
-/** Not a redirect: browsers would hold the provider's own redirects to `form-action`. */
+/**
+ * For a form that leads to a provider. Not a redirect: browsers would hold the provider's own
+ * redirects to `form-action`.
+ */
 const leavePage = (provider: Provider, url: string) =>
   page(
     `Continue to ${PROVIDER_NAMES[provider]}`,
@@ -210,9 +219,11 @@ accountPages.post('/verify', authLimit, async (c) => {
   return c.redirect(HOME, 303);
 });
 
-accountPages.post('/provider', authLimit, async (c) => {
-  const provider = Provider.safeParse(await field(c, 'provider'));
+accountPages.get('/provider/:provider', authLimit, async (c) => {
+  const provider = Provider.safeParse(c.req.param('provider'));
+  // Another website's link only gets as far as the list of buttons.
   if (
+    c.req.header('Sec-Fetch-Site') === 'cross-site' ||
     !provider.success ||
     !signInOptions(c.env).providers.includes(provider.data)
   )
@@ -231,7 +242,7 @@ accountPages.post('/provider', authLimit, async (c) => {
     return c.html(signInPage(c.env, 'Something went wrong.'), 503);
   withCookies(c, response);
 
-  return c.html(leavePage(provider.data, url));
+  return c.redirect(url, 303);
 });
 
 const expired = (c: Page) =>

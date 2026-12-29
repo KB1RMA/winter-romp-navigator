@@ -7,7 +7,6 @@ import type {
 import { ApiError, api } from '@/services/api';
 import { startSharing } from '@/actions/locationActions';
 import { findNearbyFix, forgetGroup } from '@/services/location';
-import { refreshPushToken } from '@/services/push';
 import { getState, setState } from '@/storage/appState';
 import { getReporterKey } from '@/storage/reportStore';
 
@@ -22,13 +21,6 @@ const enter = ({ group, memberId, token }: Membership) =>
 /** Nobody can be in two groups, and joining would lose the way back into the first. */
 const requireNoGroup = () => {
   if (getState().session) throw new Error('Leave your current group first');
-};
-
-/** Also registers for announcements again, in case that failed at sign-in. */
-const saveEventCode = async (eventCode: string) => {
-  await setState({ eventCode });
-  // Announcements must not hold anyone up. The next launch tries again.
-  refreshPushToken().catch(console.warn);
 };
 
 /** Members stop seeing the request. If this fails, it runs out by itself. */
@@ -61,11 +53,6 @@ const problemWith = (step: () => Promise<unknown>): Promise<string | null> =>
 export const groupActions = {
   setProfile: (changes: { name?: string; truck?: string }) =>
     setState({ profile: { ...getState().profile, ...changes } }),
-  setEventCode: (eventCode: string) => setState({ eventCode }),
-  verifyEventCode: async (eventCode: string) => {
-    await api.checkEventCode(eventCode);
-    await saveEventCode(eventCode);
-  },
   createGroup: async (details: GroupDetails) => {
     requireNoGroup();
     const membership = await api.createGroup(details, getState().profile);
@@ -93,13 +80,10 @@ export const groupActions = {
         `Your group has started, but not everything is switched on. ${[...new Set(problems)].join(' ')}`,
       );
   },
-  /** An invite carries its own event code, which is kept once it has worked. */
-  joinGroup: async (code: string, invitedWith?: string) => {
+  joinGroup: async (code: string) => {
     requireNoGroup();
-    const eventCode = invitedWith ?? getState().eventCode;
-    const membership = await api.joinGroup(code, getState().profile, eventCode);
+    const membership = await api.joinGroup(code, getState().profile);
     await withdrawRequest();
-    await saveEventCode(eventCode);
     await enter(membership);
   },
 

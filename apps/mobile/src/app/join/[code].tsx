@@ -2,6 +2,7 @@ import { groupActions } from '@/actions/groupActions';
 import { startSharing } from '@/actions/locationActions';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
+import { ApprovalSection } from '@/components/ApprovalSection';
 import { CloseButton } from '@/components/CloseButton';
 import {
   ActionRow,
@@ -10,7 +11,6 @@ import {
   Paragraph,
   PrimaryButton,
   Section,
-  TextRow,
 } from '@/components/form';
 import { ProfileSection } from '@/components/ProfileSection';
 import { SharingChoice } from '@/components/SharingSwitch';
@@ -19,19 +19,9 @@ import { agreeToTerms } from '@/components/terms';
 import { useAccount } from '@/hooks/useAccount';
 import { useAppState } from '@/hooks/useAppState';
 
-const Confirm = ({
-  code,
-  invitedWith,
-  onDone,
-}: {
-  code: string;
-  invitedWith: string | undefined;
-  onDone: () => void;
-}) => {
-  const { profile, eventCode } = useAppState();
-  const [typed, setTyped] = useState('');
+const Confirm = ({ code, onDone }: { code: string; onDone: () => void }) => {
+  const { profile } = useAppState();
   const [share, setShare] = useState(false);
-  const known = invitedWith ?? eventCode;
 
   return (
     <>
@@ -39,26 +29,15 @@ const Confirm = ({
         <InfoRow title="Group code" value={code} />
       </Section>
       <ProfileSection />
-      {known ? null : (
-        <Section footer="Organizers give this to registered attendees. A QR code already includes it.">
-          <TextRow
-            label="Event code"
-            placeholder="Required"
-            onChangeText={setTyped}
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
-        </Section>
-      )}
       <SharingChoice value={share} onChange={setShare} />
       <Section>
         <PrimaryButton
           label="Join group"
           busyLabel="Joining…"
-          disabled={!profile.name.trim() || !(known || typed.trim())}
+          disabled={!profile.name.trim()}
           onPress={async () => {
             if (!(await agreeToTerms())) return;
-            await groupActions.joinGroup(code, known || typed.trim());
+            await groupActions.joinGroup(code);
             onDone();
             if (share) await startSharing();
           }}
@@ -68,15 +47,12 @@ const Confirm = ({
   );
 };
 
-/** The last step for a scanned, typed or shared code: romp://join/ABC234?event=CODE */
+/** The last step for a scanned, typed or shared code: romp://join/ABC234 */
 export default function JoinScreen() {
-  const { code, event } = useLocalSearchParams<{
-    code: string;
-    event?: string;
-  }>();
+  const { code } = useLocalSearchParams<{ code: string }>();
   const router = useRouter();
   const { session } = useAppState();
-  const { signedIn } = useAccount();
+  const { signedIn, allowed } = useAccount();
   const groupCode = code.toUpperCase();
 
   const showGroup = () => {
@@ -102,13 +78,10 @@ export default function JoinScreen() {
           </Section>
         ) : !signedIn ? (
           <SignInSection />
+        ) : !allowed ? (
+          <ApprovalSection />
         ) : (
-          <Confirm
-            key={groupCode}
-            code={groupCode}
-            invitedWith={event}
-            onDone={showGroup}
-          />
+          <Confirm key={groupCode} code={groupCode} onDone={showGroup} />
         )}
       </Form>
     </>

@@ -5,8 +5,8 @@ import { groupActions } from '@/actions/groupActions';
 import { useFlaggedGroups } from '@/hooks/useFlaggedGroups';
 
 /** For organizers: group names and tags that people reported. */
-export const FlaggedGroups = ({ organizerKey }: { organizerKey: string }) => {
-  const { groups, refresh } = useFlaggedGroups(organizerKey);
+export const FlaggedGroups = ({ token }: { token: string }) => {
+  const { groups, refresh } = useFlaggedGroups(token);
 
   return (
     <>
@@ -39,7 +39,7 @@ export const FlaggedGroups = ({ organizerKey }: { organizerKey: string }) => {
               <ActionRow
                 label="Keep it"
                 onPress={async () => {
-                  await groupActions.keepGroup(organizerKey, id);
+                  await groupActions.keepGroup(token, id);
                   await refresh();
                 }}
               />
@@ -57,7 +57,7 @@ export const FlaggedGroups = ({ organizerKey }: { organizerKey: string }) => {
                         style: 'destructive',
                         onPress: () => {
                           groupActions
-                            .removeGroup(organizerKey, id)
+                            .removeGroup(token, id)
                             .then(refresh)
                             .catch(showError);
                         },

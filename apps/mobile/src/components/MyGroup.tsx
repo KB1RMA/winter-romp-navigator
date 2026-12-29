@@ -5,7 +5,6 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Share, StyleSheet, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
-import { useAppState } from '@/hooks/useAppState';
 import { useNow } from '@/hooks/useNow';
 import { formatAge, formatTime } from '@/model/geo';
 import {
@@ -95,8 +94,7 @@ const Visibility = ({
 );
 
 const Invite = ({ group }: { group: GroupState }) => {
-  const { eventCode } = useAppState();
-  const link = `romp://join/${group.code}?event=${encodeURIComponent(eventCode)}`;
+  const link = `romp://join/${group.code}`;
 
   return (
     <>

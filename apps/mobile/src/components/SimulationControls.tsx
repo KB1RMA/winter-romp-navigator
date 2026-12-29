@@ -20,15 +20,11 @@ const MINUTES = [15, 30, 60].map((minutes) => ({
  * Starts and stops made-up groups. Shows nothing on servers that don't allow it. Starting one needs demo mode, but a
  * running one can always be stopped.
  */
-export const SimulationControls = ({
-  organizerKey,
-}: {
-  organizerKey: string;
-}) => {
+export const SimulationControls = ({ token }: { token: string }) => {
   const { refresh } = useLive();
   const { session, demoMode } = useAppState();
   const now = useNow();
-  const { allowed, status, checkAgain } = useSimulation(organizerKey);
+  const { allowed, status, checkAgain } = useSimulation(token);
   const [groups, setGroups] = useState(4);
   const [minutes, setMinutes] = useState(30);
   const [withMembers, setWithMembers] = useState(true);
@@ -57,7 +53,7 @@ export const SimulationControls = ({
           label="Stop simulation"
           danger
           onPress={async () => {
-            await simulationActions.stop(organizerKey);
+            await simulationActions.stop(token);
             await showChange();
           }}
         />
@@ -94,7 +90,7 @@ export const SimulationControls = ({
         label="Start simulation"
         busyLabel="Starting…"
         onPress={async () => {
-          await simulationActions.start(organizerKey, {
+          await simulationActions.start(token, {
             groups,
             minutes,
             withMembers,

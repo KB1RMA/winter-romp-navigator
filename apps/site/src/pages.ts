@@ -20,21 +20,21 @@ const contact = ({ SUPPORT_EMAIL }: Settings) => {
 };
 
 const privacy = (env: Settings) =>
-  `<p>Updated ${UPDATED}. No Whining is a trail map app for the Winter Romp off-road event. It has no ads or tracking, we add no analytics of our own, and we do not sell your data. The map works without an account.</p>
+  `<p>Updated ${UPDATED}. No Whining is a trail map app for the Winter Romp off-road event. It has no ads or tracking, we add no analytics of our own, and we do not sell your data. The app is for people the organizers have let in, so it asks you to sign in.</p>
 
 <h2>What stays on your device</h2>
-<p>The map works without sending anything. The tracks you record and any record of where you have driven stay on your device and are not sent to our server. A track leaves your device only if you export or share it yourself. Deleting the app deletes them. Your own device backups may include app data.</p>
+<p>The map is stored on your device and works with no signal. The tracks you record and any record of where you have driven stay on your device and are not sent to our server. A track leaves your device only if you export or share it yourself. Deleting the app deletes them. Your own device backups may include app data.</p>
 
 <h2>Your account</h2>
-<p>Groups, news and sending trail reports need an account, so that they are only for people at the event. You sign in with a code we email you, with Apple, Google or Facebook, or with a passkey you add later.</p>
+<p>You need an account, and approval, so that the map, groups, news and reports are only for people at the event. You sign in with a code we email you, or with Apple, Google or Facebook, or with a passkey you add later.</p>
 ${list([
   '<strong>What we keep:</strong> your email address, the number that Apple, Google or Facebook knows you by if you use one, and when you last used the account. We do not keep your name or picture from them, or read anything else there. We do not ask Facebook for your address. If you add a passkey: the public half of its key, when you added it, and what kind it is, such as which password manager made it and whether it syncs. Your face and fingerprints stay on your phone, and we never receive them.',
   '<strong>What it is for:</strong> signing you in, and matching you to your registration for the event if the organizers share those with us. A registration is a name, email address, vehicle and party size.',
-  '<strong>If you ask to join:</strong> the name and message you write. Administrators of the app see them with your email address, and whether you are registered.',
+  '<strong>Approval:</strong> administrators of the app see the email address of each account that is waiting to be let in, any name and message you send them, and whether you are approved or declined.',
   '<strong>What it is not connected to:</strong> your groups, positions and trail reports do not record which account they came from.',
-  '<strong>How long:</strong> until you delete the account, or 18 months after you last use it. Sign-in codes are deleted within about a day. Registrations and requests to join are deleted on July 1 after the event.',
+  '<strong>How long:</strong> until you delete the account, or 18 months after you last use it. Sign-in codes are deleted within about a day. Registrations, approvals and requests to join are deleted on July 1 after the event.',
 ])}
-<p>Delete your account at any time in the app, or on the <a href="${env.API_URL}/account">account page</a>. It takes effect right away. On the web, we use cookies only to sign you in and keep you signed in. The website also remembers, in your browser, your event code, the random key sent with your reports, which reports you wrote or flagged, and a group you joined there.</p>
+<p>Delete your account at any time in the app, or on the <a href="${env.API_URL}/account">account page</a>. It takes effect right away. On the web, we use cookies only to sign you in and keep you signed in. The website also remembers, in your browser, the random key sent with your reports, which reports you wrote or flagged, and a group you joined there.</p>
 
 <h2>Location</h2>
 <p>The app uses your location to show where you are. It can keep using it in the background while you are sharing with your group or recording a track, so that this still works with the screen off. Your location is sent to our server only when:</p>
@@ -69,7 +69,7 @@ ${list([
 <p>Cloudflare runs our server and storage. Its request logs include details such as your IP address and are kept for up to 7 days. Copies of databases kept for recovery can hold deleted data for up to 30 days more. Resend, or Cloudflare, sends our emails with sign-in codes and sees the address they go to. Apple, Google or Facebook know that you use this app if you sign in with them. Apple, or Google on Android, delivers notifications. On Android, Google’s barcode scanner, which reads group QR codes, and its notification service send Google technical details, such as the device model, app version, an identifier for the installation and errors, for diagnostics and usage statistics. We use your IP address briefly to limit abuse.</p>
 
 <h2>Your choices</h2>
-<p>You can use the map without sharing anything. You can turn off location, camera and notifications in your device’s settings. See <a href="/support">Support</a> for how to delete your data.</p>
+<p>You can use the map without sharing your location. You can turn off location, camera and notifications in your device’s settings. See <a href="/support">Support</a> for how to delete your data.</p>
 
 <h2>Contact</h2>
 ${contact(env)}`;
@@ -112,7 +112,7 @@ ${list([
   '<strong>Your name and truck in a group:</strong> on the Group tab, choose “Leave group”.',
   '<strong>A trail report and its photo:</strong> open your report and choose “Delete this report”.',
   '<strong>A recorded track:</strong> on the Scout tab, open it and choose “Delete track”.',
-  '<strong>Everything on your device:</strong> delete the app. iPhones and iPads keep an app’s saved keys after it is deleted, so if you signed in or unlocked the organizer tools, sign out and lock them first. The random key sent with your reports stays, and holds nothing about you. This does not delete what is already on the server, so leave your group and delete your reports first.',
+  '<strong>Everything on your device:</strong> delete the app. iPhones and iPads keep an app’s saved keys after it is deleted, so if you signed in, sign out first. The random key sent with your reports stays, and holds nothing about you. This does not delete what is already on the server, so leave your group and delete your reports first.',
   'Anything left on the server is removed on the schedule in the <a href="/privacy">privacy policy</a>. To have something removed sooner, contact us and say what it is, such as the group’s name or the report’s place and time.',
 ])}
 
@@ -122,7 +122,7 @@ ${list([
 const home = () =>
   `<p>A trail map app for the Winter Romp off-road event.</p>
 ${list([
-  'See the trail map. It works without an account.',
+  'See the trail map, which works with no signal once you have been let in.',
   'Share where you are with your group, when you choose to.',
   'Read what others report about a spot on a trail.',
 ])}`;

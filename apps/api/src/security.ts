@@ -21,10 +21,3 @@ const digest = (value: string) =>
 
 export const hashToken = async (token: string) =>
   hex(new Uint8Array(await digest(token)));
-
-/** Constant-time comparison: hashing first makes both sides the same length. */
-export const secretsMatch = async (given: string, expected: string) => {
-  const [a, b] = await Promise.all([digest(given), digest(expected)]);
-
-  return expected.length > 0 && crypto.subtle.timingSafeEqual(a, b);
-};

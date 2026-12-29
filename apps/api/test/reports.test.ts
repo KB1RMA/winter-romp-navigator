@@ -24,7 +24,7 @@ import worker from '../src';
 import { purge } from '../src/accounts';
 import { photoKey, purgePhotos } from '../src/reports/photos';
 import { jpeg, segment } from './jpeg';
-import { signedInDatabase } from './session';
+import { administratorSession, approve, signedInDatabase } from './session';
 
 const DAY_MS = 24 * 60 * 60_000;
 const ANN = 'a'.repeat(64);
@@ -39,7 +39,6 @@ type Options = {
   bytes?: Uint8Array<ArrayBuffer>;
   as?: string;
   key?: string;
-  event?: string;
   session?: string;
   env?: Partial<Env>;
 };
@@ -51,7 +50,6 @@ const call = async (method: string, path: string, options: Options = {}) => {
     new Request(`https://api.test/v1${path}`, {
       method,
       headers: {
-        'X-Event-Code': options.event ?? 'test-event',
         'X-Session': options.session ?? session,
         ...(options.as ? { 'X-Reporter': options.as } : {}),
         ...(options.key ? { Authorization: `Bearer ${options.key}` } : {}),
@@ -88,13 +86,15 @@ const find = async (id: string) =>
 const act = (as: string, method: string, path: string, body?: unknown) =>
   call(method, `/reports/${path}`, { as, body });
 const organize = (method: string, path: string) =>
-  call(method, `/organizer/reports${path}`, { key: 'test-organizer' });
+  call(method, `/organizer/reports${path}`, { key: organizerToken });
 const addPhoto = (as: string, id: string, options: Options = {}) =>
   call('PUT', `/reports/${id}/photo`, { as, bytes: jpeg(), ...options });
 
 let session = '';
+let organizerToken = '';
 beforeAll(async () => {
   session = await signedInDatabase();
+  organizerToken = await administratorSession();
 });
 beforeEach(async () => {
   limit.mockResolvedValue({ success: true });
@@ -118,17 +118,13 @@ describe('reading reports', () => {
       Promise.all(
         paths.map(async (path) => (await call('GET', path, options)).status),
       );
-    expect(await statuses({ event: 'nope' })).toEqual([401, 401]);
+    expect(await statuses({ session: '' })).toEqual([403, 403]);
     expect(await statuses({})).toEqual([200, 200]);
 
-    await env.DB.prepare(
-      "UPDATE settings SET value = 'registered' WHERE key = 'access'",
-    ).run();
+    await env.DB.prepare('DELETE FROM join_requests').run();
     expect(await statuses({})).toEqual([403, 403]);
     expect((await send(ANN)).status).toBe(403);
-    await env.DB.prepare(
-      "UPDATE settings SET value = 'open' WHERE key = 'access'",
-    ).run();
+    await approve('attendee@example.com');
   });
 
   it('says nothing about who reported', async () => {
@@ -301,11 +297,11 @@ describe('confirming, flagging and removing', () => {
     expect((await act(ANN, 'DELETE', id)).status).toBe(404);
   });
 
-  // They may be deleting their account, after the event code changed.
+  // They may be deleting their account, and no longer be let in.
   it('lets authors delete with a session alone, but not without one', async () => {
     const { id } = await send(ANN);
     const remove = (options: Options) =>
-      call('DELETE', `/reports/${id}`, { event: 'old-code', ...options });
+      call('DELETE', `/reports/${id}`, options);
     expect((await remove({ as: ANN, session: '' })).status).toBe(403);
     expect((await remove({ as: BEN })).status).toBe(403);
     expect(await find(id)).toBeDefined();

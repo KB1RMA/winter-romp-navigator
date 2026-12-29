@@ -1,27 +1,13 @@
 import { CODE_PATTERN } from '@romp/shared';
 
-export type Invite = { code: string; eventCode: string };
+/** Older invites carried an event code after the group code, which is ignored. */
+const INVITE = /^romp:\/\/join\/([^/?#]+)(?:\?event=[^&#]*)?$/;
 
-const INVITE = /^romp:\/\/join\/([^/?#]+)\?event=([^&#]+)$/;
-/** The event code travels in a request header, which allows only these. */
-const PRINTABLE = /^[\x20-\x7e]{1,100}$/;
+/** The group code in a scanned QR code such as romp://join/ABC234. Null for anything else. */
+export const parseInvite = (scanned: string): string | null => {
+  const [, code = ''] = INVITE.exec(scanned) ?? [];
 
-const decode = (value: string) => {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return '';
-  }
-};
-
-/** Reads a scanned QR code such as romp://join/ABC234?event=CODE. Null for anything else. */
-export const parseInvite = (scanned: string): Invite | null => {
-  const [, code = '', event = ''] = INVITE.exec(scanned) ?? [];
-  const eventCode = decode(event).trim();
-
-  return CODE_PATTERN.test(code) && PRINTABLE.test(eventCode)
-    ? { code, eventCode }
-    : null;
+  return CODE_PATTERN.test(code) ? code : null;
 };
 
 /** Reads a code someone typed in, or says what is wrong with it. */
