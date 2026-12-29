@@ -7,10 +7,10 @@ import {
   Form,
   InfoRow,
   Paragraph,
-  PrimaryButton,
   Section,
 } from '@/components/form';
 import { CloseAccountButton } from '@/components/HeaderButtons';
+import { SignInChoices } from '@/components/SignInChoices';
 import { showError } from '@/components/ui';
 import { useAccount } from '@/hooks/useAccount';
 import { offersPasskeys } from '@/hooks/offersPasskeys';
@@ -240,9 +240,7 @@ const AccountContent = () => {
             Sign in to match this device with your Winter Romp registration.
           </Paragraph>
         </Section>
-        <Section>
-          <PrimaryButton label="Sign in" onPress={signIn} />
-        </Section>
+        <SignInChoices />
       </Form>
     );
 
