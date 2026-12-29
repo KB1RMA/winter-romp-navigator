@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 import { messageOf } from './api';
 
 type Held<T> = { key: string; data?: T; error?: unknown };
@@ -56,13 +56,11 @@ export const useResource = <T>(
 
   const current: Held<T> = held.key === key ? held : { key };
 
-  return {
-    data: current.data,
-    error: current.error,
-    reload: () => {
-      setTurn((count) => count + 1);
-    },
-  };
+  const reload = useCallback(() => {
+    setTurn((count) => count + 1);
+  }, []);
+
+  return { data: current.data, error: current.error, reload };
 };
 
 /** A change to the server, one at a time, with what went wrong. */

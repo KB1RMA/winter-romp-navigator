@@ -3,8 +3,12 @@ import type {
   Account,
   PendingUser,
   PushDevice,
+  RegisteredUser,
   RegistrationDetails,
+  RoleMember,
+  Roles,
   SignInOptions,
+  Vehicle,
 } from '@romp/shared';
 import { request } from './api';
 
@@ -36,9 +40,18 @@ export const accountApi = {
     request<undefined>('DELETE', '/account/session', { token }),
   claimDevice: (token: string, device: PushDevice) =>
     request<undefined>('PUT', '/account/device', { token, body: device }),
+  saveVehicle: (token: string, vehicle: Vehicle) =>
+    request<Account>('PUT', '/account/vehicle', { token, body: vehicle }),
   askForAccess: (token: string, body: { name: string; message: string }) =>
     request<Account>('PUT', '/account/access-request', { token, body }),
 
+  users: (token: string) =>
+    request<RegisteredUser[]>('GET', '/admin/users', { token }),
+  roles: (token: string) => request<Roles>('GET', '/admin/roles', { token }),
+  giveRole: (token: string, body: { email: string; role: string }) =>
+    request<RoleMember>('POST', '/admin/roles/members', { token, body }),
+  removeRole: (token: string, id: number) =>
+    request<undefined>('DELETE', `/admin/roles/members/${id}`, { token }),
   accessRequests: (token: string) =>
     request<PendingUser[]>('GET', '/admin/access-requests', { token }),
   registrations: (token: string) =>

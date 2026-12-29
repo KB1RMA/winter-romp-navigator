@@ -43,6 +43,7 @@ News, reports and groups need a sign-in and [approval](accounts.md#who-is-let-in
 | Groups  | Every current group's name, tag and truck counts; keeps or hides flagged ones         | `moderate`        |
 | Reports | Every trail report with its photo; keeps or removes                                   | `moderate`        |
 | News    | Sends, edits and deletes announcements                                                | `announce`        |
+| Users   | Lists and searches accounts; gives and takes away their roles                         | `people`          |
 | People  | Gives and takes away roles; answers requests to join; imports and links registrations | `roles`, `people` |
 
 The list has published groups, and others only while they are sharing, reported or hidden. Member names, positions and group codes are not shown to anyone outside the group. Reports carry no account, so their authors cannot be banned.

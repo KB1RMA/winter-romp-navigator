@@ -40,6 +40,7 @@ import {
   showError,
 } from '@/components/ui';
 import { useLive } from '@/hooks/liveContext';
+import { useWaitingCount } from '@/hooks/useAccessRequests';
 import { useBackCloses } from '@/hooks/useBackCloses';
 import { useAppState } from '@/hooks/useAppState';
 import { useLayout } from '@/hooks/useLayout';
@@ -48,6 +49,7 @@ import { useNow } from '@/hooks/useNow';
 import { useReports } from '@/hooks/useReports';
 import { useTracks } from '@/hooks/useTracks';
 import { boundsAround, formatAge } from '@/model/geo';
+import { waitingLabel } from '@/model/people';
 import { type ReliefCamera } from '@/model/reliefScene';
 import { type TrailProperties, trails } from '@/model/trailMap';
 
@@ -66,6 +68,7 @@ export default function MapScreen() {
     demoMode,
   } = useAppState();
   const { group, connected, simulating } = useLive();
+  const toApprove = useWaitingCount();
   const threeD = Boolean(layers.threeD);
   // The driving view has a 3D map of its own, and two at once could run the device short of memory.
   const focused = useIsFocused();
@@ -260,6 +263,16 @@ export default function MapScreen() {
 
   const unfinishedReport =
     obstacle || trail ? null : <UnfinishedReport now={now} />;
+  const approvalButton =
+    toApprove > 0 && !obstacle && !trail ? (
+      <Button
+        label={waitingLabel(toApprove)}
+        kind="secondary"
+        onPress={() => {
+          router.push('/account/requests', { withAnchor: true });
+        }}
+      />
+    ) : null;
   const stopRecordingButton = recordingId ? (
     <Button
       label="Stop recording track"
@@ -483,6 +496,7 @@ export default function MapScreen() {
         }
         pinned={
           <>
+            {approvalButton}
             {unfinishedReport}
             {stopRecordingButton}
             {stopSharingButton}
@@ -501,6 +515,7 @@ export default function MapScreen() {
                   }}
                 />
               ) : null}
+              {docked ? null : approvalButton}
               {docked ? null : unfinishedReport}
               {obstacle ? (
                 <ObstacleSheet obstacle={obstacle} now={now} />

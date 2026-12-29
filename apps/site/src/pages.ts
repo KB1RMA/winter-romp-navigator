@@ -30,7 +30,8 @@ const privacy = (env: Settings) =>
 ${list([
   '<strong>What we keep:</strong> your email address, the number that Apple, Google or Facebook knows you by if you use one, and when you last used the account. We do not keep your name or picture from them, or read anything else there. We do not ask Facebook for your address. If you add a passkey: the public half of its key, when you added it, and what kind it is, such as which password manager made it and whether it syncs. Your face and fingerprints stay on your phone, and we never receive them.',
   '<strong>What it is for:</strong> signing you in, and matching you to your registration for the event if the organizers share those with us. A registration is a name, email address, vehicle and party size.',
-  '<strong>Approval:</strong> administrators of the app see the email address of each account that is waiting to be let in, any name and message you send them, and whether you are approved or declined.',
+  '<strong>Your vehicle:</strong> the year, model and color you give are kept with your account, and shown to the members of your group, or of a group you ask to join. Administrators can look it up.',
+  '<strong>Approval:</strong> administrators of the app see the email address of each account, any name and message you send them, whether you are approved or declined, and any role you have.',
   '<strong>What it is not connected to:</strong> your groups, positions and trail reports do not record which account they came from.',
   '<strong>How long:</strong> until you delete the account, or 18 months after you last use it. Sign-in codes are deleted within about a day. Registrations, approvals and requests to join are deleted on July 1 after the event.',
 ])}

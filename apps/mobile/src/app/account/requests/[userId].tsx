@@ -12,6 +12,8 @@ import {
   TextRow,
 } from '@/components/form';
 import { showError } from '@/components/ui';
+import { SignInSection } from '@/components/SignInSection';
+import { useAccount } from '@/hooks/useAccount';
 import { useAccessRequests, useRegistrations } from '@/hooks/useAccessRequests';
 import { findRegistrations } from '@/model/registrationSearch';
 
@@ -87,8 +89,15 @@ const PickRegistration = ({ userId, name }: PendingUser) => {
 export default function RequestScreen() {
   const { userId } = useLocalSearchParams<{ userId: string }>();
   const { data, problem } = useAccessRequests();
+  const { signedIn } = useAccount();
   const request = data?.find((candidate) => candidate.userId === userId);
 
+  if (!signedIn)
+    return (
+      <Form>
+        <SignInSection />
+      </Form>
+    );
   if (!request)
     return (
       <Form>

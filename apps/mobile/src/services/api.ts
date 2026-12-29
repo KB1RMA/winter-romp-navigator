@@ -161,6 +161,11 @@ export const api = {
     request<Member[]>('GET', `${group(session)}/simulated-members`, {
       token: session.token,
     }),
+  updateTruck: (session: Session, truck: string) =>
+    request<GroupState>('PATCH', `${group(session)}/members/me`, {
+      token: session.token,
+      body: { truck },
+    }),
   leaveGroup: (session: Session) =>
     request<undefined>('DELETE', `${group(session)}/members/me`, {
       token: session.token,

@@ -5,8 +5,10 @@ import { LockedScreen } from '@/components/LockedScreen';
 import { colors } from '@/components/ui';
 import { LiveProvider } from '@/hooks/LiveProvider';
 import { useAccountSync, useLocked } from '@/hooks/useAccount';
+import { useOpenRequests } from '@/hooks/useOpenRequests';
 import { useReportSync } from '@/hooks/useReports';
 import { useStartup } from '@/hooks/useStartup';
+import { useVehiclePrompt } from '@/hooks/useVehiclePrompt';
 import { isHidden } from '@/model/access';
 
 /** Keeps the tabs underneath a screen opened from a link. */
@@ -20,6 +22,8 @@ export default function RootLayout() {
   const theme = scheme === 'dark' ? DarkTheme : DefaultTheme;
   useAccountSync();
   useReportSync();
+  useOpenRequests(loaded);
+  useVehiclePrompt(loaded);
   if (!loaded) return null;
 
   return (

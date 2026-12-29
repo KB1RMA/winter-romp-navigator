@@ -53,6 +53,7 @@ const problemWith = (step: () => Promise<unknown>): Promise<string | null> =>
 export const groupActions = {
   setProfile: (changes: { name?: string; truck?: string }) =>
     setState({ profile: { ...getState().profile, ...changes } }),
+  setVehicleAsked: () => setState({ vehicleAsked: true }),
   createGroup: async (details: GroupDetails) => {
     requireNoGroup();
     const membership = await api.createGroup(details, getState().profile);
@@ -138,6 +139,7 @@ export const groupActions = {
   keepGroup: (key: string, groupId: string) => api.keepGroup(key, groupId),
   removeGroup: (key: string, groupId: string) => api.removeGroup(key, groupId),
 
+  updateTruck: (truck: string) => api.updateTruck(currentSession(), truck),
   updateGroup: (changes: GroupUpdate) =>
     api.updateGroup(currentSession(), changes),
   leaveGroup: async () => {

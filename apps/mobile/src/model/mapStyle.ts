@@ -511,6 +511,26 @@ export const markLayers = (look: MapLook): LayerSpecification[] => [
       'circle-stroke-width': look.truck.stroke,
     },
   },
+  // Below the names, so these are placed after them and are the ones to give way.
+  {
+    id: 'truck-vehicles',
+    type: 'symbol',
+    source: 'trucks',
+    layout: {
+      'text-field': ['get', 'vehicle'],
+      'text-font': FONT,
+      'text-size': look.truck.text,
+      // Under the dot first, because names prefer the space above it.
+      'text-variable-anchor': ['top', 'bottom', 'left', 'right'],
+      'text-radial-offset': look.truck.offset,
+      'text-justify': 'auto',
+    },
+    paint: {
+      'text-color': '#FFFFFF',
+      'text-halo-color': unlessSimulated('#7F2A09'),
+      'text-halo-width': 2,
+    },
+  },
   {
     id: 'truck-names',
     type: 'symbol',

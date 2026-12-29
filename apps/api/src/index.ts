@@ -4,6 +4,7 @@ import {
   CODE_PATTERN,
   CreateGroup,
   JoinGroup,
+  MemberUpdate,
   GroupUpdate,
   NearbyFix,
   NewAnnouncement,
@@ -190,6 +191,13 @@ app.delete('/groups/:code/position', member, async (c) => {
   await room(c).clearPosition(c.var.memberId);
 
   return c.body(null, 204);
+});
+
+app.patch('/groups/:code/members/me', member, async (c) => {
+  const { truck } = await parseBody(c, MemberUpdate);
+  requireAllowedText(truck);
+
+  return c.json(await room(c).setTruck(c.var.memberId, truck));
 });
 
 app.delete('/groups/:code/members/me', member, async (c) => {

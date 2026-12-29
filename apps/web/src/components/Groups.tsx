@@ -63,14 +63,14 @@ const Mine = ({ joined, onLeft }: { joined: Joined; onLeft: () => void }) => {
   useMarks(
     gone
       ? []
-      : members.flatMap(({ id, name, position, simulated }) =>
+      : members.flatMap(({ id, name, truck, position, simulated }) =>
           position
             ? [
                 {
                   id,
                   lat: position.lat,
                   lon: position.lon,
-                  label: `${simulated ? 'Simulated: ' : ''}${name} · ${formatAge(position.at, now)}`,
+                  label: `${simulated ? 'Simulated: ' : ''}${[name, truck, formatAge(position.at, now)].filter(Boolean).join(' · ')}`,
                   tone: toneOf(position.at, now, simulated),
                 },
               ]

@@ -15,6 +15,7 @@ import { registrationsOf } from './registrations';
 import { passkeysOf } from './passkeys';
 import { configuredAdministrators, emailsWith } from './roles';
 import { connectionsOf, PROVEN_EMAIL, type User } from './sessions';
+import { vehicleOf } from './vehicles';
 
 const REQUEST_COLUMNS = 'name, message, status, created_at AS createdAt';
 
@@ -43,12 +44,13 @@ export const accountOf = async (
   user: User,
 ): Promise<Account> => {
   const year = eventYear();
-  const [{ results: registrations }, request, connections, passkeys] =
+  const [{ results: registrations }, request, connections, passkeys, vehicle] =
     await Promise.all([
       registrationsOf(db, user, year),
       requestOf(db, user.id, year),
       connectionsOf(db, user.id),
       passkeysOf(db, user.id),
+      vehicleOf(db, user.id),
     ]);
 
   return {
@@ -61,6 +63,7 @@ export const accountOf = async (
     permissions: user.permissions,
     year,
     registrations,
+    vehicle,
     request,
     access: decide(user, registrations, request),
   };
