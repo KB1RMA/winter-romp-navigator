@@ -169,7 +169,7 @@ const Passkeys = ({ passkeys }: Account) => {
   return (
     <Section
       title="Passkeys"
-      footer="A passkey signs you in with your face, fingerprint or screen lock. They never leave your device."
+      footer="A passkey signs you in with your face, fingerprint or screen lock, which never leave your device. A passkey may sync to your other devices through your password manager."
     >
       {saved.map(({ id, createdAt }) => (
         <ActionRow
@@ -189,10 +189,17 @@ const Passkeys = ({ passkeys }: Account) => {
   );
 };
 
-const confirmDelete = () => {
+const confirmDelete = (hasPasskeys: boolean) => {
   Alert.alert(
     'Delete your account?',
-    "This can't be undone. You also leave your group, and reports from this device are removed. Your event registration stays with the organizers.",
+    [
+      "This can't be undone. You also leave your group, and reports from this device are removed. Your event registration stays with the organizers.",
+      ...(hasPasskeys
+        ? [
+            'Your passkey will stop working, but stays in your password manager until you delete it there.',
+          ]
+        : []),
+    ].join(' '),
     [
       { text: 'Cancel', style: 'cancel' },
       {
@@ -279,7 +286,13 @@ const AccountContent = () => {
       >
         <ActionRow label="Sign out" onPress={accountActions.signOut} />
         {ended ? null : (
-          <ActionRow label="Delete account" danger onPress={confirmDelete} />
+          <ActionRow
+            label="Delete account"
+            danger
+            onPress={() => {
+              confirmDelete((account.passkeys?.length ?? 0) > 0);
+            }}
+          />
         )}
       </Section>
     </Form>

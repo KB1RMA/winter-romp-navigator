@@ -69,7 +69,7 @@ People sign in another way once, then choose **Add a passkey** on their Account 
 - **iOS:** `app.config.js` adds the Associated Domains entitlement for the API's domain, and the identifier needs that capability (automatic signing and EAS add it). A free developer team cannot sign for it: build with `ROMP_NO_PASSKEYS=1`, and the app does not offer passkeys. Apple's servers fetch the file and cache it, so install the app after the server answers.
 - **Android:** `ANDROID_CERT_SHA256` is the SHA-256 fingerprint of each certificate the app is signed with, separated by commas. For the Play Store, take the **app signing key** from **Play Console > Setup > App signing**, not only the upload key. For a build from your own computer, `./gradlew signingReport` in `apps/mobile/android` prints it. From `apps/api`: `npx wrangler secret put ANDROID_CERT_SHA256`.
 
-The address for app reviewers cannot add a passkey.
+The address for app reviewers cannot add a passkey, connect another way to sign in or change its email, so changing the review code shuts out whoever had it.
 
 ### Setting up Apple, Google and Facebook
 

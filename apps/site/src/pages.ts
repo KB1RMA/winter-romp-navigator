@@ -10,7 +10,7 @@ export type Settings = {
   SUPPORT_EMAIL?: string;
 };
 
-const UPDATED = 'December 24, 2026';
+const UPDATED = 'December 28, 2026';
 
 const contact = ({ SUPPORT_EMAIL }: Settings) => {
   if (!SUPPORT_EMAIL) return '<p>Ask the event organizers for help.</p>';

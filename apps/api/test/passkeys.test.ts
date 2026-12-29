@@ -9,6 +9,7 @@ import worker from '../src';
 import { type Ceremony, newPasskey } from './authenticator';
 import { migrate, sessionFor } from './session';
 
+import { MAX_PASSKEYS } from '../src/accounts/passkeys';
 const HOST = 'api.test';
 const ORIGIN = `https://${HOST}`;
 const FINGERPRINT = Array.from({ length: 32 }, () => 'AB').join(':');
@@ -282,5 +283,56 @@ describe('passkeys', () => {
         },
       },
     ]);
+  });
+
+  it('keeps to its limit when challenges were collected first', async () => {
+    const token = await sessionFor('collector@example.com');
+    const pending = await Promise.all(
+      Array.from({ length: MAX_PASSKEYS + 1 }, async () => ({
+        phone: await newPasskey(),
+        ...(await challengeFrom(
+          await call('GET', '/v1/auth/passkey/generate-register-options', {
+            token,
+          }),
+        )),
+      })),
+    );
+    const statuses = await pending.reduce(
+      async (done, { phone, options, cookie }) => {
+        const earlier = await done;
+        const { status } = await call(
+          'POST',
+          '/v1/auth/passkey/verify-registration',
+          {
+            token,
+            cookie,
+            body: await phone.create({
+              challenge: options.challenge,
+              rpId: HOST,
+              origin: ORIGIN,
+            }),
+          },
+        );
+
+        return [...earlier, status];
+      },
+      Promise.resolve<number[]>([]),
+    );
+    expect(statuses.at(-1)).toBe(409);
+    expect((await accountOf(token)).passkeys).toHaveLength(MAX_PASSKEYS);
+  });
+
+  it.each([
+    'link-social',
+    'email-otp/request-email-change',
+    'email-otp/change-email',
+  ])('does not let the reviewer address use %s', async (path) => {
+    const token = await sessionFor('review@example.com');
+    const response = await call('POST', `/v1/auth/${path}`, {
+      token,
+      body: {},
+      env: { REVIEW_EMAIL: 'review@example.com', REVIEW_CODE: '246810' },
+    });
+    expect(response.status).toBe(403);
   });
 });

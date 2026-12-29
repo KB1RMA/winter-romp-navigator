@@ -48,7 +48,7 @@ const PLAINER: Record<string, string> = {
   OTP_EXPIRED: 'That code has expired. Send another one.',
   TOO_MANY_ATTEMPTS: 'Too many wrong tries. Send another code.',
   PASSKEY_NOT_FOUND:
-    'No account has that passkey any more. Sign in another way.',
+    'No account has that passkey anymore. Sign in another way.',
   CHALLENGE_NOT_FOUND: 'That took too long. Try again.',
 };
 

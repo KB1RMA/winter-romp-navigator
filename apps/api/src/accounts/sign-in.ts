@@ -157,7 +157,17 @@ signIn.on(['GET', 'POST'], '/callback/:provider', async (c) => {
   return new Response(null, { status: response.status, headers });
 });
 
-signIn.post('/link-social', signedIn, async (c) =>
+/**
+ * Whoever has the review code must not be able to make the account theirs, and so keep it after
+ * the code changes.
+ */
+const notReviewer = defineMiddleware<AccountsApp>(async (c, next) => {
+  if (c.var.user.reviewer)
+    throw fail(403, 'The address for app review cannot change how it signs in');
+  await next();
+});
+
+signIn.post('/link-social', signedIn, notReviewer, async (c) =>
   passSignedIn(c, await parseBody(c, StartWithProvider)),
 );
 
@@ -175,6 +185,7 @@ signIn.post('/unlink-account', signedIn, async (c) => {
 signIn.post(
   '/email-otp/request-email-change',
   signedIn,
+  notReviewer,
   signInLimit,
   async (c) => {
     const body = await parseBody(c, StartEmailChange);
@@ -184,7 +195,7 @@ signIn.post(
   },
 );
 
-signIn.post('/email-otp/change-email', signedIn, async (c) =>
+signIn.post('/email-otp/change-email', signedIn, notReviewer, async (c) =>
   passSignedIn(c, await parseBody(c, FinishEmailChange)),
 );
 
@@ -217,6 +228,12 @@ signIn.post(
   async (c) => pass(c, await parseBody(c, FinishPasskeySignIn)),
 );
 
+/** Checked before asking the phone, and again before saving: challenges can be collected. */
+const requirePasskeyRoom = async (env: Env, userId: string) => {
+  if ((await passkeysOf(env.DB, userId)).length >= MAX_PASSKEYS)
+    throw fail(409, 'Remove a passkey before adding another');
+};
+
 /** What the phone's own sheet calls this account. Never a placeholder address. */
 const passkeyName = (email: string | null) => email ?? 'No Whining account';
 
@@ -228,8 +245,7 @@ signIn.get(
     const { id, email, reviewer } = c.var.user;
     if (reviewer)
       throw fail(403, 'The address for app review cannot add a passkey');
-    if ((await passkeysOf(c.env.DB, id)).length >= MAX_PASSKEYS)
-      throw fail(409, 'Remove a passkey before adding another');
+    await requirePasskeyRoom(c.env, id);
     const url = new URL(c.req.url);
     const name = passkeyName(email);
     url.search = new URLSearchParams({ name }).toString();
@@ -255,6 +271,7 @@ signIn.post(
   passkeysSetUp,
   async (c) => {
     const body = await parseBody(c, NewPasskey);
+    await requirePasskeyRoom(c.env, c.var.user.id);
 
     return auth(c).handler(
       new Request(c.req.url, {
