@@ -3,8 +3,10 @@ import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
 import { LockedScreen } from '@/components/LockedScreen';
 import { MapNeeded } from '@/components/MapNeeded';
+import { PermissionSetup } from '@/components/PermissionSetup';
 import { colors } from '@/components/ui';
 import { LiveProvider } from '@/hooks/LiveProvider';
+import { useAppState } from '@/hooks/useAppState';
 import { useAccountSync, useLocked } from '@/hooks/useAccount';
 import { useMapData, useMapSync } from '@/hooks/useMapData';
 import { useOpenRequests } from '@/hooks/useOpenRequests';
@@ -19,6 +21,7 @@ export const unstable_settings = { anchor: '(tabs)' };
 export default function RootLayout() {
   const loaded = useStartup();
   const locked = useLocked();
+  const { setupDone } = useAppState();
   const scheme = useColorScheme();
   // Headers and screen backgrounds, which `colors` does not reach.
   const theme = scheme === 'dark' ? DarkTheme : DefaultTheme;
@@ -36,8 +39,10 @@ export default function RootLayout() {
         <StatusBar style="auto" />
         <Stack
           screenOptions={{ headerTintColor: colors.accent }}
-          // Covers every route, so a link cannot open a map that the tabs hide.
+          // Covers every route, so a link cannot open a map that the tabs hide,
+          // or skip past the first launch.
           screenLayout={({ route, children }) => {
+            if (!setupDone) return <PermissionSetup />;
             if (isHidden(route.name, locked)) return <LockedScreen />;
 
             return needsMap(route.name, hasMap) ? (

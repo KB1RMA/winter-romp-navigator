@@ -42,6 +42,8 @@ export type AppState = {
   termsAcceptedAt: number | null;
   /** They have read the warning about the driving view. */
   driveNoticeSeen: boolean;
+  /** They have been through the permission screens shown on first launch. */
+  setupDone: boolean;
   /** Public ids of groups this person reported, which they no longer see. */
   hiddenGroups: string[];
   /** Offers what runs on made-up positions: practice drives and starting a simulation. */
@@ -64,6 +66,7 @@ const initial: AppState = {
   speedStats: false,
   termsAcceptedAt: null,
   driveNoticeSeen: false,
+  setupDone: false,
   hiddenGroups: [],
   demoMode: false,
 };
