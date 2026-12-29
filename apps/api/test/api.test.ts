@@ -12,7 +12,7 @@ import type {
 import { runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { env, exports } from 'cloudflare:workers';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { signedInDatabase } from './session';
+import { administratorSession, signedInDatabase } from './session';
 
 const ON_TRAILS = { lat: 44.61, lon: -69.465 };
 const OFF_TRAILS = { lat: 44.65, lon: -69.5 };
@@ -23,7 +23,6 @@ const call = (
   options: {
     body?: unknown;
     token?: string;
-    event?: string;
     session?: string;
     ip?: string;
   } = {},
@@ -32,7 +31,6 @@ const call = (
     new Request(`https://api.test/v1${path}`, {
       method,
       headers: {
-        'X-Event-Code': options.event ?? 'test-event',
         'X-Session': options.session ?? session,
         ...(options.ip ? { 'CF-Connecting-IP': options.ip } : {}),
         ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}),
@@ -73,21 +71,23 @@ const published = async () =>
   (await call('GET', '/event/groups')).json<PublishedGroup[]>();
 const stats = async () =>
   (
-    await call('GET', '/organizer/stats', { token: 'test-organizer' })
+    await call('GET', '/organizer/stats', { token: organizerToken })
   ).json<OrganizerStats>();
 
 let session = '';
+let organizerToken = '';
 beforeAll(async () => {
   session = await signedInDatabase();
+  organizerToken = await administratorSession();
 });
 afterEach(() => vi.restoreAllMocks());
 
 describe('access', () => {
-  it('needs the event code', async () => {
-    expect((await call('GET', '/event/groups', { event: 'nope' })).status).toBe(
-      401,
+  it('needs a sign-in', async () => {
+    expect((await call('GET', '/event/groups', { session: '' })).status).toBe(
+      403,
     );
-    expect((await call('POST', '/groups', { event: '' })).status).toBe(401);
+    expect((await call('POST', '/groups', { session: '' })).status).toBe(403);
   });
 
   it('keeps outsiders and other groups out of a group', async () => {
@@ -628,9 +628,6 @@ describe('joining nearby', () => {
       401, 401,
     ]);
     expect((await open({ ...leader, token: other.token })).status).toBe(401);
-    expect(
-      (await call('POST', '/nearby', { event: 'nope', body: HERE })).status,
-    ).toBe(401);
     expect(await status(leader, token)).toMatchObject({ status: 'pending' });
   });
 
@@ -680,7 +677,7 @@ describe('announcements', () => {
     expect(
       (
         await call('POST', '/organizer/announcements', {
-          token: 'test-organizer',
+          token: organizerToken,
           body,
         })
       ).status,

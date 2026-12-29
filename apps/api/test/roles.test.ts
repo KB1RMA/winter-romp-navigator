@@ -63,7 +63,7 @@ describe('roles', () => {
 
     const { id } = await added.json<RoleMember>();
     await call('DELETE', `/admin/roles/members/${id}`, admin);
-    expect(await statusOf('/organizer/groups')).toBe('/organizer/groups 401');
+    expect(await statusOf('/organizer/groups')).toBe('/organizer/groups 403');
   });
 
   it('does not let administrators remove themselves, or invent roles', async () => {

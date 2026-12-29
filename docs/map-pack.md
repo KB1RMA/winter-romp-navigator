@@ -1,6 +1,6 @@
 # The map download
 
-The official trail map is not built into the iPhone or Android app. The app downloads it from our server after someone signs in and enters the event code, keeps it on the phone, and checks for a newer one when it is opened. A new map therefore needs no app release.
+The official trail map is not built into the iPhone or Android app. The app downloads it from our server after someone signs in and is let in, keeps it on the phone, and checks for a newer one when it is opened. A new map therefore needs no app release.
 
 ## What is in it, and what is not
 
@@ -22,9 +22,7 @@ Separating the map is not the only way to license it differently: one repository
 
 ## Who can download it
 
-The server asks for what groups and news already ask for: a signed-in account, the event code and, when access is limited, a matching registration. Without the map, the app still shows photos and terrain, and says plainly that the trail map is not there.
-
-This changes a promise the app made before, that the trail map works without an account.
+The server asks for what groups and news already ask for: a signed-in account that has been [let in](accounts.md#who-is-let-in). Without the map, a phone that is let in shows photos and terrain, and says plainly that the trail map is not there.
 
 ## How it works
 
@@ -61,7 +59,7 @@ For local development, `npm run dev -w apps/api` puts the pack in the local buck
 
 1. Get the organizer's permission, and the terms for `data/romp-license.txt`.
 2. Deploy the API, which creates the bucket, then publish the map to it. Until then the app says no map has been published.
-3. Give app reviewers the review sign-in and the event code, or they see no trails.
+3. Give app reviewers the review sign-in, with its address already approved, or they see no trails.
 4. Tell attendees to open the app at home and get the map. There may be no signal at the event.
 
 ## Not covered

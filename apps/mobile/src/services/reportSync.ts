@@ -8,7 +8,7 @@ import {
   tasks,
 } from '@/model/reports';
 import { accountReady, getAccountState } from '@/storage/accountState';
-import { getState, ready } from '@/storage/appState';
+import { ready } from '@/storage/appState';
 import {
   changeReports,
   getReportState,
@@ -137,7 +137,7 @@ const run = async (): Promise<void> => {
 /** Sends what is waiting, then gets the latest. One at a time, so nothing goes out twice. */
 export const syncReports = async () => {
   await Promise.all([ready, accountReady, reportsReady]);
-  if (!getState().eventCode || !getAccountState().token) return;
+  if (!getAccountState().token) return;
   asked += 1;
   running ??= run().finally(() => {
     running = null;

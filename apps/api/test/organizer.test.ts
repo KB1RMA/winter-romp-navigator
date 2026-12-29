@@ -5,11 +5,12 @@ import type {
   GroupState,
   Membership,
 } from '@romp/shared';
-import { env, exports } from 'cloudflare:workers';
+import { exports } from 'cloudflare:workers';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { signedInDatabase } from './session';
+import { administratorSession, signedInDatabase } from './session';
 
 let session = '';
+let organizerToken = '';
 
 const call = (
   method: string,
@@ -24,7 +25,6 @@ const call = (
     new Request(`https://api.test/v1${path}`, {
       method,
       headers: {
-        'X-Event-Code': env.EVENT_CODE,
         'X-Session': session,
         'CF-Connecting-IP': crypto.randomUUID(),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -35,10 +35,11 @@ const call = (
   );
 
 const asOrganizer = (method: string, path: string, body?: unknown) =>
-  call(method, path, { body, token: env.ADMIN_TOKEN });
+  call(method, path, { body, token: organizerToken });
 
 beforeAll(async () => {
   session = await signedInDatabase();
+  organizerToken = await administratorSession();
 });
 
 describe('every group', () => {

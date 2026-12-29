@@ -6,8 +6,8 @@ import { useNow } from '@/hooks/useNow';
 import { describeReport } from '@/model/reports';
 
 /** For organizers: reports that people flagged, to keep or remove. */
-export const FlaggedReports = ({ organizerKey }: { organizerKey: string }) => {
-  const { reports, refresh } = useFlaggedReports(organizerKey);
+export const FlaggedReports = ({ token }: { token: string }) => {
+  const { reports, refresh } = useFlaggedReports(token);
   const now = useNow();
 
   return (
@@ -36,7 +36,7 @@ export const FlaggedReports = ({ organizerKey }: { organizerKey: string }) => {
             <ActionRow
               label="Keep it"
               onPress={async () => {
-                await reportActions.keep(organizerKey, id);
+                await reportActions.keep(token, id);
                 await refresh();
               }}
             />
@@ -44,7 +44,7 @@ export const FlaggedReports = ({ organizerKey }: { organizerKey: string }) => {
               label="Remove for everyone"
               danger
               onPress={async () => {
-                await reportActions.removeAny(organizerKey, id);
+                await reportActions.removeAny(token, id);
                 await refresh();
               }}
             />

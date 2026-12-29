@@ -79,13 +79,11 @@ export const FinishEmailChange = z.object({
   otp: Code,
 });
 
-/** Who can have the map: everyone, or only registered attendees. */
-export const AccessMode = z.enum(['open', 'registered']);
-export type AccessMode = z.infer<typeof AccessMode>;
-export const AccessSetting = z.object({ mode: AccessMode });
-
-/** With no answer, such as with no signal, an app keeps whatever it has. */
-export type Access = { mode: AccessMode; allowed: boolean };
+/**
+ * Only people who have been let in have the map. Everyone else who signs in is waiting for
+ * approval. With no answer, such as with no signal, an app keeps whatever it has.
+ */
+export type Access = { allowed: boolean };
 
 /** One entry in the registration form: a vehicle and the party that comes with it. */
 export type Registration = {
@@ -132,6 +130,7 @@ export type Account = {
 };
 
 // Administrators
+/** Name and message are empty for someone who has signed in but sent neither. */
 export type PendingUser = AccessRequest & {
   userId: string;
   email: string | null;
@@ -182,9 +181,6 @@ export type ImportSummary = {
   /** Saved before, but not in this list. */
   missing: number;
 };
-
-export const AddAdministrator = z.object({ email: EmailAddress });
-export type Administrator = { id: number; email: string; addedAt: number };
 
 /** One thing a role lets someone do. The rows in `permissions` are the same list. */
 export type Permission =

@@ -2,7 +2,7 @@
 
 What to enter in App Store Connect for the first review of No Whining, and what is left to do. Apple's rules were checked on December 24, 2026; App Store Connect is the authority if it disagrees. For Android, see [Google Play submission](play-store.md).
 
-**Never commit event codes, group codes, keys, email addresses or names.** This repository is public. Put them only in App Store Connect and Cloudflare.
+**Never commit group codes, keys, email addresses or names.** This repository is public. Put them only in App Store Connect and Cloudflare.
 
 ## Before you submit
 
@@ -52,7 +52,7 @@ Content rights: the app shows third-party content (the trail map, USDA and USGS 
 > ALSO
 > Announcements from the organizers, and track recording with GPX export.
 >
-> The trail map, groups and news need an account and the event code that organizers give to registered attendees. Once downloaded, the map works with no signal.
+> The app is for people registered for the event: sign in, and the organizers let you in. The trail map then downloads, and works with no signal.
 >
 > The map and reports can be wrong. Obey signs and organizers, and do not operate the screen while driving.
 >
@@ -66,10 +66,9 @@ Paste into **App Review Information > Notes**, filling in the placeholders. Turn
 >
 > SIGN IN: News tab > the person at the top right > Sign in. Enter `<review address>` under "Or use your email", tap "Email me a code", and type `<review code>`. No email is sent to this address; that code always works for it. To delete the account: the same screen > Delete account.
 >
-> EVENT CODE: `<event code>` (enter it on the Group or News tab)
-> DEMO GROUP CODE: `<group code>` (Group tab, after entering the event code)
+> DEMO GROUP CODE: `<group code>` (Group tab)
 >
-> Aerial photos and terrain work without an account or a code. The trail map, groups, news and sending reports need both, because the map is the event's own and the rest shows where people are. To get the map: Map tab > "Get the trail map", sign in, then enter the event code.
+> The app needs a sign-in and the organizers' approval, because it shows where people at the event are and holds the event's own map. The review address is already approved. To get the map: Map tab > "Get the trail map", then sign in.
 >
 > PRACTICE DRIVE (works anywhere): on the Map tab, tap the layers button, then "Map settings", and turn on "Demo mode" under Developer. Go back, tap a trail, then "Practice". It drives a made-up truck, clearly marked, so you do not need to be at the event.
 >
@@ -77,11 +76,9 @@ Paste into **App Review Information > Notes**, filling in the placeholders. Turn
 >
 > USER CONTENT: users agree to the terms before posting. Slurs and strong profanity in names, tags and notes are refused. To flag or block, open a report on the map, then "Flag this report" or "Block whoever posted this". To report a group name: Group tab > "Groups on the map" > "Report and hide". A group's leader can remove members. Organizers review what is reported, within 24 hours during the event.
 >
-> ORGANIZER TOOLS (News tab > Organizer tools) are for the few people running the event and need a key. `<key, or: see the demo video>`
+> ORGANIZER TOOLS (News tab > Organizer tools) are for the few people running the event, and need an account with a role. See the demo video: `<link>`.
 >
 > DEMO VIDEO: `<link>`
-
-About the organizer key: it can send a notification to every phone and add administrators. If you give it to Apple, set `ADMIN_TOKEN` to a temporary value for the review, and change it afterward.
 
 ### Keep the demo alive
 
@@ -96,8 +93,8 @@ Review can take days, and the demo data expires:
 
 Record on a real device, with made-up names, away from anything that identifies you. Share it by a private link.
 
-1. Launch, then the photo map without signing in.
-2. Choose "Get the trail map", sign in and enter the event code, and show the trails arriving. Start a group, agreeing to the terms.
+1. Launch, to the screen that asks for a sign-in.
+2. Sign in and show the trails arriving. Start a group, agreeing to the terms.
 3. A second device joins with the QR code; both see each other.
 4. Turn on sharing, allow location, lock the screen, move, and show the second device updating with the position's age.
 5. Turn sharing off; the position disappears.
@@ -105,7 +102,7 @@ Record on a real device, with made-up names, away from anything that identifies 
 7. Post a report with a photo. On the other device, flag it, then block its author.
 8. Publish the group, then report and hide it from the other device.
 9. As leader, remove a member.
-10. Organizer tools: unlock, review the flagged report and group, remove them, send an announcement and show the notification arriving.
+10. Organizer tools, signed in as an administrator: review the flagged report and group, remove them, send an announcement and show the notification arriving.
 11. Leave the group and delete a report.
 
 ## App Privacy answers
@@ -180,9 +177,8 @@ From `apps/api`, following [Deploying](../README.md#deploying):
 
    | Secret          | Value                                                         |
    | --------------- | ------------------------------------------------------------- |
-   | `EVENT_CODE`    | What attendees type                                           |
-   | `ADMIN_TOKEN`   | A long random value                                           |
-   | `AUTH_SECRET`   | Another long random value                                     |
+   | `AUTH_SECRET`   | A long random value                                           |
+   | `ADMIN_EMAILS`  | The first administrators' addresses                           |
    | `SUPPORT_EMAIL` | An address you read, shown on the public pages                |
    | `APNS_KEY`      | The `.p8` file: `secret put APNS_KEY < AuthKey_XXXXXXXXXX.p8` |
    | `APNS_KEY_ID`   | The key's 10 characters                                       |

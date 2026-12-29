@@ -1,40 +1,13 @@
-import { groupActions } from '@/actions/groupActions';
-import { type ReactNode, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useAccount } from '@/hooks/useAccount';
-import { useAppState } from '@/hooks/useAppState';
-import { Form, PrimaryButton, Section, TextRow } from './form';
+import { ApprovalSection } from './ApprovalSection';
+import { Form } from './form';
 import { SignInSection } from './SignInSection';
 
-const EnterEventCode = () => {
-  const [code, setCode] = useState('');
-
-  return (
-    <>
-      <Section footer="Organizers give this to registered attendees. It unlocks the trail map, groups and news.">
-        <TextRow
-          label="Event code"
-          placeholder="Required"
-          onChangeText={setCode}
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
-      </Section>
-      <Section>
-        <PrimaryButton
-          label="Continue"
-          onPress={() => groupActions.verifyEventCode(code.trim())}
-          disabled={!code.trim()}
-        />
-      </Section>
-    </>
-  );
-};
-
-/** The trail map, groups and news need an account and the code organizers hand out. */
+/** Group and event features are for people who have signed in and been let in. */
 export const EventGate = ({ children }: { children: ReactNode }) => {
-  const { eventCode } = useAppState();
-  const { signedIn } = useAccount();
-  if (eventCode && signedIn) return children;
+  const { signedIn, allowed } = useAccount();
+  if (allowed) return children;
 
-  return <Form>{signedIn ? <EnterEventCode /> : <SignInSection />}</Form>;
+  return <Form>{signedIn ? <ApprovalSection /> : <SignInSection />}</Form>;
 };

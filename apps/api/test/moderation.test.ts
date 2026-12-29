@@ -10,7 +10,7 @@ import {
 import { runInDurableObject } from 'cloudflare:test';
 import { env, exports } from 'cloudflare:workers';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { signedInDatabase } from './session';
+import { administratorSession, signedInDatabase } from './session';
 
 const HERE = { lat: 44.61, lon: -69.465, accuracy: 10 };
 const ANN = 'a'.repeat(64);
@@ -20,7 +20,6 @@ type Options = {
   body?: unknown;
   token?: string;
   as?: string;
-  event?: string;
   session?: string;
 };
 
@@ -29,7 +28,6 @@ const call = (method: string, path: string, options: Options = {}) =>
     new Request(`https://api.test/v1${path}`, {
       method,
       headers: {
-        'X-Event-Code': options.event ?? 'test-event',
         'X-Session': options.session ?? session,
         // A fresh address each time, so these never run into the rate limits.
         'CF-Connecting-IP': crypto.randomUUID(),
@@ -89,7 +87,7 @@ const seen = async ({ group }: Membership) => {
 const flag = ({ group }: Membership, as: string) =>
   call('POST', `/event/groups/${group.id}/flag`, { as });
 
-const organize = (method: string, path: string, token = 'test-organizer') =>
+const organize = (method: string, path: string, token = organizerToken) =>
   call(method, `/organizer/groups/${path}`, { token });
 
 const flagged = async ({ group }: Membership) =>
@@ -98,8 +96,10 @@ const flagged = async ({ group }: Membership) =>
   );
 
 let session = '';
+let organizerToken = '';
 beforeAll(async () => {
   session = await signedInDatabase();
+  organizerToken = await administratorSession();
 });
 
 describe('the word filter', () => {
@@ -224,13 +224,10 @@ describe('flagging a group', () => {
     expect((await state(leader)).name).toBe('Twice');
   });
 
-  it('needs the event code, a reporter and a real group', async () => {
+  it('needs a reporter and a real group', async () => {
     const leader = await visibleGroup();
     const path = `/event/groups/${leader.group.id}/flag`;
     expect((await call('POST', path)).status).toBe(400);
-    expect((await call('POST', path, { as: ANN, event: 'nope' })).status).toBe(
-      401,
-    );
     expect(
       (await call('POST', '/event/groups/nothing/flag', { as: ANN })).status,
     ).toBe(404);

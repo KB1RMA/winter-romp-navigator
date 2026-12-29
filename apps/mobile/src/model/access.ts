@@ -22,27 +22,17 @@ const OPEN_WHEN_LOCKED: readonly string[] = ['account', 'join/[code]', 'scan'];
 export const isHidden = (route: string, locked: boolean) =>
   locked && !OPEN_WHEN_LOCKED.includes(route);
 
-/** Adds an answer given without a session. It can open the app for someone whose sign-in ended, but not lock it. */
+/** Adds an answer given without a session. It says nothing about an account, so it cannot lock one. */
 export const withAnonymousAccess = (
   saved: SavedAccount,
   access: Access,
-): SavedAccount => {
-  if (!saved.account) return { account: null, access };
-
-  return access.allowed
-    ? { ...saved, account: { ...saved.account, access } }
-    : saved;
-};
+): SavedAccount => (saved.account ? saved : { account: null, access });
 
 /** What is left after signing out, without having to ask the server. */
-export const signedOut = (saved: SavedAccount): SavedAccount => {
-  const mode = accessOf(saved)?.mode;
-
-  return {
-    account: null,
-    access: mode ? { mode, allowed: mode === 'open' } : null,
-  };
-};
+export const signedOut = (saved: SavedAccount): SavedAccount => ({
+  account: null,
+  access: accessOf(saved) ? { allowed: false } : null,
+});
 
 /** The top-level routes that are nothing without the trail map. */
 const NEEDS_MAP: readonly string[] = ['drive', 'relief', 'trail/[id]'];

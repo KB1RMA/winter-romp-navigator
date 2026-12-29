@@ -32,7 +32,7 @@ Each view, the map engine, React and the trail data are separate chunks. Loading
 
 The site reaches the API through a service binding named `API` in `wrangler.jsonc`, under `/api`. `worker/calls.ts` lists every call it passes on; nothing else gets through. A browser's session is a cookie that scripts cannot read, and the Worker puts it where the API looks for it. Changes are refused unless they come from the site itself.
 
-News, reports and groups need the [event code and a sign-in](accounts.md), as in the app. **Deploy the API before the site**: the binding needs that Worker, and the API's database changes must be there.
+News, reports and groups need a sign-in and [approval](accounts.md#who-is-let-in), as in the app. **Deploy the API before the site**: the binding needs that Worker, and the API's database changes must be there.
 
 ## Moderation
 
@@ -53,7 +53,7 @@ The official map is private, so the site sits behind [Cloudflare Access](https:/
 
 ### Let members in
 
-Off by default. With it on, registered attendees, people whose request was approved, and anyone with a [role](accounts.md#roles), moderators included, can also sign in with their [account](accounts.md) instead of Cloudflare Access. Having an account is not enough, even while the app is open to everyone. **Wait for the organizer's permission**, as for any other way of sharing the map.
+Off by default. With it on, everyone who has been [let in](accounts.md#who-is-let-in) can also sign in with their [account](accounts.md) instead of Cloudflare Access. Having an account is not enough. **Wait for the organizer's permission**, as for any other way of sharing the map.
 
 1. In `apps/web/wrangler.jsonc`, add the variable `"MEMBERS": "on"`.
 2. Turn off Access for the Worker, or it asks first. The Worker then does all of the checking.

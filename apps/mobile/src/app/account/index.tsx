@@ -27,7 +27,10 @@ const askToJoin = () => {
 const Request = ({ request }: { request: Account['request'] }) => {
   if (!request)
     return (
-      <Section footer="If you registered with another address, or came with someone who registered, the organizers can add you.">
+      <Section
+        title="Waiting for approval"
+        footer="Say who you are so the organizers recognize you, especially if you registered with another address or came with someone who did."
+      >
         <ActionRow label="Ask to join" opens onPress={askToJoin} />
       </Section>
     );
@@ -71,6 +74,7 @@ const Registrations = ({
   year,
   registrations,
   request,
+  access,
 }: Account) => (
   <>
     <Section title={`Winter Romp ${year}`}>
@@ -91,7 +95,9 @@ const Registrations = ({
         ))
       )}
     </Section>
-    {registrations.length > 0 || administrator ? null : (
+    {registrations.length > 0 ||
+    administrator ||
+    (access.allowed && !request) ? null : (
       <Request request={request} />
     )}
   </>
@@ -229,7 +235,7 @@ const AccountContent = () => {
   if (!account)
     return (
       <Form>
-        <Section footer="The trail map, groups, news and reports need an account.">
+        <Section footer="The app opens once you've signed in and the organizers have let you in.">
           <Paragraph>
             Sign in to match this device with your Winter Romp registration.
           </Paragraph>

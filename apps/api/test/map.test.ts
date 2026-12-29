@@ -1,7 +1,7 @@
 import { env, exports } from 'cloudflare:workers';
 import { MAP_KEY } from '@romp/shared';
 import { beforeAll, expect, it } from 'vitest';
-import { signedInDatabase } from './session';
+import { sessionFor, signedInDatabase } from './session';
 
 let session = '';
 beforeAll(async () => {
@@ -12,7 +12,6 @@ const download = (headers: Record<string, string> = {}) =>
   exports.default.fetch(
     new Request('https://api.test/v1/map', {
       headers: {
-        'X-Event-Code': env.EVENT_CODE,
         'X-Session': session,
         ...headers,
       },
@@ -46,10 +45,12 @@ it('hands an attendee the map, and only a newer one after that', async () => {
   expect(await newer.text()).toBe('{"version":2}');
 });
 
-it('refuses someone without the event code or a sign-in', async () => {
+it('refuses someone who has not signed in or been let in', async () => {
   await publish('{}');
-  const wrongCode = await download({ 'X-Event-Code': 'nope' });
-  expect(wrongCode.status).toBe(401);
   const signedOut = await download({ 'X-Session': '' });
   expect(signedOut.status).toBe(403);
+  const waiting = await download({
+    'X-Session': await sessionFor('waiting@example.com'),
+  });
+  expect(await waiting.json()).toMatchObject({ reason: 'pending' });
 });

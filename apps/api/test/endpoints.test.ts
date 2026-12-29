@@ -1,7 +1,7 @@
-import { env, exports } from 'cloudflare:workers';
+import { exports } from 'cloudflare:workers';
 import { beforeAll, expect, it } from 'vitest';
 import { root } from '../src';
-import { migrate } from './session';
+import { migrate, sessionFor } from './session';
 
 /** Everything that answers someone who has not signed in. Think hard before adding to it. */
 const PUBLIC = [
@@ -79,11 +79,10 @@ it.each(
   endpoints.filter(
     (endpoint) => !PUBLIC.includes(endpoint) && endpoint !== LIVE,
   ),
-)('%s refuses strangers, even with the event code', async (endpoint) => {
+)('%s refuses strangers', async (endpoint) => {
   const answers = [
     await request(endpoint, {}),
     await request(endpoint, {
-      'X-Event-Code': env.EVENT_CODE,
       'X-Reporter': 'a'.repeat(64),
       'X-Session': 'made-up.session',
       Authorization: 'Bearer made-up.session',
@@ -108,14 +107,13 @@ it('does not open a live connection for strangers', async () => {
   expect(await closed).toBe(4001);
 });
 
-it('tells the app apart a missing sign-in from a wrong event code', async () => {
-  const wrongCode = await request('GET /v1/announcements', {
-    'X-Event-Code': 'nope',
-  });
-  expect(wrongCode.status).toBe(401);
-  const noSession = await request('GET /v1/announcements', {
-    'X-Event-Code': env.EVENT_CODE,
-  });
+it('tells the app apart a missing sign-in from waiting for approval', async () => {
+  const noSession = await request('GET /v1/announcements', {});
   expect(noSession.status).toBe(403);
   expect(await noSession.json()).toMatchObject({ reason: 'sign-in' });
+  const waiting = await request('GET /v1/announcements', {
+    'X-Session': await sessionFor('waiting@example.com'),
+  });
+  expect(waiting.status).toBe(403);
+  expect(await waiting.json()).toMatchObject({ reason: 'pending' });
 });

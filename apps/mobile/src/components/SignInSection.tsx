@@ -9,7 +9,7 @@ export const SignInSection = () => {
   return (
     <Section
       title={ended ? 'Your sign-in has ended' : 'Sign in first'}
-      footer="The trail map, groups, news and reports need an account, so that only people at the event get them."
+      footer="The app needs an account the organizers have approved, so that only people at the event see it."
     >
       <PrimaryButton
         label={ended ? 'Sign in again' : 'Sign in'}

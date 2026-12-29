@@ -1,4 +1,4 @@
-import { ApiError, attendeeHeaders, BASE, NO_CONNECTION } from './api';
+import { ApiError, BASE, NO_CONNECTION, sessionHeaders } from './api';
 
 // Longer than other requests: it is the one large thing fetched, often on a weak signal.
 const TIMEOUT_MS = 60_000;
@@ -18,7 +18,7 @@ export const downloadMap = async (etag: string | null) => {
     const response = await fetch(`${BASE}/map`, {
       signal: controller.signal,
       headers: {
-        ...attendeeHeaders(),
+        ...sessionHeaders(),
         ...(etag ? { 'If-None-Match': etag } : {}),
       },
     }).catch(lost);

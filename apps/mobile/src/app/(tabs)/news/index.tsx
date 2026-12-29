@@ -4,6 +4,7 @@ import { ActionRow, Form, Paragraph, Section } from '@/components/form';
 import { AccountButton } from '@/components/HeaderButtons';
 import { useLive } from '@/hooks/liveContext';
 import { useNotifications } from '@/hooks/useNotifications';
+import { useOrganizer } from '@/hooks/useOrganizer';
 
 const formatTime = (at: number) =>
   new Date(at).toLocaleString([], {
@@ -15,6 +16,7 @@ const formatTime = (at: number) =>
 const NewsContent = () => {
   const { announcements } = useLive();
   const { allowed, enable } = useNotifications();
+  const { token } = useOrganizer();
 
   return (
     <Form>
@@ -34,15 +36,17 @@ const NewsContent = () => {
           </Section>
         ))
       )}
-      <Section>
-        <ActionRow
-          label="Organizer tools"
-          opens
-          onPress={() => {
-            router.push('/news/organizer');
-          }}
-        />
-      </Section>
+      {token ? (
+        <Section>
+          <ActionRow
+            label="Organizer tools"
+            opens
+            onPress={() => {
+              router.push('/news/organizer');
+            }}
+          />
+        </Section>
+      ) : null}
     </Form>
   );
 };
