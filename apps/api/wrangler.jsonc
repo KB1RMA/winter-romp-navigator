@@ -6,6 +6,9 @@
   // The sign-in library keeps track of requests with Node's AsyncLocalStorage.
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "api.nowhining.me", "custom_domain": true }],
   "vars": {
     // west,south,east,north: trucks inside this box count as "on the trails".
     "TRAIL_BOUNDS": "-69.4730,44.6010,-69.4560,44.6210",
@@ -27,11 +30,10 @@
     { "tag": "v1", "new_sqlite_classes": ["GroupRoom", "EventHub"] },
   ],
   "d1_databases": [
-    // The real id is filled in by `wrangler d1 create winter-romp`.
     {
       "binding": "DB",
       "database_name": "winter-romp",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "64b3f5da-b047-4ff1-b647-69114b54823d",
     },
   ],
   // Photos in trail reports. Never make this bucket public: see docs/reports.md.
@@ -69,7 +71,8 @@
     // Deploy it with `npm run deploy:test`.
     "test": {
       "name": "winter-romp-api-test",
-      "workers_dev": true,
+      "workers_dev": false,
+      "routes": [{ "pattern": "api-test.nowhining.me", "custom_domain": true }],
       "vars": {
         "TRAIL_BOUNDS": "-69.4730,44.6010,-69.4560,44.6210",
         "APNS_TOPIC": "me.winterromp.navigator",

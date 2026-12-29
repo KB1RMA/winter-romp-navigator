@@ -18,7 +18,8 @@ jobs:
     name: Deploy to Cloudflare
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment: ${{ inputs.environment }}
+    # GitHub calls the test copy staging. Wrangler calls it test.
+    environment: ${{ inputs.environment == 'test' && 'staging' || inputs.environment }}
     concurrency:
       group: deploy-web-${{ inputs.environment }}
       cancel-in-progress: false

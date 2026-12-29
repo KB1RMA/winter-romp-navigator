@@ -198,7 +198,11 @@ export default [
   },
   {
     // node:test's test() returns a promise the runner awaits itself.
-    files: ['apps/mobile/src/**/*.test.ts', 'apps/web/worker/*.test.ts'],
+    files: [
+      'apps/mobile/src/**/*.test.ts',
+      'apps/web/worker/*.test.ts',
+      'apps/site/src/*.test.ts',
+    ],
     rules: { '@typescript-eslint/no-floating-promises': 'off' },
   },
 ];

@@ -4,7 +4,7 @@
 // docs/accounts.md > Testing.
 import { Provider, PROVIDER_NAMES } from '@romp/shared';
 import worker from '../src';
-import { escape, page } from '../src/page';
+import { escape, page } from '../../../packages/shared/src/page.ts';
 import {
   AUTHORIZE_URLS,
   type Claims,
