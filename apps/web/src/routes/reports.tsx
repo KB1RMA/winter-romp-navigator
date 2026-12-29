@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { obstacleName } from '@/model/obstacles';
 import { describeReport } from '@/model/reports';
-import { trailNetwork } from '@/model/trailNetwork';
+import { mapData } from '../mapData';
 import { Panel, Problem, Waiting } from '../components/ui';
 import { useReports } from '../useReports';
 import { useNow } from '../useResource';
@@ -30,7 +30,7 @@ const Conditions = () => {
             {reported.map(({ obstacle, latest }) => (
               <li key={obstacle.id}>
                 <Link to="/places/$placeId" params={{ placeId: obstacle.id }}>
-                  <b>{obstacleName(trailNetwork, obstacle)}</b>
+                  <b>{obstacleName(mapData.network, obstacle)}</b>
                   <span className="muted">{describeReport(latest, now)}</span>
                 </Link>
               </li>

@@ -33,3 +33,9 @@ export const signedOut = (saved: SavedAccount): SavedAccount => ({
   account: null,
   access: accessOf(saved) ? { allowed: false } : null,
 });
+
+/** The top-level routes that are nothing without the trail map. */
+const NEEDS_MAP: readonly string[] = ['drive', 'relief', 'trail/[id]'];
+
+export const needsMap = (route: string, hasMap: boolean) =>
+  !hasMap && NEEDS_MAP.includes(route);

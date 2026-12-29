@@ -11,8 +11,9 @@ import worker from '../../mobile/assets/map/maplibre-worker.bin?url';
 import oneWay from '../../mobile/assets/map/one-way.png?url';
 import terrain from '../../mobile/assets/map/relief.jpg?url';
 import type { ReliefFile } from '@/model/reliefScene';
+import { mapPack } from './mapData';
 
-const urls: Record<ReliefFile, string> = {
+const urls: Record<Exclude<ReliefFile, 'map'>, string> = {
   heights,
   worker,
   terrain,
@@ -45,6 +46,7 @@ const toBase64 = (blob: Blob) =>
 
 /** The 3D engine takes files as base64 text, as the phone app's web view does. */
 export const readFile = async (name: ReliefFile) => {
+  if (name === 'map') return toBase64(new Blob([JSON.stringify(mapPack)]));
   // The engine asks for every letter range a label needs, and only two are bundled.
   if (!Object.hasOwn(urls, name)) return '';
   const response = await fetch(urls[name]);

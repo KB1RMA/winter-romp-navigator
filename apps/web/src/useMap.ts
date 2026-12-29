@@ -14,7 +14,7 @@ import {
   switchedLayers,
   WIDE_BRIGHTNESS,
 } from '@/model/reliefStyle';
-import { history } from '@/model/trailHistory';
+import { mapData } from './mapData';
 import { groundBrightness, resolveTrailStyle } from '@/model/trailStyle';
 import { loadFile } from './mapFiles';
 import type { Mark } from './viewState';
@@ -49,7 +49,7 @@ const useStarted = (
     const stay = { over: false };
     const starting = startRelief(element, loadFile, { layers, hillScale });
     starting.then(
-      (started) => {
+      ({ map: started }) => {
         if (stay.over) return;
         started.addControl(
           new NavigationControl({ visualizePitch: true }),
@@ -74,7 +74,7 @@ const useStarted = (
       stay.over = true;
       setMap(null);
       starting.then(
-        (started) => {
+        ({ map: started }) => {
           started.remove();
           element.remove();
         },
@@ -181,7 +181,7 @@ export const useMap = (
   }, [map, layers, threeD, year]);
 
   useEffect(() => {
-    const chosen = history.find((candidate) => candidate.year === year);
+    const chosen = mapData.history.find((candidate) => candidate.year === year);
     if (chosen)
       void map?.getSource<GeoJSONSource>('year')?.setData(chosen.trails);
   }, [map, year]);

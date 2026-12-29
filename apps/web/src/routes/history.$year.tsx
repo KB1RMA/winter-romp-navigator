@@ -1,12 +1,14 @@
 import { createFileRoute, Navigate, useNavigate } from '@tanstack/react-router';
-import { history } from '@/model/trailHistory';
+import { mapData } from '../mapData';
 import { HistoryPanel } from '../components/HistoryPanel';
 import { HistorySkeleton } from '../components/Skeletons';
 
 const Year = () => {
   const { year } = Route.useParams();
   const navigate = useNavigate();
-  const map = history.find((candidate) => String(candidate.year) === year);
+  const map = mapData.history.find(
+    (candidate) => String(candidate.year) === year,
+  );
   if (!map) return <Navigate to="/history" replace />;
 
   return (

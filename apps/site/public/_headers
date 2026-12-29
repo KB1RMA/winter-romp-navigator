@@ -1,9 +1,8 @@
-# The names do not change when a file is recorded again, so keep this short.
-/*.mp4
-  Cache-Control: public, max-age=3600
-/*.jpg
-  Cache-Control: public, max-age=3600
+# Names here end in a hash of the file, so a changed file has a new address.
+/media/*
+  Cache-Control: public, max-age=31536000, immutable
+# Browsers look for these by name, so they cannot carry a hash.
 /icon.png
-  Cache-Control: public, max-age=3600
+  Cache-Control: public, max-age=86400
 /favicon.ico
-  Cache-Control: public, max-age=3600
+  Cache-Control: public, max-age=86400

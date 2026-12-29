@@ -1,4 +1,5 @@
 import { PALETTE } from '@romp/shared';
+import { useMapData } from '@/hooks/useMapData';
 import {
   Camera,
   type CameraProps,
@@ -30,7 +31,8 @@ import { photoYearOf, SHARP_YEAR } from '@/model/mapLayers';
 import { switchedLayers, terrainLayers } from '@/model/mapStyle';
 import { contours, streams } from '@/model/terrain';
 import { groundBrightness, resolveTrailStyle } from '@/model/trailStyle';
-import { aerialCorners, trailBounds } from '@/model/trailMap';
+import type { Bounds } from '@/model/mapData';
+import { aerialCorners } from '@/model/trailMap';
 
 /** Keeps the trails clear of the tab bar, notch and anything else over the map. */
 export const useMapPadding = (covered = 0) => {
@@ -47,6 +49,7 @@ export const useMapPadding = (covered = 0) => {
 
 export const showAllTrails = (
   camera: CameraRef | null,
+  trailBounds: Bounds,
   padding: ReturnType<typeof useMapPadding>,
 ) => camera?.fitBounds(trailBounds, { padding, duration: 600 });
 
@@ -85,6 +88,7 @@ export const BaseMap = ({
   const glyphs = useGlyphs();
   const photoTiles = usePhotoTiles();
   const { layers } = useAppState();
+  const { trailBounds } = useMapData();
   const terrain = layers.ground === 'terrain';
   const photoYear = photoYearOf(layers);
   // Only the ground pictures dim, never anything drawn over them.

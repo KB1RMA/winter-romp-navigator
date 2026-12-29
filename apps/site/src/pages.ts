@@ -22,10 +22,10 @@ const contact = ({ SUPPORT_EMAIL }: Settings) => {
 };
 
 const privacy = (env: Settings) =>
-  `<p>Updated ${PRIVACY_UPDATED}. No Whining is a trail map app for the Winter Romp off-road event. It has no ads or tracking, we add no analytics of our own, and we do not sell your data. The app is for people the organizers have let in, so it asks you to sign in.</p>
+  `<p>Updated ${PRIVACY_UPDATED}. No Whining is a trail map app for the Winter Romp off-road event. It has no ads or tracking, we add no analytics of our own, and we do not sell your data. The app is for people the organizers have let in, so it asks you to sign in. The trail map is downloaded once you are in.</p>
 
 <h2>What stays on your device</h2>
-<p>The map is stored on your device and works with no signal. The tracks you record and any record of where you have driven stay on your device and are not sent to our server. A track leaves your device only if you export or share it yourself. Deleting the app deletes them. Your own device backups may include app data.</p>
+<p>Once downloaded, the map is stored on your device and works with no signal. The tracks you record and any record of where you have driven stay on your device and are not sent to our server. A track leaves your device only if you export or share it yourself. Deleting the app deletes them. Your own device backups may include app data.</p>
 
 <h2>Your account</h2>
 <p>You need an account, and approval, so that the map, groups, news and reports are only for people at the event. You sign in with a code we email you, or with Apple, Google or Facebook, or with a passkey you add later.</p>

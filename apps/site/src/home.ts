@@ -5,7 +5,6 @@ import {
   TOUCH_TARGET,
 } from '../../../packages/shared/src/theme.ts';
 
-/** The videos and pictures are in public/. */
 const FEATURES: [title: string, text: string][] = [
   [
     'Works with no signal',
@@ -30,8 +29,13 @@ const FEATURES: [title: string, text: string][] = [
   ['News', 'Announcements from the organizers.'],
 ];
 
+/**
+ * The videos and posters are in public/media/, cached for a year. Each name ends in a hash of the
+ * file, so a new recording gets a new address. A test says what to call it.
+ */
 type Video = {
-  name: string;
+  file: string;
+  poster: string;
   width: number;
   height: number;
   label: string;
@@ -39,11 +43,12 @@ type Video = {
   autoplay?: boolean;
 };
 
-const video = ({ name, width, height, label, autoplay }: Video) =>
-  `<video controls ${autoplay ? 'autoplay preload="metadata"' : 'preload="none"'} muted loop playsinline poster="/${name}.jpg" width="${width}" height="${height}" aria-label="${label}"><source src="/${name}.mp4" type="video/mp4"></video>`;
+const video = ({ file, poster, width, height, label, autoplay }: Video) =>
+  `<video controls ${autoplay ? 'autoplay preload="metadata"' : 'preload="none"'} muted loop playsinline poster="/media/${poster}" width="${width}" height="${height}" aria-label="${label}"><source src="/media/${file}" type="video/mp4"></video>`;
 
 const PHONE: Video = {
-  name: 'walkthrough',
+  file: 'walkthrough.5a09eb4d.mp4',
+  poster: 'walkthrough.c1df13b3.jpg',
   autoplay: true,
   width: 600,
   height: 1392,
@@ -54,7 +59,8 @@ const PHONE: Video = {
 /** Sideways first: that is how a tablet usually sits on a windshield. */
 const TABLETS: (Video & { caption: string })[] = [
   {
-    name: 'tablet-landscape',
+    file: 'tablet-landscape.9f7abd42.mp4',
+    poster: 'tablet-landscape.ae50c0b7.jpg',
     width: 960,
     height: 810,
     caption: 'Sideways',
@@ -62,7 +68,8 @@ const TABLETS: (Video & { caption: string })[] = [
       'The app on a tablet held sideways, with a sample map: controls beside the map, the 3D view and the driving view.',
   },
   {
-    name: 'tablet-portrait',
+    file: 'tablet-portrait.90888804.mp4',
+    poster: 'tablet-portrait.76b4eeca.jpg',
     width: 720,
     height: 1050,
     caption: 'Upright',

@@ -6,9 +6,9 @@ import { ApiError, api } from './api';
 import { crumbsFrom, type DrivenFix } from '@/model/driven';
 import { distanceMeters, type LngLat } from '@/model/geo';
 import type { TrackPoint } from '@/model/gpx';
-import { trailBounds } from '@/model/trailMap';
 import { getState, ready, setState } from '@/storage/appState';
 import { saveCrumbs } from '@/storage/drivenStore';
+import { getMapData } from '@/storage/mapStore';
 import { appendPoints, saveTrack } from '@/storage/trackStore';
 
 const TASK = 'romp-location';
@@ -93,13 +93,17 @@ let anchor: DrivenFix | null = null;
 
 /** About 200 m around the trails. */
 const MARGIN_DEGREES = 0.002;
-const [west, south, east, north] = trailBounds;
 
-const onTheGrounds = ({ lat, lon }: { lat: number; lon: number }) =>
-  lat >= south - MARGIN_DEGREES &&
-  lat <= north + MARGIN_DEGREES &&
-  lon >= west - MARGIN_DEGREES &&
-  lon <= east + MARGIN_DEGREES;
+const onTheGrounds = ({ lat, lon }: { lat: number; lon: number }) => {
+  const [west, south, east, north] = getMapData().trailBounds;
+
+  return (
+    lat >= south - MARGIN_DEGREES &&
+    lat <= north + MARGIN_DEGREES &&
+    lon >= west - MARGIN_DEGREES &&
+    lon <= east + MARGIN_DEGREES
+  );
+};
 
 /** Remembers, on this phone only, the ground driven at the event. */
 const remember = async (locations: Location.LocationObject[]) => {

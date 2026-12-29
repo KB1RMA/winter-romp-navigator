@@ -1,6 +1,5 @@
 import type { FeatureCollection, LineString, Point } from 'geojson';
 import bounds from '@/data/aerial-bounds.json';
-import generated from '@/data/trails.generated.json';
 import type { LngLat } from './geo';
 
 export type TrailProperties = {
@@ -32,17 +31,16 @@ export type PlaceProperties = {
   unconfirmed: boolean;
 };
 
-export const trails = generated.trails as unknown as FeatureCollection<
+export type Trails = FeatureCollection<
   Omit<LineString, 'coordinates'> & { coordinates: LngLat[] },
   TrailProperties
 >;
-export const places = generated.places as unknown as FeatureCollection<
+export type Places = FeatureCollection<
   Omit<Point, 'coordinates'> & { coordinates: LngLat },
   PlaceProperties
 >;
-
 /** One-way markers, turned to point along their trail. */
-export const arrows = generated.arrows as unknown as FeatureCollection<
+export type Arrows = FeatureCollection<
   Point,
   { trailId: string; bearing: number }
 >;
@@ -61,14 +59,10 @@ export const aerialCorners = {
   wide: corners(bounds.wide),
 };
 
-const points = trails.features
-  .filter(({ properties }) => !properties.unconfirmed)
-  .flatMap(({ geometry }) => geometry.coordinates);
-const lons = points.map(([lon]) => lon);
-const lats = points.map(([, lat]) => lat);
-export const trailBounds: [number, number, number, number] = [
-  Math.min(...lons),
-  Math.min(...lats),
-  Math.max(...lons),
-  Math.max(...lats),
+/** Where the photos are sharp: what a map shows while there are no trails to fit. */
+export const photoBounds: [number, number, number, number] = [
+  bounds.detail.west,
+  bounds.detail.south,
+  bounds.detail.east,
+  bounds.detail.north,
 ];
