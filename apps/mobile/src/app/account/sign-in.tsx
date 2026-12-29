@@ -8,7 +8,11 @@ export default function SignInScreen() {
     <>
       <CloseAccountButton />
       <Form>
-        <SignInChoices onSignedIn={router.back} />
+        <SignInChoices
+          onSignedIn={() => {
+            router.back();
+          }}
+        />
       </Form>
     </>
   );
