@@ -26,6 +26,8 @@
       "workers_dev": false,
       "routes": [{ "pattern": "map-test.nowhining.me", "custom_domain": true }],
       "preview_urls": false,
+      // Registered and approved people can sign in as they do in the app. See docs/web.md.
+      "vars": { "MEMBERS": "on" },
       "services": [{ "binding": "API", "service": "winter-romp-api-test" }],
       "assets": {
         "directory": "dist",

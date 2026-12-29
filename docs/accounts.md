@@ -1,6 +1,6 @@
 # Accounts
 
-People sign in with Apple, Google, Facebook or a code by email. The API matches them to their registration for the event by email address. **The trail map, groups, news and reports need a sign-in and the event code**, and access can later be limited to registered attendees.
+People sign in with Apple, Google, Facebook, a code by email, or a passkey they added after one of those. The API matches them to their registration for the event by email address. **The trail map, groups, news and reports need a sign-in and the event code**, and access can later be limited to registered attendees.
 
 The API, the app and the web map are built. A deployed API needs `AUTH_SECRET` and at least one way to sign in: until then, nobody can start or join a group. See [What is left](#what-is-left).
 
@@ -28,6 +28,7 @@ So an email address does not identify one person or one vehicle. Someone may reg
 | Apple         | Apple says it is verified. "Hide My Email" gives a relay address, which matches no registration                                    |
 | Google        | Google says it is verified **and** runs it: Gmail, or an organization on Google. For others it only knows that it was checked once |
 | Facebook      | Never. Facebook does not say whether an address was confirmed, so we do not ask for it                                             |
+| Passkey       | It proves no address. It signs in to the account it was added to                                                                   |
 
 Registrations and administrators are found by address, so only a proven one counts. Without one, the account works, and the person can add the address they registered with. They prove it with a code. They can also connect more ways to sign in. The last one can be disconnected only if there is an address that gets our codes, and an Apple relay address does not count as one.
 
@@ -39,6 +40,7 @@ Two ways to sign in become one account only when both prove the same address, or
 - A code is six digits, works once, for 10 minutes and five guesses, and is stored encrypted. An address gets five an hour, and a network asks for 10 a minute. The answer is the same for every address.
 - The endpoints that sign someone in take only JSON, which a form on another website cannot send.
 - The app's browser is passed on only to a sign-in the app itself started. It gets no session of its own.
+- **A passkey is added only by someone already signed in**, and needs a face, fingerprint or screen lock each time. The server keeps its public key. It does not count as the one way in that has to stay, because it can be lost with the device.
 - A session ends after 180 days without use. The app keeps it in the device's secure storage and sends it in a header. Browsers keep it in a cookie that scripts cannot read.
 - Names, pictures, IP addresses and the providers' tokens are not kept. The exception is Apple's refresh token, encrypted, because Apple wants it revoked when an account is deleted.
 - **`AUTH_SECRET` signs sessions and encrypts codes.** The API refuses to sign anyone in when it is missing or short. Changing it signs everyone out.
@@ -49,6 +51,25 @@ Two ways to sign in become one account only when both prove the same address, or
 - **A new code replaces the last one.** Someone who knows an address can ask for codes to it, which cancels the one its owner is typing, and can use up its five an hour. It never lets them in. The other ways to sign in still work.
 - **Android can let another app claim `romp://` links.** The browser returns to the app through one, with the session in it, as the library's plugin does. An app made to steal it would have to be installed on the same phone. Verified links on a real domain (App Links and Universal Links) would close this.
 - The ID token from Apple or Google comes straight from them over HTTPS, in exchange for a one-time code. The library reads it without also checking its signature, which [OpenID Connect allows](https://openid.net/specs/openid-connect-core-1_0.html#IDTokenValidation) in that case. Tokens from anywhere else are refused.
+
+### Passkeys
+
+On iPhone and iPad this is Face ID, Touch ID or the passcode; on Android, the fingerprint, face or screen lock through Credential Manager. The same [WebAuthn](https://www.w3.org/TR/webauthn-3/) standard and server code serve both, using [Better Auth's plugin](https://better-auth.com/docs/plugins/passkey). The website does not offer them.
+
+People sign in another way once, then choose **Add a passkey** on their Account screen. A passkey syncs through iCloud Keychain or the Android password manager, so it usually works on their other devices. They can remove it there too.
+
+**A passkey belongs to a domain: the API's**, `api.nowhining.me`. Apple and Google each check that the domain and the app name each other. So a passkey made on the test backend does not work on the real one, and **moving the API to another domain ends every passkey**.
+
+| To turn them on | Set on the server                                     | And                                                                                      |
+| --------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| iOS             | `APPLE_TEAM_ID`, already set if Sign in with Apple is | Build with `EXPO_PUBLIC_API_URL` set to that server, and sign with a paid developer team |
+| Android         | `ANDROID_CERT_SHA256`                                 | Nothing                                                                                  |
+
+- The server then answers `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`, which must be reachable without a sign-in. The app's identifier in both is `APNS_TOPIC`.
+- **iOS:** `app.config.js` adds the Associated Domains entitlement for the API's domain, and the identifier needs that capability (automatic signing and EAS add it). A free developer team cannot sign for it: build with `ROMP_NO_PASSKEYS=1`, and the app does not offer passkeys. Apple's servers fetch the file and cache it, so install the app after the server answers.
+- **Android:** `ANDROID_CERT_SHA256` is the SHA-256 fingerprint of each certificate the app is signed with, separated by commas. For the Play Store, take the **app signing key** from **Play Console > Setup > App signing**, not only the upload key. For a build from your own computer, `./gradlew signingReport` in `apps/mobile/android` prints it. From `apps/api`: `npx wrangler secret put ANDROID_CERT_SHA256`.
+
+The address for app reviewers cannot add a passkey, connect another way to sign in or change its email, so changing the review code shuts out whoever had it.
 
 ### Setting up Apple, Google and Facebook
 
@@ -141,6 +162,7 @@ The answer repeats the address. That person becomes an administrator when they n
 | -------------------- | ------------------------------------------------------------------------------------- |
 | `user`               | Address, whether it is proven, and when they last used the app                        |
 | `account`            | Ways to sign in: the provider, and its permanent id for the person                    |
+| `passkey`            | Each passkey: id, public key, when it was added, and what kind it is                  |
 | `session`            | Each session, and its user                                                            |
 | `verification`       | Codes, encrypted, and sign-ins under way                                              |
 | `sent_codes`         | When codes were sent, by hashed address, to limit them                                |
@@ -151,7 +173,7 @@ The answer repeats the address. That person becomes an administrator when they n
 | `settings`           | Whether access is open                                                                |
 | `devices.session_id` | Whose phone it is, so administrators can be notified                                  |
 
-The first four belong to the library. `test/auth-schema.test.ts` fails when an update of it needs a migration. An address that is not proven is stored as a placeholder ending in `.invalid`, which matches nobody.
+The first four, and `passkey`, belong to the library. `test/auth-schema.test.ts` fails when an update of it needs a migration. An address that is not proven is stored as a placeholder ending in `.invalid`, which matches nobody.
 
 `users`, `emails`, `identities`, `sessions`, `sign_in_codes`, `links` and `access_requests` are from before, and stay only until no server runs the version that used them. The daily cleanup empties `users` and `sign_in_codes`, and with them the rest, so remove those two lines from `src/accounts/purge.ts` in the migration that drops them.
 
@@ -248,18 +270,19 @@ Turn it on before the event rather than during it, so that people without access
 
 ## Personal data
 
-| Data                                                   | Who sees it                                  | Deleted                                                                                |
-| ------------------------------------------------------ | -------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Email address, and ids from Apple, Google and Facebook | The person; administrators see the address   | With the account, or after 18 months without use                                       |
-| A role holder's email address                          | Administrators, holders of the organizer key | When the role is removed, or when they delete their account. Never for lack of use     |
-| Registration: email, name, vehicle, party size         | People linked to it, administrators          | July 1 after the event                                                                 |
-| Request to join: name and message                      | The person, administrators                   | July 1 after the event, or with the account                                            |
-| Session and device                                     | Nobody                                       | At sign-out (the device stays, for announcements), after 180 days, or with the account |
-| Sign-in code                                           | Nobody                                       | Within a day or so of asking                                                           |
+| Data                                                                | Who sees it                                  | Deleted                                                                                |
+| ------------------------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Email address, and ids from Apple, Google and Facebook              | The person; administrators see the address   | With the account, or after 18 months without use                                       |
+| A role holder's email address                                       | Administrators, holders of the organizer key | When the role is removed, or when they delete their account. Never for lack of use     |
+| Registration: email, name, vehicle, party size                      | People linked to it, administrators          | July 1 after the event                                                                 |
+| Request to join: name and message                                   | The person, administrators                   | July 1 after the event, or with the account                                            |
+| Passkey's id and public key, when it was added, and what kind it is | The person sees when                         | When they remove it, or with the account                                               |
+| Session and device                                                  | Nobody                                       | At sign-out (the device stays, for announcements), after 180 days, or with the account |
+| Sign-in code                                                        | Nobody                                       | Within a day or so of asking                                                           |
 
 People linked to a registration see its name, vehicle and party size, but not its email address. A daily job does the timed deletions. Cloudflare's database backups keep deleted rows for 7 more days, or 30 on the paid plan.
 
-**Deleting an account** happens in the app and takes effect at once, as [Apple](https://developer.apple.com/support/offering-account-deletion-in-your-app) and [Google](https://support.google.com/googleplay/android-developer/answer/13327111) require. It removes the user, sessions and their phones' notification tokens, connections, links, request, codes and any administrator role, and tells Apple and Facebook. The app first leaves the group, withdraws a request to join one, and takes back the reports made on that device. If any of that fails, the account stays and the person can try again, because reports cannot be deleted without one. The organizer's registration entry stays until July 1, and the app says so. The same can be done without the app at `https://api.nowhining.me/account`, which Google requires.
+**Deleting an account** happens in the app and takes effect at once, as [Apple](https://developer.apple.com/support/offering-account-deletion-in-your-app) and [Google](https://support.google.com/googleplay/android-developer/answer/13327111) require. It removes the user, sessions and their phones' notification tokens, connections, passkeys, links, request, codes and any administrator role, and tells Apple and Facebook. The app first leaves the group, withdraws a request to join one, and takes back the reports made on that device. If any of that fails, the account stays and the person can try again, because reports cannot be deleted without one. The organizer's registration entry stays until July 1, and the app says so. The same can be done without the app at `https://api.nowhining.me/account`, which Google requires.
 
 The server checks for a session before it accepts a report or lets someone join a group, but does not store who it was. Accounts stay unconnected to groups, positions and [trail reports](reports.md), so nobody can look up where a person has been.
 
@@ -275,6 +298,11 @@ All under `/v1`. "Session" and "Administrator" mean `Authorization: Bearer <sess
 | `POST /auth/sign-in/social`                            | Anyone        | Starts a sign-in with a provider                                          |
 | `GET /auth/expo-authorization-proxy`                   | Anyone        | Sends the app's browser on to the provider, for a sign-in the app started |
 | `GET`, `POST /auth/callback/:provider`                 | Anyone        | Where the provider sends them back                                        |
+| `GET /auth/passkey/generate-authenticate-options`      | Anyone        | Starts a sign-in with a passkey                                           |
+| `POST /auth/passkey/verify-authentication`             | Anyone        | Trades the passkey's answer for a session                                 |
+| `GET /auth/passkey/generate-register-options`          | Session       | Starts adding a passkey                                                   |
+| `POST /auth/passkey/verify-registration`               | Session       | Saves it                                                                  |
+| `DELETE /account/passkeys/:id`                         | Session       | Removes a passkey                                                         |
 | `POST /auth/link-social`, `/auth/unlink-account`       | Session       | Connects or disconnects a provider                                        |
 | `POST /auth/email-otp/request-email-change`            | Session       | Emails a code to a new address                                            |
 | `POST /auth/email-otp/change-email`                    | Session       | Changes to that address                                                   |
@@ -327,6 +355,7 @@ What this cannot show: that the providers' own settings are right, and how their
 
 1. **Set `AUTH_SECRET`** on each server, before deploying this version. Deployment stops before touching the database if it is missing: `openssl rand -base64 32 | npx wrangler secret put AUTH_SECRET`.
 2. **[Set up Resend](#setting-up-resend)** and the [providers](#setting-up-apple-google-and-facebook), then try each on a real iPhone, a real Android phone and the web.
-3. **Decide** who the administrators are, and [add the first one](#adding-the-first-administrator).
-4. **Agree with the organizer** on sharing registrations and telling attendees.
-5. **Before a store review**, [make a way in for reviewers](#a-way-in-for-app-reviewers).
+3. **Turn on [passkeys](#passkeys)**: settle the API's domain, set `ANDROID_CERT_SHA256`, and try them on a real iPhone and Android phone.
+4. **Decide** who the administrators are, and [add the first one](#adding-the-first-administrator).
+5. **Agree with the organizer** on sharing registrations and telling attendees.
+6. **Before a store review**, [make a way in for reviewers](#a-way-in-for-app-reviewers).
