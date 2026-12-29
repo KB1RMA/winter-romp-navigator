@@ -1,5 +1,5 @@
 import { PALETTE, RADIUS } from '@romp/shared';
-import { useReducer, useState } from 'react';
+import { useEffect, useReducer, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { readReliefFile } from '@/actions/reliefActions';
 import { LoadingTruck } from '@/components/LoadingTruck';
@@ -90,55 +90,69 @@ export const ReliefMap = ({
   const [problem, setProblem] = useState<string | null>(null);
   const [paceLog, logPace] = useReducer(addPace, emptyPaceLog);
   const load = useDeviceLoad(measuring);
+  // Expo sends a web view its props as soon as it mounts, which fails if the native view is not
+  // made yet, as after a switch that comes from the app's store. A frame later, it is.
+  const [placed, setPlaced] = useState(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      setPlaced(true);
+    });
+
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, []);
 
   return (
     <View style={[styles.frame, seamless && styles.clear]}>
-      <ReliefScene
-        view={view}
-        layers={layers}
-        hillScale={layers.hillScale ?? DEFAULT_HILL_SCALE}
-        tablet={tablet}
-        covered={covered}
-        restarts={restarts}
-        measuring={measuring}
-        readFile={readReliefFile}
-        onReady={() => {
-          setStarts((count) => count + 1);
-          setProblem(null);
-        }}
-        onProblem={(message) => {
-          setProblem(message);
-        }}
-        onPace={(pace) => {
-          logPace(pace);
-        }}
-        selectedTrailId={selectedTrailId}
-        own={own}
-        marks={marks}
-        start={start}
-        target={target}
-        onStopFollowing={onStopFollowing}
-        onSight={(camera) => {
-          onSight?.(camera);
-        }}
-        zoomBy={zoomBy}
-        pitchBy={pitchBy}
-        onAdjust={(zoom, pitch) => {
-          onAdjust?.(zoom, pitch);
-        }}
-        onTap={(hit) => {
-          onTap?.(hit);
-        }}
-        onTurn={(bearing, pitch) => {
-          onTurn?.(bearing, pitch);
-        }}
-        northings={northings}
-        dom={{
-          style: { flex: 1, opacity: seamless && starts === 0 ? 0 : 1 },
-          scrollEnabled: false,
-          contentInsetAdjustmentBehavior: 'never',
-        }}
-      />
+      {placed ? (
+        <ReliefScene
+          view={view}
+          layers={layers}
+          hillScale={layers.hillScale ?? DEFAULT_HILL_SCALE}
+          tablet={tablet}
+          covered={covered}
+          restarts={restarts}
+          measuring={measuring}
+          readFile={readReliefFile}
+          onReady={() => {
+            setStarts((count) => count + 1);
+            setProblem(null);
+          }}
+          onProblem={(message) => {
+            setProblem(message);
+          }}
+          onPace={(pace) => {
+            logPace(pace);
+          }}
+          selectedTrailId={selectedTrailId}
+          own={own}
+          marks={marks}
+          start={start}
+          target={target}
+          onStopFollowing={onStopFollowing}
+          onSight={(camera) => {
+            onSight?.(camera);
+          }}
+          zoomBy={zoomBy}
+          pitchBy={pitchBy}
+          onAdjust={(zoom, pitch) => {
+            onAdjust?.(zoom, pitch);
+          }}
+          onTap={(hit) => {
+            onTap?.(hit);
+          }}
+          onTurn={(bearing, pitch) => {
+            onTurn?.(bearing, pitch);
+          }}
+          northings={northings}
+          dom={{
+            style: { flex: 1, opacity: seamless && starts === 0 ? 0 : 1 },
+            scrollEnabled: false,
+            contentInsetAdjustmentBehavior: 'never',
+          }}
+        />
+      ) : null}
       {problem ? (
         <View style={styles.cover}>
           <Text style={styles.message}>
