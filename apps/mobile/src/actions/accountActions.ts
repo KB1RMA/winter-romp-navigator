@@ -1,4 +1,9 @@
-import type { Provider } from '@romp/shared';
+import {
+  type Account,
+  describeVehicle,
+  type Provider,
+  type Vehicle,
+} from '@romp/shared';
 import { signedOut, withAnonymousAccess } from '@/model/access';
 import { accountApi } from '@/services/accountApi';
 import { ApiError, api } from '@/services/api';
@@ -11,7 +16,7 @@ import {
   reloadToken,
   setAccountState,
 } from '@/storage/accountState';
-import { getState, setState } from '@/storage/appState';
+import { getState, ready, setState } from '@/storage/appState';
 
 const hasEnded = (error: unknown) =>
   error instanceof ApiError && error.status === 401;
@@ -31,6 +36,34 @@ const signedIn = async <T>(run: (token: string) => Promise<T>): Promise<T> => {
   }
 };
 
+/**
+ * Puts the account's vehicle where groups read it. A group they are already in is told by
+ * LiveProvider, which keeps trying until it shows.
+ */
+const adoptVehicle = async ({ vehicle }: Account) => {
+  // An older server keeps no vehicle, so what was typed stays.
+  if (vehicle === undefined) return;
+  // Saving before the state has loaded would replace what is saved.
+  await ready;
+  // With none, whatever is left here may be someone else's.
+  const truck = vehicle ? describeVehicle(vehicle) : '';
+  const { profile } = getState();
+  if (profile.truck !== truck)
+    await setState({ profile: { ...profile, truck } });
+};
+
+/** For signing out: a vehicle from this account must not pass to whoever is next. */
+const leaveVehicle = async () => {
+  const { account } = getAccountState();
+  const { profile } = getState();
+  await setState({
+    vehicleAsked: false,
+    ...(account?.vehicle === undefined
+      ? {}
+      : { profile: { ...profile, truck: '' } }),
+  });
+};
+
 /** Asks the server again. With no signal it fails, and everything stays as it was. */
 const refresh = async () => {
   await reloadToken();
@@ -38,8 +71,12 @@ const refresh = async () => {
 
   if (token) {
     const account = await signedIn(accountApi.account);
+
     // They may have signed out while this was on its way.
-    if (getAccountState().token === token) await setAccountState({ account });
+    if (getAccountState().token === token) {
+      await setAccountState({ account });
+      await adoptVehicle(account);
+    }
 
     return;
   }
@@ -140,6 +177,13 @@ export const accountActions = {
   },
 
   refresh,
+  saveVehicle: async (vehicle: Vehicle) => {
+    const account = await signedIn((token) =>
+      accountApi.saveVehicle(token, vehicle),
+    );
+    await setAccountState({ account });
+    await adoptVehicle(account);
+  },
   askForAccess: async (name: string, message: string) => {
     const account = await signedIn((token) =>
       accountApi.askForAccess(token, { name, message }),
@@ -153,6 +197,7 @@ export const accountActions = {
         // Already signed out as far as the server is concerned.
         if (!hasEnded(error)) throw error;
       });
+    await leaveVehicle();
     await setAccountState({ token: null, ...signedOut(getAccountState()) });
   },
   /** Leaves the group and takes back this device's reports as well. */
@@ -161,11 +206,23 @@ export const accountActions = {
     await refresh();
     await removeTraces();
     await signedIn(accountApi.deleteAccount);
+    await leaveVehicle();
     await setAccountState({ token: null, ...signedOut(getAccountState()) });
   },
 
   // Administrators
   accessRequests: () => signedIn(accountApi.accessRequests),
+  users: () => signedIn(accountApi.users),
+  roles: () => signedIn(accountApi.roles),
+  giveRole: async (email: string, role: string) => {
+    await signedIn((token) => accountApi.giveRole(token, { email, role }));
+    // It may have been their own.
+    await refresh();
+  },
+  removeRole: async (id: number) => {
+    await signedIn((token) => accountApi.removeRole(token, id));
+    await refresh();
+  },
   registrations: () => signedIn(accountApi.registrations),
   approve: (userId: string, registrationId?: number) =>
     signedIn((token) => accountApi.approve(token, userId, registrationId)),

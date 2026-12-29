@@ -252,6 +252,18 @@ export class GroupRoom extends DurableObject<Env> {
     await this.move(memberId, null);
   }
 
+  /** A member's own vehicle, which they may change while in the group. */
+  setTruck(memberId: string, truck: string): GroupState | null {
+    this.ctx.storage.sql.exec(
+      'UPDATE members SET truck = ? WHERE id = ?',
+      truck,
+      memberId,
+    );
+    this.broadcast();
+
+    return this.state();
+  }
+
   /** Only the leader may rename, tag or publish the group. */
   async update(
     memberId: string,

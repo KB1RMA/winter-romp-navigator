@@ -5,6 +5,7 @@ import type {
   JoinTicket,
   Membership,
   PendingUser,
+  RegisteredUser,
   RegistrationDetails,
 } from '@romp/shared';
 import {
@@ -157,6 +158,53 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe('vehicles', () => {
+  const vehicle = {
+    kind: 'hybrid',
+    year: 1972,
+    model: 'Series III on a Discovery frame',
+    color: 'green',
+  };
+
+  it('keeps one for each account, and deletes it with the account', async () => {
+    const { token } = await signIn('pat@example.com');
+    const save = (body: unknown) =>
+      call('PUT', '/account/vehicle', { token, body });
+    expect((await save(vehicle)).status).toBe(200);
+    expect((await save({ ...vehicle, color: 'white' })).status).toBe(200);
+    expect((await accountOf(token)).vehicle).toEqual({
+      ...vehicle,
+      color: 'white',
+    });
+    expect(await count('vehicles')).toBe(1);
+
+    await call('DELETE', '/account', { token });
+    expect(await count('vehicles')).toBe(0);
+  });
+
+  it('lets administrators find people by it', async () => {
+    const { token } = await signIn('pat@example.com');
+    await call('PUT', '/account/vehicle', { token, body: vehicle });
+    const admin = await signInAdministrator();
+    const users = await (
+      await call('GET', '/admin/users', { token: admin })
+    ).json<RegisteredUser[]>();
+    expect(
+      users.find(({ email }) => email === 'pat@example.com')?.vehicles,
+    ).toEqual(['1972 Series III on a Discovery frame, green']);
+  });
+
+  it('refuses strangers and incomplete ones', async () => {
+    const { token } = await signIn('pat@example.com');
+    const save = (body: unknown, as?: string) =>
+      call('PUT', '/account/vehicle', { body, ...(as ? { token: as } : {}) });
+    expect((await save(vehicle)).status).toBe(401);
+    expect((await save({ ...vehicle, model: ' ' }, token)).status).toBe(400);
+    expect((await save({ ...vehicle, year: 95 }, token)).status).toBe(400);
+    expect((await save({ ...vehicle, kind: 'boat' }, token)).status).toBe(400);
+  });
+});
+
 describe('signing in by email', () => {
   it('trades an emailed code for a session, whatever the case of the address', async () => {
     const { token, account } = await signIn(' Pat@Example.com ');
@@ -169,6 +217,7 @@ describe('signing in by email', () => {
       permissions: [],
       year: YEAR,
       registrations: [],
+      vehicle: null,
       request: null,
       access: { allowed: false },
     });

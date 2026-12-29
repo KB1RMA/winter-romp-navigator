@@ -9,7 +9,10 @@ import {
 import { lazy, Suspense } from 'react';
 import { Failed } from '../components/Failed';
 import { MapSkeleton } from '../components/Skeletons';
+import { waitingLabel } from '@/model/people';
 import { ViewStateProvider } from '../ViewStateProvider';
+import { useWaiting } from '../waiting';
+import { WaitingProvider } from '../WaitingProvider';
 
 const MapView = lazy(async () => ({
   default: (await import('../components/MapView')).MapView,
@@ -23,6 +26,7 @@ const Shell = () => {
   const matches = useMatchRoute();
   const onLayers = Boolean(matches({ to: '/layers' }));
   const inHistory = Boolean(matches({ to: '/history', fuzzy: true }));
+  const { count } = useWaiting();
 
   // Moderation is a page of its own, with no map to load.
   if (matches({ to: '/admin', fuzzy: true })) return <Outlet />;
@@ -50,8 +54,16 @@ const Shell = () => {
           <Link to={inHistory ? '/' : '/history'} aria-pressed={inHistory}>
             History
           </Link>
-          <Link to="/menu">Menu</Link>
+          <Link to="/menu">
+            Menu
+            {count > 0 ? <span className="badge">{count}</span> : null}
+          </Link>
         </nav>
+        {count > 0 ? (
+          <Link to="/admin/people" className="alert">
+            {waitingLabel(count)}
+          </Link>
+        ) : null}
         <Outlet />
       </main>
     </ViewStateProvider>
@@ -62,5 +74,9 @@ export const Route = createRootRoute({
   validateSearch: ({ view }: Record<string, unknown>): Search =>
     view === '3d' ? { view } : {},
   search: { middlewares: [retainSearchParams(['view'])] },
-  component: Shell,
+  component: () => (
+    <WaitingProvider>
+      <Shell />
+    </WaitingProvider>
+  ),
 });

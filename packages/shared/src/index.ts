@@ -71,8 +71,14 @@ export const GroupUpdate = z
   .partial();
 export type GroupUpdate = z.output<typeof GroupUpdate>;
 
-export const MemberDetails = z.object({ name, truck: shortText.default('') });
+/** Long enough for any vehicle `describeVehicle` can write. */
+const truck = z.string().trim().max(80);
+
+export const MemberDetails = z.object({ name, truck: truck.default('') });
 export type MemberDetails = z.output<typeof MemberDetails>;
+
+/** What a member may change about themselves once they are in. */
+export const MemberUpdate = z.object({ truck });
 
 /** A browser only watches: it shares no position and never leads the group. */
 export const JoinGroup = MemberDetails.extend({

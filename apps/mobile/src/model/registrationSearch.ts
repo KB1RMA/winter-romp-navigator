@@ -1,6 +1,6 @@
 import type { RegistrationDetails } from '@romp/shared';
 
-const words = (text: string) =>
+export const words = (text: string) =>
   text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 
 const describe = ({ name, email, vehicle }: RegistrationDetails) =>

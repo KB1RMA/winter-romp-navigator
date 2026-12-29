@@ -1,6 +1,7 @@
 import type { Permission } from '@romp/shared';
 import { Link, Outlet } from '@tanstack/react-router';
 import { useAccount } from '../../useAccount';
+import { useWaiting } from '../../waiting';
 import { Problem, Waiting } from '../ui';
 
 const TABS = [
@@ -8,6 +9,7 @@ const TABS = [
   { to: '/admin/reports', label: 'Reports', needs: 'moderate' },
   { to: '/admin/news', label: 'News', needs: 'announce' },
   { to: '/admin/people', label: 'People', needs: 'people' },
+  { to: '/admin/users', label: 'Users', needs: 'people' },
 ] as const satisfies { to: string; label: string; needs: Permission }[];
 
 /** The moderation pages, without the map. The server checks every request again. */
@@ -15,6 +17,7 @@ export const Layout = () => {
   const { data: account, error, reload } = useAccount();
   const permissions = account?.permissions ?? [];
   const tabs = TABS.filter(({ needs }) => permissions.includes(needs));
+  const { count } = useWaiting();
 
   return (
     <div className="page">
@@ -53,6 +56,9 @@ export const Layout = () => {
                 role="button"
               >
                 {label}
+                {to === '/admin/people' && count > 0 ? (
+                  <span className="badge">{count}</span>
+                ) : null}
               </Link>
             ))}
           </nav>

@@ -18,6 +18,13 @@ export const useAccount = () => {
   };
 };
 
+/** Whether their role lets them see accounts and answer requests to join. */
+export const useManagesPeople = () => {
+  const { account, ended } = useAccount();
+
+  return !ended && (account?.permissions?.includes('people') ?? false);
+};
+
 /** Whether to ask for a sign-in instead of showing the app. */
 export const useLocked = () => {
   const saved = useSyncExternalStore(subscribeToAccount, getAccountState);

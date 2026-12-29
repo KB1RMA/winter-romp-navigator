@@ -9,6 +9,7 @@ import { readRegistrations } from '../../../../api/scripts/registrations-csv';
 import { call } from '../../api';
 import { useAccount } from '../../useAccount';
 import { useAction, useResource } from '../../useResource';
+import { useWaiting } from '../../waiting';
 import { ConfirmButton, Failure, Problem, Waiting } from '../ui';
 
 const Request = ({
@@ -201,18 +202,59 @@ const Registration = ({
   );
 };
 
+/** Asked for from a press, which browsers insist on. */
+const AllowNotices = () => {
+  const [permission, setPermission] = useState(() =>
+    'Notification' in window ? Notification.permission : 'denied',
+  );
+
+  return permission === 'default' ? (
+    <button
+      type="button"
+      onClick={() => {
+        void Notification.requestPermission().then(setPermission);
+      }}
+    >
+      Notify me while this site is open
+    </button>
+  ) : null;
+};
+
 export const Attendees = () => {
   const account = useAccount();
-  const { data, error, reload } = useResource('admin-attendees', () =>
-    Promise.all([
-      call<PendingUser[]>('GET', '/admin/access-requests'),
-      call<RegistrationDetails[]>('GET', '/admin/registrations'),
-    ]),
+  const waiting = useWaiting();
+  const {
+    data: registrations,
+    error,
+    reload,
+  } = useResource('admin-registrations', () =>
+    call<RegistrationDetails[]>('GET', '/admin/registrations'),
   );
   const [search, setSearch] = useState('');
-  if (!data)
-    return error ? <Problem error={error} onRetry={reload} /> : <Waiting />;
-  const [requests, registrations] = data;
+
+  const changed = () => {
+    waiting.reload();
+    reload();
+  };
+
+  if (!registrations || !waiting.requests)
+    return (error ?? waiting.error) ? (
+      <Problem error={error ?? waiting.error} onRetry={changed} />
+    ) : (
+      <Waiting />
+    );
+  const pending = waiting.requests.filter(({ status }) => status === 'pending');
+  const answered = waiting.requests.filter(
+    ({ status }) => status !== 'pending',
+  );
+  const card = (request: PendingUser) => (
+    <Request
+      key={request.userId}
+      request={request}
+      registrations={registrations}
+      onChange={changed}
+    />
+  );
   const wanted = search.trim().toLowerCase();
   const found = registrations.filter(({ name, email, vehicle }) =>
     `${name} ${email} ${vehicle}`.toLowerCase().includes(wanted),
@@ -220,21 +262,19 @@ export const Attendees = () => {
 
   return (
     <>
-      <h2>Accounts to approve</h2>
-      {requests.length === 0 ? <p>Nobody is waiting.</p> : null}
-      <ul className="cards">
-        {requests.map((request) => (
-          <Request
-            key={request.userId}
-            request={request}
-            registrations={registrations}
-            onChange={reload}
-          />
-        ))}
-      </ul>
+      <h2>{`Waiting for approval (${String(pending.length)})`}</h2>
+      <AllowNotices />
+      {pending.length === 0 ? <p>Nobody is waiting.</p> : null}
+      <ul className="cards">{pending.map(card)}</ul>
+      {answered.length > 0 ? (
+        <>
+          <h2>Answered</h2>
+          <ul className="cards">{answered.map(card)}</ul>
+        </>
+      ) : null}
       <h2>{`Registrations (${String(registrations.length)})`}</h2>
       {account.data ? (
-        <Import year={account.data.year} onDone={reload} />
+        <Import year={account.data.year} onDone={changed} />
       ) : null}
       <label>
         Search
@@ -248,7 +288,7 @@ export const Attendees = () => {
       </label>
       <ul className="cards">
         {found.map((entry) => (
-          <Registration key={entry.id} entry={entry} onChange={reload} />
+          <Registration key={entry.id} entry={entry} onChange={changed} />
         ))}
       </ul>
     </>

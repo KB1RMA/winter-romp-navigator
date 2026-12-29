@@ -16,6 +16,12 @@ From the [2026 form](https://winterromp.me/registration/), read in December 2026
 
 So an email address does not identify one person or one vehicle. Someone may register two trucks, and a family may share one entry. The link between people and registrations is many-to-many.
 
+## Vehicles
+
+After signing in for the first time, the app asks what someone drives, with the registration form's year, model and color. The model is picked from the Land Rover lines sold in the US. A hybrid or custom build is described instead, and so is another make, which the screen says a member has to sponsor on their registration form. **The app does not check sponsorship**: who is let in is still decided as under [Who is let in](#who-is-let-in). Where their registration already names a vehicle, the screen starts filled in from it. It can be skipped, as passengers have none, and changed later under Account. The plate is not asked for.
+
+It is kept with the account, so another device does not ask again. The app sends it to their group as one line, such as "1995 Discovery, green", which shows in the member list and on the group's map. A group someone asks to join nearby sees it too, before letting them in, and administrators see it under **People**. Nobody else does.
+
 ## Signing in
 
 [Better Auth](https://better-auth.com) does all of it: codes, OAuth, sessions, cookies and their encryption. It is open source and widely used, has a plugin for Expo, and runs in the Worker on our own D1 database, so no other company holds the accounts. Our code decides only which of its endpoints are open, what it keeps, and what an account may see.
@@ -156,6 +162,7 @@ Put the address in the secret `ADMIN_EMAILS`, as under [Roles](#roles). That per
 | `sent_codes`         | When codes were sent, by hashed address, to limit them                                |
 | `registrations`      | Year, the form's entry id, email, name, vehicle and party size                        |
 | `registration_links` | Users linked to a registration by an administrator                                    |
+| `vehicles`           | One per user: kind, year, model and color they drive                                  |
 | `join_requests`      | One per user and year: name, message, and whether it is pending, approved or declined |
 | `administrators`     | Email addresses                                                                       |
 | `settings`           | Whether access is open                                                                |
@@ -196,7 +203,9 @@ Expected causes are another address, a typo, a passenger, or a sponsored driver.
 - approve without one, for someone the organizer vouches for, or
 - decline. Another request in the same year is refused, but an administrator can still approve them.
 
-**Push is the first way to notify, and email is the backup.** Push reaches an administrator who signed in on a phone with notifications on. If no administrator has one, each gets an email. Neither says who asked. Requests wait in the list either way.
+**Push is the first way to notify, and email is the backup.** Push reaches an administrator who signed in on a phone with notifications on. If no administrator has one, each gets an email. Neither says who asked. Requests wait in the list either way. Tapping the notification opens the list.
+
+Administrators also see how many are waiting, whether or not they were notified: on the app's map, the News tab and the Account screen, and on the website's map, menu and **People** tab. The website shows a browser notification too, while it is open and notifications are allowed. It does not push to a closed browser.
 
 ## Roles
 
@@ -209,7 +218,7 @@ A role is a set of permissions, given to an email address. It applies when that 
 
 The tables are `roles`, `permissions`, `role_permissions` and `role_members`. The code asks only about permissions, so another role is new rows in a migration.
 
-The first administrators come from the secret `ADMIN_EMAILS`, a list with commas between addresses. **Keep it out of the repository, which is public.** Set it with `npx wrangler secret put ADMIN_EMAILS --env test`, or in `.dev.vars.test`. They cannot be removed in the site. Administrators give other people roles under **People** on the [website](web.md#moderation).
+The first administrators come from the secret `ADMIN_EMAILS`, a list with commas between addresses. **Keep it out of the repository, which is public.** Set it with `npx wrangler secret put ADMIN_EMAILS --env test`, or in `.dev.vars.test`. They cannot be removed in the site. Administrators give other people roles in the app, under **Account > People**, or under **Users** or **People** on the [website](web.md#moderation). **Users** and **People** in the app list everyone with an account, and can be searched by name, address or vehicle. Only the website can give a role to an address that has not signed in yet.
 
 - Every administrator endpoint needs a person's own session. There is no shared key.
 - Nobody can remove their own administrator role. Deleting your account does remove it: `ADMIN_EMAILS` can then add another.
@@ -247,15 +256,16 @@ Approval lasts for one year's event. **Import registrations well before the even
 
 ## Personal data
 
-| Data                                                                | Who sees it                                | Deleted                                                                                |
-| ------------------------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------- |
-| Email address, and ids from Apple, Google and Facebook              | The person; administrators see the address | With the account, or after 18 months without use                                       |
-| A role holder's email address                                       | Administrators                             | When the role is removed, or when they delete their account. Never for lack of use     |
-| Registration: email, name, vehicle, party size                      | People linked to it, administrators        | July 1 after the event                                                                 |
-| Request to join: name and message                                   | The person, administrators                 | July 1 after the event, or with the account                                            |
-| Passkey's id and public key, when it was added, and what kind it is | The person sees when                       | When they remove it, or with the account                                               |
-| Session and device                                                  | Nobody                                     | At sign-out (the device stays, for announcements), after 180 days, or with the account |
-| Sign-in code                                                        | Nobody                                     | Within a day or so of asking                                                           |
+| Data                                                                | Who sees it                                                     | Deleted                                                                                |
+| ------------------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Email address, and ids from Apple, Google and Facebook              | The person; administrators see the address                      | With the account, or after 18 months without use                                       |
+| A role holder's email address                                       | Administrators                                                  | When the role is removed, or when they delete their account. Never for lack of use     |
+| Registration: email, name, vehicle, party size                      | People linked to it, administrators                             | July 1 after the event                                                                 |
+| Vehicle: year, model and color                                      | The person, their group or one they ask to join, administrators | With the account                                                                       |
+| Request to join: name and message                                   | The person, administrators                                      | July 1 after the event, or with the account                                            |
+| Passkey's id and public key, when it was added, and what kind it is | The person sees when                                            | When they remove it, or with the account                                               |
+| Session and device                                                  | Nobody                                                          | At sign-out (the device stays, for announcements), after 180 days, or with the account |
+| Sign-in code                                                        | Nobody                                                          | Within a day or so of asking                                                           |
 
 People linked to a registration see its name, vehicle and party size, but not its email address. A daily job does the timed deletions. Cloudflare's database backups keep deleted rows for 7 more days, or 30 on the paid plan.
 
@@ -287,11 +297,13 @@ All under `/v1`. "Session" and "Administrator" mean `Authorization: Bearer <sess
 | `GET /account`                                         | Session       | Email, registrations and request                                          |
 | `DELETE /account`                                      | Session       | Deletes the account                                                       |
 | `DELETE /account/session`                              | Session       | Signs out                                                                 |
+| `PUT /account/vehicle`                                 | Session       | Saves what they drive                                                     |
 | `PUT /account/device`                                  | Session       | Says this phone is theirs                                                 |
 | `PUT /account/access-request`                          | Session       | Asks to join, or edits a pending request                                  |
 | `GET /admin/access-requests`                           | Administrator | Who is waiting, and who was answered this year                            |
 | `POST /admin/access-requests/:userId/approve`          | Administrator | Approves, and links a registration if one is given                        |
 | `POST /admin/access-requests/:userId/decline`          | Administrator | Declines                                                                  |
+| `GET /admin/users`                                     | Administrator | Everyone with an account, their status and roles                          |
 | `GET /admin/roles`                                     | Administrator | Roles, and who has them                                                   |
 | `POST`, `DELETE /admin/roles/members`                  | Administrator | Gives a role, or takes one away (`/:id`)                                  |
 | `GET /admin/registrations`                             | Administrator | This year's registrations, and who is linked                              |

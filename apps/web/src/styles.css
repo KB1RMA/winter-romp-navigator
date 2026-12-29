@@ -299,6 +299,35 @@ nav {
   }
 }
 
+/* Someone is waiting to be approved. */
+.alert {
+  position: absolute;
+  top: calc(max(10px, env(safe-area-inset-top)) + 58px);
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: var(--radius-control);
+  background: var(--orange);
+  color: var(--onFill);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.badge {
+  min-width: 22px;
+  margin-left: 6px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: var(--radius-card);
+  background: var(--orange);
+  color: var(--onFill);
+  font-size: 13px;
+  line-height: 22px;
+  text-align: center;
+}
+
 /* Forms and lists in the views and the moderation pages. */
 .stack {
   display: flex;

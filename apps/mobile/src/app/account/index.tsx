@@ -1,5 +1,10 @@
 import { accountActions } from '@/actions/accountActions';
-import { type Account, isRelay, PROVIDER_NAMES } from '@romp/shared';
+import {
+  type Account,
+  describeVehicle,
+  isRelay,
+  PROVIDER_NAMES,
+} from '@romp/shared';
 import { router } from 'expo-router';
 import { Alert, Platform } from 'react-native';
 import {
@@ -12,7 +17,9 @@ import {
 import { CloseAccountButton } from '@/components/HeaderButtons';
 import { SignInChoices } from '@/components/SignInChoices';
 import { showError } from '@/components/ui';
-import { useAccount } from '@/hooks/useAccount';
+import { useWaitingCount } from '@/hooks/useAccessRequests';
+import { useAccount, useManagesPeople } from '@/hooks/useAccount';
+import { useNotifications } from '@/hooks/useNotifications';
 import { offersPasskeys } from '@/hooks/offersPasskeys';
 import { useSignInOptions } from '@/hooks/useSignInOptions';
 
@@ -102,6 +109,19 @@ const Registrations = ({
     )}
   </>
 );
+
+const MyVehicle = ({ vehicle }: Account) =>
+  vehicle === undefined ? null : (
+    <Section title="Your vehicle">
+      <ActionRow
+        label={vehicle ? describeVehicle(vehicle) : 'Add your vehicle'}
+        opens
+        onPress={() => {
+          router.push('/account/vehicle');
+        }}
+      />
+    </Section>
+  );
 
 const Connections = ({ email, connections }: Account) => {
   const { data } = useSignInOptions();
@@ -219,6 +239,41 @@ const confirmDelete = (hasPasskeys: boolean) => {
   );
 };
 
+const Administration = () => {
+  const managesPeople = useManagesPeople();
+  const waiting = useWaitingCount();
+  const { allowed, enable } = useNotifications();
+  if (!managesPeople) return null;
+
+  return (
+    <Section title="Administrator">
+      <ActionRow
+        label="Requests to join"
+        {...(waiting > 0 ? { detail: `${waiting} waiting` } : {})}
+        opens
+        onPress={() => {
+          router.push('/account/requests');
+        }}
+      />
+      <ActionRow
+        label="People"
+        detail="Search accounts and give roles"
+        opens
+        onPress={() => {
+          router.push('/account/people');
+        }}
+      />
+      {allowed ? null : (
+        <ActionRow
+          label="Turn on notifications"
+          detail="To hear when someone asks to join"
+          onPress={enable}
+        />
+      )}
+    </Section>
+  );
+};
+
 const AccountContent = () => {
   const { account, ended, signedIn } = useAccount();
 
@@ -273,18 +328,9 @@ const AccountContent = () => {
           <ActionRow label="Sign in again" opens onPress={signIn} />
         </Section>
       ) : null}
+      {ended ? null : <MyVehicle {...account} />}
       <Registrations {...account} />
-      {account.administrator && !ended ? (
-        <Section title="Administrator">
-          <ActionRow
-            label="Requests to join"
-            opens
-            onPress={() => {
-              router.push('/account/requests');
-            }}
-          />
-        </Section>
-      ) : null}
+      <Administration />
       <Section
         footer={`Deleting your account removes your email address and request. The organizers' registration list is separate, and is deleted from this app on July 1, ${account.year}.`}
       >

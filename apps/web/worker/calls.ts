@@ -14,6 +14,7 @@ const CALLS: [methods: string, path: string][] = [
   ['PUT', '/v1/account/access-request'],
   ['GET', '/v1/admin/access-requests'],
   ['POST', `/v1/admin/access-requests/${ID}/(approve|decline)`],
+  ['GET', '/v1/admin/users'],
   ['GET', '/v1/admin/roles'],
   ['POST', '/v1/admin/roles/members'],
   ['DELETE', `/v1/admin/roles/members/${ID}`],

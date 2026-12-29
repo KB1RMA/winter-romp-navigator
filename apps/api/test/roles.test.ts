@@ -1,4 +1,4 @@
-import type { Account, RoleMember, Roles } from '@romp/shared';
+import type { Account, RegisteredUser, RoleMember, Roles } from '@romp/shared';
 import { env, exports } from 'cloudflare:workers';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { migrate, sessionFor } from './session';
@@ -93,6 +93,44 @@ describe('roles', () => {
       role: 'admin',
       addedAt: null,
     });
+  });
+});
+
+describe('the list of users', () => {
+  const users = async () =>
+    (await call('GET', '/admin/users', admin)).json<RegisteredUser[]>();
+  const userAt = async (address: string) =>
+    (await users()).find(({ email }) => email === address);
+
+  it('shows who is waiting, and their role once they have one', async () => {
+    await sessionFor('new@example.com');
+    expect(await userAt('new@example.com')).toMatchObject({
+      status: 'pending',
+      roles: [],
+    });
+
+    const { id } = await (
+      await call('POST', '/admin/roles/members', admin, {
+        email: 'new@example.com',
+        role: 'moderator',
+      })
+    ).json<RoleMember>();
+    expect(await userAt('new@example.com')).toMatchObject({
+      status: 'approved',
+      roles: [{ id, role: 'moderator' }],
+    });
+    expect(await userAt('boss@example.com')).toMatchObject({
+      roles: [{ id: null, role: 'admin' }],
+    });
+  });
+
+  it('is for those who manage people, not moderators', async () => {
+    await call('POST', '/admin/roles/members', admin, {
+      email: 'helper@example.com',
+      role: 'moderator',
+    });
+    const moderator = await sessionFor('helper@example.com');
+    expect((await call('GET', '/admin/users', moderator)).status).toBe(403);
   });
 });
 

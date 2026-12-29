@@ -1,9 +1,11 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { Panel } from '../components/ui';
 import { useAccount } from '../useAccount';
+import { useWaiting } from '../waiting';
 
 const Menu = () => {
   const account = useAccount().data;
+  const { count } = useWaiting();
 
   return (
     <Panel title="Menu">
@@ -26,6 +28,7 @@ const Menu = () => {
         {account?.roles?.length ? (
           <Link to="/admin" role="button">
             Moderation
+            {count > 0 ? <span className="badge">{count}</span> : null}
           </Link>
         ) : null}
       </nav>

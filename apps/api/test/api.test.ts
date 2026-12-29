@@ -144,6 +144,22 @@ describe('groups', () => {
     expect((await state(group)).members[0]!.position).toBeNull();
   });
 
+  it('lets members change their own vehicle only', async () => {
+    const leader = await createGroup();
+    const friend = await join(leader.group.code);
+    const change = (token: string) =>
+      call('PATCH', `/groups/${leader.group.code}/members/me`, {
+        token,
+        body: { truck: '1995 Discovery, green' },
+      });
+    expect((await change('nobody')).status).toBe(401);
+    expect((await change(friend.token)).status).toBe(200);
+    expect((await state(leader)).members).toMatchObject([
+      { name: 'Chris', truck: '88' },
+      { name: 'Pat', truck: '1995 Discovery, green' },
+    ]);
+  });
+
   it('passes leadership on, then deletes the group with its last member', async () => {
     const leader = await createGroup();
     const friend = await join(leader.group.code);

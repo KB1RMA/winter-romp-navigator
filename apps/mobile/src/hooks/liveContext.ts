@@ -1,4 +1,9 @@
-import type { Announcement, GroupState, PublishedGroup } from '@romp/shared';
+import type {
+  Announcement,
+  GroupState,
+  PendingUser,
+  PublishedGroup,
+} from '@romp/shared';
 import { createContext, use } from 'react';
 
 export type Live = {
@@ -10,6 +15,10 @@ export type Live = {
   publishedGroups: PublishedGroup[];
   announcements: Announcement[];
   refresh: () => Promise<void>;
+  /** Requests to join, for those who answer them. Null until loaded, and for everyone else. */
+  accessRequests: PendingUser[] | null;
+  accessProblem: string | null;
+  refreshAccessRequests: () => void;
 };
 
 export const LiveContext = createContext<Live | null>(null);
