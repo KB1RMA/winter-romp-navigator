@@ -16,7 +16,8 @@ const PUBLIC = [
   'POST /account/connect',
   'POST /account/code',
   'POST /account/verify',
-  'POST /account/provider',
+  // Goes on to a provider's sign-in page.
+  'GET /account/provider/:provider',
   'POST /account/sign-out',
   'POST /account/delete',
   // Read by Apple and Google, to link this domain to the app.
