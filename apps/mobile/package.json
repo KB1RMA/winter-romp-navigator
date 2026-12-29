@@ -60,5 +60,6 @@
     "type:check": "tsc --noEmit",
     "test": "node --test src/**/*.test.ts"
   },
-  "private": true
+  "private": true,
+  "license": "AGPL-3.0-only"
 }
