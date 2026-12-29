@@ -107,7 +107,7 @@ test('another website cannot sign a visitor in to its own account', async ({
   const otp = await codeSentTo(request, email);
   // A form that sends text which happens to be JSON: {"email":…,"otp":…,"x":"="}
   const name = `{"email":"${email}","otp":"${otp}","x":"`;
-  await page.goto('http://127.0.0.1:8788/privacy');
+  await page.goto('http://127.0.0.1:8788/v1/health');
   await page.setContent(
     `<form method="post" enctype="text/plain" action="${API}/v1/auth/sign-in/email-otp"><input type="hidden" name='${name}' value='"}'><button>Go</button></form>`,
   );

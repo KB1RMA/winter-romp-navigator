@@ -23,7 +23,7 @@ If the 14 days do not fit before the event, a closed test can itself be how atte
 | Full description           | The [App Store description](app-store.md#description)                     |
 | Category                   | Maps & Navigation                                                         |
 | Contact email              | An address you read, entered there only                                   |
-| Privacy policy             | `<API address>/privacy`                                                   |
+| Privacy policy             | `https://nowhining.me/privacy`                                            |
 
 The description names Winter Romp, so it needs the organizer's permission.
 
@@ -44,7 +44,7 @@ The icon and feature graphic are ready: [play-icon.png](store/play-icon.png) and
 
 | Declaration             | Answer                                                                                  |
 | ----------------------- | --------------------------------------------------------------------------------------- |
-| Privacy policy          | `<API address>/privacy`                                                                 |
+| Privacy policy          | `https://nowhining.me/privacy`                                                          |
 | Ads                     | No                                                                                      |
 | App access              | Some features are restricted: paste the instructions below                              |
 | Target audience         | 18 and over. Choosing any group under 13 brings in the Families rules                   |
@@ -68,13 +68,13 @@ Every app that asks for precise location (`ACCESS_FINE_LOCATION`) has to [declar
 
 ## Data safety
 
-Keep this in step with `apps/api/src/pages.ts` and the [App Privacy answers](app-store.md#app-privacy-answers).
+Keep this in step with `apps/site/src/pages.ts` and the [App Privacy answers](app-store.md#app-privacy-answers).
 
 - Collects or shares user data: **yes**
 - Encrypted in transit: **yes**
 - Users can create an account: **yes**, with a user name and other authentication (a code by email), and OAuth
-- Delete account URL: `<API address>/account`
-- Users can ask for data to be deleted without deleting the account: **yes** (`<API address>/support`)
+- Delete account URL: `https://api.nowhining.me/account`
+- Users can ask for data to be deleted without deleting the account: **yes** (`https://nowhining.me/support`)
 
 | Data type                             | What it is                                                                  | Purpose                      |
 | ------------------------------------- | --------------------------------------------------------------------------- | ---------------------------- |

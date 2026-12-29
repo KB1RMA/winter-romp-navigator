@@ -1,6 +1,7 @@
 {
   "name": "winter-romp-navigator",
   "private": true,
+  "license": "AGPL-3.0-only",
   "workspaces": [
     "apps/*",
     "packages/*"

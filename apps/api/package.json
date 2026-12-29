@@ -1,6 +1,7 @@
 {
   "name": "@romp/api",
   "private": true,
+  "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
     "dev": "wrangler d1 migrations apply DB --local && wrangler dev --var LOG_EMAILS:true --var SIMULATION:on",

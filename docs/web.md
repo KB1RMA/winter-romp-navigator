@@ -4,7 +4,7 @@ The map in a browser, what attendees share, and the moderation pages. The map is
 
 The phone app still does everything that needs a phone on the trails: the driving view, sharing or recording a location, offline use and notifications. A browser can watch a group, but never shares a position. It shows in the group as watching, never leads it, and is left behind when signed out of the site or another account signs in. A group ends when only browsers are left.
 
-It is `apps/web`, built with Vite and `maplibre-gl`. It imports the phone app's models, map style, 3D engine and bundled files, so a map change reaches both.
+It is served at `map.nowhining.me`, and the test copy at `map-test.nowhining.me`. It is `apps/web`, built with Vite and `maplibre-gl`. It imports the phone app's models, map style, 3D engine and bundled files, so a map change reaches both.
 
 ## How it is put together
 
@@ -81,7 +81,7 @@ These are for the test copy, `winter-romp-web-test`. For the real one, `winter-r
    ```
 
 2. Deploy: `npm run deploy:test`. The site says Access is not set up.
-3. In the Cloudflare dashboard, open **Workers & Pages**, the Worker, then **Access**. Choose **Protect this Worker behind Access**, **All traffic**, and a policy naming who may see the map. This needs Zero Trust turned on for the account.
+3. In the Cloudflare dashboard, open **Workers & Pages**, the Worker, then **Access**. Choose **Protect this Worker behind Access**, **All traffic**, and check that the application covers the `nowhining.me` address. Add a policy naming who may see the map. This needs Zero Trust turned on for the account.
 4. Give the Worker the application's audience (AUD) tag and your team domain:
 
    ```bash
@@ -91,7 +91,7 @@ These are for the test copy, `winter-romp-web-test`. For the real one, `winter-r
 
 ## Deploy from GitHub
 
-Add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (the same two the API uses). The token needs edit access to Workers Scripts and Workers R2 Storage. Then set the variable `DEPLOY_TEST_WEB` or `DEPLOY_WEB` to `true`.
+Add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (the same two the API uses) to the `staging` environment for the test copy, and to `production` for the real one. The token needs edit access to Workers Scripts and Workers R2 Storage, and Workers Routes on the `nowhining.me` zone. Then set the variable `DEPLOY_TEST_WEB` or `DEPLOY_WEB` to `true`.
 
 After that, merging to `main` checks, builds and deploys. The Access secrets stay on the Worker, so GitHub never needs them.
 

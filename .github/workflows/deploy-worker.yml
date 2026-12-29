@@ -18,7 +18,8 @@ jobs:
     name: Deploy to Cloudflare
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment: ${{ inputs.environment }}
+    # GitHub calls the test copy staging. Wrangler calls it test.
+    environment: ${{ inputs.environment == 'test' && 'staging' || inputs.environment }}
     # Per Worker, so one waiting for approval never holds up the other.
     concurrency:
       group: deploy-api-${{ inputs.environment }}
@@ -38,7 +39,9 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      # From the root: installing from apps/api leaves out what the root's postinstall needs.
       - run: npm ci
+        working-directory: .
       # Creates the bucket for report photos only if it is missing, or says what to do.
       - run: node scripts/ensure-bucket.ts --env="$WORKER_ENV"
       # Before the migrations: they must not run for a version that cannot go live.
