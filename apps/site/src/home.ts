@@ -5,11 +5,11 @@ import {
   TOUCH_TARGET,
 } from '../../../packages/shared/src/theme.ts';
 
-/** The video and pictures are in public/, which Cloudflare serves ahead of the Worker. */
+/** The videos and pictures are in public/. */
 const FEATURES: [title: string, text: string][] = [
   [
     'Works with no signal',
-    'Trails, terrain and aerial photos are stored on your device once you have been let in.',
+    'Trails, terrain and aerial photos come with the app, and open once you have been let in.',
   ],
   [
     'Find your group',
@@ -30,13 +30,21 @@ const FEATURES: [title: string, text: string][] = [
   ['News', 'Announcements from the organizers.'],
 ];
 
-type Video = { name: string; width: number; height: number; label: string };
+type Video = {
+  name: string;
+  width: number;
+  height: number;
+  label: string;
+  /** Only for the video at the top. The rest load when asked, to spare mobile data. */
+  autoplay?: boolean;
+};
 
-const video = ({ name, width, height, label }: Video) =>
-  `<video controls autoplay muted loop playsinline preload="metadata" poster="/${name}.jpg" width="${width}" height="${height}" aria-label="${label}"><source src="/${name}.mp4" type="video/mp4"></video>`;
+const video = ({ name, width, height, label, autoplay }: Video) =>
+  `<video controls ${autoplay ? 'autoplay preload="metadata"' : 'preload="none"'} muted loop playsinline poster="/${name}.jpg" width="${width}" height="${height}" aria-label="${label}"><source src="/${name}.mp4" type="video/mp4"></video>`;
 
 const PHONE: Video = {
   name: 'walkthrough',
+  autoplay: true,
   width: 600,
   height: 1392,
   label:
@@ -68,15 +76,15 @@ const STYLES = `
   a { color: var(--accent); }
   .wrap { max-width: 64rem; margin: 0 auto; padding-inline: 1.25rem; }
   .band { background: var(--forest); color: var(--onFill); }
-  nav { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1.25rem; padding-block: 0.5rem; }
+  nav { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.75rem; padding-block: 0.5rem; }
   nav a { display: inline-flex; align-items: center; min-height: ${TOUCH_TARGET}px; color: inherit; text-decoration: none; }
   nav a.brand { margin-right: auto; gap: 0.6rem; font-weight: 800; }
   nav img { border-radius: ${RADIUS.control}px; }
   .hero { display: grid; gap: 2rem; padding-block: 1.5rem 3rem; justify-items: center; text-align: center; }
   h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); line-height: 1.08; margin: 0 0 1rem; text-wrap: balance; }
   .hero p { max-width: 30rem; margin: 0 auto 1.25rem; }
-  a.button { display: inline-flex; align-items: center; justify-content: center; min-height: ${TOUCH_TARGET}px; padding: 0 1.75rem; border-radius: ${RADIUS.button}px; background: var(--orange); color: #fff; font-weight: 700; text-decoration: none; }
-  .hero small { display: block; margin-top: 0.75rem; opacity: 0.85; }
+  a.button { display: inline-flex; align-items: center; justify-content: center; min-height: ${TOUCH_TARGET}px; padding: 0 1.75rem; border-radius: ${RADIUS.button}px; background: color-mix(in srgb, var(--orange) 92%, #000); color: #fff; font-weight: 700; text-decoration: none; }
+  .hero small { display: block; margin-top: 0.75rem; }
   figure { margin: 0; width: min(100%, 19rem, max(14rem, (100svh - 7rem) * 600 / 1392)); }
   video { display: block; width: 100%; height: auto; border-radius: ${RADIUS.control}px; border: 1px solid var(--line); box-shadow: 0 1.5rem 3rem rgb(0 0 0 / 0.25); background: #000; }
   .hero video { aspect-ratio: 600 / 1392; border-radius: 28px; border-color: rgb(255 255 255 / 0.25); }
@@ -96,6 +104,10 @@ const STYLES = `
     .tablets div { grid-template-columns: 1.185fr 0.686fr; }
     .hero p { margin-inline: 0; }
   }
+  /* The narrowest phones: keep the header on one line. */
+  @media (max-width: 22rem) { .wrap { padding-inline: 0.75rem; } }
+  /* A phone held sideways: keep the sign-in button on the first screen. */
+  @media (min-width: 48rem) and (max-height: 30rem) { .hero { align-items: start; } }
 `;
 
 export const home = (account: string) => `<!doctype html>
@@ -112,6 +124,9 @@ ${THEME_COLORS.map(({ media, color }) => `<meta name="theme-color" media="${medi
 <body>
 <div class="band">
 <header class="wrap"><nav><a class="brand" href="/"><img src="/icon.png" alt="" width="32" height="32">No Whining</a><a href="/support">Support</a><a href="${account}">Account</a></nav></header>
+</div>
+<main>
+<div class="band">
 <div class="wrap hero">
 <div>
 <h1>Know the trail. Find your group.</h1>
@@ -124,12 +139,13 @@ ${video(PHONE)}
 </figure>
 </div>
 </div>
-<main class="wrap">
+<div class="wrap">
 <section class="tablets">
 <h2>On a tablet, sideways or upright</h2>
 <div>${TABLETS.map((tablet) => `<figure>${video(tablet)}<figcaption>${tablet.caption}</figcaption></figure>`).join('')}</div>
 </section>
 <ul class="features">${FEATURES.map(([title, text]) => `<li><h2>${title}</h2><p>${text}</p></li>`).join('')}</ul>
+</div>
 </main>
 <footer class="wrap"><nav><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/support">Support</a></nav></footer>
 </body>

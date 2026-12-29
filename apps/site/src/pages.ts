@@ -135,5 +135,5 @@ export const render = (path: string, env: Settings) => {
   if (!found) return null;
   const [title, body] = found;
 
-  return page(title, body(env), account);
+  return page(title, body(env), account, '/icon.png');
 };

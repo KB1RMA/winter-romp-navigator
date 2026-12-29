@@ -48,21 +48,20 @@ export const page = (
   body: string,
   /** The account page is on the API, so other sites give its full address. */
   account = '/account',
+  /** For a site that serves a picture of its own: the API has none. */
+  icon?: string,
 ) => {
-  // The home page's heading is the app's name, so the band above it does not repeat it.
-  const home = title === 'No Whining';
-
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 ${THEME_COLORS.map(({ media, color }) => `<meta name="theme-color" media="${media}" content="${color}">`).join('')}
-<title>${home ? title : `${title} - No Whining`}</title>
-<style>${THEME_CSS}${STYLES}</style>
+<title>${title} - No Whining</title>
+${icon ? `<link rel="icon" href="${icon}">\n` : ''}<style>${THEME_CSS}${STYLES}</style>
 </head>
 <body>
-<header><div>${home ? '' : '<b>No Whining</b>'}<nav><a href="/privacy">Privacy</a> <a href="/terms">Terms</a> <a href="/support">Support</a> <a href="${account}">Account</a></nav></div></header>
+<header><div><b>No Whining</b><nav><a href="/privacy">Privacy</a> <a href="/terms">Terms</a> <a href="/support">Support</a> <a href="${account}">Account</a></nav></div></header>
 <main>
 <h1>${title}</h1>
 ${body}
