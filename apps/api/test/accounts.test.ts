@@ -168,6 +168,7 @@ describe('signing in by email', () => {
     expect(account).toEqual({
       email: 'pat@example.com',
       connections: [],
+      passkeys: [],
       administrator: false,
       roles: [],
       permissions: [],

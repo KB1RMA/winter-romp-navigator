@@ -104,6 +104,26 @@ export const accountActions = {
     return token !== null;
   },
 
+  /** Returns whether they signed in. They may have changed their mind. */
+  signInWithPasskey: async () => {
+    const token = await authClient.signInWithPasskey();
+    if (token) await enter(token);
+
+    return token !== null;
+  },
+  addPasskey: async () => {
+    if (await signedIn(authClient.addPasskey)) await refresh();
+  },
+  removePasskey: async (id: string) => {
+    await signedIn((token) => accountApi.removePasskey(token, id)).catch(
+      (error: unknown) => {
+        // Already removed, on another device. The list is out of date.
+        if (!(error instanceof ApiError) || error.status !== 404) throw error;
+      },
+    );
+    await refresh();
+  },
+
   connect: async (provider: Provider) => {
     await signedIn((token) => authClient.connect(token, provider));
     await refresh();

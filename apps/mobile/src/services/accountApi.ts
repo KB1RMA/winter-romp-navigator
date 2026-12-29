@@ -19,6 +19,14 @@ export const accountApi = {
       token,
       body: { accountId },
     }),
+  removePasskey: (token: string, id: string) =>
+    request<undefined>(
+      'DELETE',
+      `/account/passkeys/${encodeURIComponent(id)}`,
+      {
+        token,
+      },
+    ),
   access: () => request<Access>('GET', '/access'),
 
   account: (token: string) => request<Account>('GET', '/account', { token }),

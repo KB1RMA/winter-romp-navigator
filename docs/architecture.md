@@ -194,4 +194,4 @@ People say what an obstacle is like, with an optional note and photo. See [repor
 
 ## Accounts
 
-People sign in with Apple, Google, Facebook or a code by email, through the Better Auth library running in the Worker. Groups, news and reports need it; the map does not. See [accounts.md](accounts.md).
+People sign in with Apple, Google, Facebook, a code by email or a passkey, through the Better Auth library running in the Worker. Passkeys belong to the API's domain, so moving it ends them. Groups, news and reports need it; the map does not. See [accounts.md](accounts.md).
