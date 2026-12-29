@@ -136,6 +136,20 @@ export type PendingUser = AccessRequest & {
   email: string | null;
 };
 
+/** Anyone with an account, for administrators to look up. */
+export type RegisteredUser = {
+  userId: string;
+  email: string | null;
+  /** From their registration, or what they sent when asking to join. Empty if neither. */
+  name: string;
+  vehicles: string[];
+  /** `approved` covers everyone who is let in, whether by a role, a registration or an answer. */
+  status: AccessRequestStatus;
+  /** The id is for removing the role. Null for roles named in the server's settings. */
+  roles: { id: number | null; role: string }[];
+  createdAt: number;
+};
+
 export const ApproveAccess = z.object({
   /** Leave out to let in someone who has no registration of their own. */
   registrationId: z.number().int().positive().optional(),

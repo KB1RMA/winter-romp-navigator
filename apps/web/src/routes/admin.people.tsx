@@ -8,13 +8,13 @@ const People = () => {
 
   return (
     <>
+      {permissions.includes('people') ? <Attendees /> : null}
       {permissions.includes('roles') ? (
         <>
           <h2>Roles</h2>
           <Roles />
         </>
       ) : null}
-      {permissions.includes('people') ? <Attendees /> : null}
     </>
   );
 };

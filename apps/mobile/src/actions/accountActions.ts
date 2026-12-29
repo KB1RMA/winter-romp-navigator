@@ -166,6 +166,17 @@ export const accountActions = {
 
   // Administrators
   accessRequests: () => signedIn(accountApi.accessRequests),
+  users: () => signedIn(accountApi.users),
+  roles: () => signedIn(accountApi.roles),
+  giveRole: async (email: string, role: string) => {
+    await signedIn((token) => accountApi.giveRole(token, { email, role }));
+    // It may have been their own.
+    await refresh();
+  },
+  removeRole: async (id: number) => {
+    await signedIn((token) => accountApi.removeRole(token, id));
+    await refresh();
+  },
   registrations: () => signedIn(accountApi.registrations),
   approve: (userId: string, registrationId?: number) =>
     signedIn((token) => accountApi.approve(token, userId, registrationId)),

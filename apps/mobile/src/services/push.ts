@@ -72,3 +72,41 @@ export const enableNotifications = async () => {
 export const refreshPushToken = async () => {
   if (pushAvailable && (await notificationsAllowed())) await register();
 };
+
+/** Android puts what the server sent in the content, and iOS leaves it in the trigger. */
+const isAccessRequest = ({ request }: Notifications.Notification) => {
+  const { content, trigger } = request;
+  const sent = trigger && 'payload' in trigger ? trigger.payload : content.data;
+
+  return (sent?.topic ?? content.data?.topic) === 'access-request';
+};
+
+/** Calls when a notice that someone asked to join arrives while the app is open. */
+export const onAccessRequestReceived = (received: () => void) => {
+  const subscription = Notifications.addNotificationReceivedListener(
+    (notification) => {
+      if (isAccessRequest(notification)) received();
+    },
+  );
+
+  return () => {
+    subscription.remove();
+  };
+};
+
+/** Calls when such a notice is tapped, including the tap that opened the app. */
+export const onAccessRequestOpened = (opened: () => void) => {
+  const handle = (response: Notifications.NotificationResponse | null) => {
+    if (!response || !isAccessRequest(response.notification)) return;
+    Notifications.clearLastNotificationResponse();
+    opened();
+  };
+
+  handle(Notifications.getLastNotificationResponse());
+  const subscription =
+    Notifications.addNotificationResponseReceivedListener(handle);
+
+  return () => {
+    subscription.remove();
+  };
+};

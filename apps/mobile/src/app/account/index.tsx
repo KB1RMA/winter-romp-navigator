@@ -12,7 +12,9 @@ import {
 import { CloseAccountButton } from '@/components/HeaderButtons';
 import { SignInChoices } from '@/components/SignInChoices';
 import { showError } from '@/components/ui';
-import { useAccount } from '@/hooks/useAccount';
+import { useWaitingCount } from '@/hooks/useAccessRequests';
+import { useAccount, useManagesPeople } from '@/hooks/useAccount';
+import { useNotifications } from '@/hooks/useNotifications';
 import { offersPasskeys } from '@/hooks/offersPasskeys';
 import { useSignInOptions } from '@/hooks/useSignInOptions';
 
@@ -219,6 +221,41 @@ const confirmDelete = (hasPasskeys: boolean) => {
   );
 };
 
+const Administration = () => {
+  const managesPeople = useManagesPeople();
+  const waiting = useWaitingCount();
+  const { allowed, enable } = useNotifications();
+  if (!managesPeople) return null;
+
+  return (
+    <Section title="Administrator">
+      <ActionRow
+        label="Requests to join"
+        {...(waiting > 0 ? { detail: `${waiting} waiting` } : {})}
+        opens
+        onPress={() => {
+          router.push('/account/requests');
+        }}
+      />
+      <ActionRow
+        label="People"
+        detail="Search accounts and give roles"
+        opens
+        onPress={() => {
+          router.push('/account/people');
+        }}
+      />
+      {allowed ? null : (
+        <ActionRow
+          label="Turn on notifications"
+          detail="To hear when someone asks to join"
+          onPress={enable}
+        />
+      )}
+    </Section>
+  );
+};
+
 const AccountContent = () => {
   const { account, ended, signedIn } = useAccount();
 
@@ -274,17 +311,7 @@ const AccountContent = () => {
         </Section>
       ) : null}
       <Registrations {...account} />
-      {account.administrator && !ended ? (
-        <Section title="Administrator">
-          <ActionRow
-            label="Requests to join"
-            opens
-            onPress={() => {
-              router.push('/account/requests');
-            }}
-          />
-        </Section>
-      ) : null}
+      <Administration />
       <Section
         footer={`Deleting your account removes your email address and request. The organizers' registration list is separate, and is deleted from this app on July 1, ${account.year}.`}
       >

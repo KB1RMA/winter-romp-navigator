@@ -196,7 +196,9 @@ Expected causes are another address, a typo, a passenger, or a sponsored driver.
 - approve without one, for someone the organizer vouches for, or
 - decline. Another request in the same year is refused, but an administrator can still approve them.
 
-**Push is the first way to notify, and email is the backup.** Push reaches an administrator who signed in on a phone with notifications on. If no administrator has one, each gets an email. Neither says who asked. Requests wait in the list either way.
+**Push is the first way to notify, and email is the backup.** Push reaches an administrator who signed in on a phone with notifications on. If no administrator has one, each gets an email. Neither says who asked. Requests wait in the list either way. Tapping the notification opens the list.
+
+Administrators also see how many are waiting, whether or not they were notified: on the app's map, the News tab and the Account screen, and on the website's map, menu and **People** tab. The website shows a browser notification too, while it is open and notifications are allowed. It does not push to a closed browser.
 
 ## Roles
 
@@ -209,7 +211,7 @@ A role is a set of permissions, given to an email address. It applies when that 
 
 The tables are `roles`, `permissions`, `role_permissions` and `role_members`. The code asks only about permissions, so another role is new rows in a migration.
 
-The first administrators come from the secret `ADMIN_EMAILS`, a list with commas between addresses. **Keep it out of the repository, which is public.** Set it with `npx wrangler secret put ADMIN_EMAILS --env test`, or in `.dev.vars.test`. They cannot be removed in the site. Administrators give other people roles under **People** on the [website](web.md#moderation).
+The first administrators come from the secret `ADMIN_EMAILS`, a list with commas between addresses. **Keep it out of the repository, which is public.** Set it with `npx wrangler secret put ADMIN_EMAILS --env test`, or in `.dev.vars.test`. They cannot be removed in the site. Administrators give other people roles in the app, under **Account > People**, or under **Users** or **People** on the [website](web.md#moderation). **Users** and **People** in the app list everyone with an account, and can be searched by name, address or vehicle. Only the website can give a role to an address that has not signed in yet.
 
 - Every administrator endpoint needs a person's own session. There is no shared key.
 - Nobody can remove their own administrator role. Deleting your account does remove it: `ADMIN_EMAILS` can then add another.
@@ -291,6 +293,7 @@ All under `/v1`. "Session" and "Administrator" mean `Authorization: Bearer <sess
 | `GET /admin/access-requests`                           | Administrator | Who is waiting, and who was answered this year                            |
 | `POST /admin/access-requests/:userId/approve`          | Administrator | Approves, and links a registration if one is given                        |
 | `POST /admin/access-requests/:userId/decline`          | Administrator | Declines                                                                  |
+| `GET /admin/users`                                     | Administrator | Everyone with an account, their status and roles                          |
 | `GET /admin/roles`                                     | Administrator | Roles, and who has them                                                   |
 | `POST`, `DELETE /admin/roles/members`                  | Administrator | Gives a role, or takes one away (`/:id`)                                  |
 | `GET /admin/registrations`                             | Administrator | This year's registrations, and who is linked                              |

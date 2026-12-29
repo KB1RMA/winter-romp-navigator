@@ -37,6 +37,7 @@ import { removePasskey } from './passkeys';
 import { addRole, ADMIN, allRoles, roleMembers } from './roles';
 import { deleteUser, endSession } from './sessions';
 import { signInOptions } from './sign-in';
+import { registeredUsers } from './users';
 
 export { purge } from './purge';
 
@@ -177,6 +178,10 @@ accounts.delete(
 
     return c.body(null, 204);
   },
+);
+
+accounts.get('/admin/users', signedIn, permitted('people'), async (c) =>
+  c.json(await registeredUsers(c.env)),
 );
 
 // Roles

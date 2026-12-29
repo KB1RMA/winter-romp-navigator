@@ -1,6 +1,9 @@
 import { Stack } from 'expo-router';
 import { colors } from '@/components/ui';
 
+/** Keeps Account underneath a screen opened from a notification. */
+export const unstable_settings = { anchor: 'index' };
+
 export default function AccountLayout() {
   return (
     <Stack screenOptions={{ headerTintColor: colors.accent }}>
@@ -13,6 +16,8 @@ export default function AccountLayout() {
         options={{ title: 'Requests to join' }}
       />
       <Stack.Screen name="requests/[userId]" options={{ title: 'Request' }} />
+      <Stack.Screen name="people/index" options={{ title: 'People' }} />
+      <Stack.Screen name="people/[userId]" options={{ title: 'Person' }} />
     </Stack>
   );
 }

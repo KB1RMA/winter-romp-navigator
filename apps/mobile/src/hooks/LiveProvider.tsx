@@ -2,6 +2,7 @@ import type {
   Announcement,
   GroupState,
   Member,
+  PendingUser,
   PublishedGroup,
 } from '@romp/shared';
 import {
@@ -18,8 +19,9 @@ import { applyLive } from '@/model/liveGroup';
 import { api, needsAccountCheck } from '@/services/api';
 import { connectToGroup } from '@/services/groupSocket';
 import { forgetGroup } from '@/services/location';
+import { onAccessRequestReceived } from '@/services/push';
 import { LiveContext } from './liveContext';
-import { useAccount } from './useAccount';
+import { useAccount, useManagesPeople } from './useAccount';
 import { useAppState } from './useAppState';
 import { useForeground } from './useForeground';
 
@@ -27,6 +29,7 @@ const POLL_MS = 15_000;
 /** Someone is standing there waiting to be let in. */
 const REQUEST_POLL_MS = 3_000;
 const SIMULATED_MEMBERS_POLL_MS = 5_000;
+const ACCESS_REQUESTS_POLL_MS = 30_000;
 
 /** Everything that arrives from the server while the app is open. */
 export const LiveProvider = ({ children }: { children: ReactNode }) => {
@@ -40,6 +43,39 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [simulatedMembers, setSimulatedMembers] = useState<Member[]>([]);
   const simulating = publishedGroups.some(({ simulated }) => simulated);
+  const managesPeople = useManagesPeople();
+  const [accessRequests, setAccessRequests] = useState<PendingUser[] | null>(
+    null,
+  );
+  const [accessProblem, setAccessProblem] = useState<string | null>(null);
+
+  const refreshAccessRequests = useCallback(() => {
+    if (!managesPeople) return;
+    accountActions
+      .accessRequests()
+      .then((requests) => {
+        setAccessRequests(requests);
+        setAccessProblem(null);
+      })
+      .catch((error: unknown) => {
+        setAccessProblem(
+          error instanceof Error ? error.message : 'Something went wrong',
+        );
+      });
+  }, [managesPeople]);
+
+  useEffect(() => {
+    if (!managesPeople || !foreground) return undefined;
+
+    refreshAccessRequests();
+    const timer = setInterval(refreshAccessRequests, ACCESS_REQUESTS_POLL_MS);
+    const stop = onAccessRequestReceived(refreshAccessRequests);
+
+    return () => {
+      clearInterval(timer);
+      stop();
+    };
+  }, [managesPeople, foreground, refreshAccessRequests]);
 
   useEffect(() => {
     if (!session || !foreground) return undefined;
@@ -165,8 +201,15 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
         : [],
       announcements: signedIn ? announcements : [],
       refresh,
+      accessRequests: managesPeople ? accessRequests : null,
+      accessProblem: managesPeople ? accessProblem : null,
+      refreshAccessRequests,
     }),
     [
+      managesPeople,
+      accessRequests,
+      accessProblem,
+      refreshAccessRequests,
       signedIn,
       session,
       group,
