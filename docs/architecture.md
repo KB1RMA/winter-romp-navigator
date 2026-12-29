@@ -4,6 +4,7 @@
 apps/mobile      Expo app for iOS and Android
 apps/api         Cloudflare Worker
 apps/web         The map in a browser: see web.md
+apps/site        The public website: landing page, privacy, terms and support
 packages/shared  Schemas and types both sides use
 scripts          Turns GPX and older maps into the map pack: see map-pack.md
 ```

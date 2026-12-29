@@ -29,9 +29,9 @@ if (!configured && !__DEV__)
   console.error('EXPO_PUBLIC_API_URL was not set for this build');
 const SERVER = configured ?? 'http://localhost:8787';
 export const BASE = `${SERVER}/v1`;
-/** The server's public pages, which the App Store listing links to as well. */
+/** The website's public pages, which the store listings link to as well. */
 export const pageUrl = (page: 'privacy' | 'terms' | 'support') =>
-  `${SERVER}/${page}`;
+  `https://nowhining.me/${page}`;
 const TIMEOUT_MS = 15_000;
 
 export class ApiError extends Error {

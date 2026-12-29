@@ -65,6 +65,22 @@ npm run map:publish -- production
 
 ## Deploying
 
+### Addresses
+
+| Address                    | What                                  | Worker                 |
+| -------------------------- | ------------------------------------- | ---------------------- |
+| `nowhining.me` (and `www`) | Landing page, privacy, terms, support | `winter-romp-site`     |
+| `api.nowhining.me`         | API, and the account page             | `winter-romp-api`      |
+| `api-test.nowhining.me`    | Test API                              | `winter-romp-api-test` |
+| `map.nowhining.me`         | Web map                               | `winter-romp-web`      |
+| `map-test.nowhining.me`    | Test web map                          | `winter-romp-web-test` |
+
+Each is a custom domain in that Worker's `wrangler.jsonc`, so deploying creates its DNS record and certificate. The `workers.dev` addresses are off.
+
+### Website (Cloudflare)
+
+`apps/site` is the landing page and the pages the store listings link to. From there, run `npm run deploy`, then `npx wrangler secret put SUPPORT_EMAIL` for the contact address they show. To deploy from GitHub, add the same two Cloudflare secrets as for the API, and set the repository variable `DEPLOY_SITE` to `true`. Deploy it before the API, which sends `/privacy`, `/terms` and `/support` there.
+
 ### API (Cloudflare)
 
 Once, from `apps/api`:
@@ -72,9 +88,9 @@ Once, from `apps/api`:
 1. `npx wrangler d1 create winter-romp`, then put the id it prints in `wrangler.jsonc`.
 2. Turn on R2 in the Cloudflare dashboard (see [Setting up photos](docs/reports.md#setting-up-photos)), run `npx wrangler queues create winter-romp-push`, then `npm run deploy`. It creates the photo bucket if it is missing, applies the migrations and deploys.
 3. Set the secrets `EVENT_CODE`, `ADMIN_TOKEN` and `AUTH_SECRET` with `npx wrangler secret put <NAME>`. The last two are long random values, such as from `openssl rand -base64 32`.
-4. In GitHub, add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and the variable `DEPLOY_API` set to `true`.
+4. In GitHub, add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` to the `production` environment, and the repository variable `DEPLOY_API` set to `true`. Both environments deploy only from `main`, and `production` waits for a reviewer's approval.
 
-After that, merging to `main` deploys changes to the API. The Cloudflare token needs edit access to Workers Scripts, D1, Queues and Workers R2 Storage. Without the last one, the deployment stops before it changes anything and says so.
+After that, merging to `main` deploys changes to the API. The Cloudflare token needs edit access to Workers Scripts, D1, Queues and Workers R2 Storage. Without the last one, the deployment stops before it changes anything and says so. For the custom domains, it also needs Workers Routes edit access on the `nowhining.me` zone.
 
 ### Website
 
@@ -82,9 +98,9 @@ The map, news, reports, groups and moderation also run in a browser, behind Clou
 
 ### Test backend
 
-A hosted copy with its own data, for trying the app on real devices. Put `EVENT_CODE`, `ADMIN_TOKEN` and `AUTH_SECRET` in `apps/api/.dev.vars.test` (ignored by git), then run `npm run deploy:test -w apps/api`. Build the app with `EXPO_PUBLIC_API_URL` set to the address it prints.
+A hosted copy with its own data, for trying the app on real devices. Put `EVENT_CODE`, `ADMIN_TOKEN` and `AUTH_SECRET` in `apps/api/.dev.vars.test` (ignored by git), then run `npm run deploy:test -w apps/api`. Build the app with `EXPO_PUBLIC_API_URL` set to `https://api-test.nowhining.me`.
 
-To deploy it automatically too, set the GitHub variable `DEPLOY_TEST_API` to `true`. It uses the same two Cloudflare secrets as the real API, and either one can be on without the other. After that, merging API changes to `main` updates the test backend. Those three stay on the Worker, so GitHub never needs them; run `npm run deploy:test -w apps/api` again to change them.
+To deploy it automatically too, set the GitHub variable `DEPLOY_TEST_API` to `true`. Add the same two Cloudflare secrets to the `staging` environment, which is what GitHub calls this copy. Either one can be on without the other. After that, merging API changes to `main` updates the test backend. Those three stay on the Worker, so GitHub never needs them; run `npm run deploy:test -w apps/api` again to change them.
 
 ### Signing in
 
@@ -117,3 +133,11 @@ npx eas-cli@latest build --profile preview
 ```
 
 Set `EXPO_PUBLIC_API_URL` as an EAS environment variable first.
+
+## License
+
+Copyright (C) 2026 Christopher Snyder.
+
+This program is free software: you can redistribute it and/or modify it under the terms of version 3 of the GNU Affero General Public License, as published by the Free Software Foundation. It is distributed without any warranty; without even the implied warranty of merchantability or fitness for a particular purpose. See [LICENSE](LICENSE).
+
+The license covers this project's code. Libraries, fonts and public map data keep their own terms (see [docs/terrain.md](docs/terrain.md) for the data sources), and the official trail map is not part of this repository.

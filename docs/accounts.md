@@ -52,18 +52,18 @@ Two ways to sign in become one account only when both prove the same address, or
 
 ### Setting up Apple, Google and Facebook
 
-Each button appears once all of its secrets are set. Set them from `apps/api` with `npx wrangler secret put <NAME>`, adding `--env test` for the test backend. **None of them may be committed.** `<API address>` must be HTTPS on a domain name.
+Each button appears once all of its secrets are set. Set them from `apps/api` with `npx wrangler secret put <NAME>`, adding `--env test` for the test backend. **None of them may be committed.** `<API address>` is `https://api.nowhining.me`, or `https://api-test.nowhining.me` for the test backend.
 
-| Provider                                                           | Return address to register                | Secrets                                                          |
-| ------------------------------------------------------------------ | ----------------------------------------- | ---------------------------------------------------------------- |
-| [Apple](https://developer.apple.com/account/resources/identifiers) | `<API address>/v1/auth/callback/apple`    | `APPLE_SERVICE_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_KEY` |
-| [Google](https://console.cloud.google.com/auth/clients)            | `<API address>/v1/auth/callback/google`   | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                       |
-| [Facebook](https://developers.facebook.com/apps)                   | `<API address>/v1/auth/callback/facebook` | `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`                         |
+| Provider                                                           | Return address to register                           | Secrets                                                          |
+| ------------------------------------------------------------------ | ---------------------------------------------------- | ---------------------------------------------------------------- |
+| [Apple](https://developer.apple.com/account/resources/identifiers) | `https://api.nowhining.me/v1/auth/callback/apple`    | `APPLE_SERVICE_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_KEY` |
+| [Google](https://console.cloud.google.com/auth/clients)            | `https://api.nowhining.me/v1/auth/callback/google`   | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                       |
+| [Facebook](https://developers.facebook.com/apps)                   | `https://api.nowhining.me/v1/auth/callback/facebook` | `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`                         |
 
 - **Apple:** turn on Sign in with Apple for the app's identifier, then make a **Services ID** that belongs to it, with the API's domain and return address. `APPLE_SERVICE_ID` is that ID, not the app's bundle identifier: iPhone, Android and the web all go through Apple's page. Make a key for Sign in with Apple, which is separate from the push key, and set it with `npx wrangler secret put APPLE_KEY < AuthKey_XXXXXXXXXX.p8`.
   For codes to reach people who chose "Hide My Email", also add the domain and address in `EMAIL_FROM` under **Sign in with Apple for Email Communication** ([Apple's steps](https://developer.apple.com/help/account/capabilities/configure-private-email-relay-service)). Without it Apple drops those emails, and they can sign in only with Apple.
 - **Google:** make an OAuth client of type **Web application**, for the phone apps too. The only scopes are `openid` and `email`. Publish the consent screen, or only listed testers can sign in.
-- **Facebook:** add Facebook Login. Only `public_profile` is used. Before the app can go live, Facebook wants a privacy policy (`<API address>/privacy`) and a data deletion address (`<API address>/account`).
+- **Facebook:** add Facebook Login. Only `public_profile` is used. Before the app can go live, Facebook wants a privacy policy (`https://nowhining.me/privacy`) and a data deletion address (`https://api.nowhining.me/account`).
 - **If the web map lets members in** (see [web.md](web.md#let-members-in)), register the same three addresses on its domain too.
 
 [Apple's guideline 4.8](https://developer.apple.com/app-store/review/guidelines/) asks an app that offers Google or Facebook to also offer a private choice such as Sign in with Apple. **Do not set up either without Apple's.**
@@ -259,7 +259,7 @@ Turn it on before the event rather than during it, so that people without access
 
 People linked to a registration see its name, vehicle and party size, but not its email address. A daily job does the timed deletions. Cloudflare's database backups keep deleted rows for 7 more days, or 30 on the paid plan.
 
-**Deleting an account** happens in the app and takes effect at once, as [Apple](https://developer.apple.com/support/offering-account-deletion-in-your-app) and [Google](https://support.google.com/googleplay/android-developer/answer/13327111) require. It removes the user, sessions and their phones' notification tokens, connections, links, request, codes and any administrator role, and tells Apple and Facebook. The app first leaves the group, withdraws a request to join one, and takes back the reports made on that device. If any of that fails, the account stays and the person can try again, because reports cannot be deleted without one. The organizer's registration entry stays until July 1, and the app says so. The same can be done without the app at `<API address>/account`, which Google requires.
+**Deleting an account** happens in the app and takes effect at once, as [Apple](https://developer.apple.com/support/offering-account-deletion-in-your-app) and [Google](https://support.google.com/googleplay/android-developer/answer/13327111) require. It removes the user, sessions and their phones' notification tokens, connections, links, request, codes and any administrator role, and tells Apple and Facebook. The app first leaves the group, withdraws a request to join one, and takes back the reports made on that device. If any of that fails, the account stays and the person can try again, because reports cannot be deleted without one. The organizer's registration entry stays until July 1, and the app says so. The same can be done without the app at `https://api.nowhining.me/account`, which Google requires.
 
 The server checks for a session before it accepts a report or lets someone join a group, but does not store who it was. Accounts stay unconnected to groups, positions and [trail reports](reports.md), so nobody can look up where a person has been.
 

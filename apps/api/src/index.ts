@@ -82,7 +82,7 @@ const member = defineMiddleware<App>(async (c, next) => {
 });
 
 export const root = new Hono<App>();
-// For people and the store listings: privacy, terms, support, and an account without the app.
+// For people: an account without the app, and the old addresses of the public pages.
 root.route('/', pages);
 root.route('/', accountPages);
 const app = root.basePath('/v1');
