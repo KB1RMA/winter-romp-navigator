@@ -9,6 +9,7 @@ import { CODE_MINUTES, createAuth, PROBLEM_PATH } from './auth';
 import { CONNECT_PATH, openProvider, startedInApp } from './browser';
 import { sendSignInCode } from './codes';
 import { type AccountsApp, authLimit, signInLimit } from './http';
+import { passkeysOf } from './passkeys';
 import { connectionsOf, deleteUser, PROVEN_EMAIL, sessionOf } from './sessions';
 import { signInOptions } from './sign-in';
 
@@ -95,6 +96,7 @@ const accountPage = async (c: Page, problem?: string) => {
     request?.status === 'declined'
       ? '<p>The organizers declined your request. Contact them if you think this is a mistake.</p>'
       : '<p>Your account is waiting for the organizers’ approval.</p>';
+  const passkeys = await passkeysOf(c.env.DB, found.user.id);
 
   return page(
     TITLE,
@@ -103,13 +105,14 @@ const accountPage = async (c: Page, problem?: string) => {
       ...connections.map(
         ({ provider }) => `Connected to ${PROVIDER_NAMES[provider]}`,
       ),
+      ...(passkeys.length > 0 ? [`Passkeys: ${String(passkeys.length)}`] : []),
     ])}
 ${access.allowed ? '' : waiting}
 ${access.allowed && c.req.header(MAP_HEADER) ? '<p><a href="/">Open the map</a></p>' : ''}
 <p>To change your address or what you are connected to, use the app: Account, on the News tab.</p>
 ${button('sign-out', 'Sign out', 'quiet')}
 <h2>Delete your account</h2>
-<p>This deletes your address, your connections, your requests to join and all of your sessions right away. Phones signed in to it get no more notifications. It cannot be undone.</p>
+<p>This deletes your address, your connections, your passkeys, your requests to join and all of your sessions right away. Phones signed in to it get no more notifications. It cannot be undone.</p>
 <p>Your group and your trail reports are kept apart from your account. To remove them, leave the group and delete the reports first, where you made them (the app or the website), or let them expire: see <a href="/privacy">Privacy</a>. What you gave the organizers to register for the event is theirs, and stays.</p>
 ${button(
   'delete',

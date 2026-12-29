@@ -19,6 +19,9 @@ const PUBLIC = [
   'POST /account/provider',
   'POST /account/sign-out',
   'POST /account/delete',
+  // Read by Apple and Google, to link this domain to the app.
+  'GET /.well-known/apple-app-site-association',
+  'GET /.well-known/assetlinks.json',
   // For uptime checks.
   'GET /v1/health',
   // For signing in. The browser comes to the last three, not the app.
@@ -27,6 +30,8 @@ const PUBLIC = [
   'POST /v1/auth/email-otp/send-verification-otp',
   'POST /v1/auth/sign-in/email-otp',
   'POST /v1/auth/sign-in/social',
+  'GET /v1/auth/passkey/generate-authenticate-options',
+  'POST /v1/auth/passkey/verify-authentication',
   'GET /v1/auth/expo-authorization-proxy',
   'GET /v1/auth/callback/:provider',
   'POST /v1/auth/callback/:provider',

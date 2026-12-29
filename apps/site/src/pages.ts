@@ -26,9 +26,9 @@ const privacy = (env: Settings) =>
 <p>The map is stored on your device and works with no signal. The tracks you record and any record of where you have driven stay on your device and are not sent to our server. A track leaves your device only if you export or share it yourself. Deleting the app deletes them. Your own device backups may include app data.</p>
 
 <h2>Your account</h2>
-<p>You need an account, and approval, so that the map, groups, news and reports are only for people at the event. You sign in with a code we email you, or with Apple, Google or Facebook.</p>
+<p>You need an account, and approval, so that the map, groups, news and reports are only for people at the event. You sign in with a code we email you, or with Apple, Google or Facebook, or with a passkey you add later.</p>
 ${list([
-  '<strong>What we keep:</strong> your email address, the number that Apple, Google or Facebook knows you by if you use one, and when you last used the account. We do not keep your name or picture from them, or read anything else there. We do not ask Facebook for your address.',
+  '<strong>What we keep:</strong> your email address, the number that Apple, Google or Facebook knows you by if you use one, and when you last used the account. We do not keep your name or picture from them, or read anything else there. We do not ask Facebook for your address. If you add a passkey: the public half of its key, when you added it, and what kind it is, such as which password manager made it and whether it syncs. Your face and fingerprints stay on your phone, and we never receive them.',
   '<strong>What it is for:</strong> signing you in, and matching you to your registration for the event if the organizers share those with us. A registration is a name, email address, vehicle and party size.',
   '<strong>Approval:</strong> administrators of the app see the email address of each account that is waiting to be let in, any name and message you send them, and whether you are approved or declined.',
   '<strong>What it is not connected to:</strong> your groups, positions and trail reports do not record which account they came from.',

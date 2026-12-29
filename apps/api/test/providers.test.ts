@@ -214,6 +214,8 @@ describe('signing in with a provider', () => {
     expect(await options()).toEqual({
       email: false,
       providers: ['apple', 'google', 'facebook'],
+      // Sign in with Apple's team is also who passkeys are for on iOS.
+      passkeys: ['ios'],
     });
     expect(
       await options({
@@ -221,7 +223,7 @@ describe('signing in with a provider', () => {
         FACEBOOK_APP_SECRET: '',
         LOG_EMAILS: 'true',
       }),
-    ).toEqual({ email: true, providers: ['google'] });
+    ).toEqual({ email: true, providers: ['google'], passkeys: ['ios'] });
   });
 
   it('asks each one for no more than it needs', async () => {

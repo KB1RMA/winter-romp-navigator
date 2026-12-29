@@ -13,6 +13,7 @@ import {
 import { CloseAccountButton } from '@/components/HeaderButtons';
 import { showError } from '@/components/ui';
 import { useAccount } from '@/hooks/useAccount';
+import { offersPasskeys } from '@/hooks/offersPasskeys';
 import { useSignInOptions } from '@/hooks/useSignInOptions';
 
 const signIn = () => {
@@ -143,10 +144,68 @@ const Connections = ({ email, connections }: Account) => {
   );
 };
 
-const confirmDelete = () => {
+const confirmRemovePasskey = (id: string) => {
+  Alert.alert(
+    'Remove this passkey?',
+    "It will no longer sign you in. To clear it from your device too, delete it in your device's password settings.",
+    [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Remove',
+        style: 'destructive',
+        onPress: () => {
+          accountActions.removePasskey(id).catch(showError);
+        },
+      },
+    ],
+  );
+};
+
+const addedOn = (createdAt: string) =>
+  `Added ${new Date(createdAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}`;
+
+/** Ones already saved can be removed from any device, including one that cannot use them. */
+const Passkeys = ({ passkeys }: Account) => {
+  const { data } = useSignInOptions();
+  // The server leaves the list out for an account that cannot have one.
+  const available = offersPasskeys(data) && passkeys !== undefined;
+  const saved = passkeys ?? [];
+  if (!available && saved.length === 0) return null;
+
+  return (
+    <Section
+      title="Passkeys"
+      footer="A passkey signs you in with your face, fingerprint or screen lock, which never leave your device. A passkey may sync to your other devices through your password manager."
+    >
+      {saved.map(({ id, createdAt }) => (
+        <ActionRow
+          key={id}
+          label="Remove passkey"
+          detail={addedOn(createdAt)}
+          danger
+          onPress={() => {
+            confirmRemovePasskey(id);
+          }}
+        />
+      ))}
+      {available ? (
+        <ActionRow label="Add a passkey" onPress={accountActions.addPasskey} />
+      ) : null}
+    </Section>
+  );
+};
+
+const confirmDelete = (hasPasskeys: boolean) => {
   Alert.alert(
     'Delete your account?',
-    "This can't be undone. You also leave your group, and reports from this device are removed. Your event registration stays with the organizers.",
+    [
+      "This can't be undone. You also leave your group, and reports from this device are removed. Your event registration stays with the organizers.",
+      ...(hasPasskeys
+        ? [
+            'Your passkey will stop working, but stays in your password manager until you delete it there.',
+          ]
+        : []),
+    ].join(' '),
     [
       { text: 'Cancel', style: 'cancel' },
       {
@@ -210,6 +269,7 @@ const AccountContent = () => {
         )}
       </Section>
       {ended ? null : <Connections {...account} />}
+      {ended ? null : <Passkeys {...account} />}
       {ended ? (
         <Section footer="You were signed out after a long time without using your account.">
           <ActionRow label="Sign in again" opens onPress={signIn} />
@@ -232,7 +292,13 @@ const AccountContent = () => {
       >
         <ActionRow label="Sign out" onPress={accountActions.signOut} />
         {ended ? null : (
-          <ActionRow label="Delete account" danger onPress={confirmDelete} />
+          <ActionRow
+            label="Delete account"
+            danger
+            onPress={() => {
+              confirmDelete((account.passkeys?.length ?? 0) > 0);
+            }}
+          />
         )}
       </Section>
     </Form>

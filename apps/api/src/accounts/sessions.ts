@@ -1,5 +1,6 @@
 import { type Connection, isRelay, type Permission } from '@romp/shared';
 import { createAuth } from './auth';
+import { isReviewAddress } from './codes';
 import { emailSender } from './email';
 import { type ConnectedAccount, revokeLater } from './providers';
 import { ADMIN, permissionsOf, rolesOf } from './roles';
@@ -11,6 +12,8 @@ export type User = {
   administrator: boolean;
   roles: string[];
   permissions: Permission[];
+  /** The stores' reviewers, who sign in with a code that is written down in our review notes. */
+  reviewer: boolean;
 };
 
 /** Reading a session from a token does not depend on where the server was reached. */
@@ -45,6 +48,7 @@ export const sessionOf = async (
       administrator: roles.includes(ADMIN),
       roles,
       permissions: await permissionsOf(env.DB, roles),
+      reviewer: email !== null && isReviewAddress(env, email),
     },
     session: found.session.id,
     // For browsers: a cookie that lasts as long as the session, which each use makes longer.

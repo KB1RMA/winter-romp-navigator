@@ -12,6 +12,7 @@ import { queueForAdministrators } from '../push';
 import { emailProblem, emailSender } from './email';
 import { eventYear } from './event-year';
 import { registrationsOf } from './registrations';
+import { passkeysOf } from './passkeys';
 import { configuredAdministrators, emailsWith } from './roles';
 import { connectionsOf, PROVEN_EMAIL, type User } from './sessions';
 
@@ -42,15 +43,19 @@ export const accountOf = async (
   user: User,
 ): Promise<Account> => {
   const year = eventYear();
-  const [{ results: registrations }, request, connections] = await Promise.all([
-    registrationsOf(db, user, year),
-    requestOf(db, user.id, year),
-    connectionsOf(db, user.id),
-  ]);
+  const [{ results: registrations }, request, connections, passkeys] =
+    await Promise.all([
+      registrationsOf(db, user, year),
+      requestOf(db, user.id, year),
+      connectionsOf(db, user.id),
+      passkeysOf(db, user.id),
+    ]);
 
   return {
     email: user.email,
     connections,
+    // A passkey would outlive the reviewers' code, so the app is told not to offer one.
+    ...(user.reviewer ? {} : { passkeys }),
     administrator: user.administrator,
     roles: user.roles,
     permissions: user.permissions,

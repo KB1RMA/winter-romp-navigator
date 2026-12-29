@@ -4,10 +4,30 @@ const { join } = require('node:path');
 const FIREBASE_FILE = 'google-services.json';
 
 /**
+ * Passkeys belong to the server's domain, so the iOS app has to be signed for it. A free
+ * developer team cannot sign for any domain: set ROMP_NO_PASSKEYS=1 to build with one.
+ */
+const withPasskeys = (config) => {
+  const host = /^https:\/\/([^/:?#]+)/.exec(
+    process.env.EXPO_PUBLIC_API_URL ?? '',
+  )?.[1];
+  if (!host || process.env.ROMP_NO_PASSKEYS) return config;
+
+  return {
+    ...config,
+    ios: {
+      ...config.ios,
+      associatedDomains: [`webcredentials:${host}`],
+    },
+  };
+};
+
+/**
  * Adds to app.json what depends on this computer. The Firebase file that Android notifications
  * need is private, so it is named only where it exists.
  */
-module.exports = ({ config }) => {
+module.exports = ({ config: written }) => {
+  const config = withPasskeys(written);
   if (existsSync(join(__dirname, FIREBASE_FILE)))
     return {
       ...config,
