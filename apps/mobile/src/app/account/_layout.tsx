@@ -10,6 +10,7 @@ export default function AccountLayout() {
       <Stack.Screen name="index" options={{ title: 'Account' }} />
       <Stack.Screen name="sign-in" options={{ title: 'Sign in' }} />
       <Stack.Screen name="email" options={{ title: 'Email address' }} />
+      <Stack.Screen name="vehicle" options={{ title: 'Your vehicle' }} />
       <Stack.Screen name="ask" options={{ title: 'Ask to join' }} />
       <Stack.Screen
         name="requests/index"

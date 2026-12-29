@@ -85,6 +85,55 @@ export const FinishEmailChange = z.object({
  */
 export type Access = { allowed: boolean };
 
+/** Every Land Rover model line sold in the US, oldest families first. */
+export const LAND_ROVER_MODELS = [
+  'Series I',
+  'Series II',
+  'Series IIA',
+  'Series III',
+  'Defender 90',
+  'Defender 110',
+  'Defender 130',
+  'Range Rover Classic',
+  'Range Rover P38',
+  'Range Rover',
+  'Range Rover Sport',
+  'Range Rover Evoque',
+  'Range Rover Velar',
+  'Discovery',
+  'Discovery II',
+  'Discovery 5',
+  'Discovery Sport',
+  'Freelander',
+  'LR2',
+  'LR3',
+  'LR4',
+] as const;
+
+/** A Land Rover, one put together from more than one thing, or another make a member sponsors. */
+export const VehicleKind = z.enum(['land-rover', 'hybrid', 'other-make']);
+export type VehicleKind = z.infer<typeof VehicleKind>;
+
+/**
+ * What someone drives, in the registration form's own terms: year, model and color. The model
+ * is free text, for hybrids and other makes. Sponsorship happens on the form: nothing here checks it.
+ */
+export const Vehicle = z.object({
+  kind: VehicleKind.default('land-rover'),
+  year: z.number().int().min(1945).max(2100),
+  model: z.string().trim().min(1).max(40),
+  color: z.string().trim().min(1).max(30),
+});
+export type Vehicle = z.output<typeof Vehicle>;
+
+/** As the group sees it, e.g. "1995 Discovery, green". */
+export const describeVehicle = ({
+  year,
+  model,
+  color,
+}: Pick<Vehicle, 'year' | 'model' | 'color'>) =>
+  `${String(year)} ${model}, ${color}`;
+
 /** One entry in the registration form: a vehicle and the party that comes with it. */
 export type Registration = {
   id: number;
@@ -125,6 +174,8 @@ export type Account = {
   /** The event the registrations and request are for. */
   year: number;
   registrations: Registration[];
+  /** What they said they drive. Null until they say, and missing from older servers. */
+  vehicle?: Vehicle | null;
   request: AccessRequest | null;
   access: Access;
 };

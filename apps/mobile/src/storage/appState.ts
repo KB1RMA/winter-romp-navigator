@@ -18,6 +18,8 @@ export type SavedJoinRequest = {
 export type AppState = {
   profile: MemberDetails;
   session: Session | null;
+  /** They were shown the vehicle screen after signing in, so they are not asked again. */
+  vehicleAsked: boolean;
   joinRequest: SavedJoinRequest | null;
   /** When location sharing switches itself off, or null while it is off. */
   sharingUntil: number | null;
@@ -50,6 +52,7 @@ const KEY = 'romp-state';
 const initial: AppState = {
   profile: { name: '', truck: '' },
   session: null,
+  vehicleAsked: false,
   joinRequest: null,
   sharingUntil: null,
   positionToClear: null,

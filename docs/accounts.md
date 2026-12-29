@@ -16,6 +16,12 @@ From the [2026 form](https://winterromp.me/registration/), read in December 2026
 
 So an email address does not identify one person or one vehicle. Someone may register two trucks, and a family may share one entry. The link between people and registrations is many-to-many.
 
+## Vehicles
+
+After signing in for the first time, the app asks what someone drives, with the registration form's year, model and color. The model is picked from the Land Rover lines sold in the US. A hybrid or custom build is described instead, and so is another make, which the screen says a member has to sponsor on their registration form. **The app does not check sponsorship**: who is let in is still decided as under [Who is let in](#who-is-let-in). Where their registration already names a vehicle, the screen starts filled in from it. It can be skipped, as passengers have none, and changed later under Account. The plate is not asked for.
+
+It is kept with the account, so another device does not ask again. The app sends it to their group as one line, such as "1995 Discovery, green", which shows in the member list and on the group's map. People outside the group never see it.
+
 ## Signing in
 
 [Better Auth](https://better-auth.com) does all of it: codes, OAuth, sessions, cookies and their encryption. It is open source and widely used, has a plugin for Expo, and runs in the Worker on our own D1 database, so no other company holds the accounts. Our code decides only which of its endpoints are open, what it keeps, and what an account may see.
@@ -156,6 +162,7 @@ Put the address in the secret `ADMIN_EMAILS`, as under [Roles](#roles). That per
 | `sent_codes`         | When codes were sent, by hashed address, to limit them                                |
 | `registrations`      | Year, the form's entry id, email, name, vehicle and party size                        |
 | `registration_links` | Users linked to a registration by an administrator                                    |
+| `vehicles`           | One per user: kind, year, model and color they drive                                  |
 | `join_requests`      | One per user and year: name, message, and whether it is pending, approved or declined |
 | `administrators`     | Email addresses                                                                       |
 | `settings`           | Whether access is open                                                                |
@@ -253,6 +260,7 @@ Approval lasts for one year's event. **Import registrations well before the even
 | Email address, and ids from Apple, Google and Facebook              | The person; administrators see the address | With the account, or after 18 months without use                                       |
 | A role holder's email address                                       | Administrators                             | When the role is removed, or when they delete their account. Never for lack of use     |
 | Registration: email, name, vehicle, party size                      | People linked to it, administrators        | July 1 after the event                                                                 |
+| Vehicle: year, model and color                                      | The person, and members of their group     | With the account                                                                       |
 | Request to join: name and message                                   | The person, administrators                 | July 1 after the event, or with the account                                            |
 | Passkey's id and public key, when it was added, and what kind it is | The person sees when                       | When they remove it, or with the account                                               |
 | Session and device                                                  | Nobody                                     | At sign-out (the device stays, for announcements), after 180 days, or with the account |
@@ -288,6 +296,7 @@ All under `/v1`. "Session" and "Administrator" mean `Authorization: Bearer <sess
 | `GET /account`                                         | Session       | Email, registrations and request                                          |
 | `DELETE /account`                                      | Session       | Deletes the account                                                       |
 | `DELETE /account/session`                              | Session       | Signs out                                                                 |
+| `PUT /account/vehicle`                                 | Session       | Saves what they drive                                                     |
 | `PUT /account/device`                                  | Session       | Says this phone is theirs                                                 |
 | `PUT /account/access-request`                          | Session       | Asks to join, or edits a pending request                                  |
 | `GET /admin/access-requests`                           | Administrator | Who is waiting, and who was answered this year                            |

@@ -140,12 +140,14 @@ const STALE_MS = 5 * 60_000;
 
 /** Everyone who shares a position, each with its age. */
 export const otherTrucks = (members: Member[], now: number): OtherTruck[] =>
-  members.flatMap(({ id, name, simulated, position }) =>
+  members.flatMap(({ id, name, truck, simulated, position }) =>
     position
       ? [
           {
             id,
-            label: `${name}\n${formatAge(position.at, now)}`,
+            label: [name, truck, formatAge(position.at, now)]
+              .filter(Boolean)
+              .join('\n'),
             lon: position.lon,
             lat: position.lat,
             simulated,

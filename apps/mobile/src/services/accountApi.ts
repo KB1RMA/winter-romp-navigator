@@ -8,6 +8,7 @@ import type {
   RoleMember,
   Roles,
   SignInOptions,
+  Vehicle,
 } from '@romp/shared';
 import { request } from './api';
 
@@ -39,6 +40,8 @@ export const accountApi = {
     request<undefined>('DELETE', '/account/session', { token }),
   claimDevice: (token: string, device: PushDevice) =>
     request<undefined>('PUT', '/account/device', { token, body: device }),
+  saveVehicle: (token: string, vehicle: Vehicle) =>
+    request<Account>('PUT', '/account/vehicle', { token, body: vehicle }),
   askForAccess: (token: string, body: { name: string; message: string }) =>
     request<Account>('PUT', '/account/access-request', { token, body }),
 

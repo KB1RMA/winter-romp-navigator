@@ -4,11 +4,13 @@ import {
   GiveRole,
   ImportRegistrations,
   PushDevice,
+  Vehicle,
   type Access,
   type Roles,
   type SignInOptions,
 } from '@romp/shared';
 import { Hono } from 'hono';
+import { requireAllowedText } from '../guards';
 import { saveDevice } from '../push';
 import {
   accessRequests,
@@ -38,6 +40,7 @@ import { addRole, ADMIN, allRoles, roleMembers } from './roles';
 import { deleteUser, endSession } from './sessions';
 import { signInOptions } from './sign-in';
 import { registeredUsers } from './users';
+import { saveVehicle } from './vehicles';
 
 export { purge } from './purge';
 
@@ -85,6 +88,14 @@ accounts.put('/account/device', signedIn, async (c) => {
   await saveDevice(c.env.DB, await parseBody(c, PushDevice), c.var.session);
 
   return c.body(null, 204);
+});
+
+accounts.put('/account/vehicle', signedIn, async (c) => {
+  const vehicle = await parseBody(c, Vehicle);
+  requireAllowedText(vehicle.model, vehicle.color);
+  await saveVehicle(c.env.DB, c.var.user.id, vehicle);
+
+  return c.json(await accountOf(c.env.DB, c.var.user));
 });
 
 accounts.put('/account/access-request', signedIn, async (c) => {

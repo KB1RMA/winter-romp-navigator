@@ -1,5 +1,10 @@
 import { accountActions } from '@/actions/accountActions';
-import { type Account, isRelay, PROVIDER_NAMES } from '@romp/shared';
+import {
+  type Account,
+  describeVehicle,
+  isRelay,
+  PROVIDER_NAMES,
+} from '@romp/shared';
 import { router } from 'expo-router';
 import { Alert, Platform } from 'react-native';
 import {
@@ -104,6 +109,19 @@ const Registrations = ({
     )}
   </>
 );
+
+const MyVehicle = ({ vehicle }: Account) =>
+  vehicle === undefined ? null : (
+    <Section title="Your vehicle">
+      <ActionRow
+        label={vehicle ? describeVehicle(vehicle) : 'Add your vehicle'}
+        opens
+        onPress={() => {
+          router.push('/account/vehicle');
+        }}
+      />
+    </Section>
+  );
 
 const Connections = ({ email, connections }: Account) => {
   const { data } = useSignInOptions();
@@ -310,6 +328,7 @@ const AccountContent = () => {
           <ActionRow label="Sign in again" opens onPress={signIn} />
         </Section>
       ) : null}
+      {ended ? null : <MyVehicle {...account} />}
       <Registrations {...account} />
       <Administration />
       <Section
