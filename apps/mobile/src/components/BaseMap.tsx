@@ -1,3 +1,4 @@
+import { PALETTE } from '@romp/shared';
 import {
   Camera,
   type CameraProps,
@@ -100,7 +101,7 @@ export const BaseMap = ({
         {
           id: 'background',
           type: 'background',
-          paint: { 'background-color': '#3E4A3C' },
+          paint: { 'background-color': PALETTE.mapBackground.light },
         },
       ],
     }),

@@ -1,7 +1,6 @@
 :root {
-  font-family: system-ui, sans-serif;
-  color: #1c1f1a;
-  --forest: #1f3d2b;
+  font-family: var(--font);
+  color: var(--text);
 }
 
 html,
@@ -16,7 +15,7 @@ main,
 
 body {
   overflow: hidden;
-  background: #3e4a3c;
+  background: var(--mapBackground);
 }
 
 main {
@@ -28,6 +27,12 @@ p {
   margin: 0;
 }
 
+/* Colors and sizes come from packages/shared/src/theme.ts. */
+
+a {
+  color: var(--accent);
+}
+
 /* Large targets: people use this with gloves on. */
 button,
 nav a {
@@ -37,27 +42,25 @@ nav a {
   box-sizing: border-box;
   text-decoration: none;
   min-width: 56px;
-  min-height: 48px;
+  min-height: var(--touch);
   padding: 0 14px;
-  border: 1.5px solid #ddd9cc;
-  border-radius: 10px;
-  background: #fff;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--card);
   color: inherit;
-  font:
-    700 16px system-ui,
-    sans-serif;
+  font: 700 16px var(--font);
 }
 
 button[aria-pressed='true'],
 nav a[aria-pressed='true'] {
   background: var(--forest);
-  color: #fff;
+  color: var(--onFill);
 }
 
 .maplibregl-ctrl-group button {
-  width: 48px;
-  height: 48px;
-  min-width: 48px;
+  width: var(--touch);
+  height: var(--touch);
+  min-width: var(--touch);
   padding: 0;
 }
 
@@ -80,8 +83,8 @@ nav {
   flex-direction: column;
   gap: 8px;
   padding: 14px;
-  border-radius: 14px;
-  background: #fff;
+  border-radius: var(--radius-card);
+  background: var(--card);
   box-shadow: 0 2px 16px rgb(0 0 0 / 30%);
 }
 
@@ -112,11 +115,11 @@ nav {
 }
 
 .muted {
-  color: #62665c;
+  color: var(--muted);
 }
 
 .warning {
-  color: #d9480f;
+  color: var(--warning);
   font-weight: 700;
 }
 
@@ -151,7 +154,12 @@ nav {
 /* Placeholders while something loads. */
 .bone {
   border-radius: 8px;
-  background: linear-gradient(90deg, #e6e3d8 30%, #f5f3ec 50%, #e6e3d8 70%);
+  background: linear-gradient(
+    90deg,
+    var(--line) 30%,
+    var(--card) 50%,
+    var(--line) 70%
+  );
   background-size: 300% 100%;
   animation: shimmer 1.4s linear infinite;
 }
@@ -183,9 +191,9 @@ nav {
   border-radius: 0;
   background-image: linear-gradient(
     90deg,
-    #3e4a3c 30%,
+    var(--mapBackground) 30%,
     #4d5a4a 50%,
-    #3e4a3c 70%
+    var(--mapBackground) 70%
   );
 }
 
@@ -225,7 +233,7 @@ nav {
 }
 
 .truck .glass {
-  fill: #3e4a3c;
+  fill: var(--mapBackground);
 }
 
 .truck .body {
@@ -310,15 +318,13 @@ select,
 textarea {
   box-sizing: border-box;
   width: 100%;
-  min-height: 48px;
+  min-height: var(--touch);
   padding: 8px 12px;
-  border: 1.5px solid #ddd9cc;
-  border-radius: 10px;
-  background: #fff;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--card);
   color: inherit;
-  font:
-    400 16px system-ui,
-    sans-serif;
+  font: 400 16px var(--font);
 }
 
 a[role='button'] {
@@ -326,10 +332,10 @@ a[role='button'] {
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  min-height: 48px;
+  min-height: var(--touch);
   padding: 0 14px;
-  border: 1.5px solid #ddd9cc;
-  border-radius: 10px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-control);
   color: inherit;
   text-decoration: none;
   font-weight: 700;
@@ -337,7 +343,7 @@ a[role='button'] {
 
 a[role='button'][aria-pressed='true'] {
   background: var(--forest);
-  color: #fff;
+  color: var(--onFill);
 }
 
 /* The menu sits in a panel, not in the corner as the map's buttons do. */
@@ -353,9 +359,9 @@ a[role='button'][aria-pressed='true'] {
 }
 
 .danger {
-  background: #c92a2a;
-  border-color: #c92a2a;
-  color: #fff;
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--onFill);
 }
 
 .cards,
@@ -373,30 +379,30 @@ a[role='button'][aria-pressed='true'] {
   flex-direction: column;
   gap: 8px;
   padding: 12px;
-  border: 1.5px solid #ddd9cc;
-  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-button);
 }
 
 .card.stale {
-  background: #eee;
+  background: var(--paper);
 }
 
 .card.simulated {
-  border-color: #7048e8;
+  border-color: var(--simulated);
 }
 
 .mark {
-  color: #7048e8;
+  color: var(--simulated);
 }
 
 .list a {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  min-height: 48px;
+  min-height: var(--touch);
   color: inherit;
   text-decoration: none;
-  border-bottom: 1px solid #ddd9cc;
+  border-bottom: 1px solid var(--line);
 }
 
 h1,
@@ -421,27 +427,25 @@ h3 {
   flex-direction: column;
   gap: 12px;
   padding: max(12px, env(safe-area-inset-top)) max(12px, calc(50% - 360px));
-  background: #f5f3ec;
+  background: var(--paper);
 }
 
 .page > * {
   flex-shrink: 0;
 }
 
-.page .card {
-  background: #fff;
+.page .card:not(.stale) {
+  background: var(--card);
 }
 
 .mark-pin {
   max-width: 160px;
   padding: 4px 8px;
   border: 2px solid #fff;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--forest);
-  color: #fff;
-  font:
-    600 13px system-ui,
-    sans-serif;
+  color: var(--onFill);
+  font: 600 13px var(--font);
 }
 
 .mark-pin.old {
@@ -449,7 +453,7 @@ h3 {
 }
 
 .mark-pin.simulated {
-  background: #7048e8;
+  background: var(--simulatedFill);
 }
 
 /* Narrow phones: four buttons must clear the zoom control. */
@@ -462,5 +466,33 @@ h3 {
   main > nav a {
     min-width: 48px;
     padding: 0 9px;
+  }
+}
+
+/* MapLibre's own controls are drawn for a light page. Its stylesheet loads after
+   this one, so these need the extra :root to win. */
+:root .maplibregl-ctrl-group,
+:root .maplibregl-ctrl.maplibregl-ctrl-attrib {
+  background: var(--card);
+  color: var(--text);
+}
+
+:root .maplibregl-ctrl-group button + button {
+  border-top-color: var(--line);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root .maplibregl-ctrl-icon,
+  :root .maplibregl-ctrl-attrib-button {
+    filter: invert(1);
+  }
+
+  /* Its south half is light gray, which inverting alone would hide on a dark card. */
+  :root .maplibregl-ctrl-compass .maplibregl-ctrl-icon {
+    filter: invert(1) brightness(1.6);
+  }
+
+  :root .maplibregl-ctrl-attrib a {
+    color: var(--accent);
   }
 }

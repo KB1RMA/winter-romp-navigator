@@ -1,3 +1,4 @@
+import { PALETTE } from '@romp/shared';
 import type { ReactElement, ReactNode } from 'react';
 import {
   ScrollView,
@@ -144,7 +145,7 @@ export const MapFrame = ({
 };
 
 const styles = StyleSheet.create({
-  frame: { flex: 1, backgroundColor: '#3E4A3C' },
+  frame: { flex: 1, backgroundColor: PALETTE.mapBackground.light },
   overlay: { position: 'absolute', left: 12, right: 12, bottom: 12, gap: 10 },
   tools: { alignSelf: 'flex-end', gap: 10 },
   /** Holds the buttons and panel at the bottom, and never lets them past its top. */

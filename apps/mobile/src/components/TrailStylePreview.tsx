@@ -1,3 +1,4 @@
+import { RADIUS } from '@romp/shared';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { G, Path, Text } from 'react-native-svg';
@@ -153,5 +154,5 @@ export const TrailStylePreview = ({ style }: { style: TrailStyle }) => {
 };
 
 const styles = StyleSheet.create({
-  ground: { borderRadius: 14, overflow: 'hidden' },
+  ground: { borderRadius: RADIUS.card, overflow: 'hidden' },
 });

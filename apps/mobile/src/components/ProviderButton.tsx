@@ -1,6 +1,6 @@
 import { RNHostView } from '@expo/ui';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { type Provider, PROVIDER_NAMES } from '@romp/shared';
+import { PROVIDER_NAMES, RADIUS, type Provider } from '@romp/shared';
 import { type ReactNode, useState } from 'react';
 import {
   Platform,
@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 10,
+    borderRadius: RADIUS.control,
     borderWidth: 1,
   },
   label: { fontSize: 17, fontWeight: '600', flexShrink: 1 },

@@ -1,3 +1,4 @@
+import { PALETTE } from '@romp/shared';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
@@ -41,7 +42,7 @@ export const Compass = ({
   // As small as the other round buttons: the map matters more.
   const size = tablet ? 68 : 52;
   const locked = up === 'north';
-  const northColor = locked ? '#FF8787' : colors.dangerText;
+  const northColor = locked ? PALETTE.dangerText.dark : colors.dangerText;
   const south = locked ? colors.onFill : colors.muted;
 
   return (

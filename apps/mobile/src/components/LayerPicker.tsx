@@ -1,3 +1,4 @@
+import { RADIUS, TOUCH_TARGET } from '@romp/shared';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { changeLayers } from '@/actions/mapActions';
@@ -187,14 +188,14 @@ const styles = StyleSheet.create({
   picker: {
     gap: 8,
     backgroundColor: colors.card,
-    borderRadius: 14,
+    borderRadius: RADIUS.card,
     padding: 10,
   },
   row: { flexDirection: 'row', gap: 8 },
   choice: {
     flex: 1,
     minHeight: 60,
-    borderRadius: 10,
+    borderRadius: RADIUS.control,
     borderWidth: 1.5,
     borderColor: colors.line,
     overflow: 'hidden',
@@ -204,7 +205,7 @@ const styles = StyleSheet.create({
   },
   more: {
     minHeight: 52,
-    borderRadius: 10,
+    borderRadius: RADIUS.control,
     borderWidth: 1.5,
     borderColor: colors.line,
     overflow: 'hidden',
@@ -218,7 +219,7 @@ const styles = StyleSheet.create({
   pill: {
     flexGrow: 1,
     minWidth: 48,
-    minHeight: 48,
+    minHeight: TOUCH_TARGET,
     borderRadius: 24,
     borderWidth: 1.5,
     borderColor: colors.orange,
