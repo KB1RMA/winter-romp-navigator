@@ -44,7 +44,7 @@ test('the map is for registered and approved people, and administrators', () => 
   assert.equal(isMember({ ...nobody, administrator: true }), true);
 });
 
-test('an open event does not open the map', async () => {
+test('an older API with an open event does not open the map', async () => {
   const open = { ...nobody, access: { mode: 'open', allowed: true } };
   const cookie = '__Secure-better-auth.session_token=abc.def%3D';
   assert.equal(await visitorOf(page(cookie), api(200, open)), 'stranger');

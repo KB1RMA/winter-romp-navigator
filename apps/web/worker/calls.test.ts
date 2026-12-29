@@ -57,7 +57,7 @@ test('passes on only the calls the site makes', async () => {
   const headers = { Cookie: COOKIE, Origin: SITE };
   const refused = await Promise.all([
     send('/api/v1/admin/administrators', { headers }),
-    send('/api/v1/admin/access', { method: 'PUT', headers }),
+    send('/api/v1/account/device', { method: 'PUT', headers }),
     send('/api/v1/organizer/simulation', { headers }),
     send('/api/v1/groups', { method: 'POST', headers }),
     send('/api/v1/organizer/groups/a/b', { method: 'DELETE', headers }),

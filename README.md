@@ -24,7 +24,7 @@ npm run dev -w apps/api
 npm run ios -w apps/mobile
 ```
 
-Use `npm run android -w apps/mobile` for Android. To see other groups on the map, turn on demo mode in Map settings, then unlock Organizer tools on the News tab and start a simulation. It works locally and on the test backend, never for the real event. On a real device, set `EXPO_PUBLIC_API_URL` to your computer's address (see `apps/mobile/.env.example`). The local event code is `romp`; the organizer key is in `.dev.vars`.
+Use `npm run android -w apps/mobile` for Android. To see other groups on the map, turn on demo mode in Map settings, sign in with an administrator's account, open Organizer tools on the News tab and start a simulation. It works locally and on the test backend, never for the real event. On a real device, set `EXPO_PUBLIC_API_URL` to your computer's address (see `apps/mobile/.env.example`). Administrators are the addresses in `ADMIN_EMAILS` in `.dev.vars`, and `npm run dev` prints the code each one signs in with.
 
 Before opening a pull request, run `npm run lint`, `npm run type:check` and `npm test`.
 
@@ -81,7 +81,7 @@ Once, from `apps/api`:
 
 1. `npx wrangler d1 create winter-romp`, then put the id it prints in `wrangler.jsonc`.
 2. Turn on R2 in the Cloudflare dashboard (see [Setting up photos](docs/reports.md#setting-up-photos)), run `npx wrangler queues create winter-romp-push`, then `npm run deploy`. It creates the photo bucket if it is missing, applies the migrations and deploys.
-3. Set the secrets `EVENT_CODE`, `ADMIN_TOKEN` and `AUTH_SECRET` with `npx wrangler secret put <NAME>`. The last two are long random values, such as from `openssl rand -base64 32`.
+3. Set the secrets `AUTH_SECRET`, a long random value such as from `openssl rand -base64 32`, and `ADMIN_EMAILS`, the addresses of the first [administrators](docs/accounts.md#roles), with `npx wrangler secret put <NAME>`.
 4. In GitHub, add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` to the `production` environment, and the repository variable `DEPLOY_API` set to `true`. Both environments deploy only from `main`, and `production` waits for a reviewer's approval.
 
 After that, merging to `main` deploys changes to the API. The Cloudflare token needs edit access to Workers Scripts, D1, Queues and Workers R2 Storage. Without the last one, the deployment stops before it changes anything and says so. For the custom domains, it also needs Workers Routes edit access on the `nowhining.me` zone.
@@ -92,7 +92,7 @@ The map, news, reports, groups and moderation also run in a browser, behind Clou
 
 ### Test backend
 
-A hosted copy with its own data, for trying the app on real devices. Put `EVENT_CODE`, `ADMIN_TOKEN` and `AUTH_SECRET` in `apps/api/.dev.vars.test` (ignored by git), then run `npm run deploy:test -w apps/api`. Build the app with `EXPO_PUBLIC_API_URL` set to `https://api-test.nowhining.me`.
+A hosted copy with its own data, for trying the app on real devices. Put `AUTH_SECRET` and `ADMIN_EMAILS` in `apps/api/.dev.vars.test` (ignored by git), then run `npm run deploy:test -w apps/api`. Build the app with `EXPO_PUBLIC_API_URL` set to `https://api-test.nowhining.me`.
 
 To deploy it automatically too, set the GitHub variable `DEPLOY_TEST_API` to `true`. Add the same two Cloudflare secrets to the `staging` environment, which is what GitHub calls this copy. Either one can be on without the other. After that, merging API changes to `main` updates the test backend. Those three stay on the Worker, so GitHub never needs them; run `npm run deploy:test -w apps/api` again to change them.
 

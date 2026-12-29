@@ -99,15 +99,20 @@ export default function RequestScreen() {
         </Section>
       </Form>
     );
-  const { name, email, message, status } = request;
+  const { email, message, status } = request;
+  // Someone who has signed in and not sent a name goes by their address.
+  const name = request.name || (email ?? 'No email address');
 
   return (
     <Form>
       <Section>
-        <InfoRow title={name} detail={email ?? 'No email address'} />
+        <InfoRow
+          title={name}
+          {...(request.name ? { detail: email ?? 'No email address' } : {})}
+        />
         {message ? <Paragraph>{message}</Paragraph> : null}
       </Section>
-      <PickRegistration {...request} />
+      <PickRegistration {...request} name={name} />
       <Section
         title="Or"
         footer="Approve without a registration only if the organizers know them."

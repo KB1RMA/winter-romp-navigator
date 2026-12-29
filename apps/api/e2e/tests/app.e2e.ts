@@ -1,6 +1,6 @@
 import { type Provider } from '@romp/shared';
 import { expect, test } from '@playwright/test';
-import { accountFor, API, appSignIn, codeSentTo, EVENT } from './helpers.ts';
+import { accountFor, API, appSignIn, codeSentTo } from './helpers.ts';
 
 const people: [Provider, string][] = [
   ['google', 'Pat'],
@@ -27,13 +27,14 @@ people.forEach(([provider, person]) => {
     );
 
     const news = `${API}/v1/announcements`;
-    const signedOut = await request.get(news, { headers: EVENT });
+    const signedOut = await request.get(news);
     expect(signedOut.status()).toBe(403);
     expect(await signedOut.json()).toMatchObject({ reason: 'sign-in' });
     const signedIn = await request.get(news, {
-      headers: { ...EVENT, 'X-Session': token },
+      headers: { 'X-Session': token },
     });
-    expect(signedIn.status()).toBe(200);
+    expect(signedIn.status()).toBe(403);
+    expect(await signedIn.json()).toMatchObject({ reason: 'pending' });
   });
 });
 

@@ -12,6 +12,8 @@ export const useAccount = () => {
   return {
     account: saved.account,
     signedIn: saved.token !== null,
+    /** Signed in, and let in. Groups, news and sending reports need this. */
+    allowed: saved.token !== null && saved.account?.access.allowed === true,
     ended: saved.account !== null && saved.token === null,
   };
 };

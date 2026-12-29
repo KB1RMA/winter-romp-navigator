@@ -1,6 +1,8 @@
 import { applyD1Migrations, type D1Migration } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { createAuth } from '../src/accounts/auth';
+import { eventYear } from '../src/accounts/event-year';
+import { addRole, ADMIN } from '../src/accounts/roles';
 
 const ORIGIN = 'https://api.test';
 
@@ -24,9 +26,27 @@ export const sessionFor = async (email = 'attendee@example.com') => {
   return headers.get('set-auth-token') ?? '';
 };
 
+/** Lets someone in, as an administrator approving them would. */
+export const approve = (email: string) =>
+  env.DB.prepare(
+    `INSERT OR REPLACE INTO join_requests (user_id, year, name, message, status, created_at)
+     SELECT "id", ?, '', '', 'approved', 0 FROM "user" WHERE "email" = ?`,
+  )
+    .bind(eventYear(), email)
+    .run();
+
+/** A session that may do everything an organizer does. */
+export const administratorSession = async (email = 'organizer@example.com') => {
+  await addRole(env.DB, email, ADMIN);
+
+  return sessionFor(email);
+};
+
 /** For tests about something else: a database, and an attendee signed in to it. */
 export const signedInDatabase = async () => {
   await migrate();
+  const session = await sessionFor();
+  await approve('attendee@example.com');
 
-  return sessionFor();
+  return session;
 };

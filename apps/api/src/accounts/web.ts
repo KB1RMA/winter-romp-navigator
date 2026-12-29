@@ -88,7 +88,14 @@ const accountPage = async (c: Page, problem?: string) => {
   const found = await visitor(c);
   if (!found) return signInPage(c.env, problem);
   withCookies(c, { headers: found.renewed });
-  const { email, connections } = await accountOf(c.env.DB, found.user);
+  const { email, connections, access, request } = await accountOf(
+    c.env.DB,
+    found.user,
+  );
+  const waiting =
+    request?.status === 'declined'
+      ? '<p>The organizers declined your request. Contact them if you think this is a mistake.</p>'
+      : '<p>Your account is waiting for the organizers’ approval.</p>';
   const passkeys = await passkeysOf(c.env.DB, found.user.id);
 
   return page(
@@ -100,7 +107,8 @@ const accountPage = async (c: Page, problem?: string) => {
       ),
       ...(passkeys.length > 0 ? [`Passkeys: ${String(passkeys.length)}`] : []),
     ])}
-${c.req.header(MAP_HEADER) ? '<p><a href="/">Open the map</a></p>' : ''}
+${access.allowed ? '' : waiting}
+${access.allowed && c.req.header(MAP_HEADER) ? '<p><a href="/">Open the map</a></p>' : ''}
 <p>To change your address or what you are connected to, use the app: Account, on the News tab.</p>
 ${button('sign-out', 'Sign out', 'quiet')}
 <h2>Delete your account</h2>

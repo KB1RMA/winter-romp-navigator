@@ -22,7 +22,7 @@ import {
   simulatedMembers,
   simulatedReports,
 } from '../src/simulation';
-import { signedInDatabase } from './session';
+import { administratorSession, signedInDatabase } from './session';
 
 // Invented: north from the equator, where a thousandth of a degree is about 111 m.
 const LINE: LngLat[] = [
@@ -31,13 +31,14 @@ const LINE: LngLat[] = [
 ];
 const START = 1_800_000_000_000;
 const MINUTE = 60_000;
-const ORGANIZER = 'test-organizer';
 
 const hub = env.EVENT_HUB.getByName('event');
 
 let session = '';
+let organizerToken = '';
 beforeAll(async () => {
   session = await signedInDatabase();
+  organizerToken = await administratorSession();
 });
 
 const sendPush = vi.fn();
@@ -55,7 +56,6 @@ const call = (
     new Request(`https://api.test/v1${path}`, {
       method,
       headers: {
-        'X-Event-Code': 'test-event',
         'X-Session': session,
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
@@ -71,7 +71,7 @@ const call = (
 
 const start = (options: Record<string, unknown> = {}) =>
   call('PUT', '/organizer/simulation', {
-    token: ORGANIZER,
+    token: organizerToken,
     body: {
       groups: 3,
       minutes: 30,
@@ -80,12 +80,12 @@ const start = (options: Record<string, unknown> = {}) =>
     },
   });
 const stop = () =>
-  call('DELETE', '/organizer/simulation', { token: ORGANIZER });
+  call('DELETE', '/organizer/simulation', { token: organizerToken });
 const groups = async (simulation: 'on' | 'off' = 'on') =>
   (await call('GET', '/event/groups', { simulation })).json<PublishedGroup[]>();
 const stats = async () =>
   (
-    await call('GET', '/organizer/stats', { token: ORGANIZER })
+    await call('GET', '/organizer/stats', { token: organizerToken })
   ).json<OrganizerStats>();
 const createGroup = async () =>
   (
@@ -115,10 +115,10 @@ describe('who can run a simulation', () => {
   });
 
   it.each(['GET', 'PUT', 'DELETE'])(
-    'refuses %s where it is off, even with the organizer key',
+    'refuses %s where it is off, even to an organizer',
     async (method) => {
       const response = await call(method, '/organizer/simulation', {
-        token: ORGANIZER,
+        token: organizerToken,
         simulation: 'off',
         ...(method === 'PUT'
           ? {
@@ -151,7 +151,7 @@ describe('who can run a simulation', () => {
     expect(await members.json()).toEqual([]);
   });
 
-  it('needs the organizer key', async () => {
+  it('needs an organizer', async () => {
     const response = await call('PUT', '/organizer/simulation', {
       token: 'guess',
       body: {},
