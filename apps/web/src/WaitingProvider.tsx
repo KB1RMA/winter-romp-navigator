@@ -45,6 +45,7 @@ export const WaitingProvider = ({ children }: { children: ReactNode }) => {
   /** Who was waiting last time, so that only someone new is announced. */
   const seenRef = useRef<Set<string> | null>(null);
   const loaded = manages && data !== undefined;
+  const wanted = account?.notifications?.joinRequests ?? true;
 
   useEffect(() => {
     if (!loaded) return;
@@ -52,11 +53,11 @@ export const WaitingProvider = ({ children }: { children: ReactNode }) => {
     const seen = seenRef.current;
     seenRef.current = new Set(now);
     // The banner covers whoever was already waiting when the page opened.
-    if (seen && now.some((id) => !seen.has(id)))
+    if (wanted && seen && now.some((id) => !seen.has(id)))
       notify(now.length, () => {
         void router.navigate({ to: '/admin/people' });
       });
-  }, [loaded, ids, router]);
+  }, [loaded, wanted, ids, router]);
 
   const count = pending.length;
   const waiting = useMemo(

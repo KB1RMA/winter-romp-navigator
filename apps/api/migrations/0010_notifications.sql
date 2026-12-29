@@ -6,3 +6,9 @@ CREATE TABLE notification_settings (
   join_requests INTEGER NOT NULL DEFAULT 1,
   sign_ups INTEGER NOT NULL DEFAULT 1
 );
+
+-- The owner's news choice, kept with the phone so that it outlasts their session.
+ALTER TABLE devices ADD COLUMN news INTEGER NOT NULL DEFAULT 1;
+
+-- One row for each sign-up email, to limit how many go out in a day. Says nothing about anyone.
+CREATE TABLE sign_up_emails (sent_at INTEGER NOT NULL);

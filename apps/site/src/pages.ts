@@ -12,6 +12,7 @@ export type Settings = {
 };
 
 const UPDATED = 'December 28, 2026';
+const PRIVACY_UPDATED = 'December 29, 2026';
 
 const contact = ({ SUPPORT_EMAIL }: Settings) => {
   if (!SUPPORT_EMAIL) return '<p>Ask the event organizers for help.</p>';
@@ -21,7 +22,7 @@ const contact = ({ SUPPORT_EMAIL }: Settings) => {
 };
 
 const privacy = (env: Settings) =>
-  `<p>Updated ${UPDATED}. No Whining is a trail map app for the Winter Romp off-road event. It has no ads or tracking, we add no analytics of our own, and we do not sell your data. The app is for people the organizers have let in, so it asks you to sign in.</p>
+  `<p>Updated ${PRIVACY_UPDATED}. No Whining is a trail map app for the Winter Romp off-road event. It has no ads or tracking, we add no analytics of our own, and we do not sell your data. The app is for people the organizers have let in, so it asks you to sign in.</p>
 
 <h2>What stays on your device</h2>
 <p>The map is stored on your device and works with no signal. The tracks you record and any record of where you have driven stay on your device and are not sent to our server. A track leaves your device only if you export or share it yourself. Deleting the app deletes them. Your own device backups may include app data.</p>
@@ -30,6 +31,7 @@ const privacy = (env: Settings) =>
 <p>You need an account, and approval, so that the map, groups, news and reports are only for people at the event. You sign in with a code we email you, or with Apple, Google or Facebook, or with a passkey you add later.</p>
 ${list([
   '<strong>What we keep:</strong> your email address, the number that Apple, Google or Facebook knows you by if you use one, and when you last used the account. We do not keep your name or picture from them, or read anything else there. We do not ask Facebook for your address. If you add a passkey: the public half of its key, when you added it, and what kind it is, such as which password manager made it and whether it syncs. Your face and fingerprints stay on your phone, and we never receive them.',
+  '<strong>Notification choices:</strong> which notifications you have turned off.',
   '<strong>What it is for:</strong> signing you in, and matching you to your registration for the event if the organizers share those with us. A registration is a name, email address, vehicle and party size.',
   '<strong>Your vehicle:</strong> the year, model and color you give are kept with your account, and shown to the members of your group, or of a group you ask to join. Administrators can look it up.',
   '<strong>Approval:</strong> administrators of the app see the email address of each account, any name and message you send them, whether you are approved or declined, and any role you have.',
@@ -68,10 +70,10 @@ ${list([
 ])}
 
 <h2>Companies that help run the app</h2>
-<p>Cloudflare runs our server and storage. Its request logs include details such as your IP address and are kept for up to 7 days. Copies of databases kept for recovery can hold deleted data for up to 30 days more. Resend, or Cloudflare, sends our emails with sign-in codes and sees the address they go to. Apple, Google or Facebook know that you use this app if you sign in with them. Apple, or Google on Android, delivers notifications. On Android, Google’s barcode scanner, which reads group QR codes, and its notification service send Google technical details, such as the device model, app version, an identifier for the installation and errors, for diagnostics and usage statistics. We use your IP address briefly to limit abuse.</p>
+<p>Cloudflare runs our server and storage. Its request logs include details such as your IP address and are kept for up to 7 days. Copies of databases kept for recovery can hold deleted data for up to 30 days more. Resend, or Cloudflare, sends our emails, such as sign-in codes and notices to administrators, and sees the address they go to. Apple, Google or Facebook know that you use this app if you sign in with them. Apple, or Google on Android, delivers notifications. On Android, Google’s barcode scanner, which reads group QR codes, and its notification service send Google technical details, such as the device model, app version, an identifier for the installation and errors, for diagnostics and usage statistics. We use your IP address briefly to limit abuse.</p>
 
 <h2>Your choices</h2>
-<p>You can use the map without sharing your location. You can turn off location, camera and notifications in your device’s settings. See <a href="/support">Support</a> for how to delete your data.</p>
+<p>You can use the map without sharing your location. You can turn off location, camera and notifications in your device’s settings, and choose which notifications you get on the Account screen in the app. See <a href="/support">Support</a> for how to delete your data.</p>
 
 <h2>Contact</h2>
 ${contact(env)}`;

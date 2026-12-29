@@ -5,6 +5,10 @@ import { emailsWith } from './roles';
 
 type Notice = { title: string; body: string };
 
+/** Sign-in codes share the email service's daily limit, so sign-ups get only this much of it. */
+export const SIGN_UP_EMAILS_PER_DAY = 20;
+const DAY_MS = 24 * 60 * 60_000;
+
 const JOIN_REQUEST: Notice = {
   title: 'Someone asked to join',
   body: 'Open the app to answer.',
@@ -12,7 +16,7 @@ const JOIN_REQUEST: Notice = {
 
 const SIGN_UP: Notice = {
   title: 'Someone signed up',
-  body: 'Open the app to see who. To stop these emails, turn off New sign-ups under Account.',
+  body: 'A new account was created. To stop these emails, turn off New sign-ups under Account, in the latest version of the app.',
 };
 
 /** Addresses that may answer requests to join, less those who turned this notice off. */
@@ -56,12 +60,37 @@ export const notifyOfJoinRequest = async (env: Env) => {
   await emailEach(env, await wanting(env, 'join_requests'), JOIN_REQUEST);
 };
 
-/** By email only. An administrator is not told about their own account. */
-export const notifyOfSignUp = async (env: Env, newAddress: string) =>
-  emailEach(
+/** False once the day's share is used up. Counted and saved in one statement: see ./codes.ts. */
+const countSignUpEmail = async (db: D1Database) => {
+  const now = Date.now();
+  const { meta } = await db
+    .prepare(
+      `INSERT INTO sign_up_emails (sent_at)
+       SELECT ?1 WHERE (SELECT COUNT(*) FROM sign_up_emails WHERE sent_at > ?2) < ?3`,
+    )
+    .bind(now, now - DAY_MS, SIGN_UP_EMAILS_PER_DAY)
+    .run();
+
+  return meta.changes > 0;
+};
+
+/**
+ * By email only. An administrator is not told about their own account. Past the day's limit
+ * nothing is sent: everyone is still listed under People.
+ */
+export const notifyOfSignUp = async (env: Env, newAddress: string) => {
+  const wanted = (await wanting(env, 'sign_ups')).filter(
+    (email) => email.toLowerCase() !== newAddress.toLowerCase(),
+  );
+  const counted = await Promise.all(
+    wanted.map(async (email) => ({
+      email,
+      allowed: await countSignUpEmail(env.DB),
+    })),
+  );
+  await emailEach(
     env,
-    (await wanting(env, 'sign_ups')).filter(
-      (email) => email.toLowerCase() !== newAddress.toLowerCase(),
-    ),
+    counted.flatMap(({ email, allowed }) => (allowed ? [email] : [])),
     SIGN_UP,
   );
+};

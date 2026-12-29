@@ -9,9 +9,16 @@ import {
   it,
   vi,
 } from 'vitest';
-import { authenticate } from '../src/accounts/sessions';
-import { deliver, type PushJob, saveDevice } from '../src/push';
-import { administratorSession, signedInDatabase } from './session';
+import { saveNotificationSettings } from '../src/accounts/preferences';
+import { authenticate, endSession } from '../src/accounts/sessions';
+import {
+  deliver,
+  type PushJob,
+  queueAnnouncement,
+  queueForAdministrators,
+  saveDevice,
+} from '../src/push';
+import { administratorSession, sessionFor, signedInDatabase } from './session';
 
 const testEnv = env as typeof env & {
   TEST_APPLE_PUBLIC_KEY: string;
@@ -357,5 +364,43 @@ describe('push', () => {
         announcement: announcement(Date.now() - 4 * 60 * 60_000),
       }),
     ).toEqual([]);
+  });
+});
+
+describe('notification choices', () => {
+  const queued = () => {
+    const send = vi.fn<Queue<PushJob>['send']>();
+
+    return {
+      ...env,
+      PUSH_QUEUE: { send } as unknown as typeof env.PUSH_QUEUE,
+    };
+  };
+
+  const signedInPhone = async (email: string, name: string) => {
+    const found = (await authenticate(env, await sessionFor(email)))!;
+    await saveDevice(env.DB, android(name), found.session);
+
+    return found;
+  };
+
+  it('keeps news off a phone, even once it is signed out', async () => {
+    const { user, session: id } = await signedInPhone('q@example.com', 'quiet');
+    await saveNotificationSettings(env.DB, user.id, { news: false });
+    expect(await queueAnnouncement(queued(), announcement())).toBe(0);
+    await endSession(env.DB, id);
+    expect(await queueAnnouncement(queued(), announcement())).toBe(0);
+
+    // Whoever signs in on it next gets their own choice.
+    await signedInPhone('other@example.com', 'quiet');
+    expect(await queueAnnouncement(queued(), announcement())).toBe(1);
+  });
+
+  it('leaves out administrators who turned requests off', async () => {
+    const { user } = await signedInPhone('organizer@example.com', 'boss');
+    const notice = { title: 'Someone', body: 'asked' };
+    expect(await queueForAdministrators(queued(), notice)).toBe(1);
+    await saveNotificationSettings(env.DB, user.id, { joinRequests: false });
+    expect(await queueForAdministrators(queued(), notice)).toBe(0);
   });
 });

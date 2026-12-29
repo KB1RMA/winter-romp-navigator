@@ -40,9 +40,11 @@ export const saveDevice = (
 ) =>
   db
     .prepare(
-      `INSERT INTO devices (token, platform, sandbox, registered_at, session_id) VALUES (?, ?, ?, ?, ?)
+      `INSERT INTO devices (token, platform, sandbox, registered_at, session_id, news)
+       VALUES (?1, ?2, ?3, ?4, ?5, COALESCE((SELECT news FROM notification_settings
+         JOIN "session" ON "session"."userId" = user_id WHERE "session"."id" = ?5), 1))
        ON CONFLICT (token) DO UPDATE SET sandbox = excluded.sandbox, registered_at = excluded.registered_at,
-         session_id = excluded.session_id`,
+         session_id = excluded.session_id, news = excluded.news`,
     )
     .bind(
       device.token,
@@ -60,10 +62,8 @@ const ADMINISTRATORS_ONLY = `AND session_id IN (
   WHERE "user"."email" IN (${EMAILS_WITH_PERMISSION})
     AND "user"."id" NOT IN (SELECT user_id FROM notification_settings WHERE join_requests = 0))`;
 
-/** Leaves out phones whose signed-in owner turned news off. A signed-out phone still gets it. */
-const WANTING_NEWS = `AND (session_id IS NULL OR session_id NOT IN (
-  SELECT "session"."id" FROM "session"
-  JOIN notification_settings ON user_id = "session"."userId" AND news = 0))`;
+/** Leaves out phones whose owner turned news off, signed in or not. */
+const WANTING_NEWS = 'AND news = 1';
 
 const devicesOn = async (
   env: Env,
