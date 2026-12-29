@@ -8,19 +8,10 @@ const Menu = () => {
   const { count } = useWaiting();
 
   return (
-    <Panel title="Menu">
+    <Panel title="More">
       <nav className="stack">
-        <Link to="/trails" role="button">
-          Trails
-        </Link>
         <Link to="/reports" role="button">
           Trail conditions
-        </Link>
-        <Link to="/news" role="button">
-          News
-        </Link>
-        <Link to="/groups" role="button">
-          Groups
         </Link>
         <Link to="/me" role="button">
           Account

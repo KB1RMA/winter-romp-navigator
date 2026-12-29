@@ -1,0 +1,26 @@
+/** The app's symbols, drawn here because a browser has neither SF Symbols nor Material Symbols. */
+const paths = {
+  area: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 9h6v6H9z',
+  contours:
+    'M3 7c4-3 6 3 9 1s5-3 9 0M3 13c4-3 6 3 9 1s5-3 9 0M3 19c4-3 6 3 9 1s5-3 9 0',
+  cube: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
+  group:
+    'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2 20c0-4 3-6 7-6s7 2 7 6M16 4.5a3.5 3.5 0 010 6.5M18 14.5c2.500.8 4 2.6 4 5.5',
+  layers: 'M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5',
+  map: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+  news: 'M3 10v4h3l9 5V5l-9 5zM18 9c1.500 1.500 1.500 4.500 0 6M7 15v5h3v-4',
+  photo: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.500 9h.01',
+  terrain: 'M2 19l7-12 4 7 2-3 7 8z',
+  trails: 'M6 19h9a3 3 0 000-6H9a3 3 0 010-6h9M6 19h.01M18 7h.01',
+  water: 'M3 9c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0',
+  list: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
+};
+
+export type IconName = keyof typeof paths;
+
+export const Icon = ({ name }: { name: IconName }) => (
+  <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+    <path d={paths[name]} />
+  </svg>
+);

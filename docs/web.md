@@ -1,6 +1,6 @@
 # Website
 
-The map in a browser, what attendees share, and the moderation pages. The map is flat or 3D, with terrain and aerial photos, trail details and each year's map. Under **Menu** are the trail list, trail conditions, news, groups and your account, which work as in the app.
+The map in a browser, what attendees share, and the moderation pages. It looks like the app: the map with round buttons for the layers and for showing all trails, and tabs for **Map**, **Trails**, **Group**, **News** and **More** (trail conditions, your account and moderation). The map starts in 3D over the aerial photo; the layer picker changes that, and the browser remembers.
 
 The phone app still does everything that needs a phone on the trails: the driving view, sharing or recording a location, offline use and notifications. A browser can watch a group, but never shares a position. It shows in the group as watching, never leads it, and is left behind when signed out of the site or another account signs in. A group ends when only browsers are left.
 
@@ -15,7 +15,6 @@ It is served at `map.nowhining.me`, and the test copy at `map-test.nowhining.me`
 | `/`                | The map            |
 | `/layers`          | What the map draws |
 | `/trails/:trailId` | One trail          |
-| `/history/:year`   | That year's map    |
 | `/trails`          | Every trail        |
 | `/places/:placeId` | Reports on a place |
 | `/reports`         | Latest conditions  |
@@ -23,8 +22,6 @@ It is served at `map.nowhining.me`, and the test copy at `map-test.nowhining.me`
 | `/groups`          | Groups             |
 | `/me`              | Your account       |
 | `/admin`           | Moderation         |
-
-`?view=3d` draws the hills on any of them.
 
 Each view, the map engine, React and the trail data are separate chunks. Loading uses React Suspense: views get a skeleton and the map gets a bouncing truck.
 

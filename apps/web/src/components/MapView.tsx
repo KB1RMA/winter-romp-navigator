@@ -1,13 +1,7 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
-import {
-  CatchBoundary,
-  useMatchRoute,
-  useNavigate,
-  useParams,
-} from '@tanstack/react-router';
+import { CatchBoundary, useNavigate, useParams } from '@tanstack/react-router';
 import { Suspense, use, useRef, useState } from 'react';
 import type { ReliefFile } from '@/model/reliefScene';
-import { mapData } from '../mapData';
 import { groundFile, loadFile, loadMapFiles } from '../mapFiles';
 import { useMap } from '../useMap';
 import { useViewState } from '../viewState';
@@ -25,32 +19,27 @@ const Arrived = ({ file }: { file: ReliefFile }) => {
  * The map, which stays mounted while the views over it change. What it shows comes from the address.
  * Its own chunk, so the buttons appear before the map engine and trail data arrive.
  */
-export const MapView = ({ threeD }: { threeD: boolean }) => {
-  const { layers, hillScale, marks } = useViewState();
+export const MapView = () => {
+  const { layers, hillScale, marks, fits } = useViewState();
   // Suspends until the files are here, so the map starts only once.
   use(loadMapFiles(layers));
   const containerRef = useRef<HTMLDivElement>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const { trailId, year } = useParams({ strict: false });
-  const inHistory = Boolean(useMatchRoute()({ to: '/history', fuzzy: true }));
+  const { trailId } = useParams({ strict: false });
   const navigate = useNavigate();
 
   const ready = useMap(
     containerRef,
     {
       layers,
-      threeD,
+      threeD: Boolean(layers.threeD),
       hillScale,
-      year: inHistory
-        ? (mapData.history.find((map) => String(map.year) === year)?.year ??
-          null)
-        : null,
+      fits,
       trailId: trailId ?? null,
       marks,
     },
     {
       onTrail: (id) => {
-        if (inHistory) return;
         void navigate(
           id
             ? { to: '/trails/$trailId', params: { trailId: id } }

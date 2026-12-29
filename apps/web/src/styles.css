@@ -19,7 +19,22 @@ body {
 }
 
 main {
+  display: flex;
+  flex-direction: column;
+}
+
+/* The map and what lies over it, above the tabs. */
+.stage {
   position: relative;
+  flex: 1;
+  min-height: 0;
+  /* The map's canvas is not to spill under the tabs while it finds its size. */
+  overflow: hidden;
+}
+
+.stage > .frame,
+.stage > .map-skeleton {
+  height: 100%;
 }
 
 h2,
@@ -34,8 +49,7 @@ a {
 }
 
 /* Large targets: people use this with gloves on. */
-button,
-nav a {
+button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -51,8 +65,7 @@ nav a {
   font: 700 16px var(--font);
 }
 
-button[aria-pressed='true'],
-nav a[aria-pressed='true'] {
+button[aria-pressed='true'] {
   background: var(--forest);
   color: var(--onFill);
 }
@@ -64,20 +77,97 @@ nav a[aria-pressed='true'] {
   padding: 0;
 }
 
-nav {
-  position: absolute;
-  top: max(10px, env(safe-area-inset-top));
-  right: 10px;
+.icon {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tabbar {
   display: flex;
-  gap: 8px;
+  justify-content: center;
+  padding: 4px 4px max(4px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--card);
+}
+
+.tabbar a {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  max-width: 120px;
+  min-height: var(--touch);
+  border-radius: var(--radius-control);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.tabbar a[aria-current='page'] {
+  color: var(--accent);
+  background: var(--paper);
+}
+
+.tabbar .badge {
+  position: absolute;
+  top: 2px;
+  left: calc(50% + 4px);
+}
+
+/* Buttons and panel sit at the bottom of the map and never pass its top. */
+.overlay {
+  position: absolute;
+  inset: max(10px, env(safe-area-inset-top)) 10px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.overlay > * {
+  pointer-events: auto;
+}
+
+.tools {
+  display: flex;
+  flex-direction: column;
+  align-self: flex-end;
+  gap: 10px;
+}
+
+.round {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  min-width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--accent);
+  box-shadow: 0 1px 8px rgb(0 0 0 / 30%);
+}
+
+.round[aria-pressed='true'] {
+  background: var(--forest);
+  color: var(--onFill);
 }
 
 .panel {
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: max(10px, env(safe-area-inset-bottom));
-  max-height: 55%;
+  min-height: 0;
+  max-height: 60%;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -88,16 +178,355 @@ nav {
   box-shadow: 0 2px 16px rgb(0 0 0 / 30%);
 }
 
-/* Sideways, or on a tablet, the panel sits beside the trails. */
+/* An open panel on an upright phone moves the buttons into a row, leaving it the height. */
+@media (orientation: portrait) and (max-width: 599px) {
+  .overlay:has(.panel) .tools {
+    flex-direction: row;
+  }
+}
+
+/* Sideways, or on a tablet, the panel sits beside the trails, as in the app. */
 @media (orientation: landscape), (min-width: 600px) {
   .panel {
-    left: auto;
-    top: 70px;
-    bottom: auto;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
     width: min(360px, 60%);
-    max-height: calc(100% - 80px);
+    max-height: none;
     box-sizing: border-box;
   }
+}
+
+.choice {
+  flex-direction: column;
+  gap: 2px;
+  min-height: 60px;
+  font-size: 15px;
+}
+
+.years button {
+  padding: 0 6px;
+  border-color: var(--orange);
+  border-radius: 24px;
+}
+
+.years button[aria-pressed='true'] {
+  background: var(--orange);
+  color: var(--onFill);
+}
+
+.row,
+.heading,
+.ends {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.row button {
+  flex: 1;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.warning {
+  color: var(--warning);
+  font-weight: 700;
+}
+
+.chart {
+  width: 100%;
+  height: 72px;
+  flex-shrink: 0;
+}
+
+.swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 8px;
+  border-radius: 4px;
+}
+
+.notice {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  translate: -50%;
+  width: max-content;
+  max-width: 80%;
+  padding: 10px 16px;
+  border-radius: 20px;
+  background: rgb(16 22 15 / 80%);
+  color: #fff;
+  font-weight: 600;
+}
+
+/* Placeholders while something loads. */
+.bone {
+  border-radius: 8px;
+  background: linear-gradient(
+    90deg,
+    var(--line) 30%,
+    var(--card) 50%,
+    var(--line) 70%
+  );
+  background-size: 300% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+.bone.title {
+  height: 48px;
+}
+
+.bone.line {
+  height: 18px;
+}
+
+.bone.short {
+  width: 60%;
+  height: 18px;
+}
+
+.bone.block {
+  height: 72px;
+}
+
+.panel .bone {
+  flex-shrink: 0;
+}
+
+.map-skeleton {
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  background-image: linear-gradient(
+    90deg,
+    var(--mapBackground) 30%,
+    #4d5a4a 50%,
+    var(--mapBackground) 70%
+  );
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -150% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bone {
+    animation: none;
+  }
+}
+
+.hidden {
+  position: absolute;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  color: #f5f3ec;
+  fill: currentcolor;
+  font-weight: 700;
+  font-size: 20px;
+}
+
+.truck {
+  width: min(220px, 60%);
+}
+
+.truck .glass {
+  fill: var(--mapBackground);
+}
+
+.truck .body {
+  animation: bounce 0.6s ease-in-out infinite alternate;
+}
+
+.truck .wheel {
+  animation: roll 0.9s linear infinite;
+}
+
+/* The lines take turns in the same spot. */
+.lines {
+  display: grid;
+  text-align: center;
+}
+
+.lines span {
+  grid-area: 1 / 1;
+  opacity: 0;
+  animation: turn 6s infinite;
+}
+
+.lines span:first-child {
+  opacity: 1;
+}
+
+.lines span:nth-child(2) {
+  animation-delay: 2s;
+}
+
+.lines span:nth-child(3) {
+  animation-delay: 4s;
+}
+
+@keyframes bounce {
+  to {
+    translate: 0 -3px;
+  }
+}
+
+@keyframes roll {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes turn {
+  0%,
+  32% {
+    opacity: 1;
+  }
+
+  34%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .truck *,
+  .lines span {
+    animation: none;
+  }
+}
+
+/* Someone is waiting to be approved. */
+.alert {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  min-height: 48px;
+  margin-bottom: auto;
+  padding: 0 14px;
+  border-radius: var(--radius-control);
+  background: var(--orange);
+  color: var(--onFill);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.badge {
+  position: absolute;
+  top: 2px;
+  left: calc(50% + 4px);
+}
+
+/* Buttons and panel sit at the bottom of the map and never pass its top. */
+.overlay {
+  position: absolute;
+  inset: max(10px, env(safe-area-inset-top)) 10px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.overlay > * {
+  pointer-events: auto;
+}
+
+.tools {
+  display: flex;
+  flex-direction: column;
+  align-self: flex-end;
+  gap: 10px;
+}
+
+.round {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  min-width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--accent);
+  box-shadow: 0 1px 8px rgb(0 0 0 / 30%);
+}
+
+.round[aria-pressed='true'] {
+  background: var(--forest);
+  color: var(--onFill);
+}
+
+.panel {
+  min-height: 0;
+  max-height: 60%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: var(--radius-card);
+  background: var(--card);
+  box-shadow: 0 2px 16px rgb(0 0 0 / 30%);
+}
+
+/* An open panel on an upright phone moves the buttons into a row, leaving it the height. */
+@media (orientation: portrait) and (max-width: 599px) {
+  .overlay:has(.panel) .tools {
+    flex-direction: row;
+  }
+}
+
+/* Sideways, or on a tablet, the panel sits beside the trails, as in the app. */
+@media (orientation: landscape), (min-width: 600px) {
+  .panel {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(360px, 60%);
+    max-height: none;
+    box-sizing: border-box;
+  }
+}
+
+.choice {
+  flex-direction: column;
+  gap: 2px;
+  min-height: 60px;
+  font-size: 15px;
+}
+
+.years button {
+  padding: 0 6px;
+  border-color: var(--orange);
+  border-radius: 24px;
+}
+
+.years button[aria-pressed='true'] {
+  background: var(--orange);
+  color: var(--onFill);
 }
 
 .row,
@@ -370,17 +799,6 @@ a[role='button'] {
   font-weight: 700;
 }
 
-a[role='button'][aria-pressed='true'] {
-  background: var(--forest);
-  color: var(--onFill);
-}
-
-/* The menu sits in a panel, not in the corner as the map's buttons do. */
-.panel nav,
-.page nav {
-  position: static;
-}
-
 .tabs {
   display: flex;
   flex-wrap: wrap;
@@ -485,16 +903,11 @@ h3 {
   background: var(--simulatedFill);
 }
 
-/* Narrow phones: four buttons must clear the zoom control. */
-@media (max-width: 420px) {
-  main > nav {
-    right: 6px;
-    gap: 6px;
-  }
-
-  main > nav a {
-    min-width: 48px;
-    padding: 0 9px;
+/* Fingers pinch to zoom, so only a mouse needs the buttons. The compass stays. */
+@media (pointer: coarse) {
+  :root .maplibregl-ctrl-zoom-in,
+  :root .maplibregl-ctrl-zoom-out {
+    display: none;
   }
 }
 

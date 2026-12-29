@@ -28,13 +28,3 @@ export const ButtonsSkeleton = () => (
     <Bar size="line" />
   </section>
 );
-
-export const HistorySkeleton = () => (
-  <section className="panel" role="status" aria-label="Loading the map history">
-    <Bar size="title" />
-    <Bar size="short" />
-    <Bar size="line" />
-    <Bar size="line" />
-    <Bar size="line" />
-  </section>
-);
