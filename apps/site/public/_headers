@@ -1,0 +1,9 @@
+# The names do not change when a file is recorded again, so keep this short.
+/*.mp4
+  Cache-Control: public, max-age=3600
+/*.jpg
+  Cache-Control: public, max-age=3600
+/icon.png
+  Cache-Control: public, max-age=3600
+/favicon.ico
+  Cache-Control: public, max-age=3600

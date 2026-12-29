@@ -8,7 +8,7 @@ What to enter in App Store Connect for the first review of No Whining, and what 
 
 1. **Ask the organizer, in writing**, to allow the trail map and the name "Winter Romp" in the app and its listing. The build holds no map: attendees [download it](map-pack.md) after sign-in. Until permission is granted, do not publish the real map to the server, or show it in screenshots or a public video. Without permission for the name, take it out of the subtitle, description, keywords and the app's own text.
 2. Accept the agreements in App Store Connect.
-3. Create the app record: platform iOS, bundle ID `me.winterromp.navigator`, primary language English (U.S.).
+3. Create the app record: platform iOS, bundle ID `me.nowhining.navigator`, primary language English (U.S.).
 4. [Deploy the production server](#production) and check that all three pages load.
 5. Build, test on a real iPhone and iPad through TestFlight (including background sharing and a push notification), then submit.
 6. Choose **manual release**, so approval does not publish the app before you are ready.

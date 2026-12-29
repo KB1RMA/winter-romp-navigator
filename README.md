@@ -118,7 +118,7 @@ The Worker sends straight to Apple and Google. Each is optional; without its sec
 
 **Android** needs a free Firebase project, used only for delivery:
 
-1. Add an Android app named `me.winterromp.navigator` and download `google-services.json` to `apps/mobile`. Git ignores it, and `app.config.js` picks it up. A production Android build on EAS fails without it.
+1. Add an Android app named `me.nowhining.navigator` and download `google-services.json` to `apps/mobile`. Git ignores it, and `app.config.js` picks it up. A production Android build on EAS fails without it.
 2. Create a service account key, then `npx wrangler secret put FCM_SERVICE_ACCOUNT < service-account.json`.
 
 Never commit the `.p8` or service account files. Cloudflare's local runtime can't reach Apple, so test real iPhone notifications from a deployed Worker.

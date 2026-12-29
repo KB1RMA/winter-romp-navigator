@@ -31,7 +31,7 @@ const PROVIDERS = {
   GOOGLE_CLIENT_SECRET: 'google-secret',
   FACEBOOK_APP_ID: 'facebook-app',
   FACEBOOK_APP_SECRET: 'facebook-secret',
-  APPLE_SERVICE_ID: 'me.winterromp.sign-in',
+  APPLE_SERVICE_ID: 'me.nowhining.sign-in',
   APPLE_TEAM_ID: 'TESTTEAM12',
   APPLE_KEY_ID: 'TESTKEY123',
   APPLE_KEY: (env as unknown as { TEST_SIGN_IN_KEY: string }).TEST_SIGN_IN_KEY,

@@ -1,3 +1,4 @@
+import { video } from './media.ts';
 import { render, type Settings } from './pages.ts';
 
 const html = (body: string) =>
@@ -16,8 +17,10 @@ export default {
       return Response.redirect(url.href, 301);
     }
 
+    if (url.pathname.endsWith('.mp4')) return video(request, env.ASSETS);
+
     const found = render(url.pathname, env);
 
     return found ? html(found) : new Response('Not found', { status: 404 });
   },
-} satisfies ExportedHandler<Settings>;
+} satisfies ExportedHandler<Settings & { ASSETS: Fetcher }>;
