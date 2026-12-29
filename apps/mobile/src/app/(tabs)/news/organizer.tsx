@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Alert } from 'react-native';
 import {
-  ActionRow,
   Form,
   InfoRow,
+  Paragraph,
   PrimaryButton,
   Section,
   TextRow,
@@ -15,8 +15,8 @@ import { showError } from '@/components/ui';
 import { useLive } from '@/hooks/liveContext';
 import { useOrganizer, useOrganizerStats } from '@/hooks/useOrganizer';
 
-const TruckCount = ({ organizerKey }: { organizerKey: string }) => {
-  const { stats, failed } = useOrganizerStats(organizerKey);
+const TruckCount = ({ token }: { token: string }) => {
+  const { stats, failed } = useOrganizerStats(token);
 
   return (
     <Section
@@ -96,51 +96,37 @@ const Announce = ({
 
 export default function OrganizerScreen() {
   const { refresh } = useLive();
-  const { key, unlock, lock, announce } = useOrganizer();
-  const [entered, setEntered] = useState('');
+  const { token, can, announce } = useOrganizer();
 
-  if (!key) {
+  if (!token)
     return (
       <Form>
-        <Section footer="For the people running the event.">
-          <TextRow
-            label="Key"
-            placeholder="Organizer key"
-            onChangeText={setEntered}
-            secureTextEntry
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
-        </Section>
         <Section>
-          <PrimaryButton
-            label="Unlock"
-            disabled={!entered.trim()}
-            onPress={async () => {
-              await unlock(entered.trim());
-              setEntered('');
-            }}
-          />
+          <Paragraph muted>
+            These are for accounts an administrator has given a role.
+          </Paragraph>
         </Section>
       </Form>
     );
-  }
 
   return (
     <Form>
-      <TruckCount organizerKey={key} />
-      <Announce
-        onSend={async (announcement) => {
-          await announce(key, announcement);
-          await refresh();
-        }}
-      />
-      <FlaggedReports organizerKey={key} />
-      <FlaggedGroups organizerKey={key} />
-      <SimulationControls organizerKey={key} />
-      <Section>
-        <ActionRow label="Lock organizer tools" onPress={lock} />
-      </Section>
+      {can('moderate') ? <TruckCount token={token} /> : null}
+      {can('announce') ? (
+        <Announce
+          onSend={async (announcement) => {
+            await announce(token, announcement);
+            await refresh();
+          }}
+        />
+      ) : null}
+      {can('moderate') ? (
+        <>
+          <FlaggedReports token={token} />
+          <FlaggedGroups token={token} />
+        </>
+      ) : null}
+      {can('simulate') ? <SimulationControls token={token} /> : null}
     </Form>
   );
 }

@@ -33,8 +33,8 @@ const accountRequest = (request: Request) => {
 };
 
 /**
- * Whether someone may see the map here. Stricter than the app, whose server can be open to
- * everyone with the event code: the map is private until the organizer says otherwise.
+ * Whether someone may see the map here: the same people the API lets in. Worked out from what
+ * it sends, not from `access`, so that an older API cannot open the map while both deploy.
  */
 export const isMember = ({
   administrator,

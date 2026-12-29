@@ -3,7 +3,6 @@ import { type Provider, PROVIDER_NAMES } from '@romp/shared';
 
 export const API = 'http://localhost:8788';
 export const MAP = 'http://localhost:8789';
-export const EVENT = { 'X-Event-Code': 'e2e-event' };
 
 /** The code in the latest email to someone. */
 export const codeSentTo = async (request: APIRequestContext, to: string) => {

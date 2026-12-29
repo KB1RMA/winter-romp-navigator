@@ -3,12 +3,12 @@ import { router } from 'expo-router';
 import { ActionRow, Form, Paragraph, Section } from '@/components/form';
 import { useAccessRequests } from '@/hooks/useAccessRequests';
 
-const RequestRow = ({ userId, name, message, status }: PendingUser) => (
+const RequestRow = ({ userId, name, email, message, status }: PendingUser) => (
   <ActionRow
-    label={name}
+    label={name || (email ?? 'No email address')}
     detail={
       status === 'pending'
-        ? message || 'No message'
+        ? message || (name ? 'No message' : "Hasn't sent a name")
         : status === 'approved'
           ? 'Approved'
           : 'Declined'

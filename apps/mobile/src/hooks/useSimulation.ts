@@ -3,14 +3,14 @@ import { useEffect, useState } from 'react';
 import { ApiError, api } from '@/services/api';
 
 /** What the organizer's server is simulating, if it allows that at all. */
-export const useSimulation = (key: string) => {
+export const useSimulation = (token: string) => {
   const [allowed, setAllowed] = useState(false);
   const [status, setStatus] = useState<SimulationStatus | null>(null);
   const [checks, setChecks] = useState(0);
 
   useEffect(() => {
     api
-      .simulation(key)
+      .simulation(token)
       .then((next) => {
         setStatus(next);
         setAllowed(true);
@@ -20,7 +20,7 @@ export const useSimulation = (key: string) => {
         if (error instanceof ApiError && [403, 404].includes(error.status))
           setAllowed(false);
       });
-  }, [key, checks]);
+  }, [token, checks]);
 
   return {
     allowed,

@@ -26,7 +26,7 @@ const Request = ({
 
   return (
     <li className="card">
-      <h3>{request.name}</h3>
+      <h3>{request.name || (request.email ?? 'No email address')}</h3>
       <p className="muted">
         {[request.email ?? 'No email address', request.status].join(' · ')}
       </p>
@@ -220,8 +220,8 @@ export const Attendees = () => {
 
   return (
     <>
-      <h2>Requests to join</h2>
-      {requests.length === 0 ? <p>Nobody has asked.</p> : null}
+      <h2>Accounts to approve</h2>
+      {requests.length === 0 ? <p>Nobody is waiting.</p> : null}
       <ul className="cards">
         {requests.map((request) => (
           <Request

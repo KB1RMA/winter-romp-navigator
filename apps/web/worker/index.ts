@@ -87,7 +87,7 @@ const forMembers = async (request: Request, env: Env, api: Fetcher) => {
   if (visitor === 'stranger')
     return refuse(
       403,
-      'This map is for people registered for the event. In the app, you can ask to join.',
+      'This map is for people the organizers have let in. Your account is waiting for approval: see /account.',
     );
 
   return request.headers.get('Sec-Fetch-Mode') === 'navigate'

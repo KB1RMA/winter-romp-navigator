@@ -87,7 +87,14 @@ const accountPage = async (c: Page, problem?: string) => {
   const found = await visitor(c);
   if (!found) return signInPage(c.env, problem);
   withCookies(c, { headers: found.renewed });
-  const { email, connections } = await accountOf(c.env.DB, found.user);
+  const { email, connections, access, request } = await accountOf(
+    c.env.DB,
+    found.user,
+  );
+  const waiting =
+    request?.status === 'declined'
+      ? '<p>The organizers declined your request. Contact them if you think this is a mistake.</p>'
+      : '<p>Your account is waiting for the organizers’ approval.</p>';
 
   return page(
     TITLE,
@@ -97,12 +104,13 @@ const accountPage = async (c: Page, problem?: string) => {
         ({ provider }) => `Connected to ${PROVIDER_NAMES[provider]}`,
       ),
     ])}
-${c.req.header(MAP_HEADER) ? '<p><a href="/">Open the map</a></p>' : ''}
+${access.allowed ? '' : waiting}
+${access.allowed && c.req.header(MAP_HEADER) ? '<p><a href="/">Open the map</a></p>' : ''}
 <p>To change your address or what you are connected to, use the app: Account, on the News tab.</p>
 ${button('sign-out', 'Sign out', 'quiet')}
 <h2>Delete your account</h2>
 <p>This deletes your address, your connections, your requests to join and all of your sessions right away. Phones signed in to it get no more notifications. It cannot be undone.</p>
-<p>Your group and your trail reports are kept apart from your account. To remove them, leave the group and delete the reports first, where you made them (the app or the website),, or let them expire: see <a href="/privacy">Privacy</a>. What you gave the organizers to register for the event is theirs, and stays.</p>
+<p>Your group and your trail reports are kept apart from your account. To remove them, leave the group and delete the reports first, where you made them (the app or the website), or let them expire: see <a href="/privacy">Privacy</a>. What you gave the organizers to register for the event is theirs, and stays.</p>
 ${button(
   'delete',
   'Delete my account',

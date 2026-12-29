@@ -20,7 +20,7 @@ scripts          Turns GPX and older maps into the bundled map data
 | R2                         | Photos in trail reports. Optional                                        |
 | Queue                      | Sends push notifications, a few devices at a time                        |
 
-Access has three levels: an event code for attendees, a token per group member, and one organizer key. Tokens are stored as hashes, and requests are rate-limited to slow down guessing.
+Access has three levels: a signed-in and approved account for attendees, a token per group member, and roles for organizers. Tokens are stored as hashes, and requests are rate-limited to slow down guessing.
 
 Members get updates over a WebSocket. It sends the whole group when it opens and when anyone joins, leaves or changes something, and only one member's position when a truck moves, which is far more often. Published groups and announcements are polled every 15 seconds, which is simpler and quick enough.
 
@@ -44,7 +44,7 @@ What people type is seen by others, so it can be filtered, reported and blocked.
 | `DELETE /organizer/groups/:id`           | Organizer | Hides the group from outsiders for as long as it exists, for good |
 | `GET /organizer/groups`                  | Organizer | Every current group's name, tag and counts                        |
 
-"Organizer" is the organizer key, or the session of someone whose [role](accounts.md#roles) permits it. The [website](web.md#moderation) has pages for all of this, for reports, and for editing and deleting announcements (`GET`, `PUT`, `DELETE /organizer/announcements`).
+"Organizer" is the session of someone whose [role](accounts.md#roles) permits it. The [website](web.md#moderation) has pages for all of this, for reports, and for editing and deleting announcements (`GET`, `PUT`, `DELETE /organizer/announcements`).
 
 Simulated groups cannot be flagged: the server answers 404.
 
@@ -57,7 +57,7 @@ A group can set a GMRS/FRS channel or a 2 m or 70 cm ham simplex frequency. Only
 People standing together can join without a code. It works through the API and each phone's location, so iPhones and Android phones can find each other.
 
 1. A member opens a window. It closes itself after 10 minutes, or when that member leaves.
-2. Someone with the event code sends their position and gets the name, tag and id of open groups within about 150 m.
+2. An approved attendee sends their position and gets the name, tag and id of open groups within about 150 m.
 3. They ask to join, and get a token that opens nothing yet. Only its hash is stored.
 4. Members see the request in the live group state. When any of them admits it, that token becomes a membership token.
 
@@ -72,7 +72,7 @@ People standing together can join without a code. It works through the API and e
 | `GET /nearby/:id/requests/me`          | Asker  | Says pending, declined or admitted; 404 if expired |
 | `DELETE /nearby/:id/requests/me`       | Asker  | Gives up, or leaves if just admitted               |
 
-**Positions can be faked, so being nearby proves nothing. A member recognizing the person is the safeguard.** Someone with the event code could also look around from made-up places. So searches are rate-limited, and the window's spot is rounded to about 100 m, which hides exactly where the member is. The asker's position is checked and never stored.
+**Positions can be faked, so being nearby proves nothing. A member recognizing the person is the safeguard.** An approved attendee could also look around from made-up places. So searches are rate-limited, and the window's spot is rounded to about 100 m, which hides exactly where the member is. The asker's position is checked and never stored.
 
 Requests expire after 5 minutes, and a group holds at most 10 at a time.
 
@@ -194,4 +194,4 @@ People say what an obstacle is like, with an optional note and photo. See [repor
 
 ## Accounts
 
-People sign in with Apple, Google, Facebook or a code by email, through the Better Auth library running in the Worker. Groups, news and reports need it; the map does not. See [accounts.md](accounts.md).
+People sign in with Apple, Google, Facebook or a code by email, through the Better Auth library running in the Worker. The map, groups, news and reports need it, and approval. See [accounts.md](accounts.md).

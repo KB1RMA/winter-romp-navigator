@@ -1,7 +1,6 @@
 import type {
   Access,
   Account,
-  Administrator,
   ImportSummary,
   JoinTicket,
   Membership,
@@ -25,10 +24,10 @@ import {
 import worker, { root } from '../src';
 import { purge } from '../src/accounts';
 import { eventYear } from '../src/accounts/event-year';
+import { addRole, ADMIN } from '../src/accounts/roles';
 import type { PushJob } from '../src/push';
-import { migrate } from './session';
+import { approve, migrate } from './session';
 
-const KEY = 'test-organizer';
 const YEAR = eventYear();
 const DAY_MS = 24 * 60 * 60_000;
 
@@ -98,7 +97,7 @@ const signIn = async (email: string) => {
 };
 
 const signInAdministrator = async (email = 'admin@example.com') => {
-  await call('POST', '/admin/administrators', { token: KEY, body: { email } });
+  await addRole(env.DB, email, ADMIN);
 
   return (await signIn(email)).token;
 };
@@ -131,9 +130,6 @@ const requests = async (token: string) =>
     PendingUser[]
   >();
 
-const setAccess = (mode: string) =>
-  call('PUT', '/admin/access', { token: KEY, body: { mode } });
-
 const count = async (table: string) =>
   env.DB.prepare(`SELECT COUNT(*) AS count FROM ${table}`).first<number>(
     'count',
@@ -155,7 +151,6 @@ beforeEach(async () => {
   sendEmail.mockReset().mockResolvedValue({});
   queue.mockReset().mockResolvedValue({});
   limit.mockReset().mockResolvedValue({ success: true });
-  await setAccess('open');
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -174,7 +169,7 @@ describe('signing in by email', () => {
       year: YEAR,
       registrations: [],
       request: null,
-      access: { mode: 'open', allowed: true },
+      access: { allowed: false },
     });
     expect(await accountOf(token)).toEqual(account);
 
@@ -324,15 +319,15 @@ describe('signing in by email', () => {
     expect(statuses).toEqual([503, 503, 503]);
   });
 
-  it('keeps the organizer key and the map working without a secret', async () => {
+  it('lets nobody in as an organizer without a secret', async () => {
     const without = { env: { AUTH_SECRET: undefined } as unknown as Env };
     const stats = await call('GET', '/organizer/stats', {
-      token: KEY,
+      token: 'old',
       ...without,
     });
-    expect(stats.status).toBe(200);
+    expect(stats.status).toBe(401);
     const access = await call('GET', '/access', { token: 'old', ...without });
-    expect(await access.json()).toEqual({ mode: 'open', allowed: true });
+    expect(await access.json()).toEqual({ allowed: false });
   });
 
   it('takes nothing a form on another website could send', async () => {
@@ -462,18 +457,16 @@ describe('app review', () => {
     expect(
       await attempt(REVIEW.REVIEW_EMAIL, { ...REVIEW, REVIEW_CODE: '1' }),
     ).toBe(400);
-    await call('POST', '/admin/administrators', {
-      token: KEY,
-      body: { email: REVIEW.REVIEW_EMAIL },
-    });
+    await addRole(env.DB, REVIEW.REVIEW_EMAIL, ADMIN);
     expect(await attempt(REVIEW.REVIEW_EMAIL, REVIEW)).toBe(400);
   });
 
-  it('cannot be made an administrator', async () => {
-    const added = await call('POST', '/admin/administrators', {
-      token: KEY,
+  it('cannot be given a role', async () => {
+    const admin = await signInAdministrator();
+    const added = await call('POST', '/admin/roles/members', {
+      token: admin,
       env: REVIEW,
-      body: { email: REVIEW.REVIEW_EMAIL },
+      body: { email: REVIEW.REVIEW_EMAIL, role: ADMIN },
     });
     expect(added.status).toBe(409);
   });
@@ -619,7 +612,6 @@ describe('asking to join', () => {
     const admin = await signInAdministrator();
     await importEntries(admin, [entry('1', 'pat@example.com')]);
     const [registration] = await registrations(admin);
-    await setAccess('registered');
     const [passenger, guest] = [
       await signIn('alex@example.com'),
       await signIn('guest@example.com'),
@@ -671,29 +663,42 @@ describe('access', () => {
   const access = async (token?: string) =>
     (await call('GET', '/access', token ? { token } : {})).json<Access>();
 
-  it('starts open to everyone, signed in or not', async () => {
-    expect(await access()).toEqual({ mode: 'open', allowed: true });
-    expect(await access('ended-session')).toEqual({
-      mode: 'open',
-      allowed: true,
-    });
-  });
-
-  it('can be limited to registered attendees and administrators', async () => {
+  it('is for nobody who has not been let in', async () => {
     const admin = await signInAdministrator();
     await importEntries(admin, [entry('1', 'pat@example.com')]);
     const [pat, other] = [
       await signIn('pat@example.com'),
       await signIn('other@example.com'),
     ];
-    expect((await setAccess('closed')).status).toBe(400);
-    await setAccess('registered');
     const allowed = await Promise.all(
-      [undefined, other.token, pat.token, admin].map(
+      [undefined, 'ended-session', other.token, pat.token, admin].map(
         async (token) => (await access(token)).allowed,
       ),
     );
-    expect(allowed).toEqual([false, false, true, true]);
+    expect(allowed).toEqual([false, false, false, true, true]);
+  });
+
+  it('lists everyone who signed in as waiting, until they are answered', async () => {
+    const admin = await signInAdministrator();
+    await importEntries(admin, [entry('1', 'pat@example.com')]);
+    await signIn('pat@example.com');
+    const { token } = await signIn('new@example.com');
+    const [waiting, ...others] = await requests(admin);
+    expect(others).toEqual([]);
+    expect(waiting).toMatchObject({
+      email: 'new@example.com',
+      name: '',
+      status: 'pending',
+    });
+
+    const approved = await call(
+      'POST',
+      `/admin/access-requests/${waiting!.userId}/approve`,
+      { token: admin, body: {} },
+    );
+    expect(approved.status).toBe(204);
+    expect((await access(token)).allowed).toBe(true);
+    expect(await requests(admin)).toMatchObject([{ status: 'approved' }]);
   });
 
   it('limits groups and news on the server, but never someone in a group', async () => {
@@ -707,7 +712,7 @@ describe('access', () => {
       const response = await worker.fetch(
         new Request(`https://api.test/v1${path}`, {
           method,
-          headers: { 'X-Event-Code': 'test-event', ...headers },
+          headers,
           body: body === undefined ? null : JSON.stringify(body),
         }),
         testEnv(),
@@ -725,11 +730,12 @@ describe('access', () => {
       await signIn('other@example.com'),
     ];
     const newGroup = { group: { name: 'Series' }, member: { name: 'Chris' } };
+    await approve('other@example.com');
     const { group, token } = await (
       await attend('POST', '/groups', { 'X-Session': other.token }, newGroup)
     ).json<Membership>();
 
-    await setAccess('registered');
+    await env.DB.prepare('DELETE FROM join_requests').run();
     const entering = (headers: Record<string, string>) =>
       Promise.all(
         [
@@ -748,9 +754,6 @@ describe('access', () => {
     expect(await entering({ 'X-Session': pat.token })).toEqual([
       200, 200, 201, 201,
     ]);
-    expect(
-      await entering({ 'X-Session': pat.token, 'X-Event-Code': 'nope' }),
-    ).toEqual([401, 401, 401, 401]);
 
     // The member who joined before the change.
     const member = { Authorization: `Bearer ${token}` };
@@ -798,13 +801,12 @@ describe('administrators', () => {
       path.replace('/v1', '').replace(/:(id|userId)/g, '1'),
       { token, ...(method === 'GET' ? {} : { body: {} }) },
     );
-    // 401 is from the endpoints that take the organizer key.
-    expect([401, 403]).toContain(response.status);
+    expect(response.status).toBe(403);
   });
 
   const PERSONAL = ['/admin/access-requests', '/admin/registrations'];
 
-  it('keeps personal data from attendees, strangers and the shared key', async () => {
+  it('keeps personal data from attendees and strangers', async () => {
     const { token } = await signIn('pat@example.com');
     const status = async (path: string, as: string) =>
       (await call('GET', path, { token: as })).status;
@@ -812,51 +814,22 @@ describe('administrators', () => {
       await Promise.all(PERSONAL.map((path) => status(path, token))),
     ).toEqual([403, 403]);
     expect(
-      await Promise.all(PERSONAL.map((path) => status(path, KEY))),
+      await Promise.all(PERSONAL.map((path) => status(path, 'guess'))),
     ).toEqual([401, 401]);
     expect(
       (await importEntries(token, [entry('1', 'a@example.com')])).status,
     ).toBe(403);
   });
 
-  it('are chosen with the organizer key, not by each other', async () => {
-    const admin = await signInAdministrator();
-    const add = (token: string) =>
-      call('POST', '/admin/administrators', {
-        token,
-        body: { email: 'other@example.com' },
-      });
-    expect((await add(admin)).status).toBe(401);
-    expect(
-      (
-        await call('PUT', '/admin/access', {
-          token: admin,
-          body: { mode: 'registered' },
-        })
-      ).status,
-    ).toBe(401);
-
-    const added = await (await add(KEY)).json<Administrator>();
-    expect(await (await add(KEY)).json<Administrator>()).toEqual(added);
-    const list = await call('GET', '/admin/administrators', { token: KEY });
-    expect(
-      (await list.json<Administrator[]>()).map(({ email }) => email),
-    ).toEqual(['admin@example.com', 'other@example.com']);
-  });
-
-  it('can use the organizer endpoints until they are removed', async () => {
+  it('can use the organizer endpoints until their role is removed', async () => {
     const admin = await signInAdministrator();
     const { token } = await signIn('pat@example.com');
     const stats = async (as: string) =>
       (await call('GET', '/organizer/stats', { token: as })).status;
-    expect(await Promise.all([stats(admin), stats(KEY), stats(token)])).toEqual(
-      [200, 200, 401],
-    );
+    expect(await Promise.all([stats(admin), stats(token)])).toEqual([200, 403]);
 
-    const list = await call('GET', '/admin/administrators', { token: KEY });
-    const [{ id }] = (await list.json<Administrator[]>()) as [Administrator];
-    await call('DELETE', `/admin/administrators/${id}`, { token: KEY });
-    expect(await stats(admin)).toBe(401);
+    await env.DB.prepare('DELETE FROM role_members').run();
+    expect(await stats(admin)).toBe(403);
   });
 });
 

@@ -18,11 +18,7 @@ import type {
   StartSimulation,
 } from '@romp/shared';
 import { getAccountState } from '@/storage/accountState';
-import {
-  getState,
-  type SavedJoinRequest,
-  type Session,
-} from '@/storage/appState';
+import { type SavedJoinRequest, type Session } from '@/storage/appState';
 
 const configured: string | undefined = process.env.EXPO_PUBLIC_API_URL;
 if (!configured && !__DEV__)
@@ -49,16 +45,18 @@ export class ApiError extends Error {
 export const needsSignIn = (error: unknown) =>
   error instanceof ApiError && error.reason === 'sign-in';
 
+/** What this device believes about its account is out of date. */
+export const needsAccountCheck = (error: unknown) =>
+  needsSignIn(error) ||
+  (error instanceof ApiError && error.reason === 'pending');
+
 export const NO_CONNECTION = 'No connection. Check your signal and try again.';
 
-/** Says who this is, and that they belong at the event. */
-export const attendeeHeaders = (eventCode = getState().eventCode) => {
+/** Says who this is. */
+export const sessionHeaders = (): Record<string, string> => {
   const { token } = getAccountState();
 
-  return {
-    'X-Event-Code': eventCode,
-    ...(token ? { 'X-Session': token } : {}),
-  };
+  return token ? { 'X-Session': token } : {};
 };
 
 export const request = async <T>(
@@ -67,12 +65,10 @@ export const request = async <T>(
   {
     body,
     token,
-    eventCode,
     headers,
   }: {
     body?: unknown;
     token?: string;
-    eventCode?: string;
     headers?: Record<string, string>;
   } = {},
 ): Promise<T> => {
@@ -87,7 +83,7 @@ export const request = async <T>(
       signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',
-        ...attendeeHeaders(eventCode),
+        ...sessionHeaders(),
         ...headers,
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
@@ -119,8 +115,6 @@ const nearby = (groupId: string) =>
   `/nearby/${encodeURIComponent(groupId)}/requests`;
 
 export const api = {
-  checkEventCode: (eventCode: string) =>
-    request<PublishedGroup[]>('GET', '/event/groups', { eventCode }),
   publishedGroups: () => request<PublishedGroup[]>('GET', '/event/groups'),
   flagGroup: (groupId: string, reporter: string) =>
     request<undefined>(
@@ -154,10 +148,9 @@ export const api = {
     request<Membership>('POST', '/groups', {
       body: { group: details, member },
     }),
-  joinGroup: (code: string, member: MemberDetails, eventCode: string) =>
+  joinGroup: (code: string, member: MemberDetails) =>
     request<Membership>('POST', `/groups/${encodeURIComponent(code)}/members`, {
       body: member,
-      eventCode,
     }),
   updateGroup: (session: Session, changes: GroupUpdate) =>
     request<GroupState>('PATCH', group(session), {

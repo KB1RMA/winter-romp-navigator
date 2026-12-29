@@ -21,8 +21,6 @@ export default defineConfig({
         bindings: {
           SIMULATION: 'on',
           REAL_EVENT_VARS: readConfig({ config: './wrangler.jsonc' }).vars,
-          EVENT_CODE: 'test-event',
-          ADMIN_TOKEN: 'test-organizer',
           AUTH_SECRET: 'test-secret-that-is-long-enough-to-use',
           APNS_KEY: apple.privateKey,
           APNS_KEY_ID: 'TESTKEY123',

@@ -57,7 +57,7 @@ const ReportSection = ({
   now: number;
 }) => {
   const { photoUri } = useReports();
-  const { key } = useOrganizer();
+  const { token, can } = useOrganizer();
   const { id, note, photo, mine, flagged } = report;
   const uri = photo ? photoUri(id) : null;
   const status = statusOf(report);
@@ -120,7 +120,7 @@ const ReportSection = ({
           }}
         />
       )}
-      {key && !mine ? (
+      {token && can('moderate') && !mine ? (
         <ActionRow
           label="Remove for everyone"
           danger
@@ -129,7 +129,7 @@ const ReportSection = ({
               'Remove this report?',
               'It is deleted for everyone, along with its photo.',
               'Remove',
-              () => reportActions.removeAny(key, id),
+              () => reportActions.removeAny(token, id),
             );
           }}
         />

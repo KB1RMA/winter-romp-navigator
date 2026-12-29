@@ -15,7 +15,7 @@ import { accountActions } from '@/actions/accountActions';
 import { groupActions } from '@/actions/groupActions';
 import { clearOldPosition } from '@/actions/locationActions';
 import { applyLive } from '@/model/liveGroup';
-import { ApiError, api, needsSignIn } from '@/services/api';
+import { api, needsAccountCheck } from '@/services/api';
 import { connectToGroup } from '@/services/groupSocket';
 import { forgetGroup } from '@/services/location';
 import { LiveContext } from './liveContext';
@@ -30,9 +30,8 @@ const SIMULATED_MEMBERS_POLL_MS = 5_000;
 
 /** Everything that arrives from the server while the app is open. */
 export const LiveProvider = ({ children }: { children: ReactNode }) => {
-  const { session, eventCode, joinRequest, hiddenGroups, positionToClear } =
-    useAppState();
-  const { signedIn } = useAccount();
+  const { session, joinRequest, hiddenGroups, positionToClear } = useAppState();
+  const { signedIn, allowed } = useAccount();
   const waiting = joinRequest?.status === 'pending';
   const foreground = useForeground();
   const [group, setGroup] = useState<GroupState | null>(null);
@@ -61,25 +60,23 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
   }, [session, foreground]);
 
   const refresh = useCallback(async () => {
-    if (!eventCode || !signedIn) return;
+    if (!allowed) return;
     const [groups, news] = await Promise.all([
       api.publishedGroups(),
       api.announcements(),
     ]);
     setPublishedGroups(groups);
     setAnnouncements(news);
-  }, [eventCode, signedIn]);
+  }, [allowed]);
 
   useEffect(() => {
-    if (!eventCode || !signedIn || !foreground) return undefined;
+    if (!allowed || !foreground) return undefined;
 
     const poll = () => {
       refresh().catch((error: unknown) => {
-        // The organizers changed the code, so ask for the new one.
-        if (error instanceof ApiError && error.status === 401)
-          groupActions.setEventCode('').catch(console.warn);
-        // The sign-in ended. Asking about the account notices, and forgets it.
-        if (needsSignIn(error)) accountActions.refresh().catch(console.log);
+        // The sign-in or approval ended. Asking about the account notices.
+        if (needsAccountCheck(error))
+          accountActions.refresh().catch(console.log);
         // Anything else is likely no signal: keep showing the last known data.
       });
     };
@@ -90,10 +87,10 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
     return () => {
       clearInterval(timer);
     };
-  }, [eventCode, signedIn, foreground, refresh]);
+  }, [allowed, foreground, refresh]);
 
   useEffect(() => {
-    if (!waiting || !eventCode || !foreground) return undefined;
+    if (!waiting || !allowed || !foreground) return undefined;
 
     const check = () => {
       groupActions.checkRequest().catch(() => {
@@ -107,7 +104,7 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
     return () => {
       clearInterval(timer);
     };
-  }, [waiting, eventCode, foreground]);
+  }, [waiting, allowed, foreground]);
 
   // Sharing stopped without a signal, so the group may still show where this device was.
   useEffect(() => {

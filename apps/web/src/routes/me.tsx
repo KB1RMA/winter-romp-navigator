@@ -1,15 +1,7 @@
 import type { Account } from '@romp/shared';
 import { createFileRoute } from '@tanstack/react-router';
-import { useState } from 'react';
 import { call } from '../api';
-import {
-  EventCodeForm,
-  Failure,
-  Panel,
-  Problem,
-  Waiting,
-} from '../components/ui';
-import { eventCode } from '../stored';
+import { Failure, Panel, Problem, Waiting } from '../components/ui';
 import { useAccount } from '../useAccount';
 import { useAction } from '../useResource';
 
@@ -63,7 +55,6 @@ const Ask = ({ account, onSent }: { account: Account; onSent: () => void }) => {
 
 const Me = () => {
   const { data: account, error, reload } = useAccount();
-  const [saved, setSaved] = useState(() => eventCode() !== '');
 
   return (
     <Panel title="Account">
@@ -85,29 +76,16 @@ const Me = () => {
               {`${String(registration.year)}: ${registration.name}, ${registration.vehicle}, party of ${String(registration.partySize)}`}
             </p>
           ))}
-          {account.registrations.length === 0 ? (
-            <Ask account={account} onSent={reload} />
-          ) : null}
+          {account.access.allowed ? null : (
+            <>
+              <p>Your account is waiting for the organizers&apos; approval.</p>
+              <Ask account={account} onSent={reload} />
+            </>
+          )}
           <a href="/account" role="button">
             Sign out or delete account
           </a>
         </>
-      )}
-      {saved ? (
-        <button
-          type="button"
-          onClick={() => {
-            setSaved(false);
-          }}
-        >
-          Change event code
-        </button>
-      ) : (
-        <EventCodeForm
-          onSaved={() => {
-            setSaved(true);
-          }}
-        />
       )}
     </Panel>
   );

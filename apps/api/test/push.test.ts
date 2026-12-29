@@ -11,7 +11,7 @@ import {
 } from 'vitest';
 import { authenticate } from '../src/accounts/sessions';
 import { deliver, type PushJob, saveDevice } from '../src/push';
-import { signedInDatabase } from './session';
+import { administratorSession, signedInDatabase } from './session';
 
 const testEnv = env as typeof env & {
   TEST_APPLE_PUBLIC_KEY: string;
@@ -118,9 +118,11 @@ const verifyJwt = async (
 };
 
 let session = '';
+let organizerToken = '';
 let sessionId = '';
 beforeAll(async () => {
   session = await signedInDatabase();
+  organizerToken = await administratorSession();
   sessionId = (await authenticate(env, session))!.session;
 });
 beforeEach(async () => {
@@ -136,9 +138,8 @@ describe('push', () => {
         new Request(`https://api.test/v1${path}`, {
           method: 'POST',
           headers: {
-            'X-Event-Code': 'test-event',
             'X-Session': session,
-            Authorization: 'Bearer test-organizer',
+            Authorization: `Bearer ${organizerToken}`,
           },
           body: JSON.stringify(body),
         }),

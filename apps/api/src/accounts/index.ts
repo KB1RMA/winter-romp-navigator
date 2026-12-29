@@ -1,27 +1,21 @@
 import {
-  type Access,
-  AccessSetting,
-  AddAdministrator,
-  type Administrator,
   ApproveAccess,
   AskForAccess,
   GiveRole,
   ImportRegistrations,
   PushDevice,
+  type Access,
   type Roles,
   type SignInOptions,
 } from '@romp/shared';
 import { Hono } from 'hono';
 import { saveDevice } from '../push';
 import {
-  accessMode,
   accessRequests,
   accountOf,
   answerRequest,
   askForAccess,
   notifyAdministrators,
-  requestOf,
-  setAccessMode,
 } from './access';
 import { isReviewAddress } from './codes';
 import { eventYear } from './event-year';
@@ -29,7 +23,6 @@ import {
   type AccountsApp,
   currentUser,
   fail,
-  organizerKey,
   parseBody,
   permitted,
   signedIn,
@@ -56,10 +49,10 @@ accounts.get('/sign-in/options', (c) =>
 // A session that ended gets the same answer as none, never an error: see docs/accounts.md > No signal.
 accounts.get('/access', async (c) => {
   const user = await currentUser(c);
-  if (user) return c.json<Access>((await accountOf(c.env.DB, user)).access);
-  const mode = await accessMode(c.env.DB);
 
-  return c.json<Access>({ mode, allowed: mode === 'open' });
+  return c.json<Access>(
+    user ? (await accountOf(c.env.DB, user)).access : { allowed: false },
+  );
 });
 
 accounts.get('/account', signedIn, async (c) =>
@@ -101,7 +94,7 @@ accounts.get(
   '/admin/access-requests',
   signedIn,
   permitted('people'),
-  async (c) => c.json(await accessRequests(c.env.DB)),
+  async (c) => c.json(await accessRequests(c.env)),
 );
 
 accounts.post(
@@ -111,14 +104,13 @@ accounts.post(
   async (c) => {
     const userId = c.req.param('userId');
     const { registrationId } = await parseBody(c, ApproveAccess);
-    if (!(await requestOf(c.env.DB, userId, eventYear())))
-      throw fail(404, 'Request not found');
     if (
       registrationId !== undefined &&
       !(await link(c.env.DB, userId, registrationId, eventYear()))
     )
       throw fail(404, 'Registration not found');
-    await answerRequest(c.env.DB, userId, 'approved');
+    if (!(await answerRequest(c.env.DB, userId, 'approved')))
+      throw fail(404, 'Person not found');
 
     return c.body(null, 204);
   },
@@ -130,7 +122,7 @@ accounts.post(
   permitted('people'),
   async (c) => {
     if (!(await answerRequest(c.env.DB, c.req.param('userId'), 'declined')))
-      throw fail(404, 'Request not found');
+      throw fail(404, 'Person not found');
 
     return c.body(null, 204);
   },
@@ -231,48 +223,3 @@ accounts.delete(
     return c.body(null, 204);
   },
 );
-
-// The organizer key
-accounts.get('/admin/administrators', organizerKey, async (c) => {
-  const { results } = await c.env.DB.prepare(
-    'SELECT id, email, added_at AS addedAt FROM role_members WHERE role_id = ? ORDER BY email',
-  )
-    .bind(ADMIN)
-    .all<Administrator>();
-
-  return c.json(results);
-});
-
-accounts.post('/admin/administrators', organizerKey, async (c) => {
-  const { email } = await parseBody(c, AddAdministrator);
-  // Its code never changes, and is written down in the stores' review notes.
-  if (isReviewAddress(c.env, email))
-    throw fail(409, 'The address for app review cannot be an administrator');
-  const added = await addRole(c.env.DB, email, ADMIN);
-
-  return c.json(
-    added && { id: added.id, email: added.email, addedAt: added.addedAt },
-    201,
-  );
-});
-
-accounts.delete('/admin/administrators/:id', organizerKey, async (c) => {
-  const id = Number(c.req.param('id'));
-  await c.env.DB.batch([
-    c.env.DB.prepare(
-      'DELETE FROM administrators WHERE email IN (SELECT email FROM role_members WHERE id = ? AND role_id = ?)',
-    ).bind(id, ADMIN),
-    c.env.DB.prepare(
-      'DELETE FROM role_members WHERE id = ? AND role_id = ?',
-    ).bind(id, ADMIN),
-  ]);
-
-  return c.body(null, 204);
-});
-
-accounts.put('/admin/access', organizerKey, async (c) => {
-  const { mode } = await parseBody(c, AccessSetting);
-  await setAccessMode(c.env.DB, mode);
-
-  return c.json({ mode });
-});

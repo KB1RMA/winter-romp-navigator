@@ -2,7 +2,7 @@
 
 What to enter in Play Console for No Whining, and what is left to do. Google's rules were checked on December 24, 2026; Play Console is the authority if it disagrees.
 
-The [App Store guide](app-store.md) has what both stores share: asking the organizer for permission, the description, the demo codes and how to keep them alive, the demo video, and deploying the production server. Its rule applies here too: **never commit event codes, group codes, keys, email addresses or names.**
+The [App Store guide](app-store.md) has what both stores share: asking the organizer for permission, the description, the demo codes and how to keep them alive, the demo video, and deploying the production server. Its rule applies here too: **never commit group codes, keys, email addresses or names.**
 
 ## Start early
 
@@ -53,7 +53,7 @@ The icon and feature graphic are ready: [play-icon.png](store/play-icon.png) and
 
 **App access instructions:**
 
-> The trail map works without an account. For the rest, sign in: News tab > the person at the top right > Sign in, enter `<review address>`, tap "Email me a code", and type `<review code>`. No email is sent to this address; that code always works for it. Then enter event code `<event code>` on the Group or News tab, then join group `<group code>` on the Group tab, or start your own group there. To try the driving view anywhere: on the Map tab, tap the layers button, then "Map settings", and turn on "Demo mode" under Developer. Go back, tap a trail, then "Practice". To report or block: open a report on the map. To report a group name: Group tab > "Groups on the map" > "Report and hide".
+> Sign in: News tab > the person at the top right > Sign in, enter `<review address>`, tap "Email me a code", and type `<review code>`. No email is sent to this address; that code always works for it. Then join group `<group code>` on the Group tab, or start your own group there. To try the driving view anywhere: on the Map tab, tap the layers button, then "Map settings", and turn on "Demo mode" under Developer. Go back, tap a trail, then "Practice". To report or block: open a report on the map. To report a group name: Group tab > "Groups on the map" > "Report and hide".
 
 Google requires these details to work at any time, and reviews again for new releases. A group is deleted about 5 days after it starts, so put a fresh group code here before every submission and [keep the demo alive](app-store.md#keep-the-demo-alive).
 
