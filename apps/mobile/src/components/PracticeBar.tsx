@@ -1,6 +1,6 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Icon } from '@/components/Icon';
 import { colors, SIMULATED_COLOR } from '@/components/ui';
 import type { useDrive } from '@/hooks/useDrive';
 
@@ -63,10 +63,10 @@ export const PracticeBar = ({
             </Text>
           ) : null}
         </View>
-        <Ionicons
-          name={open ? 'chevron-up' : 'chevron-down'}
+        <Icon
+          name={open ? 'chevronUp' : 'chevronDown'}
           size={24}
-          color={colors.card}
+          color={colors.onFill}
         />
       </Pressable>
       {open ? (
@@ -100,8 +100,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 10,
   },
-  title: { fontSize: 17, fontWeight: '800', color: colors.card },
-  detail: { fontSize: 15, fontWeight: '600', color: colors.card },
+  title: { fontSize: 17, fontWeight: '800', color: colors.onFill },
+  detail: { fontSize: 15, fontWeight: '600', color: colors.onFill },
   actions: { flexDirection: 'row', gap: 8, marginBottom: 10 },
   action: {
     flex: 1,
@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.card,
+    backgroundColor: colors.onFill,
   },
   actionLabel: { fontSize: 15, fontWeight: '700', color: SIMULATED_COLOR },
 });

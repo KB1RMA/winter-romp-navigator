@@ -3,8 +3,8 @@ import {
   AskToJoin,
   CODE_PATTERN,
   CreateGroup,
+  JoinGroup,
   GroupUpdate,
-  MemberDetails,
   NearbyFix,
   NewAnnouncement,
   Position,
@@ -148,7 +148,7 @@ app.post('/groups', attendee, async (c) => {
 });
 
 app.post('/groups/:code/members', attendee, async (c) => {
-  const details = await parseBody(c, MemberDetails);
+  const details = await parseBody(c, JoinGroup);
   requireAllowedText(details.name, details.truck);
   const membership = await room(c).join(details);
   if (membership) return c.json(membership, 201);
@@ -271,62 +271,108 @@ app.get('/groups/:code/live', (c) => {
 });
 
 // Organizers
-app.get('/organizer/stats', organizer, async (c) =>
+app.get('/organizer/stats', organizer('moderate'), async (c) =>
   c.json(await hub(c).stats()),
 );
 
-app.get('/organizer/groups/flagged', organizer, async (c) =>
+app.get('/organizer/groups', organizer('moderate'), async (c) =>
+  c.json(await hub(c).allGroups()),
+);
+
+app.get('/organizer/groups/flagged', organizer('moderate'), async (c) =>
   c.json(await hub(c).flaggedGroups()),
 );
 
-app.post('/organizer/groups/:id/keep', organizer, async (c) => {
+app.post('/organizer/groups/:id/keep', organizer('moderate'), async (c) => {
   if (!(await hub(c).keep(c.req.param('id'))))
     throw fail(404, 'Group not found');
 
   return c.body(null, 204);
 });
 
-app.delete('/organizer/groups/:id', organizer, async (c) => {
+app.delete('/organizer/groups/:id', organizer('moderate'), async (c) => {
   if (!(await hub(c).hide(c.req.param('id'))))
     throw fail(404, 'Group not found');
 
   return c.body(null, 204);
 });
 
-app.get('/organizer/simulation', organizer, simulator, async (c) =>
+app.get('/organizer/simulation', organizer('simulate'), simulator, async (c) =>
   c.json(await hub(c).simulationStatus()),
 );
 
-app.put('/organizer/simulation', organizer, simulator, async (c) => {
-  const { groups, minutes, routes, groupCode } = await parseBody(
-    c,
-    StartSimulation,
-  );
-  const group = groupCode
-    ? await c.env.GROUP_ROOM.getByName(groupCode).state()
-    : null;
-  if (groupCode && !group) throw fail(404, 'Group not found');
-  const startedAt = Date.now();
+app.put(
+  '/organizer/simulation',
+  organizer('simulate'),
+  simulator,
+  async (c) => {
+    const { groups, minutes, routes, groupCode } = await parseBody(
+      c,
+      StartSimulation,
+    );
+    const group = groupCode
+      ? await c.env.GROUP_ROOM.getByName(groupCode).state()
+      : null;
+    if (groupCode && !group) throw fail(404, 'Group not found');
+    const startedAt = Date.now();
 
-  return c.json(
-    await hub(c).startSimulation({
-      groups,
-      routes,
-      groupId: group?.id ?? null,
-      startedAt,
-      endsAt: startedAt + minutes * 60_000,
-    }),
-    201,
-  );
+    return c.json(
+      await hub(c).startSimulation({
+        groups,
+        routes,
+        groupId: group?.id ?? null,
+        startedAt,
+        endsAt: startedAt + minutes * 60_000,
+      }),
+      201,
+    );
+  },
+);
+
+app.delete(
+  '/organizer/simulation',
+  organizer('simulate'),
+  simulator,
+  async (c) => {
+    await hub(c).stopSimulation();
+
+    return c.body(null, 204);
+  },
+);
+
+app.get('/organizer/announcements', organizer('announce'), async (c) => {
+  const { results } = await c.env.DB.prepare(
+    'SELECT id, title, body, created_at AS createdAt FROM announcements ORDER BY id DESC',
+  ).all<Announcement>();
+
+  return c.json(results);
 });
 
-app.delete('/organizer/simulation', organizer, simulator, async (c) => {
-  await hub(c).stopSimulation();
+// Changing or deleting one cannot recall a notification that already went out.
+app.put('/organizer/announcements/:id', organizer('announce'), async (c) => {
+  const { title, body } = await parseBody(c, NewAnnouncement);
+  const announcement = await c.env.DB.prepare(
+    'UPDATE announcements SET title = ?, body = ? WHERE id = ? RETURNING id, title, body, created_at AS createdAt',
+  )
+    .bind(title, body, Number(c.req.param('id')))
+    .first<Announcement>();
+  if (!announcement) throw fail(404, 'Announcement not found');
+
+  return c.json(announcement);
+});
+
+app.delete('/organizer/announcements/:id', organizer('announce'), async (c) => {
+  const { meta } = await c.env.DB.prepare(
+    'DELETE FROM announcements WHERE id = ?',
+  )
+    .bind(Number(c.req.param('id')))
+    .run();
+  if (!meta.changes) throw fail(404, 'Announcement not found');
 
   return c.body(null, 204);
 });
 
-app.post('/organizer/announcements', organizer, async (c) => {
+app.post('/organizer/announcements', organizer('announce'), async (c) => {
   const { title, body } = await parseBody(c, NewAnnouncement);
   const announcement = await c.env.DB.prepare(
     'INSERT INTO announcements (title, body, created_at) VALUES (?, ?, ?) RETURNING id, title, body, created_at AS createdAt',

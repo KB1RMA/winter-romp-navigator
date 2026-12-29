@@ -119,7 +119,7 @@ export default function ReliefScreen() {
               }}
             />
             <RoundButton
-              icon="trending-up"
+              icon="hills"
               label="Change how tall the hills are drawn"
               onPress={() => {
                 changeLayers({ hillScale: nextHillScale(hillScale) }).catch(

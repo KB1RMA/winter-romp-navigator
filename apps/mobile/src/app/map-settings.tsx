@@ -1,3 +1,4 @@
+import { RNHostView } from '@expo/ui';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -52,7 +53,7 @@ const photoNote = `Photo years, in feet of ground per dot (smaller is sharper): 
 /** Everything about the maps that is set once. What changes while looking at a map is in the layer picker. */
 export default function MapSettingsScreen() {
   const { layers, wrongWayAlert, speedStats, demoMode } = useAppState();
-  const { landscape } = useLayout();
+  const { tablet, landscape } = useLayout();
   const { left } = useSafeAreaInsets();
   const style = resolveTrailStyle(layers.trailStyle);
   const quick = quickStyleOf(style) ?? 'custom';
@@ -70,20 +71,32 @@ export default function MapSettingsScreen() {
   );
 
   return (
-    <View style={[styles.screen, landscape && styles.sideways]}>
-      {/* Beside or above the choices, so it stays in sight while they change. */}
-      <ScrollView
-        style={landscape ? styles.beside : styles.above}
-        // The header is see-through on iOS, so the preview must start below it.
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={[
-          styles.preview,
-          landscape && { paddingLeft: left + 12 },
-        ]}
-      >
-        <TrailStylePreview style={style} />
-      </ScrollView>
+    <View style={[styles.screen, tablet && landscape && styles.sideways]}>
+      {/* A tablet has room to keep it in sight, beside or above the choices. */}
+      {tablet ? (
+        <ScrollView
+          style={landscape ? styles.beside : styles.above}
+          // The header is see-through on iOS, so the preview must start below it.
+          contentInsetAdjustmentBehavior="automatic"
+          contentContainerStyle={[
+            styles.preview,
+            landscape && { paddingLeft: left + 12 },
+          ]}
+        >
+          <TrailStylePreview style={style} />
+        </ScrollView>
+      ) : null}
       <Form>
+        {/* On a phone it would crowd out the settings, so it scrolls away with them. */}
+        {tablet ? null : (
+          <Section>
+            <RNHostView matchContents={{ vertical: true }}>
+              <View>
+                <TrailStylePreview style={style} />
+              </View>
+            </RNHostView>
+          </Section>
+        )}
         <Section title="Quick style">
           <PickerRow<string>
             label="Style"

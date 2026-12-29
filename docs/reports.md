@@ -8,6 +8,7 @@ An obstacle is a place on the bundled map, or a spot someone added.
 
 - **The server has no map.** It knows a map place only by its id. The app adds the name and position, so the private map stays out of the database.
 - Places to park, eat or sleep are left out by the words in their names (`model/obstacles.ts`), unless someone reports on one.
+- Every named place on the map is a point of interest (`model/pointsOfInterest.ts`) with its own page, `/poi/<id>`, where even a parking area can be reported on. Its reports and photos are listed there and not as the trail's own conditions. Added spots are part of the trail.
 - An added spot starts without a name, because nobody should type while driving. The app calls it "Spot on" and the trail. Whoever added it can name it later. If they don't, the next person who reports there can.
 - To keep one place from becoming two, the app offers obstacles within 250 m and assumes one within 60 m. The server also joins added spots less than 20 m apart, for people who had no signal and could not see each other's.
 

@@ -24,6 +24,7 @@ import {
   blockedReports,
   confirmReport,
   deleteReport,
+  everyReport,
   feedVersion,
   flaggedReports,
   flagReport,
@@ -192,20 +193,28 @@ reports.put('/reports/:id/block', attendee, reporter, async (c) => {
 });
 
 // Organizers
-reports.get('/organizer/reports', organizer, async (c) =>
+reports.get('/organizer/reports', organizer('moderate'), async (c) =>
   c.json(await flaggedReports(c.env.DB)),
 );
 
-reports.get('/organizer/reports/:id/photo', organizer, async (c) =>
+reports.get('/organizer/reports/all', organizer('moderate'), async (c) =>
+  c.json(await everyReport(c.env.DB)),
+);
+
+reports.get('/organizer/reports/:id/photo', organizer('moderate'), async (c) =>
   sendPhoto(c, (await findReport(c)).id),
 );
 
-reports.post('/organizer/reports/:id/keep', organizer, async (c) => {
-  await keepReport(c.env.DB, (await findReport(c)).id);
+reports.post(
+  '/organizer/reports/:id/keep',
+  organizer('moderate'),
+  async (c) => {
+    await keepReport(c.env.DB, (await findReport(c)).id);
 
-  return c.body(null, 204);
-});
+    return c.body(null, 204);
+  },
+);
 
-reports.delete('/organizer/reports/:id', organizer, async (c) =>
+reports.delete('/organizer/reports/:id', organizer('moderate'), async (c) =>
   remove(c, await findReport(c)),
 );

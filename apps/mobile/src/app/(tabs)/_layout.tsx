@@ -8,7 +8,7 @@ export default function TabLayout() {
 
   return (
     <NativeTabs
-      tintColor={colors.forest}
+      tintColor={colors.accent}
       minimizeBehavior="never"
       // Android otherwise names only the chosen tab when there are this many.
       labelVisibilityMode="labeled"

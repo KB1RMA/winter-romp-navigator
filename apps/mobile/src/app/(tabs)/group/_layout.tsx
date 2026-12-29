@@ -3,7 +3,7 @@ import { colors } from '@/components/ui';
 
 export default function GroupLayout() {
   return (
-    <Stack screenOptions={{ headerTintColor: colors.forest }}>
+    <Stack screenOptions={{ headerTintColor: colors.accent }}>
       <Stack.Screen name="index" options={{ title: 'Group' }} />
       <Stack.Screen name="nearby" options={{ title: 'Groups nearby' }} />
       <Stack.Screen name="ask" options={{ title: 'Ask to join' }} />

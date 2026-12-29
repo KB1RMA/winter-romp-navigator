@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
@@ -21,6 +20,7 @@ import {
   type RememberedSpot,
   ReportButton,
 } from '@/components/DriveReport';
+import { Icon } from '@/components/Icon';
 import { KeepScreenOn } from '@/components/KeepScreenOn';
 import { LayerPicker } from '@/components/LayerPicker';
 import { PracticeBar } from '@/components/PracticeBar';
@@ -29,7 +29,13 @@ import { useMapMarks } from '@/components/mapMarks';
 import { ReliefDrive } from '@/components/ReliefDrive';
 import { RoundButton } from '@/components/RoundButton';
 import { SimulationBanner } from '@/components/SimulationBanner';
-import { Button, colors, showError } from '@/components/ui';
+import {
+  Button,
+  colors,
+  pressedStyle,
+  ripple,
+  showError,
+} from '@/components/ui';
 import { useLocked } from '@/hooks/useAccount';
 import { useAppState } from '@/hooks/useAppState';
 import { useBackCloses } from '@/hooks/useBackCloses';
@@ -234,17 +240,18 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
         {view.moved ? (
           <Pressable
             accessibilityRole="button"
+            android_ripple={ripple}
             style={({ pressed }) => [
               styles.back,
               {
                 bottom: (landscape ? insets.bottom : 0) + 12,
                 minHeight: tablet ? 84 : 68,
               },
-              pressed && { opacity: 0.7 },
+              pressed && pressedStyle,
             ]}
             onPress={view.restore}
           >
-            <Ionicons name="navigate" size={28} color={colors.card} />
+            <Icon name="navigate" size={28} color={colors.onFill} />
             <Text
               maxFontSizeMultiplier={1.3}
               style={[styles.backLabel, { fontSize: tablet ? 26 : 20 }]}
@@ -278,7 +285,7 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
             }}
           />
           <RoundButton
-            icon={view.mode === 'area' ? 'navigate' : 'scan'}
+            icon={view.mode === 'area' ? 'navigate' : 'area'}
             label={
               view.mode === 'area'
                 ? 'Follow my truck'
@@ -360,7 +367,7 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
 };
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.forest },
+  screen: { flex: 1, backgroundColor: colors.driveFrame },
   top: { position: 'absolute', left: 10, flexDirection: 'row', gap: 10 },
   back: {
     position: 'absolute',
@@ -371,10 +378,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
     borderRadius: 42,
     borderWidth: 3,
-    borderColor: colors.card,
+    overflow: 'hidden',
+    borderColor: colors.onFill,
     backgroundColor: colors.forest,
   },
-  backLabel: { fontWeight: '800', color: colors.card },
+  backLabel: { fontWeight: '800', color: colors.onFill },
   report: {
     position: 'absolute',
     top: 10,

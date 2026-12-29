@@ -1,6 +1,6 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, Text, View } from 'react-native';
 import { ElevationChart } from '@/components/ElevationChart';
+import { Icon } from '@/components/Icon';
 import { colors } from '@/components/ui';
 import { useDriveLayout } from '@/hooks/useDriveLayout';
 import {
@@ -22,9 +22,9 @@ import { trailNetwork } from '@/model/trailNetwork';
 
 const tones: Record<Tone, string> = {
   normal: colors.text,
-  good: '#1B6E30',
-  caution: '#A33B00',
-  danger: colors.danger,
+  good: colors.good,
+  caution: colors.caution,
+  danger: colors.dangerText,
 };
 
 /** Degrees to turn an arrow that points up. */
@@ -62,7 +62,8 @@ const Note = ({
     style={{
       fontSize: size,
       fontWeight: '700',
-      color: onRed ? colors.card : tones[line.tone],
+      color: onRed ? colors.onFill : tones[line.tone],
+      fontVariant: ['tabular-nums'],
     }}
   >
     {line.text}
@@ -131,7 +132,7 @@ export const NowCard = ({
           minHeight:
             32 + sizes.label * 1.2 + sizes.title * 1.2 + sizes.line * 2.6,
         },
-        !known && { backgroundColor: '#FFF3BF' },
+        !known && { backgroundColor: colors.unknown },
         wrongWay && { backgroundColor: colors.danger },
         // Upright, a tablet has room beside the words.
         !landscape && { flexDirection: 'row', alignItems: 'center', gap: 20 },
@@ -139,17 +140,17 @@ export const NowCard = ({
     >
       <View style={[styles.words, !landscape && { flex: 1 }]}>
         <View style={styles.label}>
-          <Ionicons
+          <Icon
             name="navigate"
             size={sizes.label}
-            color={wrongWay ? colors.card : colors.orange}
+            color={wrongWay ? colors.onFill : colors.orange}
           />
           <Text
             maxFontSizeMultiplier={1.2}
             style={{
               fontSize: sizes.label,
               fontWeight: '700',
-              color: wrongWay ? colors.card : colors.muted,
+              color: wrongWay ? colors.onFill : colors.muted,
             }}
           >
             {problem || away ? 'Your position' : labelPlace(where)}
@@ -162,7 +163,7 @@ export const NowCard = ({
           style={{
             fontSize: sizes.title,
             fontWeight: '800',
-            color: wrongWay ? colors.card : colors.text,
+            color: wrongWay ? colors.onFill : colors.text,
           }}
         >
           {problem
@@ -178,7 +179,7 @@ export const NowCard = ({
             style={{
               fontSize: sizes.line,
               fontWeight: '600',
-              color: wrongWay ? colors.card : '#3B3F37',
+              color: wrongWay ? colors.onFill : colors.detail,
             }}
           >
             {problem ?? place.detail}
@@ -224,10 +225,10 @@ const TurnRow = ({ turn }: { turn: Turn }) => {
             : { transform: [{ rotate: `${String(turns[turn.side])}deg` }] }
         }
       >
-        <Ionicons
-          name={blocked ? 'remove-circle' : 'arrow-up'}
+        <Icon
+          name={blocked ? 'noEntry' : 'arrowUp'}
           size={sizes.icon}
-          color={blocked ? colors.danger : colors.text}
+          color={blocked ? colors.dangerText : colors.text}
         />
       </View>
       <View style={{ flex: 1 }}>
@@ -330,7 +331,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     backgroundColor: '#1864AB',
   },
-  signText: { fontWeight: '800', color: colors.card },
+  signText: { fontWeight: '800', color: colors.onFill },
   turns: { padding: 6, gap: 2 },
   turn: {
     flexDirection: 'row',
@@ -341,7 +342,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 10,
   },
-  stays: { backgroundColor: '#E3EEF9' },
+  stays: { backgroundColor: colors.stays },
   about: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 },
   after: {
     fontWeight: '600',

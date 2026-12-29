@@ -1,8 +1,8 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { changeLayers } from '@/actions/mapActions';
-import { colors, showError } from '@/components/ui';
+import { Icon, type IconName } from '@/components/Icon';
+import { colors, pressedStyle, ripple, showError } from '@/components/ui';
 import { useAppState } from '@/hooks/useAppState';
 import {
   type MapLayers,
@@ -19,7 +19,7 @@ const Choice = ({
   onPress,
 }: {
   label: string;
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   selected: boolean;
   role: 'radio' | 'switch';
   onPress: () => void;
@@ -29,14 +29,19 @@ const Choice = ({
     accessibilityLabel={label}
     accessibilityState={{ checked: selected }}
     onPress={onPress}
-    style={[styles.choice, selected && { backgroundColor: colors.forest }]}
+    android_ripple={ripple}
+    style={({ pressed }) => [
+      styles.choice,
+      selected && { backgroundColor: colors.forest },
+      pressed && pressedStyle,
+    ]}
   >
-    <Ionicons
+    <Icon
       name={icon}
       size={22}
-      color={selected ? colors.card : colors.forest}
+      color={selected ? colors.onFill : colors.accent}
     />
-    <Text style={[styles.label, selected && { color: colors.card }]}>
+    <Text style={[styles.label, selected && { color: colors.onFill }]}>
       {label}
     </Text>
   </Pressable>
@@ -65,11 +70,16 @@ const PhotoYears = ({ selected }: { selected: PhotoYear }) => (
           onPress={() => {
             changeLayers({ photoYear: year }).catch(showError);
           }}
-          style={[styles.pill, checked && { backgroundColor: colors.orange }]}
+          android_ripple={ripple}
+          style={({ pressed }) => [
+            styles.pill,
+            checked && { backgroundColor: colors.orange },
+            pressed && pressedStyle,
+          ]}
         >
           <Text
             maxFontSizeMultiplier={1.2}
-            style={[styles.label, checked && { color: colors.card }]}
+            style={[styles.label, checked && { color: colors.onFill }]}
           >
             {year}
           </Text>
@@ -119,14 +129,14 @@ export const LayerPicker = ({ view }: Props) => {
       <View style={styles.row}>
         <Choice
           label="Terrain"
-          icon="triangle"
+          icon="terrain"
           role="radio"
           selected={ground === 'terrain'}
           onPress={change({ ground: 'terrain' })}
         />
         <Choice
           label="Photo"
-          icon="image"
+          icon="photo"
           role="radio"
           selected={ground === 'photo'}
           onPress={change({ ground: 'photo' })}
@@ -138,14 +148,14 @@ export const LayerPicker = ({ view }: Props) => {
       <View style={styles.row}>
         <Choice
           label="Trails"
-          icon="git-branch"
+          icon="trails"
           role="switch"
           selected={trails}
           onPress={change({ trails: !trails })}
         />
         <Choice
           label="Contours"
-          icon="reorder-four"
+          icon="contours"
           role="switch"
           selected={contours}
           onPress={change({ contours: !contours })}
@@ -163,9 +173,10 @@ export const LayerPicker = ({ view }: Props) => {
         onPress={() => {
           router.push('/map-settings');
         }}
-        style={styles.more}
+        android_ripple={ripple}
+        style={({ pressed }) => [styles.more, pressed && pressedStyle]}
       >
-        <Ionicons name="settings" size={22} color={colors.forest} />
+        <Icon name="settings" size={22} color={colors.accent} />
         <Text style={styles.label}>Map settings</Text>
       </Pressable>
     </View>
@@ -186,6 +197,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1.5,
     borderColor: colors.line,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
@@ -195,6 +207,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1.5,
     borderColor: colors.line,
+    overflow: 'hidden',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -209,6 +222,7 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     borderWidth: 1.5,
     borderColor: colors.orange,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
   },

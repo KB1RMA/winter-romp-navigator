@@ -188,11 +188,22 @@ Expected causes are another address, a typo, a passenger, or a sponsored driver.
 
 **Push is the first way to notify, and email is the backup.** Push reaches an administrator who signed in on a phone with notifications on. If no administrator has one, each gets an email. Neither says who asked. Requests wait in the list either way.
 
-## Administrators
+## Roles
 
-The holder of the organizer key adds administrators by email address. They become one when they sign in with it, so nobody has to share a key.
+A role is a set of permissions, given to an email address. It applies when that person signs in with the address, so nobody has to share a key.
 
-- Requests and registrations open only to an administrator's own session, not to the key.
+| Role          | Permissions                                           |
+| ------------- | ----------------------------------------------------- |
+| Administrator | `moderate`, `announce`, `people`, `roles`, `simulate` |
+| Moderator     | `moderate`, `announce`                                |
+
+The tables are `roles`, `permissions`, `role_permissions` and `role_members`. The code asks only about permissions, so another role is new rows in a migration.
+
+The first administrators come from the secret `ADMIN_EMAILS`, a list with commas between addresses. **Keep it out of the repository, which is public.** Set it with `npx wrangler secret put ADMIN_EMAILS --env test`, or in `.dev.vars.test`. They cannot be removed in the site. Administrators give other people roles under **People** on the [website](web.md#moderation). The organizer key can also add administrators.
+
+- Requests, registrations and roles open only to a person's own session, not to the key.
+- Nobody can remove their own administrator role. Deleting your account does remove it: `ADMIN_EMAILS` or the organizer key can then add another.
+- Any role opens the app and, where [members are let in](web.md#let-members-in), the website's map.
 - The key alone can choose administrators and the access setting. **So anyone with the key could make themselves an administrator.** Give it to as few people as possible, and change it once administrators can sign in.
 
 ## Fitting in with today's access
@@ -207,7 +218,7 @@ The holder of the organizer key adds administrators by email address. They becom
 
 ## Limiting access
 
-The setting lives on the server: `open` or `registered`. It starts as `open`. `GET /access` tells an app the setting and whether this person has access. A person has access if the setting is open, they have a registration for the year, their request was approved, or they are an administrator.
+The setting lives on the server: `open` or `registered`. It starts as `open`. `GET /access` tells an app the setting and whether this person has access. A person has access if the setting is open, they have a registration for the year, their request was approved, or they have a role.
 
 With `registered`:
 
@@ -236,14 +247,14 @@ Turn it on before the event rather than during it, so that people without access
 
 ## Personal data
 
-| Data                                                   | Who sees it                                | Deleted                                                                                |
-| ------------------------------------------------------ | ------------------------------------------ | -------------------------------------------------------------------------------------- |
-| Email address, and ids from Apple, Google and Facebook | The person; administrators see the address | With the account, or after 18 months without use                                       |
-| Administrator's email address                          | Holders of the organizer key               | When they are removed, or when they delete their account. Never for lack of use        |
-| Registration: email, name, vehicle, party size         | People linked to it, administrators        | July 1 after the event                                                                 |
-| Request to join: name and message                      | The person, administrators                 | July 1 after the event, or with the account                                            |
-| Session and device                                     | Nobody                                     | At sign-out (the device stays, for announcements), after 180 days, or with the account |
-| Sign-in code                                           | Nobody                                     | Within a day or so of asking                                                           |
+| Data                                                   | Who sees it                                  | Deleted                                                                                |
+| ------------------------------------------------------ | -------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Email address, and ids from Apple, Google and Facebook | The person; administrators see the address   | With the account, or after 18 months without use                                       |
+| A role holder's email address                          | Administrators, holders of the organizer key | When the role is removed, or when they delete their account. Never for lack of use     |
+| Registration: email, name, vehicle, party size         | People linked to it, administrators          | July 1 after the event                                                                 |
+| Request to join: name and message                      | The person, administrators                   | July 1 after the event, or with the account                                            |
+| Session and device                                     | Nobody                                       | At sign-out (the device stays, for announcements), after 180 days, or with the account |
+| Sign-in code                                           | Nobody                                       | Within a day or so of asking                                                           |
 
 People linked to a registration see its name, vehicle and party size, but not its email address. A daily job does the timed deletions. Cloudflare's database backups keep deleted rows for 7 more days, or 30 on the paid plan.
 
@@ -275,6 +286,8 @@ All under `/v1`. "Session" and "Administrator" mean `Authorization: Bearer <sess
 | `GET /admin/access-requests`                           | Administrator | This year's requests                                                      |
 | `POST /admin/access-requests/:userId/approve`          | Administrator | Approves, and links a registration if one is given                        |
 | `POST /admin/access-requests/:userId/decline`          | Administrator | Declines                                                                  |
+| `GET /admin/roles`                                     | Administrator | Roles, and who has them                                                   |
+| `POST`, `DELETE /admin/roles/members`                  | Administrator | Gives a role, or takes one away (`/:id`)                                  |
 | `GET /admin/registrations`                             | Administrator | This year's registrations, and who is linked                              |
 | `POST /admin/registrations/import`                     | Administrator | Imports, or previews with `dryRun`                                        |
 | `PUT`, `DELETE /admin/registrations/:id/links/:userId` | Administrator | Links or unlinks by hand                                                  |

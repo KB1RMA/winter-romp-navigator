@@ -6,7 +6,7 @@
     "version": "1.0.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "me.winterromp.navigator",
@@ -73,7 +73,8 @@
             ]
           }
         ]
-      }
+      },
+      "icon": "./assets/app.icon"
     },
     "android": {
       "package": "me.winterromp.navigator",

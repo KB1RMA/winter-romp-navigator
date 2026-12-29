@@ -3,12 +3,12 @@
  * `DriveReportPanel` over the map while a spot is remembered, and `ObstacleAheadCard`
  * under the cards that say where the truck is. None of them ever covers a warning.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { reportActions } from '@/actions/reportActions';
 import { conditionStyles, OLD_COLOR } from '@/components/conditionStyles';
+import { Icon } from '@/components/Icon';
 import { type Reported, ReportPicker } from '@/components/ReportPicker';
 import { RoundButton } from '@/components/RoundButton';
 import { Button, colors } from '@/components/ui';
@@ -154,14 +154,14 @@ export const ObstacleAheadCard = ({
   if (!ahead) return null;
   const { obstacle, report, distance } = ahead;
   const old = freshness(report, now) === 'old';
-  const { color, icon } = conditionStyles[report.condition];
+  const { text: color, icon } = conditionStyles[report.condition];
   const confirmed = describeConfirmations(report, now);
   const line = tablet ? 24 : 18;
 
   return (
     <View accessible style={styles.card}>
       <View style={[styles.row, { alignItems: 'center' }]}>
-        <Ionicons
+        <Icon
           name={icon}
           size={tablet ? 40 : 28}
           color={old ? OLD_COLOR : color}
@@ -174,6 +174,7 @@ export const ObstacleAheadCard = ({
             fontSize: tablet ? 28 : 20,
             fontWeight: '700',
             color: colors.text,
+            fontVariant: ['tabular-nums'],
           }}
         >
           {`${obstacleName(trailNetwork, obstacle)} ${distance === 0 ? 'here' : `in ${formatAhead(distance)}`}`}

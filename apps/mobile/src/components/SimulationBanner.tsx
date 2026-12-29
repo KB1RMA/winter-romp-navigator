@@ -25,5 +25,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
-  text: { fontSize: 15, fontWeight: '700', color: colors.card },
+  text: { fontSize: 15, fontWeight: '700', color: colors.onFill },
 });

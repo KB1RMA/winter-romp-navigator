@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { EventGate } from '@/components/EventGate';
 import { ActionRow, Form, Paragraph, Section } from '@/components/form';
+import { AccountButton } from '@/components/HeaderButtons';
 import { useLive } from '@/hooks/liveContext';
 import { useNotifications } from '@/hooks/useNotifications';
 
@@ -48,8 +49,11 @@ const NewsContent = () => {
 
 export default function NewsScreen() {
   return (
-    <EventGate>
-      <NewsContent />
-    </EventGate>
+    <>
+      <AccountButton />
+      <EventGate>
+        <NewsContent />
+      </EventGate>
+    </>
   );
 }

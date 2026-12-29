@@ -29,11 +29,18 @@ export type Obstacle = {
   point: LngLat;
   /** On the bundled map, rather than added by someone. */
   onMap: boolean;
+  /** A place only on the older map, so it may be gone. */
+  unconfirmed?: boolean;
   /** Newest first. */
   reports: ObstacleReport[];
 };
 
-type Place = { id: string; name: string; point: LngLat };
+type Place = {
+  id: string;
+  name: string;
+  point: LngLat;
+  unconfirmed?: boolean;
+};
 
 /** Places to park, eat or sleep are on the map too, and nobody has to drive over those. */
 const NOT_OBSTACLES =
@@ -115,10 +122,11 @@ export const buildObstacles = (
   const reportsFor = (id: string) =>
     reports.filter(({ obstacleId }) => obstacleId === id);
   const onMap = places
-    .map(({ id, name, point }) => ({
+    .map(({ id, name, point, unconfirmed = false }) => ({
       id: placeObstacleId(id),
       name,
       point,
+      unconfirmed,
       onMap: true,
     }))
     .map((obstacle) => ({ ...obstacle, reports: reportsFor(obstacle.id) }))
@@ -182,6 +190,8 @@ export const obstacleName = (
 
   return trail ? `Spot on ${trail.name}` : 'Unnamed spot';
 };
+
+export const MAY_BE_GONE = 'Only on an older map. It may not be there.';
 
 /** What the map says about the trails here. A report never replaces or softens these. */
 export const mapWarnings = (

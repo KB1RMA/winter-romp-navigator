@@ -2,8 +2,10 @@ import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { reportActions } from '@/actions/reportActions';
 import { conditionStyles } from '@/components/conditionStyles';
+import { reportsPage } from '@/components/reportsPage';
 import { Button, colors } from '@/components/ui';
 import {
+  MAY_BE_GONE,
   mapWarnings,
   type Obstacle,
   obstacleName,
@@ -27,7 +29,7 @@ const Latest = ({ report, now }: { report: ObstacleReport; now: number }) => {
         style={[
           styles.condition,
           {
-            color: old ? colors.muted : conditionStyles[report.condition].color,
+            color: old ? colors.muted : conditionStyles[report.condition].text,
           },
         ]}
       >
@@ -60,7 +62,10 @@ export const ObstacleSheet = ({
   return (
     <View style={styles.sheet}>
       <Text style={styles.name}>{obstacleName(trailNetwork, obstacle)}</Text>
-      {mapWarnings(trailNetwork, point).map((warning) => (
+      {[
+        ...(obstacle.unconfirmed ? [MAY_BE_GONE] : []),
+        ...mapWarnings(trailNetwork, point),
+      ].map((warning) => (
         <Text key={warning} style={styles.warning}>
           {warning}
         </Text>
@@ -91,17 +96,19 @@ export const ObstacleSheet = ({
             }}
           />
         </View>
-        {latest ? (
+        {latest || obstacle.onMap ? (
           <View style={styles.action}>
             <Button
               label={
                 obstacle.reports.length > 1
                   ? `See ${obstacle.reports.length} reports`
-                  : 'More'
+                  : obstacle.onMap
+                    ? 'Details'
+                    : 'More'
               }
               kind="secondary"
               onPress={() => {
-                router.push({ pathname: '/obstacle/[id]', params: { id } });
+                router.push(reportsPage(obstacle));
               }}
             />
           </View>
@@ -125,7 +132,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   name: { fontSize: 20, fontWeight: '700', color: colors.text },
-  warning: { fontSize: 16, fontWeight: '700', color: colors.orange },
+  warning: { fontSize: 16, fontWeight: '700', color: colors.warning },
   condition: { fontSize: 19, fontWeight: '800' },
   note: { fontSize: 16, color: colors.text },
   detail: { fontSize: 15, color: colors.muted },

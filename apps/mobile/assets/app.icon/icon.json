@@ -1,0 +1,41 @@
+{
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "trees.png",
+          "name": "trees",
+          "glass": false
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "specular": true
+    },
+    {
+      "layers": [
+        {
+          "image-name": "trail.png",
+          "name": "trail",
+          "glass": false
+        }
+      ],
+      "specular": false
+    },
+    {
+      "layers": [
+        {
+          "image-name": "sky.png",
+          "name": "sky",
+          "glass": false
+        }
+      ],
+      "specular": false
+    }
+  ],
+  "supported-platforms": {
+    "squares": "shared"
+  }
+}

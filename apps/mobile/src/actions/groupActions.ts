@@ -5,7 +5,8 @@ import type {
   NearbyGroup,
 } from '@romp/shared';
 import { ApiError, api } from '@/services/api';
-import { findNearbyFix, forgetGroup, startSharing } from '@/services/location';
+import { startSharing } from '@/actions/locationActions';
+import { findNearbyFix, forgetGroup } from '@/services/location';
 import { refreshPushToken } from '@/services/push';
 import { getState, setState } from '@/storage/appState';
 import { getReporterKey } from '@/storage/reportStore';

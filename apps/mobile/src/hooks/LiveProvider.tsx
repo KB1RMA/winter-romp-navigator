@@ -14,6 +14,7 @@ import {
 import { accountActions } from '@/actions/accountActions';
 import { groupActions } from '@/actions/groupActions';
 import { clearOldPosition } from '@/actions/locationActions';
+import { applyLive } from '@/model/liveGroup';
 import { ApiError, api, needsSignIn } from '@/services/api';
 import { connectToGroup } from '@/services/groupSocket';
 import { forgetGroup } from '@/services/location';
@@ -44,7 +45,9 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (!session || !foreground) return undefined;
     const disconnect = connectToGroup(session, {
-      onGroup: setGroup,
+      onMessage: (message) => {
+        setGroup((current) => applyLive(current, message));
+      },
       onConnected: setConnected,
       onClosed: () => {
         forgetGroup({ removed: true }).catch(console.warn);

@@ -86,9 +86,9 @@ Once, from `apps/api`:
 
 After that, merging to `main` deploys changes to the API. The Cloudflare token needs edit access to Workers Scripts, D1, Queues and Workers R2 Storage. Without the last one, the deployment stops before it changes anything and says so. For the custom domains, it also needs Workers Routes edit access on the `nowhining.me` zone.
 
-### Web map
+### Website
 
-The map also runs in a browser, behind Cloudflare Access. See [docs/web.md](docs/web.md).
+The map, news, reports, groups and moderation also run in a browser, behind Cloudflare Access. See [docs/web.md](docs/web.md).
 
 ### Test backend
 

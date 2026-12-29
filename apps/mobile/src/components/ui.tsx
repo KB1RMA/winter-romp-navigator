@@ -2,6 +2,7 @@ import { type ReactNode, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,17 +11,19 @@ import {
   type TextInputProps,
   View,
 } from 'react-native';
+import { colors } from './colors';
 
-export const colors = {
-  forest: '#1F3D2B',
-  orange: '#D9480F',
-  danger: '#C92A2A',
-  paper: '#F5F3EC',
-  card: '#FFFFFF',
-  line: '#DDD9CC',
-  text: '#1C1F1A',
-  muted: '#62665C',
+export { colors };
+
+/**
+ * How a `Pressable` shows it is touched: a ripple on Android, a fade elsewhere. Its
+ * container needs `overflow: 'hidden'` for the ripple to follow rounded corners.
+ */
+export const ripple = {
+  color: 'rgba(128, 128, 128, 0.35)',
+  foreground: true,
 };
+export const pressedStyle = Platform.OS === 'android' ? null : { opacity: 0.7 };
 
 /** For anything made up. Practice drives use the same purple. */
 export const SIMULATED_COLOR = '#5F3DC4';
@@ -97,22 +100,24 @@ export const Button = ({
 
   const foreground =
     kind === 'primary'
-      ? '#FFFFFF'
+      ? colors.onFill
       : kind === 'danger'
-        ? colors.orange
-        : colors.forest;
+        ? colors.warning
+        : colors.accent;
 
   return (
     <Pressable
       accessibilityRole="button"
       disabled={disabled || busy}
       onPress={run}
+      android_ripple={ripple}
       style={({ pressed }) => [
         styles.button,
         kind === 'primary'
           ? { backgroundColor: colors.forest }
           : styles.outlined,
-        { opacity: disabled ? 0.4 : pressed ? 0.7 : 1 },
+        pressed && pressedStyle,
+        disabled && { opacity: 0.4 },
       ]}
     >
       {busy ? (
@@ -132,7 +137,7 @@ export const Field = ({
     <Text style={styles.label}>{label}</Text>
     <TextInput
       accessibilityLabel={label}
-      placeholderTextColor="#9A9C92"
+      placeholderTextColor={colors.placeholder}
       {...props}
       style={[
         styles.input,
@@ -175,6 +180,7 @@ const styles = StyleSheet.create({
   button: {
     minHeight: 52,
     borderRadius: 12,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 16,

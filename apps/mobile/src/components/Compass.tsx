@@ -41,8 +41,8 @@ export const Compass = ({
   // As small as the other round buttons: the map matters more.
   const size = tablet ? 68 : 52;
   const locked = up === 'north';
-  const northColor = locked ? '#FF8787' : colors.danger;
-  const south = locked ? colors.card : colors.muted;
+  const northColor = locked ? '#FF8787' : colors.dangerText;
+  const south = locked ? colors.onFill : colors.muted;
 
   return (
     <Pressable
@@ -120,7 +120,7 @@ export const Compass = ({
             style={{
               fontSize: size * 0.34,
               fontWeight: '800',
-              color: locked ? colors.card : colors.text,
+              color: locked ? colors.onFill : colors.text,
             }}
           >
             {letters}
@@ -157,8 +157,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     // See-through, so the map under it still shows.
-    backgroundColor: 'rgba(255, 255, 255, 0.7)',
+    backgroundColor: colors.compassFace,
   },
   /** `colors.forest`, as see-through as the rest. */
-  locked: { backgroundColor: 'rgba(31, 61, 43, 0.75)' },
+  locked: { backgroundColor: colors.compassLocked },
 });

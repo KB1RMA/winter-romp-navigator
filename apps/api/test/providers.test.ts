@@ -387,7 +387,7 @@ describe('addresses from providers', () => {
 
   it('that are not proven never do, nor make anyone an administrator', async () => {
     await env.DB.prepare(
-      "INSERT INTO administrators (email, added_at) VALUES ('boss@example.com', 0)",
+      "INSERT INTO role_members (email, role_id, added_at) VALUES ('boss@example.com', 'admin', 0)",
     ).run();
     await sessionFor('boss@example.com');
     const claims = {

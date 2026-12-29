@@ -11,6 +11,7 @@ import {
   photoAdded,
   removeReport,
 } from '@/model/reports';
+import { feelSaved } from '@/services/haptics';
 import { reportApi } from '@/services/reportApi';
 import { choosePhoto, recoverPhoto, takePhoto } from '@/services/reportPhotos';
 import { syncReports } from '@/services/reportSync';
@@ -64,6 +65,7 @@ export const reportActions = {
         at,
       }),
     );
+    feelSaved();
     syncSoon();
 
     return id;

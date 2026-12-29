@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { EnterCode, EnterEmail } from '@/components/EmailCode';
 import { Form, Paragraph, Section } from '@/components/form';
+import { CloseAccountButton } from '@/components/HeaderButtons';
 import { ProviderButton } from '@/components/ProviderButton';
 import { useAccount } from '@/hooks/useAccount';
 import { useBackCloses } from '@/hooks/useBackCloses';
@@ -60,23 +61,26 @@ export default function SignInScreen() {
   });
 
   return (
-    <Form>
-      {sentTo ? (
-        <EnterCode
-          email={sentTo}
-          label="Sign in"
-          onSend={accountActions.sendCode}
-          onCode={async (code) => {
-            await accountActions.finishWithCode(sentTo, code);
-            router.back();
-          }}
-          onBack={() => {
-            setSentTo(null);
-          }}
-        />
-      ) : (
-        <Choose onSent={setSentTo} />
-      )}
-    </Form>
+    <>
+      <CloseAccountButton />
+      <Form>
+        {sentTo ? (
+          <EnterCode
+            email={sentTo}
+            label="Sign in"
+            onSend={accountActions.sendCode}
+            onCode={async (code) => {
+              await accountActions.finishWithCode(sentTo, code);
+              router.back();
+            }}
+            onBack={() => {
+              setSentTo(null);
+            }}
+          />
+        ) : (
+          <Choose onSent={setSentTo} />
+        )}
+      </Form>
+    </>
   );
 }

@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import type { Condition } from '@romp/shared';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -6,7 +5,14 @@ import { aboutActions } from '@/actions/aboutActions';
 import { newSpot, reportActions } from '@/actions/reportActions';
 import { conditionStyles } from '@/components/conditionStyles';
 import { TERMS_SUMMARY } from '@/components/terms';
-import { Button, colors, showError } from '@/components/ui';
+import { Icon } from '@/components/Icon';
+import {
+  Button,
+  colors,
+  pressedStyle,
+  ripple,
+  showError,
+} from '@/components/ui';
 import { useAppState } from '@/hooks/useAppState';
 import { useLayout } from '@/hooks/useLayout';
 import { useReports } from '@/hooks/useReports';
@@ -130,19 +136,21 @@ export const ReportPicker = ({ about, at, onReported }: Props) => {
             onPress={() => {
               void report(value);
             }}
+            android_ripple={ripple}
             style={({ pressed }) => [
               styles.choice,
               {
                 minHeight: tablet ? 96 : 84,
                 backgroundColor: conditionStyles[value].color,
-                opacity: pressed || busy ? 0.6 : 1,
               },
+              pressed && pressedStyle,
+              busy && { opacity: 0.6 },
             ]}
           >
-            <Ionicons
+            <Icon
               name={conditionStyles[value].icon}
               size={tablet ? 30 : 22}
-              color={colors.card}
+              color={colors.onFill}
             />
             <Text
               maxFontSizeMultiplier={1.2}
@@ -174,6 +182,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexBasis: '30%',
     borderRadius: 12,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 6,
@@ -183,7 +192,7 @@ const styles = StyleSheet.create({
   choiceLabel: {
     fontSize: 17,
     fontWeight: '700',
-    color: colors.card,
+    color: colors.onFill,
     textAlign: 'center',
   },
 });

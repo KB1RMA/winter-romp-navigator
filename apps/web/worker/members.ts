@@ -8,6 +8,9 @@ const SESSION = /(?:^|;\s*)(?:__Secure-)?better-auth\.session_token=([^;]+)/;
 export const isForApi = ({ url }: Request) =>
   FOR_API.test(new URL(url).pathname);
 
+export const sessionCookie = (request: Request) =>
+  SESSION.exec(request.headers.get('Cookie') ?? '')?.[1];
+
 /** Lets the account page link back here. */
 export const toApi = (request: Request) => {
   const headers = new Headers(request.headers);
@@ -18,7 +21,7 @@ export const toApi = (request: Request) => {
 
 /** The same request for the account, with the session where the API looks for it. */
 const accountRequest = (request: Request) => {
-  const session = SESSION.exec(request.headers.get('Cookie') ?? '')?.[1];
+  const session = sessionCookie(request);
   if (!session) return null;
 
   return new Request(new URL('/v1/account', request.url), {
@@ -35,10 +38,14 @@ const accountRequest = (request: Request) => {
  */
 export const isMember = ({
   administrator,
+  roles = [],
   registrations,
   request,
-}: Pick<Account, 'administrator' | 'registrations' | 'request'>) =>
-  administrator || registrations.length > 0 || request?.status === 'approved';
+}: Pick<Account, 'administrator' | 'roles' | 'registrations' | 'request'>) =>
+  administrator ||
+  roles.length > 0 ||
+  registrations.length > 0 ||
+  request?.status === 'approved';
 
 /** `unknown` when the API could not say, which must not read as a no. */
 export type Visitor = 'member' | 'stranger' | 'signed-out' | 'unknown';

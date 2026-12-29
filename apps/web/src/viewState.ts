@@ -2,8 +2,19 @@ import { createContext, use } from 'react';
 import type { MapLayers } from '@/model/mapLayers';
 import type { HillScale } from '@/model/reliefScene';
 
-/** How the map is drawn. Shared by the map and the layers view, and not part of the address. */
+/** Where a truck or group is. It always says how old that is. */
+export type Mark = {
+  id: string;
+  lat: number;
+  lon: number;
+  label: string;
+  tone: 'live' | 'old' | 'simulated';
+};
+
+/** How the map is drawn, and what the views put on it. Not part of the address. */
 export type ViewState = {
+  marks: Mark[];
+  showMarks: (marks: Mark[]) => void;
   layers: MapLayers;
   hillScale: HillScale;
   changeLayers: (changes: Partial<MapLayers>) => void;

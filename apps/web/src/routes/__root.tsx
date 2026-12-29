@@ -24,6 +24,9 @@ const Shell = () => {
   const onLayers = Boolean(matches({ to: '/layers' }));
   const inHistory = Boolean(matches({ to: '/history', fuzzy: true }));
 
+  // Moderation is a page of its own, with no map to load.
+  if (matches({ to: '/admin', fuzzy: true })) return <Outlet />;
+
   return (
     <ViewStateProvider>
       <main>
@@ -47,6 +50,7 @@ const Shell = () => {
           <Link to={inHistory ? '/' : '/history'} aria-pressed={inHistory}>
             History
           </Link>
+          <Link to="/menu">Menu</Link>
         </nav>
         <Outlet />
       </main>

@@ -22,7 +22,7 @@ scripts          Turns GPX and older maps into the bundled map data
 
 Access has three levels: an event code for attendees, a token per group member, and one organizer key. Tokens are stored as hashes, and requests are rate-limited to slow down guessing.
 
-Members get updates over a WebSocket. Published groups and announcements are polled every 15 seconds, which is simpler and quick enough.
+Members get updates over a WebSocket. It sends the whole group when it opens and when anyone joins, leaves or changes something, and only one member's position when a truck moves, which is far more often. Published groups and announcements are polled every 15 seconds, which is simpler and quick enough.
 
 Positions are deleted after 12 hours and groups after 5 days. A truck counts as on the trails if its last position is under 15 minutes old and inside `TRAIL_BOUNDS`. The count covers only people sharing their location, so it is a minimum and not a safety check that everyone is out.
 
@@ -42,6 +42,9 @@ What people type is seen by others, so it can be filtered, reported and blocked.
 | `GET /organizer/groups/flagged`          | Organizer | Groups with any flag, and those removed                           |
 | `POST /organizer/groups/:id/keep`        | Organizer | Clears the flags, and ignores new ones until name or tag changes  |
 | `DELETE /organizer/groups/:id`           | Organizer | Hides the group from outsiders for as long as it exists, for good |
+| `GET /organizer/groups`                  | Organizer | Every current group's name, tag and counts                        |
+
+"Organizer" is the organizer key, or the session of someone whose [role](accounts.md#roles) permits it. The [website](web.md#moderation) has pages for all of this, for reports, and for editing and deleting announcements (`GET`, `PUT`, `DELETE /organizer/announcements`).
 
 Simulated groups cannot be flagged: the server answers 404.
 
@@ -122,7 +125,7 @@ The layer picker holds what people change while looking at a map: flat or 3D, th
 
 ## Trail list and drive history
 
-The Trails tab lists every trail, and `/trail/<id>` shows one: its facts and profile, what people reported along it, the years it was driven and which yearly maps had it. `npm run trails` puts `mapYears`, `formerNames` and `rerouted` on each trail by comparing lines, so a first year is the first map we have that shows it, not the year it was cut.
+The Trails tab lists the points of interest and every trail. `/poi/<id>` shows a point of interest with its own conditions and photos, and `/trail/<id>` shows a trail: its facts and profile, what people reported on it, the points of interest it passes, the years it was driven and which yearly maps had it. `npm run trails` puts `mapYears`, `formerNames` and `rerouted` on each trail by comparing lines, so a first year is the first map we have that shows it, not the year it was cut.
 
 `model/driven.ts` works out what was driven. While the driving view is open, or location is shared or recorded, positions near the trails are saved as crumbs: a place and the line of travel. A trail counts for a year when crumbs heading along it cover three quarters of it, so crossing one does not. Recorded tracks count too, and people can switch a year on by hand. Only the crumbs and those switches are saved, on the device. Nothing is sent, and the Trails tab can forget the crumbs.
 
