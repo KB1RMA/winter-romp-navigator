@@ -20,8 +20,7 @@ export const useVehiclePrompt = (ready: boolean) => {
   useEffect(() => {
     if (!due || !resting) return;
     void groupActions.setVehicleAsked();
-    router.push('/account/vehicle', {
-      withAnchor: !pathname.startsWith('/account'),
-    });
+    // No anchor: Account is not put underneath, so closing returns them to where they were.
+    router.push('/account/vehicle');
   }, [due, resting, pathname]);
 };

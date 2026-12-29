@@ -1,4 +1,9 @@
-import type { AccessRequestStatus, RegisteredUser } from '@romp/shared';
+import {
+  type AccessRequestStatus,
+  describeVehicle,
+  type RegisteredUser,
+  type Vehicle,
+} from '@romp/shared';
 import { eventYear } from './event-year';
 import { allRegistrations } from './registrations';
 import { roleMembers } from './roles';
@@ -12,10 +17,21 @@ type Row = {
   createdAt: number;
 };
 
+/** What each account says it drives, by user id, written as their group sees it. */
+const driven = async (db: D1Database) => {
+  const { results } = await db
+    .prepare('SELECT user_id AS userId, year, model, color FROM vehicles')
+    .all<Pick<Vehicle, 'year' | 'model' | 'color'> & { userId: string }>();
+
+  return new Map(
+    results.map(({ userId, ...vehicle }) => [userId, describeVehicle(vehicle)]),
+  );
+};
+
 /** Everyone with an account, by name and then address. */
 export const registeredUsers = async (env: Env): Promise<RegisteredUser[]> => {
   const year = eventYear();
-  const [{ results }, registrations, members] = await Promise.all([
+  const [{ results }, registrations, members, vehicles] = await Promise.all([
     env.DB.prepare(
       `SELECT "user"."id" AS userId, ${PROVEN_EMAIL}, COALESCE(asked.name, '') AS asked,
          COALESCE(asked.status, 'pending') AS answer,
@@ -27,6 +43,7 @@ export const registeredUsers = async (env: Env): Promise<RegisteredUser[]> => {
       .all<Row>(),
     allRegistrations(env.DB, year),
     roleMembers(env),
+    driven(env.DB),
   ]);
 
   return results
@@ -42,7 +59,15 @@ export const registeredUsers = async (env: Env): Promise<RegisteredUser[]> => {
         userId,
         email,
         name: theirs[0]?.name ?? asked,
-        vehicles: theirs.map(({ vehicle }) => vehicle).filter(Boolean),
+        // What they said themselves, then what any registration says.
+        vehicles: [
+          ...new Set(
+            [
+              vehicles.get(userId),
+              ...theirs.map(({ vehicle }) => vehicle),
+            ].filter((vehicle): vehicle is string => Boolean(vehicle)),
+          ),
+        ],
         // The same rule as who is let in: see `decide` in ./access.ts.
         status: roles.length > 0 || theirs.length > 0 ? 'approved' : answer,
         roles,

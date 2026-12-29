@@ -5,6 +5,7 @@ import type {
   JoinTicket,
   Membership,
   PendingUser,
+  RegisteredUser,
   RegistrationDetails,
 } from '@romp/shared';
 import {
@@ -179,6 +180,18 @@ describe('vehicles', () => {
 
     await call('DELETE', '/account', { token });
     expect(await count('vehicles')).toBe(0);
+  });
+
+  it('lets administrators find people by it', async () => {
+    const { token } = await signIn('pat@example.com');
+    await call('PUT', '/account/vehicle', { token, body: vehicle });
+    const admin = await signInAdministrator();
+    const users = await (
+      await call('GET', '/admin/users', { token: admin })
+    ).json<RegisteredUser[]>();
+    expect(
+      users.find(({ email }) => email === 'pat@example.com')?.vehicles,
+    ).toEqual(['1972 Series III on a Discovery frame, green']);
   });
 
   it('refuses strangers and incomplete ones', async () => {

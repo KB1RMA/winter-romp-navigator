@@ -1,5 +1,5 @@
 import { LAND_ROVER_MODELS, type Vehicle } from '@romp/shared';
-import { router, Stack } from 'expo-router';
+import { router, Stack, useNavigation } from 'expo-router';
 import { useState } from 'react';
 import { accountActions } from '@/actions/accountActions';
 import {
@@ -11,6 +11,7 @@ import {
   Section,
   TextRow,
 } from '@/components/form';
+import { CloseToWhereTheyWereButton } from '@/components/HeaderButtons';
 import { useAccount } from '@/hooks/useAccount';
 import { draftFromRegistration, type VehicleDraft } from '@/model/vehicle';
 
@@ -112,7 +113,7 @@ const VehicleForm = ({
           </Paragraph>
         </Section>
       ) : null}
-      <Section footer="Your group sees this in its member list and on its map. People outside it don't.">
+      <Section footer="Your group sees this, and so does a group you ask to join. Administrators can look it up.">
         <PrimaryButton
           label="Save"
           disabled={!complete}
@@ -128,6 +129,8 @@ const VehicleForm = ({
 
 export default function VehicleScreen() {
   const { account, signedIn } = useAccount();
+  // Opened from outside Account, there is no back button.
+  const alone = useNavigation().getState()?.index === 0;
 
   if (!account || !signedIn || account.vehicle === undefined)
     return (
@@ -150,6 +153,7 @@ export default function VehicleScreen() {
       <Stack.Screen
         options={{ title: vehicle ? 'Your vehicle' : 'Add your vehicle' }}
       />
+      {alone ? <CloseToWhereTheyWereButton /> : null}
       <Form>
         <VehicleForm
           initial={

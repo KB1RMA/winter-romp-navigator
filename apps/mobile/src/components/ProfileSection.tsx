@@ -19,7 +19,7 @@ export const ProfileSection = () => {
       detail="Your vehicle"
       opens
       onPress={() => {
-        router.push('/account/vehicle', { withAnchor: true });
+        router.push('/account/vehicle');
       }}
     />
   ) : null;

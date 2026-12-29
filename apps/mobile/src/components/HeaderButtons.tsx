@@ -16,6 +16,19 @@ export const AccountButton = () => (
   </Stack.Toolbar>
 );
 
+/** For a screen opened on its own, over wherever someone was, which closing returns them to. */
+export const CloseToWhereTheyWereButton = () => (
+  <Stack.Toolbar placement="right">
+    <Stack.Toolbar.Button
+      accessibilityLabel="Close"
+      icon={process.env.EXPO_OS === 'ios' ? 'xmark' : CloseIcon}
+      onPress={() => {
+        router.back();
+      }}
+    />
+  </Stack.Toolbar>
+);
+
 export const CloseAccountButton = () => (
   <Stack.Toolbar placement="right">
     <Stack.Toolbar.Button

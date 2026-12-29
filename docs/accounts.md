@@ -20,7 +20,7 @@ So an email address does not identify one person or one vehicle. Someone may reg
 
 After signing in for the first time, the app asks what someone drives, with the registration form's year, model and color. The model is picked from the Land Rover lines sold in the US. A hybrid or custom build is described instead, and so is another make, which the screen says a member has to sponsor on their registration form. **The app does not check sponsorship**: who is let in is still decided as under [Who is let in](#who-is-let-in). Where their registration already names a vehicle, the screen starts filled in from it. It can be skipped, as passengers have none, and changed later under Account. The plate is not asked for.
 
-It is kept with the account, so another device does not ask again. The app sends it to their group as one line, such as "1995 Discovery, green", which shows in the member list and on the group's map. People outside the group never see it.
+It is kept with the account, so another device does not ask again. The app sends it to their group as one line, such as "1995 Discovery, green", which shows in the member list and on the group's map. A group someone asks to join nearby sees it too, before letting them in, and administrators see it under **People**. Nobody else does.
 
 ## Signing in
 
@@ -255,16 +255,16 @@ Approval lasts for one year's event. **Import registrations well before the even
 
 ## Personal data
 
-| Data                                                                | Who sees it                                | Deleted                                                                                |
-| ------------------------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------- |
-| Email address, and ids from Apple, Google and Facebook              | The person; administrators see the address | With the account, or after 18 months without use                                       |
-| A role holder's email address                                       | Administrators                             | When the role is removed, or when they delete their account. Never for lack of use     |
-| Registration: email, name, vehicle, party size                      | People linked to it, administrators        | July 1 after the event                                                                 |
-| Vehicle: year, model and color                                      | The person, and members of their group     | With the account                                                                       |
-| Request to join: name and message                                   | The person, administrators                 | July 1 after the event, or with the account                                            |
-| Passkey's id and public key, when it was added, and what kind it is | The person sees when                       | When they remove it, or with the account                                               |
-| Session and device                                                  | Nobody                                     | At sign-out (the device stays, for announcements), after 180 days, or with the account |
-| Sign-in code                                                        | Nobody                                     | Within a day or so of asking                                                           |
+| Data                                                                | Who sees it                                                     | Deleted                                                                                |
+| ------------------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Email address, and ids from Apple, Google and Facebook              | The person; administrators see the address                      | With the account, or after 18 months without use                                       |
+| A role holder's email address                                       | Administrators                                                  | When the role is removed, or when they delete their account. Never for lack of use     |
+| Registration: email, name, vehicle, party size                      | People linked to it, administrators                             | July 1 after the event                                                                 |
+| Vehicle: year, model and color                                      | The person, their group or one they ask to join, administrators | With the account                                                                       |
+| Request to join: name and message                                   | The person, administrators                                      | July 1 after the event, or with the account                                            |
+| Passkey's id and public key, when it was added, and what kind it is | The person sees when                                            | When they remove it, or with the account                                               |
+| Session and device                                                  | Nobody                                                          | At sign-out (the device stays, for announcements), after 180 days, or with the account |
+| Sign-in code                                                        | Nobody                                                          | Within a day or so of asking                                                           |
 
 People linked to a registration see its name, vehicle and party size, but not its email address. A daily job does the timed deletions. Cloudflare's database backups keep deleted rows for 7 more days, or 30 on the paid plan.
 
