@@ -5,6 +5,8 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
+  // The landing page's video and pictures.
+  "assets": { "directory": "public" },
   "workers_dev": false,
   "preview_urls": false,
   "routes": [

@@ -1,4 +1,5 @@
 import { escape, list, page } from '../../../packages/shared/src/page.ts';
+import { home } from './home.ts';
 
 export type Settings = {
   /** Where the account page is. */
@@ -120,26 +121,19 @@ ${list([
 <h2>Credits</h2>
 <p>Aerial photos: USDA National Agriculture Imagery Program (NAIP). Terrain: U.S. Geological Survey (USGS).</p>`;
 
-const home = () =>
-  `<p>A trail map app for the Winter Romp off-road event.</p>
-${list([
-  'See the trail map, which works with no signal once you have been let in.',
-  'Share where you are with your group, when you choose to.',
-  'Read what others report about a spot on a trail.',
-])}`;
-
 const PAGES: Record<string, [title: string, body: (env: Settings) => string]> =
   {
-    '/': ['No Whining', home],
     '/privacy': ['Privacy policy', privacy],
     '/terms': ['Terms of use', terms],
     '/support': ['Support', support],
   };
 
 export const render = (path: string, env: Settings) => {
+  const account = `${env.API_URL}/account`;
+  if (path === '/') return home(account);
   const found = Object.hasOwn(PAGES, path) ? PAGES[path] : undefined;
   if (!found) return null;
   const [title, body] = found;
 
-  return page(title, body(env), `${env.API_URL}/account`);
+  return page(title, body(env), account);
 };
