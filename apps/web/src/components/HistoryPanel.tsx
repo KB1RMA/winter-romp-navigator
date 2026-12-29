@@ -3,8 +3,8 @@ import {
   changeLabels,
   changesIn,
   describeChange,
-  history,
 } from '@/model/trailHistory';
+import { mapData } from '../mapData';
 
 export const HistoryPanel = ({
   year,
@@ -13,14 +13,14 @@ export const HistoryPanel = ({
   year: number;
   onYear: (year: number) => void;
 }) => {
-  const map = history.find((candidate) => candidate.year === year);
+  const map = mapData.history.find((candidate) => candidate.year === year);
   if (!map) return null;
   const changes = map.comparedTo === null ? [] : changesIn(map);
 
   return (
     <section className="panel" aria-label="Map history">
       <div className="row">
-        {history.map((candidate) => (
+        {mapData.history.map((candidate) => (
           <button
             key={candidate.year}
             type="button"

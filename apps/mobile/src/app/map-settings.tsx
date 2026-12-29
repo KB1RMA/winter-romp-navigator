@@ -9,6 +9,7 @@ import {
 } from '@/actions/mapActions';
 import { changeWrongWayAlert } from '@/actions/warningActions';
 import { AboutSection } from '@/components/AboutSection';
+import { MapDownload } from '@/components/MapDownload';
 import {
   ActionRow,
   Form,
@@ -167,6 +168,7 @@ export default function MapSettingsScreen() {
             }}
           />
         </Section>
+        <MapDownload />
         <AboutSection />
         <Section
           title="Developer"

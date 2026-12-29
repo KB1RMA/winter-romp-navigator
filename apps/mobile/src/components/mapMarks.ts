@@ -1,3 +1,4 @@
+import { useMapData } from '@/hooks/useMapData';
 import type { PublishedGroup } from '@romp/shared';
 import type { Feature, FeatureCollection } from 'geojson';
 import { useMemo } from 'react';
@@ -15,7 +16,7 @@ import {
 } from '@/model/reliefScene';
 import { describeReport, freshness, minutesOld } from '@/model/reports';
 import type { SavedTrack } from '@/model/scoutTrack';
-import { trailNetwork } from '@/model/trailNetwork';
+import type { Network } from '@/model/network';
 
 const collection = (features: Feature[]): FeatureCollection => ({
   type: 'FeatureCollection',
@@ -52,7 +53,11 @@ const trackFeatures = (tracks: SavedTrack[]) =>
   );
 
 /** What people last said about each obstacle. */
-const obstacleFeatures = (obstacles: Obstacle[], now: number) =>
+const obstacleFeatures = (
+  network: Network,
+  obstacles: Obstacle[],
+  now: number,
+) =>
   collection(
     obstacles.map((obstacle) => {
       const { id, point, onMap, reports } = obstacle;
@@ -74,7 +79,7 @@ const obstacleFeatures = (obstacles: Obstacle[], now: number) =>
           label: latest
             ? [
                 // The map already names its own places.
-                ...(onMap ? [] : [obstacleName(trailNetwork, obstacle)]),
+                ...(onMap ? [] : [obstacleName(network, obstacle)]),
                 describeReport(latest, now),
               ].join('\n')
             : '',
@@ -100,6 +105,7 @@ export const useMapMarks = ({
   const { session } = useAppState();
   const { group, publishedGroups } = useLive();
   const { obstacles } = useReports();
+  const { network } = useMapData();
 
   const trucks = useMemo(
     () =>
@@ -127,8 +133,8 @@ export const useMapMarks = ({
     [practiceTrucks, publishedGroups, group, now],
   );
   const reported = useMemo(
-    () => obstacleFeatures(obstacles, now),
-    [obstacles, now],
+    () => obstacleFeatures(network, obstacles, now),
+    [network, obstacles, now],
   );
   const scouted = useMemo(() => trackFeatures(tracks), [tracks]);
 

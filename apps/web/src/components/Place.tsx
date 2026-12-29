@@ -13,7 +13,7 @@ import {
   describeReport,
   freshness,
 } from '@/model/reports';
-import { trailNetwork } from '@/model/trailNetwork';
+import { mapData } from '../mapData';
 import { call } from '../api';
 import { addTo, listOf } from '../mine';
 import { shrinkPhoto } from '../photos';
@@ -253,7 +253,7 @@ export const Place = ({ id }: { id: string }) => {
   return (
     <Panel
       title={
-        obstacle ? obstacleName(trailNetwork, obstacle) : 'Trail conditions'
+        obstacle ? obstacleName(mapData.network, obstacle) : 'Trail conditions'
       }
     >
       {!obstacles ? (
@@ -266,7 +266,7 @@ export const Place = ({ id }: { id: string }) => {
         <p>Nothing has been reported here lately.</p>
       ) : (
         <>
-          {mapWarnings(trailNetwork, obstacle.point).map((warning) => (
+          {mapWarnings(mapData.network, obstacle.point).map((warning) => (
             <p key={warning} className="warning">
               {warning}
             </p>

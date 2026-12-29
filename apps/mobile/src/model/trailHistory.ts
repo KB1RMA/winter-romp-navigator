@@ -1,5 +1,4 @@
 import type { FeatureCollection, LineString } from 'geojson';
-import generated from '@/data/trails.generated.json';
 
 export type TrailChange =
   'same' | 'new' | 'rerouted' | 'renamed' | 'split' | 'dropped';
@@ -19,9 +18,6 @@ export type YearMap = {
   comparedTo: number | null;
   trails: FeatureCollection<LineString, YearTrail>;
 };
-
-/** Every map we have, oldest first. */
-export const history = generated.history as unknown as YearMap[];
 
 export const changeLabels: Record<TrailChange, string> = {
   new: 'New',

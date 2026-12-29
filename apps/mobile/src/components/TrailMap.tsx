@@ -1,3 +1,4 @@
+import { useMapData } from '@/hooks/useMapData';
 import {
   type CameraRef,
   GeoJSONSource,
@@ -17,12 +18,8 @@ import {
   switchedLayers,
   trailLayers,
 } from '@/model/mapStyle';
-import { markDirections } from '@/model/reliefScene';
-import { places, type TrailProperties, trails } from '@/model/trailMap';
-import { settledArrows, trailNetwork } from '@/model/trailNetwork';
+import type { TrailProperties } from '@/model/trailMap';
 import { resolveTrailStyle } from '@/model/trailStyle';
-
-const markedTrails = markDirections(trails, trailNetwork.trails);
 
 type Props = {
   cameraRef: Ref<CameraRef>;
@@ -56,6 +53,7 @@ export const TrailMap = ({
   children,
 }: Props) => {
   const { layers, mapUp } = useAppState();
+  const { markedTrails, places, settledArrows } = useMapData();
   const { tablet } = useLayout();
   const hidden = layers.trails ? [] : switchedLayers.trails;
   const style = resolveTrailStyle(layers.trailStyle);

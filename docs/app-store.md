@@ -6,7 +6,7 @@ What to enter in App Store Connect for the first review of No Whining, and what 
 
 ## Before you submit
 
-1. **Ask the organizer, in writing**, to allow the trail map and the name "Winter Romp" in the app and its listing. The build you upload contains the map, and anyone who installs the app has it (see [Limiting access](accounts.md#limiting-access)). Until permission is granted, keep the map private: do not release, share the link, or show the real map in screenshots or a public video. Without permission for the name, take it out of the subtitle, description, keywords and the app's own text.
+1. **Ask the organizer, in writing**, to allow the trail map and the name "Winter Romp" in the app and its listing. The build holds no map: attendees [download it](map-pack.md) after sign-in. Until permission is granted, do not publish the real map to the server, or show it in screenshots or a public video. Without permission for the name, take it out of the subtitle, description, keywords and the app's own text.
 2. Accept the agreements in App Store Connect.
 3. Create the app record: platform iOS, bundle ID `me.nowhining.navigator`, primary language English (U.S.).
 4. [Deploy the production server](#production) and check that all three pages load.
@@ -27,7 +27,7 @@ What to enter in App Store Connect for the first review of No Whining, and what 
 | Terms              | `https://nowhining.me/terms` (link it in the description)                               |
 | Copyright          | The year and your legal name, entered there only                                        |
 
-Content rights: the app contains third-party content (the trail map, USDA and USGS data). Answer that you have the rights only once the organizer has granted permission.
+Content rights: the app shows third-party content (the trail map, USDA and USGS data). Answer that you have the rights only once the organizer has granted permission.
 
 ### Promotional text
 
@@ -52,7 +52,7 @@ Content rights: the app contains third-party content (the trail map, USDA and US
 > ALSO
 > Announcements from the organizers, and track recording with GPX export.
 >
-> The app is for people registered for the event: sign in, and the organizers let you in.
+> The app is for people registered for the event: sign in, and the organizers let you in. The trail map then downloads, and works with no signal.
 >
 > The map and reports can be wrong. Obey signs and organizers, and do not operate the screen while driving.
 >
@@ -68,7 +68,7 @@ Paste into **App Review Information > Notes**, filling in the placeholders. Turn
 >
 > DEMO GROUP CODE: `<group code>` (Group tab)
 >
-> The app needs a sign-in and the organizers' approval, because it shows where people at the event are. The review address is already approved.
+> The app needs a sign-in and the organizers' approval, because it shows where people at the event are and holds the event's own map. The review address is already approved. To get the map: Map tab > "Get the trail map", then sign in.
 >
 > PRACTICE DRIVE (works anywhere): on the Map tab, tap the layers button, then "Map settings", and turn on "Demo mode" under Developer. Go back, tap a trail, then "Practice". It drives a made-up truck, clearly marked, so you do not need to be at the event.
 >
@@ -94,7 +94,7 @@ Review can take days, and the demo data expires:
 Record on a real device, with made-up names, away from anything that identifies you. Share it by a private link.
 
 1. Launch, to the screen that asks for a sign-in.
-2. Sign in and see the map. Start a group, agreeing to the terms.
+2. Sign in and show the trails arriving. Start a group, agreeing to the terms.
 3. A second device joins with the QR code; both see each other.
 4. Turn on sharing, allow location, lock the screen, move, and show the second device updating with the position's age.
 5. Turn sharing off; the position disappears.
@@ -142,7 +142,7 @@ Accept the rating App Store Connect calculates; these answers should give 4+.
 
 ## Screenshots
 
-PNG or JPEG without transparency, up to 10 for each size. **Use made-up names, trucks and group codes only**, and no real map until permission is granted (a build without `data/romp*` uses the sample map).
+PNG or JPEG without transparency, up to 10 for each size. **Use made-up names, trucks and group codes only**, and no real map until permission is granted (run `npm run map:publish -- test --sample`, which replaces the map on the test server with the made-up one; publish the real one again afterwards).
 
 | Device           | Size (portrait) |
 | ---------------- | --------------- |
@@ -191,7 +191,7 @@ From `apps/api`, following [Deploying](../README.md#deploying):
 4. `npm run deploy`. It applies the database migrations.
 5. Check `https://nowhining.me/privacy`, `/terms` and `/support`, with the contact address showing.
 
-Then the app, from `apps/mobile`, on a computer that has the private map:
+[Publish the map](map-pack.md#publishing-a-map), then build the app, from `apps/mobile`:
 
 ```bash
 npx eas-cli@latest init

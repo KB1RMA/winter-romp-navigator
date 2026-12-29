@@ -231,6 +231,7 @@ Someone who signs in is waiting for approval until one of these is true: they ha
 
 | What                                  | Someone not let in                                              | Enforced by |
 | ------------------------------------- | --------------------------------------------------------------- | ----------- |
+| Downloading the trail map             | Refused                                                         | The server  |
 | The map and the rest of the app       | Sees a screen that asks them to sign in or wait, on every route | The app     |
 | The web map                           | Sent to sign in, or told they are waiting                       | The server  |
 | Published groups, starting or joining | Refused                                                         | The server  |
@@ -238,7 +239,7 @@ Someone who signs in is waiting for approval until one of these is true: they ha
 | News                                  | Refused. Phones already set up for notifications still get them | The server  |
 | A group they are already in           | **Keeps working**, positions included, until the group ends     | -           |
 
-**In the phone app this hides the map. It does not protect it.** The map stays built into the app, so there are no map downloads to run and pay for. Anyone who installs the app has the map file, and someone who takes the app apart can read it. If it ever has to be truly hidden, take it out of the app and the repository.
+**The server decides who may [download the map](map-pack.md).** A phone that already has it keeps it, and the lock screen only hides it there.
 
 The lock is in one place, the app's root layout. It covers every route except those listed in `model/access.ts`, so a link such as `romp://history` does not get around it, and a new screen is hidden without having to remember it.
 

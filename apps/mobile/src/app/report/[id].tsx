@@ -1,3 +1,4 @@
+import { useMapData } from '@/hooks/useMapData';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert } from 'react-native';
@@ -17,12 +18,12 @@ import { useNow } from '@/hooks/useNow';
 import { useReports } from '@/hooks/useReports';
 import { obstacleName, reportedId } from '@/model/obstacles';
 import { describeReport, type OwnReport } from '@/model/reports';
-import { trailNetwork } from '@/model/trailNetwork';
 
 const Editor = ({ own }: { own: OwnReport }) => {
   const { id, report, photo, problem, sent } = own;
   const now = useNow();
   const { find, photoUri, photosWork, canSend } = useReports();
+  const { network } = useMapData();
   const obstacle = find(own.obstacleId ?? reportedId(report.obstacle));
   const savedName = 'placeId' in report.obstacle ? null : report.obstacle.name;
   const [note, setNote] = useState(report.note);
@@ -45,9 +46,7 @@ const Editor = ({ own }: { own: OwnReport }) => {
         }
       >
         <InfoRow
-          title={
-            obstacle ? obstacleName(trailNetwork, obstacle) : 'Your report'
-          }
+          title={obstacle ? obstacleName(network, obstacle) : 'Your report'}
           detail={describeReport({ ...report, confirmedAt: null }, now)}
         />
       </Section>

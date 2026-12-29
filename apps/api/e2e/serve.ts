@@ -27,6 +27,24 @@ database(
   "INSERT INTO role_members (email, role_id, added_at) VALUES ('admin@gmail.com', 'admin', 0)",
 );
 
+// The pack that `npm install` built, so the app has a map to download.
+const seeded = spawnSync(
+  'npx',
+  [
+    'wrangler',
+    'r2',
+    'object',
+    'put',
+    'winter-romp-map-pack-e2e/map-v1.json',
+    `--file=${join(here, '../../../data/romp-pack.json')}`,
+    '--local',
+    ...api,
+    ...persist,
+  ],
+  { stdio: 'inherit' },
+);
+if (seeded.status !== 0) process.exit(seeded.status ?? 1);
+
 const server = spawn(
   'npx',
   [

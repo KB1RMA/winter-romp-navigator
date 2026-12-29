@@ -2,11 +2,11 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { placeObstacleId } from '@romp/shared';
 import { formatMiles, lengthMiles } from '@/model/geo';
-import { trails } from '@/model/trailMap';
 import { Panel } from '../components/ui';
+import { mapData } from '../mapData';
 import { PLACES } from '../places';
 
-const ALL = trails.features
+const ALL = mapData.trails.features
   .map(({ properties, geometry }) => ({
     ...properties,
     miles: lengthMiles(geometry.coordinates),

@@ -1,3 +1,4 @@
+import { useMapData } from '@/hooks/useMapData';
 import { placeObstacleId } from '@romp/shared';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import {
@@ -12,12 +13,12 @@ import { useReports } from '@/hooks/useReports';
 import { trailsAt } from '@/model/alongTrail';
 import { MAY_BE_GONE, mapWarnings } from '@/model/obstacles';
 import { ON_TRAIL_M } from '@/model/pointsOfInterest';
-import { trailNetwork } from '@/model/trailNetwork';
 
 /** One point of interest: what the map says about it, and its own conditions and photos. */
 export default function PointOfInterestScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { points } = useReports();
+  const { network } = useMapData();
   const point = points.find(({ placeId }) => placeId === id);
 
   if (!point)
@@ -30,9 +31,9 @@ export default function PointOfInterestScreen() {
     );
   const warnings = [
     ...(point.unconfirmed ? [MAY_BE_GONE] : []),
-    ...mapWarnings(trailNetwork, point.point),
+    ...mapWarnings(network, point.point),
   ];
-  const trails = trailsAt(trailNetwork, point.point, ON_TRAIL_M);
+  const trails = trailsAt(network, point.point, ON_TRAIL_M);
 
   return (
     <>

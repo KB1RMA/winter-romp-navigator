@@ -1,4 +1,5 @@
 import { PALETTE, RADIUS, TOUCH_TARGET } from '@romp/shared';
+import { useMapData } from '@/hooks/useMapData';
 import { StyleSheet, Text, View } from 'react-native';
 import { ElevationChart } from '@/components/ElevationChart';
 import { Icon } from '@/components/Icon';
@@ -19,7 +20,6 @@ import {
 import { climbOf } from '@/model/hills';
 import { type Ahead, STRIP_M, type Turn } from '@/model/lookAhead';
 import type { Whereabouts } from '@/model/trailMatch';
-import { trailNetwork } from '@/model/trailNetwork';
 
 const tones: Record<Tone, string> = {
   normal: colors.text,
@@ -118,7 +118,8 @@ export const NowCard = ({
 }) => {
   const sizes = useSizes();
   const { large, landscape } = useDriveLayout();
-  const place = describePlace(trailNetwork, where);
+  const { network } = useMapData();
+  const place = describePlace(network, where);
   const lines = ahead ? describeTrail(ahead) : [];
   const wrongWay = ahead?.direction === 'against';
   const known = where.status === 'on';

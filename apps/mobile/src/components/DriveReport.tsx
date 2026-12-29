@@ -3,6 +3,7 @@
  * `DriveReportPanel` over the map while a spot is remembered, and `ObstacleAheadCard`
  * under the cards that say where the truck is. None of them ever covers a warning.
  */
+import { useMapData } from '@/hooks/useMapData';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -24,7 +25,6 @@ import {
   freshness,
 } from '@/model/reports';
 import type { Whereabouts } from '@/model/trailMatch';
-import { trailNetwork } from '@/model/trailNetwork';
 
 /** Where the truck was when the driver tapped Report. */
 export type RememberedSpot = { point: LngLat; at: number };
@@ -61,6 +61,7 @@ const Saved = ({
   onClose: () => void;
 }) => {
   const { photosWork } = useReports();
+  const { network } = useMapData();
   useEffect(() => {
     // Someone who has stopped may still be deciding whether to add a photo.
     if (stopped) return undefined;
@@ -76,7 +77,7 @@ const Saved = ({
   return (
     <>
       <Text style={styles.title}>
-        {`Saved: ${obstacleName(trailNetwork, obstacle)}, ${conditionLabel(condition).toLowerCase()}`}
+        {`Saved: ${obstacleName(network, obstacle)}, ${conditionLabel(condition).toLowerCase()}`}
       </Text>
       {stopped ? (
         <Button
@@ -150,7 +151,8 @@ export const ObstacleAheadCard = ({
 }) => {
   const { tablet } = useLayout();
   const { obstacles } = useReports();
-  const ahead = obstacleAhead(trailNetwork, where, obstacles);
+  const { network } = useMapData();
+  const ahead = obstacleAhead(network, where, obstacles);
   if (!ahead) return null;
   const { obstacle, report, distance } = ahead;
   const old = freshness(report, now) === 'old';
@@ -177,7 +179,7 @@ export const ObstacleAheadCard = ({
             fontVariant: ['tabular-nums'],
           }}
         >
-          {`${obstacleName(trailNetwork, obstacle)} ${distance === 0 ? 'here' : `in ${formatAhead(distance)}`}`}
+          {`${obstacleName(network, obstacle)} ${distance === 0 ? 'here' : `in ${formatAhead(distance)}`}`}
         </Text>
       </View>
       <Text

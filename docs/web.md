@@ -4,7 +4,7 @@ The map in a browser, what attendees share, and the moderation pages. The map is
 
 The phone app still does everything that needs a phone on the trails: the driving view, sharing or recording a location, offline use and notifications. A browser can watch a group, but never shares a position. It shows in the group as watching, never leads it, and is left behind when signed out of the site or another account signs in. A group ends when only browsers are left.
 
-It is served at `map.nowhining.me`, and the test copy at `map-test.nowhining.me`. It is `apps/web`, built with Vite and `maplibre-gl`. It imports the phone app's models, map style, 3D engine and bundled files, so a map change reaches both.
+It is served at `map.nowhining.me`, and the test copy at `map-test.nowhining.me`. It is `apps/web`, built with Vite and `maplibre-gl`. It imports the phone app's models, map style, 3D engine and bundled files. It builds the trail map in, unlike the phone apps, which [download it](map-pack.md).
 
 ## How it is put together
 
@@ -98,4 +98,4 @@ After that, merging to `main` checks, builds and deploys. The Access secrets sta
 
 ## Update the map
 
-After [updating the trail map](../README.md#update-the-trail-map), run `npm run map:push -w apps/web`, then run **Deploy web map** from the Actions tab. CI builds from the bucket, not from your computer.
+After [updating the trail map](../README.md#update-the-trail-map), run `npm run map:push -w apps/web`, then run **Deploy web map** from the Actions tab. CI builds from the bucket, not from your computer. The phones are separate: [publish to them](map-pack.md#publishing-a-map) too.

@@ -1,4 +1,5 @@
 import { RADIUS } from '@romp/shared';
+import { useMapData } from '@/hooks/useMapData';
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { reportActions } from '@/actions/reportActions';
@@ -18,7 +19,6 @@ import {
   describeReport,
   freshness,
 } from '@/model/reports';
-import { trailNetwork } from '@/model/trailNetwork';
 
 const Latest = ({ report, now }: { report: ObstacleReport; now: number }) => {
   const old = freshness(report, now) === 'old';
@@ -59,13 +59,14 @@ export const ObstacleSheet = ({
 }) => {
   const [latest] = obstacle.reports;
   const { id, point } = obstacle;
+  const { network } = useMapData();
 
   return (
     <View style={styles.sheet}>
-      <Text style={styles.name}>{obstacleName(trailNetwork, obstacle)}</Text>
+      <Text style={styles.name}>{obstacleName(network, obstacle)}</Text>
       {[
         ...(obstacle.unconfirmed ? [MAY_BE_GONE] : []),
-        ...mapWarnings(trailNetwork, point),
+        ...mapWarnings(network, point),
       ].map((warning) => (
         <Text key={warning} style={styles.warning}>
           {warning}

@@ -1,3 +1,4 @@
+import { useMapData } from '@/hooks/useMapData';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert } from 'react-native';
@@ -9,6 +10,7 @@ import {
   PickerRow,
   Section,
 } from '@/components/form';
+import { MapDownloadPrompt } from '@/components/MapDownloadPrompt';
 import { reportsPage } from '@/components/reportsPage';
 import { showError } from '@/components/ui';
 import { useAppState } from '@/hooks/useAppState';
@@ -22,8 +24,6 @@ import { ON_TRAIL_M } from '@/model/pointsOfInterest';
 import { directionLabels, trailColor, trailWarnings } from '@/model/trailFacts';
 import { describeReport } from '@/model/reports';
 import { type ListFilter, type ListSort, listTrails } from '@/model/trailList';
-import { trails } from '@/model/trailMap';
-import { trailNetwork } from '@/model/trailNetwork';
 import { resolveTrailStyle } from '@/model/trailStyle';
 
 type Kind = 'both' | 'trails' | 'points';
@@ -42,11 +42,6 @@ const SORTS: { value: ListSort; label: string }[] = [
   { value: 'newest', label: 'Newest on the map' },
   { value: 'longest', label: 'Longest' },
 ];
-
-const ALL = trails.features.map(({ properties, geometry }) => ({
-  ...properties,
-  miles: lengthMiles(geometry.coordinates),
-}));
 
 const forget = () => {
   Alert.alert(
@@ -68,6 +63,7 @@ const forget = () => {
 /** The named places, each with what was last said about it. */
 const PointsOfInterest = () => {
   const { points } = useReports();
+  const { network } = useMapData();
   const now = useNow();
 
   return (
@@ -83,7 +79,7 @@ const PointsOfInterest = () => {
             detail={[
               point.unconfirmed ? 'May not be there' : null,
               latest ? describeReport(latest, now) : 'No reports yet',
-              ...trailsAt(trailNetwork, point.point, ON_TRAIL_M)
+              ...trailsAt(network, point.point, ON_TRAIL_M)
                 .slice(0, 1)
                 .map(({ name }) => `On ${name}`),
             ]
@@ -102,15 +98,28 @@ const PointsOfInterest = () => {
 
 export default function TrailListScreen() {
   const { drives, hasRecorded } = useDriven();
+  const { builtAt, trails } = useMapData();
+  const all = trails.features.map(({ properties, geometry }) => ({
+    ...properties,
+    miles: lengthMiles(geometry.coordinates),
+  }));
   const { layers } = useAppState();
   const palette = resolveTrailStyle(layers.trailStyle).colors;
   const [kind, setKind] = useState<Kind>('both');
   const [filter, setFilter] = useState<ListFilter>('all');
   const [sort, setSort] = useState<ListSort>('name');
-  const listed = listTrails(ALL, drives, filter, sort);
-  const driven = ALL.filter(
+  const listed = listTrails(all, drives, filter, sort);
+  const driven = all.filter(
     ({ id }) => (drives.get(id)?.years.length ?? 0) > 0,
   ).length;
+
+  // An empty list would read as though there were no trails out there.
+  if (builtAt === null)
+    return (
+      <Form>
+        <MapDownloadPrompt />
+      </Form>
+    );
 
   return (
     <Form>
@@ -127,7 +136,7 @@ export default function TrailListScreen() {
         <>
           <Section
             title="Trails"
-            footer={`You've driven ${String(driven)} of ${String(ALL.length)} trails. Drives are noted in the driving view, or while you share or record, and stay on this phone.`}
+            footer={`You've driven ${String(driven)} of ${String(all.length)} trails. Drives are noted in the driving view, or while you share or record, and stay on this phone.`}
           >
             <PickerRow
               label="Driven"

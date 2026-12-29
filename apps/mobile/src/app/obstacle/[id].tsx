@@ -1,14 +1,15 @@
+import { useMapData } from '@/hooks/useMapData';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Form, Paragraph, PrimaryButton, Section } from '@/components/form';
 import { ReportList } from '@/components/ReportList';
 import { useReports } from '@/hooks/useReports';
 import { mapWarnings, obstacleName } from '@/model/obstacles';
-import { trailNetwork } from '@/model/trailNetwork';
 
 /** A spot someone added. Places on the map have a page of their own, at `/poi/[id]`. */
 export default function ObstacleScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { find } = useReports();
+  const { network } = useMapData();
   const obstacle = find(id);
 
   if (!obstacle)
@@ -19,11 +20,11 @@ export default function ObstacleScreen() {
         </Section>
       </Form>
     );
-  const warnings = mapWarnings(trailNetwork, obstacle.point);
+  const warnings = mapWarnings(network, obstacle.point);
 
   return (
     <>
-      <Stack.Screen options={{ title: obstacleName(trailNetwork, obstacle) }} />
+      <Stack.Screen options={{ title: obstacleName(network, obstacle) }} />
       <Form>
         <Section
           title="On the map"

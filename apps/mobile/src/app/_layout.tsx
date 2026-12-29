@@ -2,14 +2,16 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
 import { LockedScreen } from '@/components/LockedScreen';
+import { MapNeeded } from '@/components/MapNeeded';
 import { colors } from '@/components/ui';
 import { LiveProvider } from '@/hooks/LiveProvider';
 import { useAccountSync, useLocked } from '@/hooks/useAccount';
+import { useMapData, useMapSync } from '@/hooks/useMapData';
 import { useOpenRequests } from '@/hooks/useOpenRequests';
 import { useReportSync } from '@/hooks/useReports';
 import { useStartup } from '@/hooks/useStartup';
 import { useVehiclePrompt } from '@/hooks/useVehiclePrompt';
-import { isHidden } from '@/model/access';
+import { isHidden, needsMap } from '@/model/access';
 
 /** Keeps the tabs underneath a screen opened from a link. */
 export const unstable_settings = { anchor: '(tabs)' };
@@ -22,6 +24,8 @@ export default function RootLayout() {
   const theme = scheme === 'dark' ? DarkTheme : DefaultTheme;
   useAccountSync();
   useReportSync();
+  useMapSync();
+  const hasMap = useMapData().builtAt !== null;
   useOpenRequests(loaded);
   useVehiclePrompt(loaded);
   if (!loaded) return null;
@@ -33,9 +37,15 @@ export default function RootLayout() {
         <Stack
           screenOptions={{ headerTintColor: colors.accent }}
           // Covers every route, so a link cannot open a map that the tabs hide.
-          screenLayout={({ route, children }) =>
-            isHidden(route.name, locked) ? <LockedScreen /> : <>{children}</>
-          }
+          screenLayout={({ route, children }) => {
+            if (isHidden(route.name, locked)) return <LockedScreen />;
+
+            return needsMap(route.name, hasMap) ? (
+              <MapNeeded />
+            ) : (
+              <>{children}</>
+            );
+          }}
         >
           <Stack.Screen
             name="(tabs)"
@@ -62,6 +72,7 @@ export default function RootLayout() {
             name="map-settings"
             options={{ title: 'Map settings', headerBackTitle: 'Back' }}
           />
+          <Stack.Screen name="get-map" options={{ title: 'Trail map' }} />
           <Stack.Screen
             name="join/[code]"
             options={{ title: 'Join a group', presentation: 'modal' }}
