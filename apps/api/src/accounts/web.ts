@@ -18,6 +18,7 @@ import { CODE_MINUTES, createAuth, PROBLEM_PATH } from './auth';
 import { CONNECT_PATH, openProvider, startedInApp } from './browser';
 import { sendSignInCode } from './codes';
 import { type AccountsApp, authLimit, signInLimit } from './http';
+import { letsMembersOnMap } from './notices';
 import { passkeysOf } from './passkeys';
 import {
   type ProfileFields,
@@ -146,7 +147,7 @@ const approvedSection = async (c: Page, { permissions = [] }: Account) => {
 
   return `<h2>You’re in</h2>
 <p>In the app, download the trail map while you have a signal. There may be none on the trails.</p>
-${onMap || moderates || c.env.MAP_MEMBERS === 'on' ? `<p><a class="button" href="${map}/">Open the map</a></p>` : ''}
+${onMap || moderates || letsMembersOnMap(c.env) ? `<p><a class="button" href="${map}/">Open the map</a></p>` : ''}
 ${moderates ? `<p><a class="button" href="${map}/admin${waiting > 0 ? '/people' : ''}">${waiting > 0 ? `Moderation: ${String(waiting)} waiting` : 'Moderation'}</a></p>` : ''}`;
 };
 

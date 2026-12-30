@@ -26,6 +26,7 @@ import worker, { root } from '../src';
 import { purge } from '../src/accounts';
 import { eventYear } from '../src/accounts/event-year';
 import {
+  letsMembersOnMap,
   notifyOfJoinRequest,
   notifyOfSignUp,
   SIGN_UP_EMAILS_PER_DAY,
@@ -819,7 +820,7 @@ describe('telling people they are let in', () => {
     expect(approvals()[0]!.text).toContain(`${env.PUBLIC_URL}/get-map`);
     // Only where people may sign in to the map's website with their account.
     expect(approvals()[0]!.text.includes(env.MAP_URL)).toBe(
-      env.MAP_MEMBERS === 'on',
+      letsMembersOnMap(env),
     );
     expect(pushes()).toHaveLength(1);
     expect(pushes()[0]!.devices.map((device) => device.token)).toEqual([
