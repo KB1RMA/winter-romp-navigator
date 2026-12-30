@@ -99,7 +99,7 @@ Each is a custom domain in that Worker's `wrangler.jsonc`, so deploying creates 
 
 ### Website (Cloudflare)
 
-`apps/site` is the landing page and the pages the store listings link to. From there, run `npm run deploy`, then `npx wrangler secret put SUPPORT_EMAIL` for the contact address they show. To deploy from GitHub, add the same two Cloudflare secrets as for the API, and set the repository variable `DEPLOY_SITE` to `true`. Deploy it before the API, which sends `/privacy`, `/terms` and `/support` there.
+`apps/site` is the landing page and the pages the store listings link to. From there, run `npm run deploy`, then `npx wrangler secret put SUPPORT_EMAIL` for the contact address they show. To deploy from GitHub, add the same two Cloudflare secrets as for the API, and set the repository variable `DEPLOY_SITE` to `true`. A [services release](docs/releases.md) then deploys it. The first time, deploy it before the API, which sends `/privacy`, `/terms` and `/support` there.
 
 ### API (Cloudflare)
 
@@ -108,9 +108,9 @@ Once, from `apps/api`:
 1. `npx wrangler d1 create winter-romp`, then put the id it prints in `wrangler.jsonc`.
 2. Turn on R2 in the Cloudflare dashboard (see [Setting up photos](docs/reports.md#setting-up-photos)), run `npx wrangler queues create winter-romp-push`, then `npm run deploy`. It creates the photo bucket if it is missing, applies the migrations and deploys.
 3. Set the secrets `AUTH_SECRET`, a long random value such as from `openssl rand -base64 32`, and `ADMIN_EMAILS`, the addresses of the first [administrators](docs/accounts.md#roles), with `npx wrangler secret put <NAME>`.
-4. In GitHub, add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` to the `production` environment, and the repository variable `DEPLOY_API` set to `true`. Both environments deploy only from `main`, and `production` waits for a reviewer's approval.
+4. In GitHub, add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` to the `production` environment, and the repository variable `DEPLOY_API` set to `true`. `staging` deploys only from `main`, and `production` only from `main` and `services-v*` tags, after a reviewer's approval.
 
-After that, merging to `main` deploys changes to the API. The Cloudflare token needs edit access to Workers Scripts, D1, Queues and Workers R2 Storage. Without the last one, the deployment stops before it changes anything and says so. For the custom domains, it also needs Workers Routes edit access on the `nowhining.me` zone.
+After that, a [services release](docs/releases.md) deploys the API. The Cloudflare token needs edit access to Workers Scripts, D1, Queues and Workers R2 Storage. Without the last one, the deployment stops before it changes anything and says so. For the custom domains, it also needs Workers Routes edit access on the `nowhining.me` zone.
 
 ### Website
 
@@ -156,7 +156,7 @@ Set `EXPO_PUBLIC_API_URL` as an EAS environment variable first.
 
 ### Android APK (GitHub release)
 
-For people who install the app without a store, merging the release pull request publishes a signed APK as a GitHub release. See [releases](docs/releases.md), and [sideloading](docs/sideload.md) for its signing key.
+For people who install the app without a store, merging the app's release pull request publishes a signed APK as a GitHub release. See [releases](docs/releases.md), and [sideloading](docs/sideload.md) for its signing key.
 
 ## License
 

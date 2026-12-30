@@ -1,0 +1,90 @@
+name: Release services
+run-name: Release ${{ github.ref_name }}
+
+# Merging the services release pull request pushes a tag such as services-v1.2.0 and drafts
+# its GitHub release (see release-please.yml). This checks the tagged commit, deploys the
+# API, web map and website to production, then publishes the draft. See docs/releases.md.
+#
+# Each one is off until its repository variable is "true": DEPLOY_API, DEPLOY_WEB and
+# DEPLOY_SITE.
+
+permissions:
+  contents: read
+
+on:
+  push:
+    tags:
+      - services-v*
+
+concurrency:
+  group: release-services
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check that the tag is on main
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$GITHUB_REF_NAME is not on main"
+            exit 1
+          fi
+
+  validate:
+    needs: check
+    uses: ./.github/workflows/validate.yml
+
+  # First, because the sites and the apps may need what is new in it.
+  api:
+    name: API
+    needs: validate
+    if: vars.DEPLOY_API == 'true'
+    uses: ./.github/workflows/deploy-worker.yml
+    with:
+      environment: production
+    secrets: inherit
+
+  web:
+    name: Web map
+    needs: [validate, api]
+    # Also when the API is turned off, but never when it failed.
+    if: >-
+      ${{ !cancelled() && needs.validate.result == 'success'
+      && (needs.api.result == 'success' || needs.api.result == 'skipped')
+      && vars.DEPLOY_WEB == 'true' }}
+    uses: ./.github/workflows/deploy-web-worker.yml
+    with:
+      environment: production
+    secrets: inherit
+
+  site:
+    name: Website
+    needs: [validate, api]
+    if: >-
+      ${{ !cancelled() && needs.validate.result == 'success'
+      && (needs.api.result == 'success' || needs.api.result == 'skipped')
+      && vars.DEPLOY_SITE == 'true' }}
+    uses: ./.github/workflows/deploy-site-worker.yml
+    secrets: inherit
+
+  # Last, so that a published release is one that is live.
+  publish:
+    name: Publish the release
+    needs: [validate, api, web, site]
+    if: >-
+      ${{ !cancelled() && !failure() && needs.validate.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      # The latest release stays the app's, which is where people download it.
+      - run: gh release edit "$GITHUB_REF_NAME" --draft=false --latest=false
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

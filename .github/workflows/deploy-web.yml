@@ -1,6 +1,9 @@
 name: Deploy web map
 run-name: Deploy web map
 
+# Merging to main updates the test copy. Production is updated by a release: see
+# release-services.yml. Running this by hand also puts main live, for a fix that can't wait.
+#
 # Each site is off until its repository variable is "true": DEPLOY_WEB for the
 # real one, DEPLOY_TEST_WEB for the test copy. See docs/web.md.
 
@@ -25,7 +28,7 @@ on:
 
 jobs:
   validate:
-    if: vars.DEPLOY_WEB == 'true' || vars.DEPLOY_TEST_WEB == 'true'
+    if: vars.DEPLOY_TEST_WEB == 'true' || (vars.DEPLOY_WEB == 'true' && github.event_name == 'workflow_dispatch')
     uses: ./.github/workflows/validate.yml
 
   test:
@@ -40,7 +43,9 @@ jobs:
   production:
     name: Real site
     needs: validate
-    if: vars.DEPLOY_WEB == 'true' && github.ref == 'refs/heads/main'
+    if: >-
+      vars.DEPLOY_WEB == 'true' && github.ref == 'refs/heads/main'
+      && github.event_name == 'workflow_dispatch'
     uses: ./.github/workflows/deploy-web-worker.yml
     with:
       environment: production
