@@ -13,7 +13,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { tidyTrails } from './connect.mjs';
-import { settleDirections } from './directions.mjs';
+import { blankDirections, settleDirections } from './directions.mjs';
 import { readElevation } from './elevation.mjs';
 import { lastSeen, mapRecord, trailHistory } from './history.mjs';
 import { mergeMaps } from './merge.mjs';
@@ -56,6 +56,12 @@ const current = gpxToMap(
   read(useOfficial ? official : path('../data/sample.gpx')),
 );
 
+// For a new map: every trail, with nothing settled yet.
+if (process.argv.includes('--list-directions')) {
+  console.log(JSON.stringify(blankDirections(current.trails), null, 2));
+  process.exit();
+}
+
 const optional = (name) => {
   const file = path(`../data/${name}`);
 
@@ -70,6 +76,10 @@ const settled =
   useOfficial && existsSync(listed)
     ? settleDirections(current.trails, JSON.parse(read(listed)))
     : current.trails;
+if (useOfficial && !existsSync(listed))
+  console.warn(
+    'No data/romp-directions.json, so directions come from the 2021 arrows',
+  );
 const older = optional('romp-2021.geojson');
 // The history below compares the maps as drawn, so it keeps the untidied lines.
 const { unplacedArrows, ...map } = mergeMaps(

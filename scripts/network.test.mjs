@@ -179,3 +179,43 @@ test('has no heights where the ground was not surveyed', () => {
   const { trails } = buildNetwork(map([trail('main', MAIN)]));
   assert.equal(trails[0].profile, null);
 });
+
+test('a part of a trail never makes or moves a junction, but shows on the ways out', () => {
+  // Two junctions 50 m apart, with a part whose ends would chain them together.
+  const trails = [
+    trail('main', MAIN),
+    trail('east', [
+      [0, 175],
+      [200, 175],
+    ]),
+    trail('west', [
+      [0, 225],
+      [-200, 225],
+    ]),
+  ];
+  const part = trail(
+    'part',
+    [
+      [0, 190],
+      [0, 210],
+    ],
+    { frozenOnly: true, partOf: 'main' },
+  );
+  const without = buildNetwork(map(trails)).junctions;
+  const network = buildNetwork(map([...trails, part]));
+  const bare = network.junctions.map((junction) => ({
+    ...junction,
+    visits: junction.visits.filter(({ trailId }) => trailId !== 'part'),
+    exits: junction.exits.map((exit) => ({
+      ...exit,
+      trails: exit.trails.filter(({ trailId }) => trailId !== 'part'),
+    })),
+  }));
+  assert.equal(without.length, 2);
+  assert.deepEqual(bare, without);
+  assert.ok(network.trails.some(({ id }) => id === 'part'));
+  const [south] = network.junctions.toSorted(
+    (a, b) => a.coordinates[1] - b.coordinates[1],
+  );
+  assert.deepEqual(exitsOf(south)[0], [0, ['main', 'part']]);
+});

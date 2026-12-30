@@ -3,7 +3,7 @@
  *
  * The GPX decides where trails run and what they are called. The older map adds difficulty, warnings and one-way arrows
  * where its lines agree with the GPX. Recorded drives overrule arrows they contradict. Anything only the older map has is kept, marked `unconfirmed`.
- * A short stretch it warns about keeps its own entry when the GPX has it only as part of a longer trail.
+ * A short stretch it warns about keeps its own entry when the GPX has it only as part of a longer trail: see warnings.mjs.
  */
 import {
   coverage,
@@ -13,6 +13,7 @@ import {
   segments,
   toMeters,
 } from './geometry.mjs';
+import { warnedParts } from './warnings.mjs';
 
 const MIN_OVERLAP = 0.6;
 const MAX_ARROW_OFFSET_M = 25;
@@ -29,10 +30,6 @@ const DIFFICULTY_BY_COLOR = {
   '#0288D1': 'moderate',
   '#FF5252': 'hard',
 };
-/** Two lines are the same stretch when each runs along this much of the other. */
-const SAME_STRETCH = 0.85;
-/** A trail beside a warned stretch is farther off than this, and its own warning says nothing about the stretch. */
-const SAME_GROUND_M = 8;
 const FROZEN_ONLY_COLOR = '#B2EBF2';
 
 const joinNotes = (...notes) => [...new Set(notes.filter(Boolean))].join(' ');
@@ -148,34 +145,6 @@ const metersDrivenAgainst = (trail, forward, trails, drives) => {
   );
 };
 
-/** The part of `line` that runs along `stretch`, or `stretch` itself when that is not clear, as on a loop. */
-const partAlong = (line, stretch) => {
-  const [first, last] = [stretch[0], stretch.at(-1)]
-    .map((point) => {
-      const { index, t } = nearest(point, line);
-      const [from, to] = [line[index], line[index + 1]];
-
-      return {
-        at: index + t,
-        point: [
-          from[0] + (to[0] - from[0]) * t,
-          from[1] + (to[1] - from[1]) * t,
-        ],
-      };
-    })
-    .toSorted((a, b) => a.at - b.at);
-  const part = [
-    first.point,
-    ...line.filter((_, index) => index > first.at && index < last.at),
-    last.point,
-  ];
-
-  return overlap(part, stretch) >= SAME_STRETCH &&
-    overlap(stretch, part) >= SAME_STRETCH
-    ? part
-    : stretch;
-};
-
 const slug = (name) =>
   name
     .toLowerCase()
@@ -244,55 +213,6 @@ export const mergeMaps = (current, older, drives = { features: [] }) => {
       };
     });
 
-  // A longer trail takes the rating of the longer line it matches, which would hide these.
-  const warnings = olderLines
-    .map(({ geometry, properties }) => ({
-      name: properties.name,
-      line: geometry.coordinates,
-      ...annotationsOf(properties),
-    }))
-    .filter(({ frozenOnly, difficulty }) => frozenOnly || difficulty === 'hard')
-    .flatMap(({ name, line, ...annotations }, index) => {
-      const lines = current.trails.features.map(
-        ({ geometry }) => geometry.coordinates,
-      );
-      if (coverage(line, lines) < 1 - MIN_OVERLAP) return [];
-      const warned = confirmed
-        .filter(({ properties }) =>
-          annotations.frozenOnly
-            ? properties.frozenOnly
-            : properties.difficulty === 'hard',
-        )
-        .map(({ geometry }) => geometry.coordinates);
-      if (
-        warned.length > 0 &&
-        coverage(line, warned, SAME_GROUND_M) >= MIN_OVERLAP
-      )
-        return [];
-      const id = `part-${slug(name)}-${index + 1}`;
-      const [closest] = lines.toSorted(
-        (a, b) => overlap(line, b) - overlap(line, a),
-      );
-
-      return [
-        {
-          type: 'Feature',
-          id,
-          properties: {
-            id,
-            name,
-            oneWay: false,
-            ...annotations,
-            unconfirmed: false,
-          },
-          geometry: {
-            type: 'LineString',
-            coordinates: partAlong(closest, line),
-          },
-        },
-      ];
-    });
-
   const trails = [...confirmed, ...onlyOlder];
   const markers = olderPoints.filter(
     ({ properties }) => typeof properties.bearing === 'number',
@@ -327,17 +247,31 @@ export const mergeMaps = (current, older, drives = { features: [] }) => {
     ({ trailId }) => directions.get(trailId) !== 'disputed',
   );
 
+  const directed = trails.map((trail) => ({
+    ...trail,
+    properties: { ...trail.properties, direction: directions.get(trail.id) },
+  }));
+  const warned = olderLines
+    .map(({ geometry, properties }, index) => ({
+      id: `part-${slug(properties.name)}-${index + 1}`,
+      name: properties.name,
+      line: geometry.coordinates,
+      ...annotationsOf(properties),
+    }))
+    .filter(
+      ({ frozenOnly, difficulty }) => frozenOnly || difficulty === 'hard',
+    );
+  // After the arrows are placed, so that a part never takes an arrow from the trail it is on.
+  const parts = warnedParts(
+    directed.filter(({ properties }) => !properties.unconfirmed),
+    warned,
+    arrows,
+  );
+
   return {
     trails: {
       type: 'FeatureCollection',
-      // The warnings come after the arrows are placed, so that they never take an arrow from the trail they are on.
-      features: [...trails, ...warnings].map((trail) => ({
-        ...trail,
-        properties: {
-          ...trail.properties,
-          direction: directions.get(trail.id) ?? 'unmarked',
-        },
-      })),
+      features: [...directed, ...parts],
     },
     places: {
       type: 'FeatureCollection',

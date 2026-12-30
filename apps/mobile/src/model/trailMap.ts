@@ -6,13 +6,15 @@ export type TrailProperties = {
   id: string;
   name: string;
   notes: string;
-  /** One-way in the current map's own notes, so arrows follow the line. */
+  /** One-way in the current map's own notes or its list of directions, so arrows follow the line. */
   oneWay: boolean;
-  /** `disputed`: marked one-way in 2021 but driven the other way since. */
+  /** `disputed`: listed as not settled, or marked one-way in 2021 but driven the other way since. */
   direction: 'one-way' | 'mixed' | 'disputed' | 'unmarked';
   frozenOnly: boolean;
   /** Only on the older map, so it may be gone. */
   unconfirmed: boolean;
+  /** For a stretch with a warning of its own, the trail it is on. */
+  partOf?: string;
   /** For unconfirmed trails, the last year's map that had it. */
   lastSeen?: number | null;
   difficulty: 'easy' | 'moderate' | 'hard' | null;

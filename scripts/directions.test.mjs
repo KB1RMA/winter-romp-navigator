@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { settleDirections } from './directions.mjs';
+import { blankDirections, settleDirections } from './directions.mjs';
 import { mergeMaps } from './merge.mjs';
 import { buildNetwork } from './network.mjs';
 
@@ -36,7 +36,10 @@ const older = {
 
 const build = (way) => {
   const map = mergeMaps(
-    { trails: settleDirections(trails, { a: way }), places: { features: [] } },
+    {
+      trails: settleDirections(trails, { a: { way, from: SOUTH, to: NORTH } }),
+      places: { features: [] },
+    },
     older,
   );
   const [trail] = map.trails.features;
@@ -79,11 +82,51 @@ test('two-way and unconfirmed trails get no arrow', () => {
   });
 });
 
+const entry = { way: 'drawn', from: SOUTH, to: NORTH };
+
+const refuses = (directions, reason, on = trails) => {
+  assert.throws(() => settleDirections(on, directions), reason);
+};
+
+const changed = (change) => ({
+  ...trails,
+  features: trails.features.map((trail) => ({ ...trail, ...change(trail) })),
+});
+
 test('refuses a list that does not match the map', () => {
-  assert.throws(() => settleDirections(trails, {}), /a is not listed/);
-  assert.throws(
-    () => settleDirections(trails, { a: 'drawn', b: 'drawn' }),
-    /b is not on the map/,
+  refuses({}, /a is not listed/);
+  refuses({ a: entry, b: entry }, /b is not on the map/);
+  refuses({ a: { ...entry, way: 'north' } }, /"north"/);
+  refuses({ a: { way: 'drawn' } }, /needs "from" and "to"/);
+});
+
+test('refuses a line that changed since it was listed', () => {
+  refuses(
+    { a: entry },
+    /a is now drawn the other way/,
+    changed(({ geometry }) => ({
+      geometry: {
+        ...geometry,
+        coordinates: geometry.coordinates.toReversed(),
+      },
+    })),
   );
-  assert.throws(() => settleDirections(trails, { a: 'north' }), /"north"/);
+  // As when two pieces of one trail trade places in a new export.
+  refuses({ a: { ...entry, to: [-69.466, 44.612] } }, /a different line/);
+});
+
+test('refuses to combine the list with a reversing note', () => {
+  refuses(
+    { a: entry },
+    /one-way reverse/,
+    changed(({ properties }) => ({
+      properties: { ...properties, notes: 'one-way reverse' },
+    })),
+  );
+});
+
+test('a new list matches the map and settles nothing', () => {
+  const { features } = settleDirections(trails, blankDirections(trails));
+  assert.equal(features[0].properties.direction, 'disputed');
+  assert.equal(features[0].properties.oneWay, false);
 });

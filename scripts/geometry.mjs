@@ -35,7 +35,8 @@ export const nearest = (point, line) =>
     .map((segment, index) => ({ ...project(toMeters(point), segment), index }))
     .reduce((best, next) => (next.distance < best.distance ? next : best));
 
-const samples = (line) =>
+/** Points along a line, in meters, evenly spread. */
+export const samples = (line) =>
   segments(line).flatMap(([[ax, ay], [bx, by]]) => {
     const count = Math.max(
       1,

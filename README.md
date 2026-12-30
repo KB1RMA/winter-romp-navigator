@@ -56,18 +56,22 @@ Words in a track's notes set its details, and always win over the 2021 map:
 | `one-way reverse`          | One-way, against the direction it was drawn   |
 | `easy`, `moderate`, `hard` | Difficulty                                    |
 
-`data/romp-directions.json` lists every trail on the current map by its id, and wins over notes, the 2021 arrows and recorded drives:
+`data/romp-directions.json` lists every trail on the current map by its id, with where its line starts and ends. It wins over notes, the 2021 arrows and recorded drives. The `way` of each is one of these:
 
-| In the list   | Result                                                           |
+| `way`         | Result                                                           |
 | ------------- | ---------------------------------------------------------------- |
 | `drawn`       | One-way, the way the track was drawn, like the arrows Gaia shows |
 | `reverse`     | One-way, against the way it was drawn                            |
 | `two-way`     | No arrow                                                         |
 | `unconfirmed` | "Direction unconfirmed" and no arrow                             |
 
-The build stops if a trail is missing from the list. Gaia puts arrows on every track, so use `drawn` only when the organizer has said that is the way to drive.
+The build stops if a trail is missing from the list, or its line has changed since: check its direction again, then correct the entry. Gaia puts arrows on every track, so use `drawn` only when the organizer has said that is the way to drive.
 
-For a new year, first add the outgoing map to the list in `scripts/build-trails.mjs` and update `CURRENT_YEAR`.
+For a new year, first add the outgoing map to the list in `scripts/build-trails.mjs` and update `CURRENT_YEAR`. Then start a new directions list, where nothing is settled yet, and go through it with the organizer:
+
+```bash
+node scripts/build-trails.mjs --list-directions
+```
 
 Without that list, a 2021 arrow that disagrees with a recorded drive shows as "Direction unconfirmed" and is not drawn. With it, the list decides, so nothing flags the disagreement.
 

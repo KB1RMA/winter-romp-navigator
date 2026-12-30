@@ -12,7 +12,7 @@ The official trail map is not built into the iPhone or Android app. Once someone
 | Places                                                | Contours, streams and ground heights (USGS)      |
 | Junctions, grades and the trails' yearly history      | Label fonts and the box the photos are placed by |
 
-The downloaded file, the **map pack**, is about 250 KB of JSON. It holds everything made from `data/romp*`. The photos and terrain are public domain, weigh about 35 MB and do not change with the trails, so they stay in the app.
+The downloaded file, the **map pack**, is about 350 KB of JSON. It holds everything made from `data/romp*`. The photos and terrain are public domain, weigh about 35 MB and do not change with the trails, so they stay in the app.
 
 ## Licensing
 
