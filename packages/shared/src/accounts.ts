@@ -210,6 +210,8 @@ export type SavedPasskey = { id: string; createdAt: string };
 export type Account = {
   /** The address proven to be theirs. Null for someone whose provider gave none it can prove. */
   email: string | null;
+  /** First and last, from Apple or Google. Empty or missing if neither gave one. */
+  name?: string;
   connections: Connection[];
   /**
    * Missing when this account cannot add one, from older servers, and from accounts this device
@@ -250,7 +252,7 @@ export const isWaiting = ({
 export type RegisteredUser = {
   userId: string;
   email: string | null;
-  /** From their registration, or what they sent when asking to join. Empty if neither. */
+  /** From their registration, what they sent when asking to join, or Apple or Google. */
   name: string;
   vehicles: string[];
   /** `approved` covers everyone who is let in, whether by a role, a registration or an answer. */

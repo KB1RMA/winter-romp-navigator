@@ -5,7 +5,7 @@
 -- These four are the library's, exactly as it defines them. test/auth-schema.test.ts checks that.
 CREATE TABLE "user" (
   "id" TEXT NOT NULL PRIMARY KEY,
-  -- Always empty: the app never needs it.
+  -- First and last, from Apple or Google. Empty if neither gave one.
   "name" TEXT NOT NULL,
   -- Ends in .invalid when a provider gave no address it can prove. Never show one of those.
   "email" TEXT NOT NULL UNIQUE,

@@ -114,7 +114,7 @@ Do you collect data? **Yes.** Used for tracking? **No**, for every type. Purpose
 | Data type                       | What it is                                                  | Linked to the user |
 | ------------------------------- | ----------------------------------------------------------- | ------------------ |
 | Location > Precise Location     | Shared positions, and where a report was made               | Yes                |
-| Contact Info > Name             | The name a person types for their group                     | Yes                |
+| Contact Info > Name             | The name a person types, or from Apple or Google sign-in    | Yes                |
 | User Content > Photos or Videos | Photos in trail reports                                     | Yes                |
 | User Content > Other            | Group names and tags, truck descriptions, notes, spot names | Yes                |
 | Contact Info > Email Address    | The address of the account                                  | Yes                |

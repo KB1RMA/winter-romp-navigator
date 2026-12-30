@@ -21,6 +21,7 @@ import {
 } from './browser';
 import { requireCodeAllowance, sendSignInCode } from './codes';
 import { emailSender } from './email';
+import { holdAppleName, withAppleName } from './names';
 import {
   type AccountsApp,
   authLimit,
@@ -131,28 +132,20 @@ signIn.get('/expo-authorization-proxy', async (c) => {
     : openProvider(c.env, originOf(c), to);
 });
 
-/** The first time, Apple also sends the person's name and address, which would end up in a URL. */
-const withoutProfile = async (request: Request) => {
-  if (request.method !== 'POST') return request;
-  const answer = new URLSearchParams(await request.text());
-  answer.delete('user');
-  const headers = new Headers(request.headers);
-  headers.delete('content-length');
-
-  return new Request(request.url, {
-    method: 'POST',
-    headers,
-    body: answer.toString(),
-  });
-};
+/** Apple posts its answer, and the library then has the browser ask again with a GET. */
+const answered = (request: Request) =>
+  request.method === 'POST'
+    ? holdAppleName(request)
+    : Promise.resolve(withAppleName(request));
 
 signIn.on(['GET', 'POST'], '/callback/:provider', async (c) => {
-  const response = await auth(c).handler(await withoutProfile(c.req.raw));
-  if (!response.headers.get('Location')?.startsWith(APP_SCHEME))
-    return response;
-  // The app gets its session in the address. The browser it used must not stay signed in too.
+  const { request, setCookie } = await answered(c.req.raw);
+  const response = await auth(c).handler(request);
   const headers = new Headers(response.headers);
-  headers.delete('Set-Cookie');
+  // The app gets its session in the address. The browser it used must not stay signed in too.
+  if (response.headers.get('Location')?.startsWith(APP_SCHEME))
+    headers.delete('Set-Cookie');
+  if (setCookie) headers.append('Set-Cookie', setCookie);
 
   return new Response(null, { status: response.status, headers });
 });

@@ -227,6 +227,7 @@ describe('signing in by email', () => {
     const { token, account } = await signIn(' Pat@Example.com ');
     expect(account).toEqual({
       email: 'pat@example.com',
+      name: '',
       connections: [],
       notifications: { news: true, joinRequests: true, signUps: true },
       passkeys: [],

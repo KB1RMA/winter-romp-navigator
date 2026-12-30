@@ -33,7 +33,7 @@ export const registeredUsers = async (env: Env): Promise<RegisteredUser[]> => {
   const year = eventYear();
   const [{ results }, registrations, members, vehicles] = await Promise.all([
     env.DB.prepare(
-      `SELECT "user"."id" AS userId, ${PROVEN_EMAIL}, COALESCE(asked.name, '') AS asked,
+      `SELECT "user"."id" AS userId, ${PROVEN_EMAIL}, COALESCE(NULLIF(asked.name, ''), "user"."name") AS asked,
          COALESCE(asked.status, 'pending') AS answer,
          CAST(unixepoch("user"."createdAt", 'subsec') * 1000 AS INTEGER) AS createdAt
        FROM "user"

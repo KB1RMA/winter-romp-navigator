@@ -3,6 +3,7 @@ import { waitUntil } from 'cloudflare:workers';
 import type { BetterAuthOptions } from 'better-auth';
 import { symmetricDecrypt } from 'better-auth/crypto';
 import { signJwt } from '../push/jwt';
+import { fullName } from './names';
 
 const APPLE = 'https://appleid.apple.com';
 /** The version the sign-in library uses. */
@@ -77,16 +78,21 @@ const isTrue = (value: unknown) => value === true || value === 'true';
  * Registrations and administrators are found by address, so one counts only if the provider
  * vouches for it. Otherwise the account gets a placeholder that can never receive email, and
  * never matches anyone else's account.
+ *
+ * Of the rest, only a name is kept, and never a picture.
  */
 const identity = (
   provider: Provider,
   subject: string,
   email: string | undefined,
   proven: boolean,
-) =>
-  proven && email
+  name: string,
+) => ({
+  name,
+  ...(proven && email
     ? { email, emailVerified: true }
-    : { email: `${subject}@${provider}.invalid`, emailVerified: false };
+    : { email: `${subject}@${provider}.invalid`, emailVerified: false }),
+});
 
 /** Google can only vouch for Gmail addresses, and those of organizations it hosts. */
 export const googleVouches = ({
@@ -115,9 +121,9 @@ export const socialProviders = (
         clientSecret: await appleSecret(apple),
         disableIdTokenSignIn: true,
         disableDefaultScope: true,
-        scope: ['email'],
-        mapProfileToUser: ({ sub, email, email_verified: verified }) =>
-          identity('apple', sub, email, isTrue(verified)),
+        scope: ['name', 'email'],
+        mapProfileToUser: ({ sub, email, email_verified: verified, name }) =>
+          identity('apple', sub, email, isTrue(verified), fullName(name)),
       }),
     }),
     ...(google && {
@@ -125,7 +131,7 @@ export const socialProviders = (
         ...google,
         disableIdTokenSignIn: true,
         disableDefaultScope: true,
-        scope: ['openid', 'email'],
+        scope: ['openid', 'email', 'profile'],
         includeGrantedScopes: false,
         prompt: 'select_account',
         mapProfileToUser: (profile) =>
@@ -134,6 +140,8 @@ export const socialProviders = (
             profile.sub,
             profile.email,
             googleVouches(profile),
+            fullName(profile.given_name, profile.family_name) ||
+              fullName(profile.name),
           ),
       },
     }),
@@ -150,6 +158,7 @@ export const socialProviders = (
             'sub' in profile ? profile.sub : profile.id,
             undefined,
             false,
+            '',
           ),
       },
     }),

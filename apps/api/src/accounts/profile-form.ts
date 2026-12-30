@@ -32,8 +32,12 @@ export const profileFields = (body: Record<string, unknown>) =>
     }),
   ) as ProfileFields;
 
-export const savedFields = ({ request, vehicle }: Account): ProfileFields => ({
-  name: request?.name ?? '',
+export const savedFields = ({
+  name,
+  request,
+  vehicle,
+}: Account): ProfileFields => ({
+  name: request?.name || name || '',
   attending: request?.attending ?? '',
   registeredAs: request?.registeredAs ?? '',
   kind: vehicle?.kind ?? 'land-rover',

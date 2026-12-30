@@ -47,7 +47,8 @@ const APPLE: Claims = {
   email: 'relay@privaterelay.appleid.com',
   email_verified: 'true',
 };
-const APPLE_USER = '{"name":{"firstName":"Pat"},"email":"pat@example.com"}';
+const APPLE_USER =
+  '{"name":{"firstName":"Pat","lastName":"Lee"},"email":"pat@example.com"}';
 const FACEBOOK: Claims = { sub: '1234567', email: 'pat@gmail.com' };
 
 const toProviders = vi.fn<(request: Request) => void>();
@@ -141,7 +142,6 @@ const through = async (
     // Apple sends this the first time.
     ...(provider === 'apple' ? { user: APPLE_USER } : {}),
   });
-  const headers = { Cookie: cookies ?? cookiesOf(opened) };
   const callback = `${ORIGIN}/v1/auth/callback/${provider}`;
   // Apple posts its answer from its own page, where our cookie does not go along.
   const returned =
@@ -155,6 +155,12 @@ const through = async (
         )
       : null;
   expect(returned?.headers.get('location') ?? '').not.toContain('user');
+  // What the browser holds by now, including anything set while taking Apple's answer.
+  const headers = {
+    Cookie:
+      cookies ??
+      [opened, ...(returned ? [returned] : [])].map(cookiesOf).join('; '),
+  };
   const response = await fetchWorker(
     new Request(
       returned?.headers.get('location') ?? `${callback}?${answer.toString()}`,
@@ -242,8 +248,8 @@ describe('signing in with a provider', () => {
       url.searchParams.get('scope'),
     ]);
     expect(asked).toEqual([
-      [AUTHORIZE_URLS.apple, 'email'],
-      [AUTHORIZE_URLS.google, 'openid email'],
+      [AUTHORIZE_URLS.apple, 'name email'],
+      [AUTHORIZE_URLS.google, 'openid email profile'],
       [AUTHORIZE_URLS.facebook, 'public_profile'],
     ]);
   });
@@ -282,14 +288,34 @@ describe('signing in with a provider', () => {
     expect(elsewhere.map(({ status }) => status)).toEqual([403, 403, 403]);
   });
 
+  it.each([
+    ['apple', APPLE, 'Pat Lee'],
+    [
+      'google',
+      { ...GOOGLE, given_name: 'Pat', family_name: 'Lee' } as Claims,
+      'Pat Lee',
+    ],
+    ['google', { ...GOOGLE, name: 'Pat' } as Claims, 'Pat'],
+    ['facebook', { ...FACEBOOK, name: 'Pat Lee' } as Claims, ''],
+  ] as const)(
+    'takes a first and last name from %s',
+    async (provider, claims, name) => {
+      const token = await signIn(provider, claims);
+      expect((await accountOf(token)).name).toBe(name);
+    },
+  );
+
   it('keeps nothing they did not need to tell us', async () => {
-    await signIn('google', { ...GOOGLE, name: 'Pat Lee' } as Claims);
+    await signIn('google', {
+      ...GOOGLE,
+      picture: 'https://example.com/pat.png',
+    } as Claims);
     await signIn('apple', APPLE);
     await signIn('facebook', FACEBOOK);
     expect(await rows('user')).toEqual(
       Array.from(
         { length: 3 },
-        () => expect.objectContaining({ name: '', image: null }) as unknown,
+        () => expect.objectContaining({ image: null }) as unknown,
       ),
     );
     const accounts = await rows('account');
@@ -354,7 +380,7 @@ describe('signing in with a provider', () => {
       },
     });
     const { url } = await direct.json<{ url: string }>();
-    expect(new URL(url).searchParams.get('scope')).toBe('openid email');
+    expect(new URL(url).searchParams.get('scope')).toBe('openid email profile');
 
     const closed = await Promise.all(
       [

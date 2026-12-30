@@ -39,7 +39,9 @@ export const ProfileForm = ({
   onSent?: () => void;
 }) => {
   const { profile } = useAppState();
-  const [draft, setDraft] = useState(() => draftProfile(account, profile.name));
+  const [draft, setDraft] = useState(() =>
+    draftProfile(account, account.name || profile.name),
+  );
   const [vehicleDraft, setVehicleDraft] = useState(() =>
     account.vehicle
       ? { ...account.vehicle, year: String(account.vehicle.year) }
