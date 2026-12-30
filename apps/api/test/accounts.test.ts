@@ -38,7 +38,7 @@ import { approve, migrate } from './session';
 const YEAR = eventYear();
 const DAY_MS = 24 * 60 * 60_000;
 
-type Sent = { to: string; subject: string; text: string };
+type Sent = { to: string; subject: string; text: string; html?: string };
 
 // Stand in for Cloudflare Email Service, the push queue and the per-network limit.
 const sendEmail = vi.fn<(email: Sent) => Promise<unknown>>();
@@ -271,6 +271,20 @@ describe('signing in by email', () => {
           ];
     expect(await guess(5)).toEqual([400, 400, 400, 400, 400]);
     expect((await verify({ email, otp })).status).toBe(403);
+  });
+
+  it('lays the code out so that mail apps recognize it', async () => {
+    const { otp } = await askForCode('pat@example.com');
+    const { subject, text, html = '' } = sendEmail.mock.calls.at(-1)![0];
+    const seen = html.replaceAll(/<[^>]+>/g, '');
+
+    expect(subject).toBe(`${otp} is your No Whining verification code`);
+    [text, seen].forEach((words) => {
+      expect(words).toContain('verification code');
+      expect(words.split('\n')).toContain(otp);
+      // A second long number could be taken for the code.
+      expect(words.match(/\d{4,}/g)).toEqual([otp]);
+    });
   });
 
   it('limits codes per address and requests per network', async () => {

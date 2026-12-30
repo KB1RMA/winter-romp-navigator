@@ -130,6 +130,8 @@ The API can send with either service. Whichever is configured is used; Resend wi
 
 See [Setting up Resend](#setting-up-resend). Until that is done, asking for a code answers 503, and the app does not offer it. On a computer, `npm run dev` prints each email, with its code, instead of sending it. Sending is one small file, `src/accounts/email.ts`.
 
+**Mail apps recognize the code by its wording and layout.** Gmail's app can offer to copy it, and Apple's keyboard can suggest it from the Mail app. Neither documents a format for email, and Gmail has no markup for it, so the email says "verification code", puts the code on a line of its own, and has no other long number. Apple's `@domain #code` line, made for text messages, is left out on purpose: Apple then suggests the code only where that domain is linked, which the app is not until [passkeys](#passkeys) are set up.
+
 ### Setting up Resend
 
 Checked against [Resend's docs](https://resend.com/docs/add-a-domain) in December 2026. **The key and the sending address stay out of this repository, which is public.** Both are Worker secrets.
