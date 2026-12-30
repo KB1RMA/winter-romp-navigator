@@ -20,6 +20,8 @@ test('an account is not enough to see the map', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: 'Ask for access' }),
   ).toBeVisible();
+  const trails = await page.request.get(`${MAP}/api/v1/map`);
+  expect(trails.status()).toBe(403);
 });
 
 test('a newcomer asks for access without the app', async ({ page }) => {
@@ -54,6 +56,9 @@ test('shows the map to someone it is for', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: 'Stand-in map' }),
   ).toBeVisible();
+  // The trails come from the API, as they do for the phone apps.
+  const trails = await page.request.get(`${MAP}/api/v1/map`);
+  expect(await trails.json()).toMatchObject({ format: 1 });
 
   await page.goto(`${MAP}/account`);
   await press(page, 'Sign out');

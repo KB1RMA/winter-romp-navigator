@@ -7,7 +7,7 @@ import {
   useNavigate,
 } from '@tanstack/react-router';
 import { lazy, Suspense } from 'react';
-import { Failed } from '../components/Failed';
+import { MapFailed } from '../components/Failed';
 import { Icon } from '../components/Icon';
 import { MapSkeleton } from '../components/Skeletons';
 import { waitingLabel } from '@/model/people';
@@ -98,14 +98,14 @@ const Shell = () => {
   const matches = useMatchRoute();
   const { count } = useWaiting();
 
-  // Moderation is a page of its own, with no map to load.
+  // Moderation is a page of its own, with no map to draw.
   if (matches({ to: '/admin', fuzzy: true })) return <Outlet />;
 
   return (
     <ViewStateProvider>
       <main>
         <div className="stage">
-          <CatchBoundary getResetKey={() => 'map'} errorComponent={Failed}>
+          <CatchBoundary getResetKey={() => 'map'} errorComponent={MapFailed}>
             <Suspense fallback={<MapSkeleton />}>
               <MapView />
             </Suspense>

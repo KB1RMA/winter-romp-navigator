@@ -1,5 +1,5 @@
-// Turns the Romp maps into the map pack: data/romp-pack.json, which the apps download and the
-// web map is built with. It is ignored by git, like the files it comes from. See docs/map-pack.md.
+// Turns the Romp maps into the map pack: data/romp-pack.json, which the phone apps and the
+// web map download. It is ignored by git, like the files it comes from. See docs/map-pack.md.
 //   data/romp.gpx           the current map; decides where trails run
 //   data/romp-traced.geojson  roads traced from the aerial photo, to correct that map's lines
 //   data/romp-2021.geojson  older map with directions, difficulty and warnings
@@ -24,11 +24,26 @@ const path = (relative) => fileURLToPath(new URL(relative, import.meta.url));
 const read = (file) => readFileSync(file, 'utf8');
 const official = path('../data/romp.gpx');
 const useOfficial = !process.env.ROMP_SAMPLE_MAP && existsSync(official);
-// Set wherever the map goes out, so the made-up sample can never be published.
-if (process.env.ROMP_MAP_REQUIRED && !useOfficial)
-  throw new Error('data/romp.gpx is missing, and the real map is needed here');
+/**
+ * What the published map is made from. Leaving one out still builds a map, but a wrong one: without
+ * the drives a disputed trail gets a firm arrow, and without the traced roads lines sit up to 20 m off.
+ */
+const SOURCES = [
+  'romp.gpx',
+  'romp-traced.geojson',
+  'romp-2021.geojson',
+  'romp-2022.geojson',
+  'romp-2023.geojson',
+  'romp-drives.geojson',
+];
+const missing = SOURCES.filter((name) => !existsSync(path(`../data/${name}`)));
+// Set wherever the map goes out, so neither the made-up sample nor a partial map can be published.
+if (process.env.ROMP_MAP_REQUIRED && (!useOfficial || missing.length > 0))
+  throw new Error(
+    `The real map is needed here. Missing from data/: ${missing.join(', ') || 'nothing, but ROMP_SAMPLE_MAP is set'}`,
+  );
 // Without it the app would look for the server on the phone itself.
-// Only the app's store builds set this: the web app needs the map, but no address.
+// Only the app's store builds set this.
 if (process.env.ROMP_API_REQUIRED && !process.env.EXPO_PUBLIC_API_URL)
   throw new Error('EXPO_PUBLIC_API_URL is not set for this store build');
 

@@ -96,7 +96,7 @@ A position has a `source` (`app`, `aprs` or `mesh`). Only `app` is used today. A
 
 ## Map data
 
-`npm run trails` builds one file from several maps, which the apps [download](map-pack.md):
+`npm run trails` builds one file from several maps, which the phone apps and the web map [download](map-pack.md):
 
 1. **Tidy** (`connect.mjs`): the GPX was drawn by hand. Lines in `data/romp-traced.geojson`, traced from the 2023 photo, replace the stretches they cover, and trail ends up to 25 m short of another trail are joined to it. Names and directions do not change, and the history keeps the lines as drawn.
 2. **Merge** (`merge.mjs`): the current GPX decides lines and names. The 2021 map adds difficulty, warnings and arrows where its lines run along the same path. Trails only on the 2021 map stay, marked unconfirmed.

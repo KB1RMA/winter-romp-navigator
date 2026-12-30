@@ -26,6 +26,7 @@ let starting: Promise<unknown> | null = null;
 export const loadMapFiles = (layers: MapLayers) => {
   if (starting) return starting;
   const names: ReliefFile[] = [
+    'map',
     'worker',
     'heights',
     'photo-wide',

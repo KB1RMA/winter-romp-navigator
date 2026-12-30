@@ -1,20 +1,19 @@
-/** Places on the built-in map, which the server knows only by id. */
+/** Places on the trail map, which the server knows only by id. */
 import { placeObstacleId } from '@romp/shared';
-import { mapData } from './mapData';
+import { use } from 'react';
+import { loadMapIfAny, useMapData } from './mapData';
 
-export const PLACES = mapData.places.features.map(
-  ({ properties, geometry }) => ({
+export const usePlaces = () =>
+  useMapData().places.features.map(({ properties, geometry }) => ({
     id: properties.id,
     name: properties.name,
     notes: properties.notes,
     unconfirmed: properties.unconfirmed,
     point: geometry.coordinates,
-  }),
-);
+  }));
 
-const NAMES = new Map(
-  PLACES.map(({ id, name }) => [placeObstacleId(id), name]),
-);
-
-export const obstacleTitle = (obstacleId: string, name: string) =>
-  NAMES.get(obstacleId) ?? (name || 'Unnamed spot');
+/** The map's name for an obstacle, if it is a place on it. Never fails for want of the map. */
+export const usePlaceName = (obstacleId: string) =>
+  use(loadMapIfAny())?.places.features.find(
+    ({ properties }) => placeObstacleId(properties.id) === obstacleId,
+  )?.properties.name;

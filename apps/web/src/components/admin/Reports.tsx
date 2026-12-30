@@ -1,11 +1,14 @@
 import type { FlaggedReport } from '@romp/shared';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { conditionLabel, reportAge } from '@/model/reports';
 import { call } from '../../api';
-import { obstacleTitle } from '../../places';
+import { usePlaceName } from '../../places';
 import { useAction, useNow, useResource } from '../../useResource';
 import { Photo } from '../Photo';
 import { ConfirmButton, Failure, Problem, Waiting } from '../ui';
+
+const Title = ({ obstacleId, known }: { obstacleId: string; known: string }) =>
+  usePlaceName(obstacleId) ?? known;
 
 const Item = ({
   report,
@@ -18,10 +21,16 @@ const Item = ({
 }) => {
   const { busy, problem, run } = useAction();
   const path = `/organizer/reports/${report.id}`;
+  const known = report.obstacleName || 'Unnamed spot';
 
   return (
     <li className="card">
-      <h3>{obstacleTitle(report.obstacleId, report.obstacleName)}</h3>
+      <h3>
+        {/* Reports can be reviewed before the map arrives, or without it. */}
+        <Suspense fallback={known}>
+          <Title obstacleId={report.obstacleId} known={known} />
+        </Suspense>
+      </h3>
       <p className="muted">{`${conditionLabel(report.condition)} · ${reportAge(report.at, now)}`}</p>
       {report.note ? <p>{report.note}</p> : null}
       {report.photo ? <Photo path={`${path}/photo`} /> : null}

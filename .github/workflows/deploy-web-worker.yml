@@ -33,9 +33,6 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # The map is private, so it comes from R2. These logs are public: print no map data.
-      - run: npm run map:pull -w apps/web
-      # Both deploy scripts rebuild the trail data and stop if the map is missing.
       - run: npm run "$SCRIPT" -w apps/web
         env:
           SCRIPT: ${{ inputs.environment == 'production' && 'deploy' || 'deploy:test' }}

@@ -13,7 +13,7 @@ import {
   switchedLayers,
   WIDE_BRIGHTNESS,
 } from '@/model/reliefStyle';
-import { mapData } from './mapData';
+import { useMapData } from './mapData';
 import { groundBrightness, resolveTrailStyle } from '@/model/trailStyle';
 import { loadFile } from './mapFiles';
 import type { Mark } from './viewState';
@@ -129,6 +129,7 @@ export const useMap = (
     onProblem: (message: string) => void;
   },
 ) => {
+  const { trailBounds } = useMapData();
   const map = useStarted(containerRef, view, onProblem);
   const { layers, threeD, hillScale, fits, trailId, marks } = view;
   const tappedRef = useRef(onTrail);
@@ -210,8 +211,8 @@ export const useMap = (
     if (!map || fits === fittedRef.current) return;
     fittedRef.current = fits;
     const padding = paddingAround(map);
-    const [west, south, east, north] = mapData.trailBounds;
-    const fitted = map.cameraForBounds(mapData.trailBounds, { padding });
+    const [west, south, east, north] = trailBounds;
+    const fitted = map.cameraForBounds(trailBounds, { padding });
     // The padding stays on the camera, so that hills too are centered in what the panel leaves open.
     map.easeTo({
       center: [(west + east) / 2, (south + north) / 2],
@@ -226,7 +227,7 @@ export const useMap = (
       },
       duration: 600,
     });
-  }, [map, fits, threeD]);
+  }, [map, fits, threeD, trailBounds]);
 
   useEffect(() => {
     map?.setPaintProperty('trail-casing', 'line-color', casingColor(trailId));

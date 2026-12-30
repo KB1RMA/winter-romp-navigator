@@ -1,13 +1,14 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { obstacleName } from '@/model/obstacles';
 import { describeReport } from '@/model/reports';
-import { mapData } from '../mapData';
+import { useMapData } from '../mapData';
 import { Panel, Problem, Waiting } from '../components/ui';
 import { useReports } from '../useReports';
 import { useNow } from '../useResource';
 
 const Conditions = () => {
   const now = useNow();
+  const { network } = useMapData();
   const { obstacles, error, reload } = useReports();
   const reported = obstacles
     ?.flatMap((obstacle) =>
@@ -30,7 +31,7 @@ const Conditions = () => {
             {reported.map(({ obstacle, latest }) => (
               <li key={obstacle.id}>
                 <Link to="/places/$placeId" params={{ placeId: obstacle.id }}>
-                  <b>{obstacleName(mapData.network, obstacle)}</b>
+                  <b>{obstacleName(network, obstacle)}</b>
                   <span className="muted">{describeReport(latest, now)}</span>
                 </Link>
               </li>

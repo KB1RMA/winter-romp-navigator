@@ -280,6 +280,11 @@ button[aria-pressed='true'] {
   font-weight: 600;
 }
 
+/* On the theme's own background, not the dark one around it. */
+.notice :is(button, [role='button']) {
+  color: var(--text);
+}
+
 /* Placeholders while something loads. */
 .bone {
   border-radius: 8px;
@@ -578,6 +583,13 @@ h3 {
 
 .page > * {
   flex-shrink: 0;
+}
+
+/* There is no map for it to sit beside. */
+.page > .panel {
+  position: static;
+  width: auto;
+  max-height: none;
 }
 
 .page .card:not(.stale) {

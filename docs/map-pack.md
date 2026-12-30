@@ -1,5 +1,7 @@
 # The map download
 
+There is one published trail map. The iPhone app, the Android app and the [web map](web.md) all download it, and none has a copy built in.
+
 The official trail map is not built into the iPhone or Android app. Once someone is let in, the app asks them to download it from our server. It keeps it on the phone, and checks for a newer one when it is opened. A new map therefore needs no app release.
 
 ## What is in it, and what is not
@@ -51,7 +53,9 @@ npm run map:publish -- test
 npm run map:publish -- production
 ```
 
-Phones get it the next time they are opened with a signal. To go back, restore the old source files and publish again.
+It stops if any of the [source files](../README.md#update-the-trail-map) is missing. A map built without one would be wrong without looking wrong: the corrections from the aerial photo, or the drives that show an arrow is disputed, would be left out.
+
+Phones get it the next time they are opened with a signal, and the web map the next time its page is opened. The test and production maps are separate: publish to both to keep them the same. To go back, restore the old source files and publish again.
 
 For local development, `npm run dev -w apps/api` puts the pack in the local bucket first.
 
@@ -65,6 +69,6 @@ For local development, `npm run dev -w apps/api` puts the pack in the local buck
 ## Not covered
 
 - **The map can still be copied by someone allowed to have it.** A rooted or jailbroken phone can read the file, and Scout > Export trail map writes it as GPX. Remove that button if the organizer wants that.
-- **The web map** still builds the map into the site, behind the same sign-in as the app. See [web.md](web.md).
+- A web page left open keeps the map it opened with until it is reloaded.
 - A phone that loses access keeps the map it already has, and so does one whose account is deleted.
 - The map's date shown in the app is when the pack was made, not when the trails last changed.

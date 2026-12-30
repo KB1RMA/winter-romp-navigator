@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
@@ -25,6 +26,22 @@ export default defineConfig({
         })),
       ],
     },
+    // `npm run dev` has no server behind it, so it hands out the map built on this computer.
+    {
+      name: 'local-map',
+      configureServer: ({ middlewares }) => {
+        middlewares.use('/api/v1/map', (_request, response, next) => {
+          readFile(
+            fileURLToPath(
+              new URL('../../data/romp-pack.json', import.meta.url),
+            ),
+          ).then((pack) => {
+            response.setHeader('Content-Type', 'application/json');
+            response.end(pack);
+          }, next);
+        });
+      },
+    },
   ],
   // The models, map style and 3D engine are the phone app's own, so both draw the same map.
   resolve: {
@@ -41,7 +58,6 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             { name: 'maplibre', test: /node_modules\/maplibre-gl/ },
-            { name: 'map-data', test: /mobile\/src\/data\/|data\/romp-pack/ },
             {
               name: 'react',
               test: /node_modules\/(react|react-dom|scheduler)\//,

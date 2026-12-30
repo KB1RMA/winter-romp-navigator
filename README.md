@@ -35,6 +35,7 @@ The official map is private until the organizer approves publishing it, so every
 | File                                               | What it is                                                |
 | -------------------------------------------------- | --------------------------------------------------------- |
 | `data/romp.gpx`                                    | The current map. Decides where trails run and their names |
+| `data/romp-traced.geojson`                         | Roads traced from the aerial photo, to correct its lines  |
 | `data/romp-2021.geojson`                           | Older map with arrows, difficulty colors and warnings     |
 | `data/romp-2022.geojson`, `data/romp-2023.geojson` | Maps in between, for the trail history                    |
 | `data/romp-drives.geojson`                         | Recorded drives, used to check the arrows                 |
@@ -57,7 +58,7 @@ For a new year, first add the outgoing map to the list in `scripts/build-trails.
 
 When a 2021 arrow disagrees with a recorded drive, the trail shows "Direction unconfirmed" and no arrow. Add `one-way` to its notes to settle it.
 
-Then send it to phones, with no app release: see [the map download](docs/map-pack.md#publishing-a-map).
+Then send it to the phones and the web map, with no app release or deployment: see [the map download](docs/map-pack.md#publishing-a-map).
 
 ```bash
 npm run map:publish -- production
