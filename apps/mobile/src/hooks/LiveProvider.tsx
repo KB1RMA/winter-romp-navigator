@@ -53,6 +53,16 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
 
   useIconCount(accessRequests);
 
+  // Or the next administrator to sign in here would see the last one's list.
+  useEffect(() => {
+    if (!managesPeople) return undefined;
+
+    return () => {
+      setAccessRequests(null);
+      setAccessProblem(null);
+    };
+  }, [managesPeople]);
+
   const refreshAccessRequests = useCallback(() => {
     if (!managesPeople) return;
     accountActions

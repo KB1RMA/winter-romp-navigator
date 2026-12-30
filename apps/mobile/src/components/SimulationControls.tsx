@@ -41,16 +41,15 @@ export const SimulationControls = ({ token }: { token: string }) => {
   const [groups, setGroups] = useState(4);
   const [minutes, setMinutes] = useState(30);
   const [withMembers, setWithMembers] = useState(true);
-  if (!allowed)
+  if (allowed === null)
     return (
-      <Unavailable
-        why={
-          allowed === null
-            ? 'Not loaded yet.'
-            : "This server doesn't allow simulations."
-        }
-      />
+      <Section>
+        <Paragraph muted>Not loaded yet.</Paragraph>
+        <ActionRow label="Check again" onPress={checkAgain} />
+      </Section>
     );
+  if (!allowed)
+    return <Unavailable why="This server doesn't allow simulations." />;
 
   const showChange = async () => {
     checkAgain();

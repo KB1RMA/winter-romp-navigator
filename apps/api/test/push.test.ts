@@ -18,6 +18,7 @@ import {
   queueForAdministrators,
   saveDevice,
 } from '../src/push';
+import { askForAccess } from '../src/accounts/access';
 import { administratorSession, sessionFor, signedInDatabase } from './session';
 
 const testEnv = env as typeof env & {
@@ -239,7 +240,6 @@ describe('push', () => {
       ...announcement(),
       id: 0,
       topic: 'access-request' as const,
-      badge: 3,
     };
     await run({ announcement: notice, devices: [iphone('a')] });
     await run({ announcement: notice, devices: [android('phone')] });
@@ -247,18 +247,55 @@ describe('push', () => {
     const [toApple, , toGoogle] = sent;
     expect(toApple!.headers.get('apns-collapse-id')).toBe('access-request');
     expect(JSON.parse(toApple!.body)).toMatchObject({
-      aps: { badge: 3 },
+      aps: { badge: 0 },
       topic: 'access-request',
     });
     expect(JSON.parse(toGoogle!.body)).toMatchObject({
       message: {
         data: { topic: 'access-request' },
         android: {
-          notification: { tag: 'access-request', notification_count: 3 },
+          notification: { tag: 'access-request', notification_count: 0 },
         },
       },
     });
     expect(toApple!.body + toGoogle!.body).not.toContain('announcementId');
+  });
+
+  it('counts who is waiting at each try, and goes out even if that fails', async () => {
+    const sent = mockServices();
+    const job: PushJob = {
+      announcement: { ...announcement(), id: 0, topic: 'access-request' },
+      platform: 'ios',
+      devices: [iphone('a')],
+      attempt: 1,
+    };
+    const badges = () =>
+      sent.map(
+        ({ body }) =>
+          (JSON.parse(body) as { aps: { badge?: number } }).aps.badge,
+      );
+
+    await run(job);
+    const found = await authenticate(env, await sessionFor('alex@example.com'));
+    await askForAccess(env.DB, found!.user.id, {
+      name: 'Alex',
+      attending: 'registered',
+      registeredAs: 'Alex',
+      vehicle: null,
+      message: 'Hello',
+    });
+    await run({ ...job, attempt: 2 });
+    expect(badges()).toEqual([0, 1]);
+
+    const problem = vi.spyOn(console, 'error').mockReturnValue();
+    const broken = {
+      prepare: () => {
+        throw new Error('No database');
+      },
+    } as unknown as D1Database;
+    await deliver({ ...env, DB: broken }, job);
+    expect(badges()).toEqual([0, 1, undefined]);
+    expect(problem).toHaveBeenCalledOnce();
   });
 
   it('keeps trying to say someone was let in for longer than news lasts', async () => {
@@ -422,7 +459,7 @@ describe('notification choices', () => {
 
   it('leaves out administrators who turned requests off', async () => {
     const { user } = await signedInPhone('organizer@example.com', 'boss');
-    const notice = { title: 'Someone', body: 'asked', badge: 1 };
+    const notice = { title: 'Someone', body: 'asked' };
     expect(await queueForAdministrators(queued(), notice)).toBe(1);
     await saveNotificationSettings(env.DB, user.id, { joinRequests: false });
     expect(await queueForAdministrators(queued(), notice)).toBe(0);

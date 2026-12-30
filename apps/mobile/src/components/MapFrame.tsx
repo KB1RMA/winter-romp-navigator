@@ -33,6 +33,8 @@ type Props = {
 
 /** Below the top safe area or header, enough to clear the compass and the banners beside it. */
 const TOP_CLEAR = 96;
+/** The width of three round buttons and the gaps between them. */
+const THREE_COLUMNS = 176;
 /** The most of the screen an open panel takes, so some map always shows. */
 const PANEL_SHARE = 0.6;
 
@@ -88,6 +90,7 @@ export const MapFrame = ({
   }
 
   const beside = controls === 'beside';
+  const sideways = beside && !tablet;
   // With the panel below the map, that panel is what clears the bottom edge.
   const bottom = (beside || !panel ? insets.bottom : 0) + 12;
 
@@ -100,6 +103,8 @@ export const MapFrame = ({
             style={[
               styles.pinned,
               { left: (beside && panel ? 0 : insets.left) + 12, bottom },
+              // Beside a panel, a small phone has no room for both at full width.
+              sideways && { right: insets.right + 12 + THREE_COLUMNS + 10 },
             ]}
             pointerEvents="box-none"
           >
@@ -110,7 +115,7 @@ export const MapFrame = ({
           style={[
             styles.overlay,
             styles.tools,
-            beside && !tablet && styles.threeColumns,
+            sideways && styles.threeColumns,
             {
               left: undefined,
               right: insets.right + 12,
@@ -167,7 +172,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'flex-end',
-    width: 176,
+    width: THREE_COLUMNS,
   },
   pinned: {
     position: 'absolute',

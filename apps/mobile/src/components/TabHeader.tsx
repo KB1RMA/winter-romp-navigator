@@ -8,6 +8,7 @@ import SettingsIcon from '@expo/material-symbols/settings.xml';
 import SimulationIcon from '@expo/material-symbols/science.xml';
 import TrucksIcon from '@expo/material-symbols/local_shipping.xml';
 import { router, Stack } from 'expo-router';
+import { Platform } from 'react-native';
 import { aboutActions } from '@/actions/aboutActions';
 import { AccountButton } from '@/components/HeaderButtons';
 import { colors, showError } from '@/components/ui';
@@ -15,8 +16,12 @@ import { useLive } from '@/hooks/liveContext';
 import { useWaitingCount } from '@/hooks/useAccessRequests';
 import { useAppState } from '@/hooks/useAppState';
 import { useOrganizer } from '@/hooks/useOrganizer';
+import { waitingLabel } from '@/model/people';
 
 const ios = process.env.EXPO_OS === 'ios';
+
+/** Before iOS 26 a header button cannot have a badge, so the menu's icon changes instead. */
+const showsBadge = !ios || Number.parseInt(String(Platform.Version), 10) >= 26;
 
 const openPage = (page: 'privacy' | 'terms' | 'support') => () => {
   aboutActions.openPage(page).catch(showError);
@@ -45,8 +50,16 @@ export const TabHeader = ({ overMap = false }: Props) => {
     <>
       <Stack.Toolbar placement="left" {...container}>
         <Stack.Toolbar.Menu
-          icon={ios ? 'line.3.horizontal' : MenuIcon}
-          accessibilityLabel="Menu"
+          icon={
+            !ios
+              ? MenuIcon
+              : waiting > 0 && !showsBadge
+                ? 'line.3.horizontal.circle.fill'
+                : 'line.3.horizontal'
+          }
+          accessibilityLabel={
+            waiting > 0 ? `Menu, ${waitingLabel(waiting)}` : 'Menu'
+          }
         >
           {waiting > 0 ? (
             <Stack.Toolbar.Badge>{String(waiting)}</Stack.Toolbar.Badge>

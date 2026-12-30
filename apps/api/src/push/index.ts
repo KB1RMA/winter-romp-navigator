@@ -1,3 +1,4 @@
+import { waitingCount } from '../accounts/access';
 import {
   configuredAdministrators,
   EMAILS_WITH_PERMISSION,
@@ -149,7 +150,7 @@ export const queueAnnouncement = (env: Env, announcement: Announcement) =>
 /** Repeats replace each other on the phone, so a busy day shows one notification. */
 export const queueForAdministrators = (
   env: Env,
-  message: { title: string; body: string; badge: number },
+  message: { title: string; body: string },
 ) =>
   queueMessage(
     env,
@@ -190,10 +191,29 @@ const forget = async (
   await db.batch(devices.map(({ token }) => remove.bind(token, sentAt)));
 };
 
+/**
+ * Counted when sending, so that a retry does not bring back an old number. The notice matters
+ * more than the number, so it goes out without one if counting fails.
+ */
+const withBadge = async (
+  env: Env,
+  message: PushMessage,
+): Promise<PushMessage> => {
+  if (message.topic !== 'access-request') return message;
+
+  try {
+    return { ...message, badge: await waitingCount(env) };
+  } catch (error) {
+    console.error('Could not count who is waiting', error);
+
+    return message;
+  }
+};
+
 /** Sends one job, and queues another for just the devices worth trying again. */
 export const deliver = async (env: Env, job: PushJob) => {
   const { announcement, platform, devices, attempt } = job;
-  const send = await PREPARE[platform](env, announcement);
+  const send = await PREPARE[platform](env, await withBadge(env, announcement));
   const results = await Promise.all(
     devices.map(async (device) => ({
       device,
