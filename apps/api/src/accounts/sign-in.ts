@@ -133,13 +133,20 @@ signIn.get('/expo-authorization-proxy', async (c) => {
 });
 
 /** Apple posts its answer, and the library then has the browser ask again with a GET. */
-const answered = (request: Request) =>
-  request.method === 'POST'
+const answered = (request: Request, provider: string) => {
+  if (provider !== 'apple')
+    return Promise.resolve({ request, setCookie: null });
+
+  return request.method === 'POST'
     ? holdAppleName(request)
     : Promise.resolve(withAppleName(request));
+};
 
 signIn.on(['GET', 'POST'], '/callback/:provider', async (c) => {
-  const { request, setCookie } = await answered(c.req.raw);
+  const { request, setCookie } = await answered(
+    c.req.raw,
+    c.req.param('provider'),
+  );
   const response = await auth(c).handler(request);
   const headers = new Headers(response.headers);
   // The app gets its session in the address. The browser it used must not stay signed in too.
@@ -147,7 +154,7 @@ signIn.on(['GET', 'POST'], '/callback/:provider', async (c) => {
     headers.delete('Set-Cookie');
   if (setCookie) headers.append('Set-Cookie', setCookie);
 
-  return new Response(null, { status: response.status, headers });
+  return new Response(response.body, { status: response.status, headers });
 });
 
 /**

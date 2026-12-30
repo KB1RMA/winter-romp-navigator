@@ -23,7 +23,9 @@ import {
 import worker from '../src';
 import { purge } from '../src/accounts';
 import { googleVouches } from '../src/accounts/providers';
+import { accessRequests } from '../src/accounts/access';
 import { addRole, ADMIN } from '../src/accounts/roles';
+import { registeredUsers } from '../src/accounts/users';
 import { migrate, sessionFor } from './session';
 
 const ORIGIN = 'https://api.test';
@@ -305,6 +307,75 @@ describe('signing in with a provider', () => {
     },
   );
 
+  /** Apple's answer as it posts it, with what it says about the person. */
+  const appleAnswers = (user?: string) =>
+    fetchWorker(
+      new Request(`${ORIGIN}/v1/auth/callback/apple`, {
+        method: 'POST',
+        headers: { Origin: 'https://appleid.apple.com' },
+        body: new URLSearchParams({
+          code: 'c',
+          state: 's',
+          ...(user === undefined ? {} : { user }),
+        }),
+      }),
+    );
+
+  it('holds Apple’s name in a short cookie, and never in an address', async () => {
+    const answer = await appleAnswers(APPLE_USER);
+    expect(answer.headers.getSetCookie()).toContain(
+      '__Secure-apple-name=Pat%20Lee; Max-Age=60; Path=/v1/auth/callback/apple; HttpOnly; Secure; SameSite=Lax',
+    );
+    expect(answer.headers.get('Location')).not.toContain('Pat');
+  });
+
+  it.each([undefined, 'not json', 'null', '{"name":{"firstName":7}}'])(
+    'drops an earlier name when Apple sends %s',
+    async (user) => {
+      const answer = await appleAnswers(user);
+      expect(answer.status).toBe(302);
+      expect(answer.headers.getSetCookie()).toContainEqual(
+        expect.stringMatching(/^__Secure-apple-name=; Max-Age=0;/),
+      );
+    },
+  );
+
+  it('cuts a long name between characters', async () => {
+    const firstName = `${'a'.repeat(79)}😀`;
+    const answer = await appleAnswers(JSON.stringify({ name: { firstName } }));
+    expect(answer.headers.getSetCookie()).toContainEqual(
+      expect.stringContaining(`__Secure-apple-name=${'a'.repeat(79)};`),
+    );
+  });
+
+  it('ignores a name cookie it cannot read, and removes it', async () => {
+    const answer = await fetchWorker(
+      new Request(`${ORIGIN}/v1/auth/callback/apple?code=c&state=s`, {
+        headers: { Cookie: '__Secure-apple-name=%' },
+      }),
+    );
+    expect(answer.status).toBe(302);
+    expect(answer.headers.getSetCookie()).toContainEqual(
+      expect.stringMatching(/^__Secure-apple-name=; Max-Age=0;/),
+    );
+  });
+
+  it('leaves Apple’s name cookie alone for other providers', async () => {
+    const answer = await fetchWorker(
+      new Request(`${ORIGIN}/v1/auth/callback/google?code=c&state=s`, {
+        headers: { Cookie: '__Secure-apple-name=Pat' },
+      }),
+    );
+    expect(answer.headers.getSetCookie().join()).not.toContain('apple-name');
+  });
+
+  it('removes Apple’s name cookie from the browser the app used', async () => {
+    const { cookies } = await through('apple', APPLE);
+    expect(cookies).toEqual([
+      expect.stringMatching(/^__Secure-apple-name=; Max-Age=0;/),
+    ]);
+  });
+
   it('keeps nothing they did not need to tell us', async () => {
     await signIn('google', {
       ...GOOGLE,
@@ -397,6 +468,18 @@ describe('signing in with a provider', () => {
   });
 });
 
+describe('a name from a provider', () => {
+  it('is shown to organizers, but does not count as asking to join', async () => {
+    await signIn('apple', APPLE);
+    expect(await accessRequests(env)).toEqual([
+      expect.objectContaining({ name: '' }),
+    ]);
+    expect(await registeredUsers(env)).toEqual([
+      expect.objectContaining({ name: 'Pat Lee' }),
+    ]);
+  });
+});
+
 describe('addresses from providers', () => {
   it('count from Google only when Google can know', () => {
     const vouches = [
@@ -454,6 +537,10 @@ describe('connecting and disconnecting', () => {
     });
     const account = await accountOf(token);
     expect(account.email).toBe('pat@example.com');
+    // Connecting takes no name or picture.
+    expect(await rows('user')).toEqual([
+      expect.objectContaining({ name: '', image: null }),
+    ]);
     expect(account.connections.map(({ provider }) => provider)).toEqual([
       'google',
       'apple',

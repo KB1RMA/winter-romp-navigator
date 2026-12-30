@@ -9,6 +9,8 @@ export const fullName = (...parts: unknown[]) =>
     .filter(Boolean)
     .join(' ')
     .slice(0, MAX_LENGTH)
+    // Half of a character, which the cut can leave, cannot go in a cookie.
+    .replace(/\p{Surrogate}/gu, '')
     .trim();
 
 /**
@@ -19,8 +21,18 @@ export const fullName = (...parts: unknown[]) =>
 const APPLE_COOKIE = '__Secure-apple-name';
 const APPLE_COOKIE_SECONDS = 60;
 
-const cookie = (value: string, seconds: number) =>
-  `${APPLE_COOKIE}=${value}; Max-Age=${String(seconds)}; Path=/; HttpOnly; Secure; SameSite=Lax`;
+/** `path` is Apple's callback, so that the name is sent nowhere else. */
+const cookie = (path: string, value: string, seconds: number) =>
+  `${APPLE_COOKIE}=${value}; Max-Age=${String(seconds)}; Path=${path}; HttpOnly; Secure; SameSite=Lax`;
+
+/** Empty for a value we did not write. */
+const decoded = (value: string) => {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return '';
+  }
+};
 
 const nameIn = (user: string | null) => {
   try {
@@ -42,15 +54,18 @@ export const holdAppleName = async (request: Request) => {
   const headers = new Headers(request.headers);
   headers.delete('content-length');
 
+  const { pathname } = new URL(request.url);
+
   return {
     request: new Request(request.url, {
       method: 'POST',
       headers,
       body: answer.toString(),
     }),
+    // With no name, this removes one left from an earlier answer, which may be someone else's.
     setCookie: name
-      ? cookie(encodeURIComponent(name), APPLE_COOKIE_SECONDS)
-      : null,
+      ? cookie(pathname, encodeURIComponent(name), APPLE_COOKIE_SECONDS)
+      : cookie(pathname, '', 0),
   };
 };
 
@@ -65,8 +80,11 @@ export const withAppleName = (request: Request) => {
   const url = new URL(request.url);
   url.searchParams.set(
     'user',
-    JSON.stringify({ name: { firstName: decodeURIComponent(held) } }),
+    JSON.stringify({ name: { firstName: decoded(held) } }),
   );
 
-  return { request: new Request(url, request), setCookie: cookie('', 0) };
+  return {
+    request: new Request(url, request),
+    setCookie: cookie(url.pathname, '', 0),
+  };
 };
