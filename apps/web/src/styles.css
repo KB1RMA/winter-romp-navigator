@@ -199,6 +199,17 @@ button[aria-pressed='true'] {
     top: 0;
     left: 62px;
   }
+
+  /* In what is left beside the menu and the panel. */
+  .stage:has(.panel) .notice {
+    --taken: calc(
+      62px + max(10px, env(safe-area-inset-left)) + min(360px, 60%)
+    );
+
+    box-sizing: border-box;
+    left: calc(50% + var(--taken) / 2);
+    max-width: calc(100% - var(--taken) - 40px);
+  }
 }
 
 .row,

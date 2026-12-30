@@ -6,6 +6,7 @@ import {
   useNavigate,
 } from '@tanstack/react-router';
 import { lazy, Suspense } from 'react';
+import { AccountProvider } from '../AccountProvider';
 import { MapFailed } from '../components/Failed';
 import { Icon } from '../components/Icon';
 import { AccountButton, Menu } from '../components/Menu';
@@ -82,8 +83,10 @@ const Shell = () => {
 
 export const Route = createRootRoute({
   component: () => (
-    <WaitingProvider>
-      <Shell />
-    </WaitingProvider>
+    <AccountProvider>
+      <WaitingProvider>
+        <Shell />
+      </WaitingProvider>
+    </AccountProvider>
   ),
 });

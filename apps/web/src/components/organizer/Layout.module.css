@@ -1,11 +1,14 @@
 .page {
+  /* Where the menu's button is, for browsers that cannot place the menu from the button itself. */
+  --menu-left: max(12px, calc(50% - 360px));
+
   box-sizing: border-box;
   height: 100%;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: max(12px, env(safe-area-inset-top)) max(12px, calc(50% - 360px));
+  padding: max(12px, env(safe-area-inset-top)) var(--menu-left);
   background: var(--paper);
 }
 
