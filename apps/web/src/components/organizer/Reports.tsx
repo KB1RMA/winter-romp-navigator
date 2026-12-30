@@ -1,5 +1,6 @@
 import type { FlaggedReport } from '@romp/shared';
-import { Suspense, useState } from 'react';
+import { Link } from '@tanstack/react-router';
+import { Suspense } from 'react';
 import { conditionLabel, reportAge } from '@/model/reports';
 import { call } from '../../api';
 import { usePlaceName } from '../../places';
@@ -62,9 +63,11 @@ const Item = ({
   );
 };
 
-export const Reports = () => {
+/** The address says which are listed, so either list can be linked to. */
+const EXACT = { exact: true };
+
+export const Reports = ({ flaggedOnly }: { flaggedOnly: boolean }) => {
   const now = useNow();
-  const [flaggedOnly, setFlaggedOnly] = useState(false);
   const { data, error, reload } = useResource(
     'admin-reports',
     () => call<FlaggedReport[]>('GET', '/organizer/reports/all'),
@@ -83,22 +86,19 @@ export const Reports = () => {
           Only 500 reports are listed. Flagged ones come first.
         </p>
       ) : null}
-      <div className="row">
-        <button
-          type="button"
-          aria-pressed={!flaggedOnly}
-          onClick={() => {
-            setFlaggedOnly(false);
-          }}
-        >{`All (${String(data.length)})`}</button>
-        <button
-          type="button"
-          aria-pressed={flaggedOnly}
-          onClick={() => {
-            setFlaggedOnly(true);
-          }}
-        >{`Flagged (${String(data.filter(({ flags }) => flags > 0).length)})`}</button>
-      </div>
+      <nav className="tabs" aria-label="Which reports">
+        <Link to="/organizer/flagged" activeOptions={EXACT} role="button">
+          {`Flagged (${String(data.filter(({ flags }) => flags > 0).length)})`}
+        </Link>
+        <Link
+          to="/organizer/flagged"
+          search={{ show: 'all' }}
+          activeOptions={EXACT}
+          role="button"
+        >
+          {`All (${String(data.length)})`}
+        </Link>
+      </nav>
       {shown.length === 0 ? <p>Nothing to review.</p> : null}
       <ul className="cards">
         {shown.map((report) => (

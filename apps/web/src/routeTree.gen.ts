@@ -10,18 +10,21 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AdminRouteImport } from './routes/admin'
 import { Route as GroupsRouteImport } from './routes/groups'
 import { Route as LayersRouteImport } from './routes/layers'
 import { Route as MeRouteImport } from './routes/me'
-import { Route as MenuRouteImport } from './routes/menu'
 import { Route as NewsRouteImport } from './routes/news'
+import { Route as OrganizerRouteImport } from './routes/organizer'
 import { Route as ReportsRouteImport } from './routes/reports'
-import { Route as AdminIndexRouteImport } from './routes/admin.index'
-import { Route as AdminNewsRouteImport } from './routes/admin.news'
-import { Route as AdminPeopleRouteImport } from './routes/admin.people'
-import { Route as AdminReportsRouteImport } from './routes/admin.reports'
-import { Route as AdminUsersRouteImport } from './routes/admin.users'
+import { Route as AdminSplatRouteImport } from './routes/admin.$'
+import { Route as OrganizerIndexRouteImport } from './routes/organizer.index'
+import { Route as OrganizerAnnounceRouteImport } from './routes/organizer.announce'
+import { Route as OrganizerFlaggedRouteImport } from './routes/organizer.flagged'
+import { Route as OrganizerPeopleRouteImport } from './routes/organizer.people'
+import { Route as OrganizerRegistrationsRouteImport } from './routes/organizer.registrations'
+import { Route as OrganizerRequestsRouteImport } from './routes/organizer.requests'
+import { Route as OrganizerRolesRouteImport } from './routes/organizer.roles'
+import { Route as OrganizerTrucksRouteImport } from './routes/organizer.trucks'
 import { Route as PlacesPlaceIdRouteImport } from './routes/places.$placeId'
 import { Route as TrailsIndexRouteImport } from './routes/trails.index'
 import { Route as TrailsTrailIdRouteImport } from './routes/trails.$trailId'
@@ -29,11 +32,6 @@ import { Route as TrailsTrailIdRouteImport } from './routes/trails.$trailId'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminRoute = AdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GroupsRoute = GroupsRouteImport.update({
@@ -51,14 +49,14 @@ const MeRoute = MeRouteImport.update({
   path: '/me',
   getParentRoute: () => rootRouteImport,
 } as any)
-const MenuRoute = MenuRouteImport.update({
-  id: '/menu',
-  path: '/menu',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const NewsRoute = NewsRouteImport.update({
   id: '/news',
   path: '/news',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrganizerRoute = OrganizerRouteImport.update({
+  id: '/organizer',
+  path: '/organizer',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReportsRoute = ReportsRouteImport.update({
@@ -66,30 +64,50 @@ const ReportsRoute = ReportsRouteImport.update({
   path: '/reports',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminIndexRoute = AdminIndexRouteImport.update({
+const AdminSplatRoute = AdminSplatRouteImport.update({
+  id: '/admin/$',
+  path: '/admin/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrganizerIndexRoute = OrganizerIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => AdminRoute,
+  getParentRoute: () => OrganizerRoute,
 } as any)
-const AdminNewsRoute = AdminNewsRouteImport.update({
-  id: '/news',
-  path: '/news',
-  getParentRoute: () => AdminRoute,
+const OrganizerAnnounceRoute = OrganizerAnnounceRouteImport.update({
+  id: '/announce',
+  path: '/announce',
+  getParentRoute: () => OrganizerRoute,
 } as any)
-const AdminPeopleRoute = AdminPeopleRouteImport.update({
+const OrganizerFlaggedRoute = OrganizerFlaggedRouteImport.update({
+  id: '/flagged',
+  path: '/flagged',
+  getParentRoute: () => OrganizerRoute,
+} as any)
+const OrganizerPeopleRoute = OrganizerPeopleRouteImport.update({
   id: '/people',
   path: '/people',
-  getParentRoute: () => AdminRoute,
+  getParentRoute: () => OrganizerRoute,
 } as any)
-const AdminReportsRoute = AdminReportsRouteImport.update({
-  id: '/reports',
-  path: '/reports',
-  getParentRoute: () => AdminRoute,
+const OrganizerRegistrationsRoute = OrganizerRegistrationsRouteImport.update({
+  id: '/registrations',
+  path: '/registrations',
+  getParentRoute: () => OrganizerRoute,
 } as any)
-const AdminUsersRoute = AdminUsersRouteImport.update({
-  id: '/users',
-  path: '/users',
-  getParentRoute: () => AdminRoute,
+const OrganizerRequestsRoute = OrganizerRequestsRouteImport.update({
+  id: '/requests',
+  path: '/requests',
+  getParentRoute: () => OrganizerRoute,
+} as any)
+const OrganizerRolesRoute = OrganizerRolesRouteImport.update({
+  id: '/roles',
+  path: '/roles',
+  getParentRoute: () => OrganizerRoute,
+} as any)
+const OrganizerTrucksRoute = OrganizerTrucksRouteImport.update({
+  id: '/trucks',
+  path: '/trucks',
+  getParentRoute: () => OrganizerRoute,
 } as any)
 const PlacesPlaceIdRoute = PlacesPlaceIdRouteImport.update({
   id: '/places/$placeId',
@@ -109,20 +127,23 @@ const TrailsTrailIdRoute = TrailsTrailIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/admin': typeof AdminRouteWithChildren
   '/groups': typeof GroupsRoute
   '/layers': typeof LayersRoute
   '/me': typeof MeRoute
-  '/menu': typeof MenuRoute
   '/news': typeof NewsRoute
+  '/organizer': typeof OrganizerRouteWithChildren
   '/reports': typeof ReportsRoute
-  '/admin/news': typeof AdminNewsRoute
-  '/admin/people': typeof AdminPeopleRoute
-  '/admin/reports': typeof AdminReportsRoute
-  '/admin/users': typeof AdminUsersRoute
+  '/admin/$': typeof AdminSplatRoute
+  '/organizer/announce': typeof OrganizerAnnounceRoute
+  '/organizer/flagged': typeof OrganizerFlaggedRoute
+  '/organizer/people': typeof OrganizerPeopleRoute
+  '/organizer/registrations': typeof OrganizerRegistrationsRoute
+  '/organizer/requests': typeof OrganizerRequestsRoute
+  '/organizer/roles': typeof OrganizerRolesRoute
+  '/organizer/trucks': typeof OrganizerTrucksRoute
   '/places/$placeId': typeof PlacesPlaceIdRoute
   '/trails/$trailId': typeof TrailsTrailIdRoute
-  '/admin/': typeof AdminIndexRoute
+  '/organizer/': typeof OrganizerIndexRoute
   '/trails/': typeof TrailsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -130,55 +151,64 @@ export interface FileRoutesByTo {
   '/groups': typeof GroupsRoute
   '/layers': typeof LayersRoute
   '/me': typeof MeRoute
-  '/menu': typeof MenuRoute
   '/news': typeof NewsRoute
   '/reports': typeof ReportsRoute
-  '/admin/news': typeof AdminNewsRoute
-  '/admin/people': typeof AdminPeopleRoute
-  '/admin/reports': typeof AdminReportsRoute
-  '/admin/users': typeof AdminUsersRoute
+  '/admin/$': typeof AdminSplatRoute
+  '/organizer/announce': typeof OrganizerAnnounceRoute
+  '/organizer/flagged': typeof OrganizerFlaggedRoute
+  '/organizer/people': typeof OrganizerPeopleRoute
+  '/organizer/registrations': typeof OrganizerRegistrationsRoute
+  '/organizer/requests': typeof OrganizerRequestsRoute
+  '/organizer/roles': typeof OrganizerRolesRoute
+  '/organizer/trucks': typeof OrganizerTrucksRoute
   '/places/$placeId': typeof PlacesPlaceIdRoute
   '/trails/$trailId': typeof TrailsTrailIdRoute
-  '/admin': typeof AdminIndexRoute
+  '/organizer': typeof OrganizerIndexRoute
   '/trails': typeof TrailsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/admin': typeof AdminRouteWithChildren
   '/groups': typeof GroupsRoute
   '/layers': typeof LayersRoute
   '/me': typeof MeRoute
-  '/menu': typeof MenuRoute
   '/news': typeof NewsRoute
+  '/organizer': typeof OrganizerRouteWithChildren
   '/reports': typeof ReportsRoute
-  '/admin/news': typeof AdminNewsRoute
-  '/admin/people': typeof AdminPeopleRoute
-  '/admin/reports': typeof AdminReportsRoute
-  '/admin/users': typeof AdminUsersRoute
+  '/admin/$': typeof AdminSplatRoute
+  '/organizer/announce': typeof OrganizerAnnounceRoute
+  '/organizer/flagged': typeof OrganizerFlaggedRoute
+  '/organizer/people': typeof OrganizerPeopleRoute
+  '/organizer/registrations': typeof OrganizerRegistrationsRoute
+  '/organizer/requests': typeof OrganizerRequestsRoute
+  '/organizer/roles': typeof OrganizerRolesRoute
+  '/organizer/trucks': typeof OrganizerTrucksRoute
   '/places/$placeId': typeof PlacesPlaceIdRoute
   '/trails/$trailId': typeof TrailsTrailIdRoute
-  '/admin/': typeof AdminIndexRoute
+  '/organizer/': typeof OrganizerIndexRoute
   '/trails/': typeof TrailsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/admin'
     | '/groups'
     | '/layers'
     | '/me'
-    | '/menu'
     | '/news'
+    | '/organizer'
     | '/reports'
-    | '/admin/news'
-    | '/admin/people'
-    | '/admin/reports'
-    | '/admin/users'
+    | '/admin/$'
+    | '/organizer/announce'
+    | '/organizer/flagged'
+    | '/organizer/people'
+    | '/organizer/registrations'
+    | '/organizer/requests'
+    | '/organizer/roles'
+    | '/organizer/trucks'
     | '/places/$placeId'
     | '/trails/$trailId'
-    | '/admin/'
+    | '/organizer/'
     | '/trails/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -186,46 +216,52 @@ export interface FileRouteTypes {
     | '/groups'
     | '/layers'
     | '/me'
-    | '/menu'
     | '/news'
     | '/reports'
-    | '/admin/news'
-    | '/admin/people'
-    | '/admin/reports'
-    | '/admin/users'
+    | '/admin/$'
+    | '/organizer/announce'
+    | '/organizer/flagged'
+    | '/organizer/people'
+    | '/organizer/registrations'
+    | '/organizer/requests'
+    | '/organizer/roles'
+    | '/organizer/trucks'
     | '/places/$placeId'
     | '/trails/$trailId'
-    | '/admin'
+    | '/organizer'
     | '/trails'
   id:
     | '__root__'
     | '/'
-    | '/admin'
     | '/groups'
     | '/layers'
     | '/me'
-    | '/menu'
     | '/news'
+    | '/organizer'
     | '/reports'
-    | '/admin/news'
-    | '/admin/people'
-    | '/admin/reports'
-    | '/admin/users'
+    | '/admin/$'
+    | '/organizer/announce'
+    | '/organizer/flagged'
+    | '/organizer/people'
+    | '/organizer/registrations'
+    | '/organizer/requests'
+    | '/organizer/roles'
+    | '/organizer/trucks'
     | '/places/$placeId'
     | '/trails/$trailId'
-    | '/admin/'
+    | '/organizer/'
     | '/trails/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AdminRoute: typeof AdminRouteWithChildren
   GroupsRoute: typeof GroupsRoute
   LayersRoute: typeof LayersRoute
   MeRoute: typeof MeRoute
-  MenuRoute: typeof MenuRoute
   NewsRoute: typeof NewsRoute
+  OrganizerRoute: typeof OrganizerRouteWithChildren
   ReportsRoute: typeof ReportsRoute
+  AdminSplatRoute: typeof AdminSplatRoute
   PlacesPlaceIdRoute: typeof PlacesPlaceIdRoute
   TrailsTrailIdRoute: typeof TrailsTrailIdRoute
   TrailsIndexRoute: typeof TrailsIndexRoute
@@ -238,13 +274,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin': {
-      id: '/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/groups': {
@@ -268,18 +297,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MeRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/menu': {
-      id: '/menu'
-      path: '/menu'
-      fullPath: '/menu'
-      preLoaderRoute: typeof MenuRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/news': {
       id: '/news'
       path: '/news'
       fullPath: '/news'
       preLoaderRoute: typeof NewsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/organizer': {
+      id: '/organizer'
+      path: '/organizer'
+      fullPath: '/organizer'
+      preLoaderRoute: typeof OrganizerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reports': {
@@ -289,40 +318,68 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReportsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/': {
-      id: '/admin/'
+    '/admin/$': {
+      id: '/admin/$'
+      path: '/admin/$'
+      fullPath: '/admin/$'
+      preLoaderRoute: typeof AdminSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/organizer/': {
+      id: '/organizer/'
       path: '/'
-      fullPath: '/admin/'
-      preLoaderRoute: typeof AdminIndexRouteImport
-      parentRoute: typeof AdminRoute
+      fullPath: '/organizer/'
+      preLoaderRoute: typeof OrganizerIndexRouteImport
+      parentRoute: typeof OrganizerRoute
     }
-    '/admin/news': {
-      id: '/admin/news'
-      path: '/news'
-      fullPath: '/admin/news'
-      preLoaderRoute: typeof AdminNewsRouteImport
-      parentRoute: typeof AdminRoute
+    '/organizer/announce': {
+      id: '/organizer/announce'
+      path: '/announce'
+      fullPath: '/organizer/announce'
+      preLoaderRoute: typeof OrganizerAnnounceRouteImport
+      parentRoute: typeof OrganizerRoute
     }
-    '/admin/people': {
-      id: '/admin/people'
+    '/organizer/flagged': {
+      id: '/organizer/flagged'
+      path: '/flagged'
+      fullPath: '/organizer/flagged'
+      preLoaderRoute: typeof OrganizerFlaggedRouteImport
+      parentRoute: typeof OrganizerRoute
+    }
+    '/organizer/people': {
+      id: '/organizer/people'
       path: '/people'
-      fullPath: '/admin/people'
-      preLoaderRoute: typeof AdminPeopleRouteImport
-      parentRoute: typeof AdminRoute
+      fullPath: '/organizer/people'
+      preLoaderRoute: typeof OrganizerPeopleRouteImport
+      parentRoute: typeof OrganizerRoute
     }
-    '/admin/reports': {
-      id: '/admin/reports'
-      path: '/reports'
-      fullPath: '/admin/reports'
-      preLoaderRoute: typeof AdminReportsRouteImport
-      parentRoute: typeof AdminRoute
+    '/organizer/registrations': {
+      id: '/organizer/registrations'
+      path: '/registrations'
+      fullPath: '/organizer/registrations'
+      preLoaderRoute: typeof OrganizerRegistrationsRouteImport
+      parentRoute: typeof OrganizerRoute
     }
-    '/admin/users': {
-      id: '/admin/users'
-      path: '/users'
-      fullPath: '/admin/users'
-      preLoaderRoute: typeof AdminUsersRouteImport
-      parentRoute: typeof AdminRoute
+    '/organizer/requests': {
+      id: '/organizer/requests'
+      path: '/requests'
+      fullPath: '/organizer/requests'
+      preLoaderRoute: typeof OrganizerRequestsRouteImport
+      parentRoute: typeof OrganizerRoute
+    }
+    '/organizer/roles': {
+      id: '/organizer/roles'
+      path: '/roles'
+      fullPath: '/organizer/roles'
+      preLoaderRoute: typeof OrganizerRolesRouteImport
+      parentRoute: typeof OrganizerRoute
+    }
+    '/organizer/trucks': {
+      id: '/organizer/trucks'
+      path: '/trucks'
+      fullPath: '/organizer/trucks'
+      preLoaderRoute: typeof OrganizerTrucksRouteImport
+      parentRoute: typeof OrganizerRoute
     }
     '/places/$placeId': {
       id: '/places/$placeId'
@@ -348,33 +405,41 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface AdminRouteChildren {
-  AdminNewsRoute: typeof AdminNewsRoute
-  AdminPeopleRoute: typeof AdminPeopleRoute
-  AdminReportsRoute: typeof AdminReportsRoute
-  AdminUsersRoute: typeof AdminUsersRoute
-  AdminIndexRoute: typeof AdminIndexRoute
+interface OrganizerRouteChildren {
+  OrganizerAnnounceRoute: typeof OrganizerAnnounceRoute
+  OrganizerFlaggedRoute: typeof OrganizerFlaggedRoute
+  OrganizerPeopleRoute: typeof OrganizerPeopleRoute
+  OrganizerRegistrationsRoute: typeof OrganizerRegistrationsRoute
+  OrganizerRequestsRoute: typeof OrganizerRequestsRoute
+  OrganizerRolesRoute: typeof OrganizerRolesRoute
+  OrganizerTrucksRoute: typeof OrganizerTrucksRoute
+  OrganizerIndexRoute: typeof OrganizerIndexRoute
 }
 
-const AdminRouteChildren: AdminRouteChildren = {
-  AdminNewsRoute: AdminNewsRoute,
-  AdminPeopleRoute: AdminPeopleRoute,
-  AdminReportsRoute: AdminReportsRoute,
-  AdminUsersRoute: AdminUsersRoute,
-  AdminIndexRoute: AdminIndexRoute,
+const OrganizerRouteChildren: OrganizerRouteChildren = {
+  OrganizerAnnounceRoute: OrganizerAnnounceRoute,
+  OrganizerFlaggedRoute: OrganizerFlaggedRoute,
+  OrganizerPeopleRoute: OrganizerPeopleRoute,
+  OrganizerRegistrationsRoute: OrganizerRegistrationsRoute,
+  OrganizerRequestsRoute: OrganizerRequestsRoute,
+  OrganizerRolesRoute: OrganizerRolesRoute,
+  OrganizerTrucksRoute: OrganizerTrucksRoute,
+  OrganizerIndexRoute: OrganizerIndexRoute,
 }
 
-const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+const OrganizerRouteWithChildren = OrganizerRoute._addFileChildren(
+  OrganizerRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AdminRoute: AdminRouteWithChildren,
   GroupsRoute: GroupsRoute,
   LayersRoute: LayersRoute,
   MeRoute: MeRoute,
-  MenuRoute: MenuRoute,
   NewsRoute: NewsRoute,
+  OrganizerRoute: OrganizerRouteWithChildren,
   ReportsRoute: ReportsRoute,
+  AdminSplatRoute: AdminSplatRoute,
   PlacesPlaceIdRoute: PlacesPlaceIdRoute,
   TrailsTrailIdRoute: TrailsTrailIdRoute,
   TrailsIndexRoute: TrailsIndexRoute,

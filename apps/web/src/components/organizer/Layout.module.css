@@ -1,0 +1,37 @@
+.page {
+  /* Where the menu's button is, for browsers that cannot place the menu from the button itself. */
+  --menu-left: max(12px, calc(50% - 360px));
+
+  box-sizing: border-box;
+  height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: max(12px, env(safe-area-inset-top)) var(--menu-left);
+  background: var(--paper);
+}
+
+.page > * {
+  flex-shrink: 0;
+}
+
+.page h1 {
+  flex: 1;
+  font-size: 24px;
+}
+
+.page > :global(.heading) {
+  flex-wrap: nowrap;
+}
+
+/* There is no map for it to sit beside. */
+.page > :global(.panel) {
+  position: static;
+  width: auto;
+  max-height: none;
+}
+
+.page :global(.card):not(:global(.stale)) {
+  background: var(--card);
+}

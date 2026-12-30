@@ -4,6 +4,10 @@ import { call } from '../../api';
 import { useAction, useNow, useResource } from '../../useResource';
 import { ConfirmButton, Failure, Problem, Waiting } from '../ui';
 
+const REFRESH_MS = 30_000;
+
+type Listed = { groups: AdminGroup[]; onChange: () => void };
+
 const Group = ({
   group,
   now,
@@ -64,21 +68,56 @@ const Group = ({
   );
 };
 
-export const Groups = () => {
+const Groups = ({ groups, onChange }: Listed) => {
   const now = useNow();
+
+  return (
+    <ul className="cards">
+      {groups.map((group) => (
+        <Group key={group.id} group={group} now={now} onChange={onChange} />
+      ))}
+    </ul>
+  );
+};
+
+const getGroups = () => call<AdminGroup[]>('GET', '/organizer/groups');
+
+/** Those someone flagged, and those already hidden. */
+export const FlaggedGroups = () => {
   const { data, error, reload } = useResource(
     'admin-groups',
+    getGroups,
+    REFRESH_MS,
+  );
+  if (!data)
+    return error ? <Problem error={error} onRetry={reload} /> : <Waiting />;
+  const flagged = data
+    .filter(({ flags, removed }) => flags > 0 || removed)
+    .sort((a, b) => b.flags - a.flags);
+
+  return (
+    <>
+      {error ? <Failure message="Can't update right now." /> : null}
+      {flagged.length === 0 ? <p>Nothing to review.</p> : null}
+      <Groups groups={flagged} onChange={reload} />
+    </>
+  );
+};
+
+/** How many trucks are out, and every current group. */
+export const Trucks = () => {
+  const { data, error, reload } = useResource(
+    'admin-trucks',
     () =>
       Promise.all([
-        call<AdminGroup[]>('GET', '/organizer/groups'),
+        getGroups(),
         call<OrganizerStats>('GET', '/organizer/stats'),
       ]),
-    30_000,
+    REFRESH_MS,
   );
   if (!data)
     return error ? <Problem error={error} onRetry={reload} /> : <Waiting />;
   const [groups, stats] = data;
-  const flaggedFirst = [...groups].sort((a, b) => b.flags - a.flags);
 
   return (
     <>
@@ -91,11 +130,7 @@ export const Groups = () => {
         Members, positions and group codes stay with the group.
       </p>
       {groups.length === 0 ? <p>No groups right now.</p> : null}
-      <ul className="cards">
-        {flaggedFirst.map((group) => (
-          <Group key={group.id} group={group} now={now} onChange={reload} />
-        ))}
-      </ul>
+      <Groups groups={groups} onChange={reload} />
     </>
   );
 };

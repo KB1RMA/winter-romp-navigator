@@ -145,7 +145,7 @@ const Item = ({
   );
 };
 
-export const News = () => {
+export const Announce = () => {
   const now = useNow();
   const { data, error, reload } = useResource('admin-news', () =>
     call<Announcement[]>('GET', PATH),

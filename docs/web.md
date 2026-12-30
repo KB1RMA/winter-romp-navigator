@@ -1,6 +1,6 @@
 # Website
 
-The map in a browser, what attendees share, and the moderation pages. It looks like the app: the map with round buttons for the layers and for showing all trails, and tabs for **Map**, **Trails**, **Group**, **News** and **More** (trail conditions, your account and moderation). The map starts in 3D over the aerial photo; the layer picker changes that, and the browser remembers.
+The map in a browser, what attendees share, and the organizer tools. It looks like the app: the map with round buttons for the layers and for showing all trails, tabs for **Map**, **Trails**, **Group** and **News**, and on every view a menu at the top left and your account at the top right. The menu has trail conditions, the organizer tools a role permits, and the privacy, terms and support pages. The map starts in 3D over the aerial photo; the layer picker changes that, and the browser remembers.
 
 The phone app still does everything that needs a phone on the trails: the driving view, sharing or recording a location, offline use and notifications. A browser can watch a group, but never shares a position. It shows in the group as watching, never leads it, and is left behind when signed out of the site or another account signs in. A group ends when only browsers are left.
 
@@ -10,18 +10,20 @@ It is served at `map.nowhining.me`, and the test copy at `map-test.nowhining.me`
 
 [TanStack Router](https://tanstack.com/router) with a file per view in `src/routes`. `routeTree.gen.ts` is written by its Vite plugin: commit it, and don't edit it.
 
-| Address            | Shows              |
-| ------------------ | ------------------ |
-| `/`                | The map            |
-| `/layers`          | What the map draws |
-| `/trails/:trailId` | One trail          |
-| `/trails`          | Every trail        |
-| `/places/:placeId` | Reports on a place |
-| `/reports`         | Latest conditions  |
-| `/news`            | Announcements      |
-| `/groups`          | Groups             |
-| `/me`              | Your account       |
-| `/admin`           | Moderation         |
+| Address            | Shows                               |
+| ------------------ | ----------------------------------- |
+| `/`                | The map                             |
+| `/layers`          | What the map draws                  |
+| `/trails/:trailId` | One trail                           |
+| `/trails`          | Every trail                         |
+| `/places/:placeId` | Reports on a place                  |
+| `/reports`         | Latest conditions                   |
+| `/news`            | Announcements                       |
+| `/groups`          | Groups                              |
+| `/me`              | Your account                        |
+| `/organizer/…`     | [Organizer tools](#organizer-tools) |
+
+Styles that one component uses are in a [CSS Module](https://vite.dev/guide/features#css-modules) beside it, such as `Menu.module.css`. `styles.css` holds what views share: plain elements, buttons, cards, forms, and how panels and buttons are laid out over the map. A misspelled `styles.name` is not an error, so check the page.
 
 Each view, the map engine, and React are separate chunks. Loading uses React Suspense: views get a skeleton and the map gets a bouncing truck.
 
@@ -31,19 +33,23 @@ The site reaches the API through a service binding named `API` in `wrangler.json
 
 News, reports and groups need a sign-in and [approval](accounts.md#who-is-let-in), as in the app. **Deploy the API before the site**: the binding needs that Worker, and the API's database changes must be there.
 
-## Moderation
+## Organizer tools
 
-`/admin` is for people with a [role](accounts.md#roles).
+Each is a page of its own, opened from the menu, for people with a [role](accounts.md#roles). The menu shows how many people are waiting to be let in, as does the browser tab's title for administrators who left **Requests to join** on. `src/organizerTools.ts` lists the pages and the permission each needs.
 
-| Tab     | Does                                                                                  | Needs             |
-| ------- | ------------------------------------------------------------------------------------- | ----------------- |
-| Groups  | Every current group's name, tag and truck counts; keeps or hides flagged ones         | `moderate`        |
-| Reports | Every trail report with its photo; keeps or removes                                   | `moderate`        |
-| News    | Sends, edits and deletes announcements                                                | `announce`        |
-| Users   | Lists and searches accounts; gives and takes away their roles                         | `people`          |
-| People  | Gives and takes away roles; answers requests to join; imports and links registrations | `roles`, `people` |
+| Address                    | Does                                                                        | Needs      |
+| -------------------------- | --------------------------------------------------------------------------- | ---------- |
+| `/organizer/requests`      | Answers requests to join, and links them to registrations                   | `people`   |
+| `/organizer/people`        | Lists and searches accounts; gives and takes away their roles               | `people`   |
+| `/organizer/registrations` | Imports registrations, searches them and unlinks accounts                   | `people`   |
+| `/organizer/roles`         | Gives a role to an address, before or after it has an account               | `roles`    |
+| `/organizer/flagged`       | Keeps or removes flagged reports and groups. `?show=all` lists every report | `moderate` |
+| `/organizer/announce`      | Sends, edits and deletes announcements                                      | `announce` |
+| `/organizer/trucks`        | Counts trucks on the trails; lists every current group, and can hide one    | `moderate` |
 
-The list has published groups, and others only while they are sharing, reported or hidden. Member names, positions and group codes are not shown to anyone outside the group. Reports carry no account, so their authors cannot be banned.
+These were under `/admin`, which still leads here: the emails and account page that the API sends link to it. Simulation is only in the app.
+
+The list of groups has published ones, and others only while they are sharing, reported or hidden. Member names, positions and group codes are not shown to anyone outside the group. Reports carry no account, so their authors cannot be banned.
 
 ## Who can see it
 

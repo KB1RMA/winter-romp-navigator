@@ -1,0 +1,13 @@
+.chart {
+  width: 100%;
+  height: 72px;
+  flex-shrink: 0;
+}
+
+.ends {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}

@@ -1,0 +1,17 @@
+.choice {
+  flex-direction: column;
+  gap: 2px;
+  min-height: 60px;
+  font-size: 15px;
+}
+
+.years button {
+  padding: 0 6px;
+  border-color: var(--orange);
+  border-radius: 24px;
+}
+
+.years button[aria-pressed='true'] {
+  background: var(--orange);
+  color: var(--onFill);
+}

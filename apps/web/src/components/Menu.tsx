@@ -1,0 +1,98 @@
+import { Link } from '@tanstack/react-router';
+import { useRef } from 'react';
+import { waitingLabel } from '@/model/people';
+import { ORGANIZER_TOOLS } from '../organizerTools';
+import { useAccount } from '../useAccount';
+import { useWaiting } from '../waiting';
+import { Icon } from './Icon';
+import styles from './Menu.module.css';
+
+const useTools = () => {
+  const permissions = useAccount().data?.permissions ?? [];
+
+  return ORGANIZER_TOOLS.filter(({ needs }) => permissions.includes(needs));
+};
+
+/** The organizer's pages that this account's role permits. */
+const OrganizerLinks = () => {
+  const { count } = useWaiting();
+
+  return useTools().map(({ to, label, icon }) => (
+    <Link key={to} to={to}>
+      <Icon name={icon} />
+      {label}
+      {to === '/organizer/requests' && count > 0 ? (
+        <span className="badge">{count}</span>
+      ) : null}
+    </Link>
+  ));
+};
+
+/** The same links as a page, for `/organizer` itself. */
+export const OrganizerIndex = () => (
+  <nav
+    className={`${styles.links} ${styles.page}`}
+    aria-label="Organizer tools"
+  >
+    <OrganizerLinks />
+  </nav>
+);
+
+/**
+ * The menu at the top left of every view, as in the app. The browser's own popover opens it, closes
+ * it on Escape or a press outside, and gives the focus back.
+ */
+export const Menu = () => {
+  const { count } = useWaiting();
+  const organizes = useTools().length > 0;
+  const menuRef = useRef<HTMLElement>(null);
+
+  return (
+    <>
+      <button
+        type="button"
+        className={`round ${styles.button}`}
+        popoverTarget="menu"
+        aria-label={count > 0 ? `Menu, ${waitingLabel(count)}` : 'Menu'}
+      >
+        <Icon name="menu" />
+        {count > 0 ? <span className="badge">{count}</span> : null}
+      </button>
+      <nav
+        ref={menuRef}
+        id="menu"
+        popover="auto"
+        className={`${styles.menu} ${styles.links}`}
+        aria-label="Menu"
+        onClick={(event) => {
+          // Following a link leaves the page in place, and the menu with it.
+          if (event.target instanceof Element && event.target.closest('a'))
+            menuRef.current?.hidePopover();
+        }}
+      >
+        <Link to="/reports">
+          <Icon name="report" />
+          Trail conditions
+        </Link>
+        {organizes ? (
+          <>
+            <h2>Organizers</h2>
+            <OrganizerLinks />
+          </>
+        ) : null}
+        <h2>About</h2>
+        {/* Pages of the server's, not views of this site. */}
+        <a href="/privacy">Privacy policy</a>
+        <a href="/terms">Terms of use</a>
+        <a href="/support">Contact support</a>
+      </nav>
+    </>
+  );
+};
+
+/** At the top right of every view. */
+export const AccountButton = () => (
+  <Link to="/me" className="round" aria-label="Account">
+    <Icon name="person" />
+  </Link>
+);

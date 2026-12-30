@@ -236,7 +236,7 @@ A request holds a whole profile, so that an administrator can tell who it is fro
 
 **Push is the first way to notify, and email is the backup.** Push reaches an administrator who signed in on a phone with notifications on. Only those who left **Requests to join** on count. If none of them has such a phone, each of them gets an email. Neither says who asked. Requests wait in the list either way. Tapping the notification opens the list.
 
-Administrators also see how many are waiting, whether or not they were notified: on the app's menu, at the top left of every tab (before iOS 26 its icon only fills in, and the number is inside), and on the website's map, menu and **People** tab. The website shows a browser notification too, while it is open and notifications are allowed. It does not push to a closed browser.
+Administrators also see how many are waiting, whether or not they were notified: on the app's menu, at the top left of every tab (before iOS 26 its icon only fills in, and the number is inside), and on the website's menu, in the same place, and its browser tab. The website shows a browser notification too, while it is open and notifications are allowed. It does not push to a closed browser.
 
 **The app's icon shows the number too**, for those who left **Requests to join** on. Each notification carries it, and the app corrects it when opened. When another administrator answers, an icon keeps the old number until then. On Android it depends on the launcher: many show only a dot, and the number goes with the notification.
 
@@ -268,7 +268,7 @@ A role is a set of permissions, given to an email address. It applies when that 
 
 The tables are `roles`, `permissions`, `role_permissions` and `role_members`. The code asks only about permissions, so another role is new rows in a migration.
 
-The first administrators come from the secret `ADMIN_EMAILS`, a list with commas between addresses. **Keep it out of the repository, which is public.** Set it with `npx wrangler secret put ADMIN_EMAILS --env test`, or in `.dev.vars.test`. They cannot be removed in the site. Administrators give other people roles in the app, under **Account > People**, or under **Users** or **People** on the [website](web.md#moderation). **Users** and **People** in the app list everyone with an account, and can be searched by name, address or vehicle. Only the website can give a role to an address that has not signed in yet.
+The first administrators come from the secret `ADMIN_EMAILS`, a list with commas between addresses. **Keep it out of the repository, which is public.** Set it with `npx wrangler secret put ADMIN_EMAILS --env test`, or in `.dev.vars.test`. They cannot be removed in the site. Administrators give other people roles in the app, under **People** in the menu, or under **People** or **Roles** in the menu of the [website](web.md#organizer-tools). **People** lists everyone with an account, and can be searched by name, address or vehicle. Only the website can give a role to an address that has not signed in yet.
 
 - Every administrator endpoint needs a person's own session. There is no shared key.
 - Nobody can remove their own administrator role. Deleting your account does remove it: `ADMIN_EMAILS` can then add another.

@@ -1,0 +1,17 @@
+.mark {
+  max-width: 160px;
+  padding: 4px 8px;
+  border: 2px solid #fff;
+  border-radius: var(--radius-control);
+  background: var(--forest);
+  color: var(--onFill);
+  font: 600 13px var(--font);
+}
+
+.mark.old {
+  background: #6b6f66;
+}
+
+.mark.simulated {
+  background: var(--simulatedFill);
+}

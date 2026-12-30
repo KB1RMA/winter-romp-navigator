@@ -1,67 +1,24 @@
 import {
   CatchBoundary,
   createRootRoute,
-  Link,
   Outlet,
   useMatchRoute,
   useNavigate,
 } from '@tanstack/react-router';
 import { lazy, Suspense } from 'react';
+import { AccountProvider } from '../AccountProvider';
 import { MapFailed } from '../components/Failed';
 import { Icon } from '../components/Icon';
+import { AccountButton, Menu } from '../components/Menu';
 import { MapSkeleton } from '../components/Skeletons';
-import { waitingLabel } from '@/model/people';
+import { Tabs } from '../components/Tabs';
 import { ViewStateProvider } from '../ViewStateProvider';
 import { useViewState } from '../viewState';
-import { useWaiting } from '../waiting';
 import { WaitingProvider } from '../WaitingProvider';
 
 const MapView = lazy(async () => ({
   default: (await import('../components/MapView')).MapView,
 }));
-
-/** The app's tabs. Scout is left to the phone, which is what gets driven down a trail. */
-const Tabs = ({ waiting }: { waiting: number }) => {
-  const matches = useMatchRoute();
-  const trails = Boolean(matches({ to: '/trails' }));
-  const groups = Boolean(matches({ to: '/groups' }));
-  const news = Boolean(matches({ to: '/news' }));
-  const more = (['/menu', '/me', '/reports'] as const).some((to) =>
-    matches({ to }),
-  );
-  const tabs = [
-    {
-      to: '/',
-      label: 'Map',
-      icon: 'map',
-      on: !(trails || groups || news || more),
-    },
-    { to: '/trails', label: 'Trails', icon: 'list', on: trails },
-    { to: '/groups', label: 'Group', icon: 'group', on: groups },
-    { to: '/news', label: 'News', icon: 'news', on: news },
-    { to: '/menu', label: 'More', icon: 'more', on: more },
-  ] as const;
-
-  return (
-    <nav className="tabbar">
-      {tabs.map(({ to, label, icon, on }) => (
-        <Link
-          key={to}
-          to={to}
-          // Only the tab chosen below is current: a trail's own page belongs to the map.
-          activeOptions={{ exact: true }}
-          aria-current={on ? 'page' : undefined}
-        >
-          <Icon name={icon} />
-          {label}
-          {to === '/menu' && waiting > 0 ? (
-            <span className="badge">{waiting}</span>
-          ) : null}
-        </Link>
-      ))}
-    </nav>
-  );
-};
 
 /** The buttons that stay on the map. */
 const Tools = () => {
@@ -96,10 +53,9 @@ const Tools = () => {
 
 const Shell = () => {
   const matches = useMatchRoute();
-  const { count } = useWaiting();
 
-  // Moderation is a page of its own, with no map to draw.
-  if (matches({ to: '/admin', fuzzy: true })) return <Outlet />;
+  // The organizer tools are pages of their own, with no map to draw.
+  if (matches({ to: '/organizer', fuzzy: true })) return <Outlet />;
 
   return (
     <ViewStateProvider>
@@ -111,16 +67,15 @@ const Shell = () => {
             </Suspense>
           </CatchBoundary>
           <div className="overlay">
-            {count > 0 ? (
-              <Link to="/admin/people" className="alert">
-                {waitingLabel(count)}
-              </Link>
-            ) : null}
+            <div className="corners">
+              <Menu />
+              <AccountButton />
+            </div>
             <Tools />
             <Outlet />
           </div>
         </div>
-        <Tabs waiting={count} />
+        <Tabs />
       </main>
     </ViewStateProvider>
   );
@@ -128,8 +83,10 @@ const Shell = () => {
 
 export const Route = createRootRoute({
   component: () => (
-    <WaitingProvider>
-      <Shell />
-    </WaitingProvider>
+    <AccountProvider>
+      <WaitingProvider>
+        <Shell />
+      </WaitingProvider>
+    </AccountProvider>
   ),
 });
