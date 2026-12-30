@@ -99,6 +99,9 @@ it('names a map after its year unless it has a name', () => {
     trails: { type: 'FeatureCollection' as const, features: [] },
   }));
   expect(mapRevisionOf({ builtAt: 5, history }).name).toBe('2027 map');
+  expect(mapRevisionOf({ builtAt: 5, history, sample: true }).name).toBe(
+    'Sample map',
+  );
   expect(mapRevisionOf({ builtAt: 5, history, name: 'Fixed' }).name).toBe(
     'Fixed',
   );

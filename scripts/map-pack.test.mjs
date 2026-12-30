@@ -38,6 +38,7 @@ test('refuses to publish a map with any of its sources missing', () => {
     symlinkSync(path('../node_modules'), join(folder, 'node_modules'));
     mkdirSync(join(folder, 'data'));
     cpSync(path('../data/sample.gpx'), join(folder, 'data/romp.gpx'));
+    cpSync(path('../data/sample.gpx'), join(folder, 'data/sample.gpx'));
     ['traced', '2021', '2022', '2023'].forEach((name) => {
       writeFileSync(
         join(folder, `data/romp-${name}.geojson`),
@@ -46,15 +47,16 @@ test('refuses to publish a map with any of its sources missing', () => {
     });
     cpSync(path('../data/sample.gpx'), join(folder, 'data/romp-2025.gpx'));
     writeFileSync(join(folder, 'data/romp-directions.json'), '{}');
-    assert.throws(
-      () =>
-        execFileSync(
-          process.execPath,
-          [join(folder, 'scripts/build-trails.mjs')],
-          { env: { ...process.env, ROMP_MAP_REQUIRED: '1' }, stdio: 'pipe' },
-        ),
-      /Missing from data\/: romp-drives\.geojson/,
-    );
+    const build = () =>
+      execFileSync(
+        process.execPath,
+        [join(folder, 'scripts/build-trails.mjs')],
+        { env: { ...process.env, ROMP_MAP_REQUIRED: '1' }, stdio: 'pipe' },
+      );
+    assert.throws(build, /Missing from data\/: romp-drives\.geojson/);
+    // With every file there, the made-up map is still not the real one.
+    writeFileSync(join(folder, 'data/romp-drives.geojson'), '{"features":[]}');
+    assert.throws(build, /made-up sample/);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }

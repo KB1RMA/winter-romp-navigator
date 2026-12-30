@@ -81,6 +81,8 @@ Then send it to the phones and the web map, with no app release or deployment: s
 npm run map:publish -- production
 ```
 
+It publishes only once you confirm the number of trails.
+
 ## Deploying
 
 ### Addresses

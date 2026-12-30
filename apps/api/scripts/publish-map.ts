@@ -4,6 +4,7 @@
 //   --sample              the made-up map, for screenshots. Never to production
 //   --earlier <map pack>  offers an older map beside the latest one, which stays as it is
 //   --withdraw <id>       stops offering a revision. Phones that have it keep it
+//   --confirm <number>    how many trails the map has, which production asks for
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -20,8 +21,8 @@ import {
   mapRevisionOf,
   NO_MAPS,
   withoutRevision,
-  withRevision,
 } from '../../../packages/shared/src/map.ts';
+import { planEarlier, planLatest, whyNotToProduction } from './mapRelease.ts';
 
 const root = join(import.meta.dirname, '../../..');
 const PACK = join(root, 'data/romp-pack.json');
@@ -34,14 +35,23 @@ const { values, positionals } = parseArgs({
     sample: { type: 'boolean', default: false },
     earlier: { type: 'string' },
     withdraw: { type: 'string' },
+    confirm: { type: 'string' },
   },
 });
-const { name, sample, earlier, withdraw } = values;
+const { name, sample, earlier, withdraw, confirm } = values;
+// An empty one, as from an unset variable, must not turn into publishing something else.
+Object.entries(values).forEach(([option, value]) => {
+  if (value === '') throw new Error(`--${option} is empty`);
+});
 const [target = '', ...rest] = positionals;
 if (!Object.hasOwn(ENVIRONMENTS, target))
   throw new Error('Say "local", "test" or "production"');
 if (rest.length > 0) throw new Error(`What is "${rest.join(' ')}"?`);
-if ([sample, earlier, withdraw].filter(Boolean).length > 1)
+if (
+  [sample || undefined, earlier, withdraw].filter(
+    (option) => option !== undefined,
+  ).length > 1
+)
   throw new Error('Use one of --sample, --earlier and --withdraw at a time');
 if (sample && target === 'production')
   throw new Error('The sample map never goes to production');
@@ -101,6 +111,12 @@ const putList = (list: MapList) => {
   put(MAP_LIST_KEY, file);
 };
 
+const getPack = (key: string) => {
+  const found = get(key);
+
+  return found === null ? null : MapPack.parse(found);
+};
+
 const list = MapList.parse(get(MAP_LIST_KEY) ?? NO_MAPS);
 
 const withdrawRevision = (id: number) => {
@@ -133,43 +149,71 @@ const build = () => {
   return readPack(PACK);
 };
 
-/** Everything but when it was made and, unless this one is given a name, what it is called. */
-const contentOf = (pack: MapPack) =>
-  JSON.stringify({ ...pack, builtAt: 0, name: name ? pack.name : undefined });
+/** Writes a copy to keep, and returns where. */
+const keep = (pack: MapPack) => {
+  mkdirSync(KEPT, { recursive: true });
+  const file = join(
+    KEPT,
+    `${pack.sample ? 'sample-' : ''}${String(pack.builtAt)}.json`,
+  );
+  writeFileSync(file, JSON.stringify(pack));
+
+  return file;
+};
 
 const publish = () => {
-  const source = earlier
+  const pack = earlier
     ? // npm runs this in apps/api, but the path is from where it was typed.
       readPack(resolve(env.INIT_CWD ?? '', earlier))
     : build();
-  const pack = name ? { ...source, name } : source;
-  const revision = mapRevisionOf(pack);
-  const latest = earlier ? null : MapPack.safeParse(get(MAP_KEY)).data;
+  const live = getPack(MAP_KEY);
+  const release = earlier
+    ? planEarlier({ list, live, pack, name })
+    : planLatest({
+        list,
+        live,
+        newest:
+          list.latest === null ? null : getPack(mapRevisionKey(list.latest)),
+        pack,
+        name,
+      });
 
-  if (
-    latest &&
-    list.latest === latest.builtAt &&
-    contentOf(latest) === contentOf(pack)
-  ) {
+  if (!release.list && !release.latest) {
     console.log(`Nothing changed since the latest map on ${target}`);
 
     return;
   }
 
-  mkdirSync(KEPT, { recursive: true });
-  const file = join(
-    KEPT,
-    `${sample ? 'sample-' : ''}${String(revision.id)}.json`,
-  );
-  writeFileSync(file, JSON.stringify(pack));
+  const problem =
+    target === 'production' ? whyNotToProduction(pack, live, confirm) : null;
+
+  if (problem) {
+    console.error(problem);
+    process.exitCode = 1;
+
+    return;
+  }
+
+  // What is live now can always be put back.
+  if (live) keep(live);
+  release.revisions.forEach((revision) => {
+    put(mapRevisionKey(revision.builtAt), keep(revision));
+  });
+  if (release.list) putList(release.list);
   // The latest map last, so that it is never one that is not on the list.
-  put(mapRevisionKey(revision.id), file);
-  putList(withRevision(list, revision, !earlier));
-  if (!earlier) put(MAP_KEY, file);
+  if (release.latest) put(MAP_KEY, keep(release.latest));
   console.log(
-    `Published "${revision.name}" (${String(revision.id)}) to ${target}. Kept in ${file}`,
+    `Published to ${target}: ${
+      release.revisions
+        .map((revision) => {
+          const { id, name: title } = mapRevisionOf(revision);
+
+          return `"${title}" (${String(id)})`;
+        })
+        .join(', ') || 'the rest of the last try'
+    }. Kept in ${KEPT}`,
   );
 };
 
-if (withdraw) withdrawRevision(Number(withdraw));
-else publish();
+if (withdraw === undefined) publish();
+else withdrawRevision(Number(withdraw));

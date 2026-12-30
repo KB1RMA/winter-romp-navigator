@@ -61,6 +61,8 @@ npm run map:publish -- test
 npm run map:publish -- production
 ```
 
+For production, this only says what would go out and how many trails it has. If that is right, run it again with `--confirm` and that number. The made-up sample is always refused.
+
 It stops if any of the [source files](../README.md#update-the-trail-map) is missing. A map built without one would be wrong without looking wrong: the corrections from the aerial photo, or the drives that show an arrow is disputed, would be left out.
 
 It is called after its year, such as "2027 map". Give a correction a name that says what it is:
@@ -69,7 +71,7 @@ It is called after its year, such as "2027 map". Give a correction a name that s
 npm run map:publish -- production --name "2027 map, directions checked"
 ```
 
-If nothing changed since the latest map, nothing is published. Every revision that goes out is also kept in `data/romp-maps/`, named after its id. To offer one that is not on the list, without making it the latest:
+If nothing changed since the latest map, nothing is published. Every revision that goes out is also kept in `data/romp-maps/`, named after its id, and so is the map it replaces. If an upload fails halfway, run the same command again to finish it. To offer one that is not on the list, without making it the latest:
 
 ```bash
 npm run map:publish -- production --earlier data/romp-maps/1798586735617.json

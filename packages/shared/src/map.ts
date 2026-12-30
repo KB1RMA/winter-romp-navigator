@@ -35,6 +35,8 @@ export const MapPack = z.looseObject({
   license: z.string().nullable(),
   /** What people see it as. Missing from the first maps. */
   name: z.string().min(1).optional(),
+  /** Made up, for screenshots and development. Never to be driven by. */
+  sample: z.boolean().optional(),
   trails: collection(
     z.looseObject({
       geometry: line,
@@ -90,10 +92,12 @@ export const mapRevisionOf = ({
   builtAt,
   name,
   history,
-}: Pick<MapPack, 'builtAt' | 'name' | 'history'>): MapRevision => ({
+  sample,
+}: Pick<MapPack, 'builtAt' | 'name' | 'history' | 'sample'>): MapRevision => ({
   id: builtAt,
   name:
     name ??
+    (sample ? 'Sample map' : null) ??
     (history.length > 0
       ? `${String(Math.max(...history.map(({ year }) => year)))} map`
       : 'Trail map'),

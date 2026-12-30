@@ -211,7 +211,6 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
           </View>
         ) : null}
         {practice ? null : <SimulationBanner top={top} />}
-        <OldMapBanner top={top + (practice || simulating ? 56 : 0)} />
         <View
           pointerEvents="box-none"
           style={[
@@ -222,12 +221,11 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
             },
           ]}
         >
-          {practice ? (
-            <View pointerEvents="box-none" style={{ flex: 1 }}>
-              <PracticeBar {...practice} />
-            </View>
-          ) : null}
-          <View style={{ marginLeft: 'auto' }}>
+          <View pointerEvents="box-none" style={{ flex: 1, gap: 8 }}>
+            {practice ? <PracticeBar {...practice} /> : null}
+            <OldMapBanner />
+          </View>
+          <View>
             <Compass
               up={view.up}
               north={view.north}

@@ -41,17 +41,30 @@ export const changeDemoMode = (demoMode: boolean) => setState({ demoMode });
 
 export const changeMapUp = (mapUp: MapUp) => setState({ mapUp });
 
-/** Gets the latest map, unless this device has it. Shown to those who have not picked another. */
-const getLatest = async () => {
-  const found = await downloadLatestMap(latestEtag());
-  if (found) setLatestMap(saveMap(found.text), found.etag);
-};
-
-/** Hears which maps there are. Without an answer, those on this device can still be picked. */
+/** Hears which maps there are, or null without an answer. Those on this device can still be picked. */
 const getList = async () => {
   const found = await downloadMapList().catch(() => null);
-  if (!found) return;
-  setMapStatus({ offered: found.revisions });
+  if (found) setMapStatus({ offered: found.revisions });
+
+  return found;
+};
+
+/** Gets the latest map, unless this device has it. Shown to those who have not picked another. */
+const getLatest = async () => {
+  const { latest = null } = (await getList()) ?? {};
+
+  if (latest === null) {
+    // No list has been published, or it did not arrive.
+    const found = await downloadLatestMap(latestEtag());
+    if (found) setLatestMap(saveMap(found.text), found.etag);
+
+    return;
+  }
+
+  // Before the download, which can fail: the map shown must then say that it is not the latest.
+  if (latest !== getMapState().latest) setLatestMap(latest, null);
+  if (!getMapState().saved.some(({ id }) => id === latest))
+    saveMap(await downloadMap(latest));
 };
 
 /** Runs one download at a time, and says what went wrong in the settings. */
@@ -85,11 +98,8 @@ const syncing = async (download: () => Promise<void>) => {
 export const syncMap = async () => {
   const { token, account } = getAccountState();
   if (getMapState().syncing || !token || !account?.access.allowed) return;
-  await syncing(async () => {
-    // Always the latest, also for someone looking at another, so that it is there without a signal.
-    await getLatest();
-    await getList();
-  });
+  // Always the latest, also for someone looking at another, so that it is there without a signal.
+  await syncing(getLatest);
 };
 
 /** Puts one map on this device, without showing it. */

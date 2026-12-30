@@ -23,8 +23,14 @@ export const useMapNotice = (ready: boolean) => {
 
   useEffect(() => {
     if (id === null) return;
+
     // Marked first, so that it cannot show twice.
-    mapAnnounced(id);
+    try {
+      mapAnnounced(id);
+    } catch (error) {
+      console.warn('Could not remember that a new map was announced', error);
+    }
+
     if (isShown)
       Alert.alert(
         'There is a new trail map',

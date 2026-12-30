@@ -444,13 +444,20 @@ export default function MapScreen() {
             <SimulationBanner
               top={topEdge + (group ? (docked ? 64 : 52) : 8)}
             />
-            <OldMapBanner
-              top={
-                topEdge +
-                (group ? (docked ? 64 : 52) : 8) +
-                (simulating ? 48 : 0)
-              }
-            />
+            <View
+              pointerEvents="none"
+              style={[
+                styles.oldMap,
+                {
+                  top:
+                    topEdge +
+                    (group ? (docked ? 64 : 52) : 8) +
+                    (simulating ? 48 : 0),
+                },
+              ]}
+            >
+              <OldMapBanner />
+            </View>
             {sideways ? null : <CornerCompass {...compassProps} />}
           </>
         }
@@ -628,6 +635,8 @@ export default function MapScreen() {
 }
 
 const styles = StyleSheet.create({
+  // Clear of the compass in the corner.
+  oldMap: { position: 'absolute', left: 72, right: 72 },
   status: {
     position: 'absolute',
     alignSelf: 'center',

@@ -2,6 +2,7 @@ import { MapPack, type MapRevision, mapRevisionOf } from '@romp/shared';
 import { Directory, File, Paths } from 'expo-file-system';
 import { type MapData, toMapData } from '@/model/mapData';
 import {
+  choose,
   knownBefore,
   type MapChoice,
   mapToShow,
@@ -61,17 +62,30 @@ const readIndex = (): Index => {
 /** Every map saved was checked before. */
 const readPack = (file: File) => JSON.parse(file.textSync()) as MapPack;
 
-/** Earlier versions of the app kept only one map. */
-const adoptOnlyMap = () => {
-  const only = new File(directory, 'map-v1.json');
-  const meta = new File(directory, 'meta.json');
+/** Where earlier versions of the app kept their only map. */
+const onlyFile = new File(directory, 'map-v1.json');
+const onlyMeta = new File(directory, 'meta.json');
 
+/** Losing this only means downloading the same map again. */
+const readOnlyEtag = () => {
   try {
-    if (!only.exists) return;
-    const revision = mapRevisionOf(readPack(only));
-    const { etag } = meta.exists
-      ? (JSON.parse(meta.textSync()) as { etag: string | null })
-      : { etag: null };
+    return onlyMeta.exists
+      ? (JSON.parse(onlyMeta.textSync()) as { etag: string | null }).etag
+      : null;
+  } catch (error) {
+    console.warn('Could not read which map is saved', error);
+
+    return null;
+  }
+};
+
+/** The map moves first: it can be found again without the index, as on a full disk. */
+const adoptOnlyMap = () => {
+  try {
+    if (!onlyFile.exists) return;
+    const revision = mapRevisionOf(readPack(onlyFile));
+    const etag = readOnlyEtag();
+    onlyFile.moveSync(fileOf(revision.id), { overwrite: true });
     writeIndex({
       chosen: null,
       latest: revision.id,
@@ -79,8 +93,7 @@ const adoptOnlyMap = () => {
       etag,
       known: revision.id,
     });
-    only.moveSync(fileOf(revision.id), { overwrite: true });
-    if (meta.exists) meta.delete();
+    if (onlyMeta.exists) onlyMeta.delete();
   } catch (error) {
     console.warn('Could not take over the saved map', error);
   }
@@ -105,6 +118,17 @@ const findSaved = (indexed: MapRevision[]): MapRevision[] =>
       })
     : [];
 
+/** With no other map: the only one, if it could not be moved. It is tried again at the next launch. */
+const readLastResort = () => {
+  try {
+    if (onlyFile.exists) return toMapData(readPack(onlyFile), photoBounds);
+  } catch (error) {
+    console.warn('Could not read the saved map', error);
+  }
+
+  return toMapData(null, photoBounds);
+};
+
 const load = (): Index & Pick<MapState, 'data'> => {
   adoptOnlyMap();
   const index = readIndex();
@@ -113,7 +137,7 @@ const load = (): Index & Pick<MapState, 'data'> => {
   const open = (saved: MapRevision[]): ReturnType<typeof load> => {
     const next = { ...index, saved };
     const shown = mapToShow(next);
-    if (shown === null) return { ...next, data: toMapData(null, photoBounds) };
+    if (shown === null) return { ...next, data: readLastResort() };
 
     try {
       return {
@@ -206,15 +230,21 @@ export const showMap = (chosen: number | null) => {
   settle({ chosen });
 };
 
-/** They have been told of this map. */
+/** They have been told of this map. Holds until the app closes even if it cannot be written. */
 export const setKnownMap = (known: number) => {
-  settle({ known });
+  setState({ known });
+  writeIndex(state);
 };
 
 /** Hears which map is the latest, whether or not it is on this device. */
 export const setLatestMap = (latest: number, etag: string | null) => {
   directory.create({ intermediates: true, idempotent: true });
-  settle({ latest, etag });
+  settle({
+    latest,
+    etag,
+    // Someone who picked it before it was the latest stays with the latest from here on.
+    chosen: state.chosen === null ? null : choose(state.chosen, latest),
+  });
 };
 
 /** Takes a map off this device. If it was the one shown, the latest is shown instead. */
