@@ -124,13 +124,20 @@ export const Requests = () => {
     ) : (
       <Waiting />
     );
-  const pending = waiting.requests.filter(isWaiting);
   // Kept apart: there is nothing to go by until they send their profile.
   const unfinished = waiting.requests.filter(
     (request) => request.status === 'pending' && !isWaiting(request),
   );
   const answered = waiting.requests.filter(
     ({ status }) => status !== 'pending',
+  );
+  // Who an email linked to: shown first, and not repeated in the lists below.
+  const linked = new URLSearchParams(window.location.search).get('who');
+  const asked = waiting.requests.find(({ userId }) => userId === linked);
+  const listed = (requests: PendingUser[]) =>
+    requests.filter((request) => request !== asked).map(card);
+  const pending = waiting.requests.filter(
+    (request) => isWaiting(request) && request !== asked,
   );
   const card = (request: PendingUser) => (
     <Request
@@ -143,20 +150,28 @@ export const Requests = () => {
 
   return (
     <>
-      <h2>{`Waiting for approval (${String(pending.length)})`}</h2>
+      {asked ? (
+        <>
+          <h2>From your email</h2>
+          <ul className="cards">{card(asked)}</ul>
+        </>
+      ) : null}
+      <h2>{`${asked ? 'Others waiting' : 'Waiting for approval'} (${String(pending.length)})`}</h2>
       <AllowNotices />
-      {pending.length === 0 ? <p>Nobody is waiting.</p> : null}
-      <ul className="cards">{pending.map(card)}</ul>
+      {pending.length === 0 ? (
+        <p>{asked ? 'Nobody else is waiting.' : 'Nobody is waiting.'}</p>
+      ) : null}
+      <ul className="cards">{listed(pending)}</ul>
       {unfinished.length > 0 ? (
         <details>
           <summary>{`Have an account, but have not asked to join (${String(unfinished.length)})`}</summary>
-          <ul className="cards">{unfinished.map(card)}</ul>
+          <ul className="cards">{listed(unfinished)}</ul>
         </details>
       ) : null}
       {answered.length > 0 ? (
         <>
           <h2>Answered</h2>
-          <ul className="cards">{answered.map(card)}</ul>
+          <ul className="cards">{listed(answered)}</ul>
         </>
       ) : null}
     </>

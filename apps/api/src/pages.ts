@@ -11,6 +11,13 @@ const SITE = 'https://nowhining.me';
  */
 export const GET_MAP_PATH = '/get-map';
 
+/**
+ * Where an administrator's email leads for one person. The paths are the app's own screens, so
+ * it opens them by itself where it was built to. A browser is sent on to the website.
+ */
+export const requestPath = (userId: string) => `/organizer/requests/${userId}`;
+export const personPath = (userId: string) => `/organizer/people/${userId}`;
+
 const getMap = page(
   'Download your trail map',
   `<p>Your account is approved. One step is left: download the trail map to your device while you have a signal. There may be none on the trails.</p>
@@ -23,6 +30,14 @@ export const pages = new Hono<{ Bindings: Env }>()
   .get('/privacy', (c) => c.redirect(`${SITE}/privacy`, 301))
   .get('/terms', (c) => c.redirect(`${SITE}/terms`, 301))
   .get('/support', (c) => c.redirect(`${SITE}/support`, 301))
+  .get(requestPath(':userId'), (c) =>
+    c.redirect(
+      `${c.env.MAP_URL}/organizer/requests?who=${encodeURIComponent(c.req.param('userId') ?? '')}`,
+    ),
+  )
+  .get(personPath(':userId'), (c) =>
+    c.redirect(`${c.env.MAP_URL}/organizer/people`),
+  )
   .get(
     GET_MAP_PATH,
     secureHeaders({

@@ -273,7 +273,11 @@ describe('passkeys', () => {
         details: [
           {
             appIDs: ['TESTTEAM12.me.nowhining.navigator'],
-            components: [{ '/': '/get-map' }],
+            components: [
+              { '/': '/get-map' },
+              { '/': '/organizer/requests/*' },
+              { '/': '/organizer/people/*' },
+            ],
           },
         ],
       },

@@ -12,7 +12,7 @@ export type Settings = {
 };
 
 const UPDATED = 'December 28, 2026';
-const PRIVACY_UPDATED = 'December 29, 2026';
+const PRIVACY_UPDATED = 'December 30, 2026';
 
 const contact = ({ SUPPORT_EMAIL }: Settings) => {
   if (!SUPPORT_EMAIL) return '<p>Ask the event organizers for help.</p>';
@@ -34,7 +34,7 @@ ${list([
   '<strong>Notification choices:</strong> which notifications you have turned off.',
   '<strong>What it is for:</strong> signing you in, and matching you to your registration for the event if the organizers share those with us. A registration is a name, email address, vehicle and party size.',
   '<strong>Your vehicle:</strong> the year, model and color you give are kept with your account, and shown to the members of your group, or of a group you ask to join. Administrators can look it up.',
-  '<strong>Approval:</strong> administrators of the app see the email address of each account, the name from Apple or Google, what you send them when you ask to join (your name, how you are coming to the event and with whom, your vehicle, and what you write about yourself), whether you are approved or declined, and any role you have.',
+  '<strong>Approval:</strong> administrators of the app see the email address of each account, the name from Apple or Google, what you send them when you ask to join (your name, how you are coming to the event and with whom, your vehicle, and what you write about yourself), whether you are approved or declined, and any role you have. Emails to administrators about a new account or a request to join carry these too.',
   '<strong>What it is not connected to:</strong> your groups, positions and trail reports do not record which account they came from.',
   '<strong>How long:</strong> until you delete the account, or 18 months after you last use it. Sign-in codes are deleted within about a day. Registrations, approvals and requests to join are deleted on July 1 after the event.',
 ])}
@@ -70,7 +70,7 @@ ${list([
 ])}
 
 <h2>Companies that help run the app</h2>
-<p>Cloudflare runs our server and storage. Its request logs include details such as your IP address and are kept for up to 7 days. Copies of databases kept for recovery can hold deleted data for up to 30 days more. Resend, or Cloudflare, sends our emails, such as sign-in codes and notices to administrators, and sees the address they go to. Apple, Google or Facebook know that you use this app if you sign in with them. Apple, or Google on Android, delivers notifications. On Android, Google’s barcode scanner, which reads group QR codes, and its notification service send Google technical details, such as the device model, app version, an identifier for the installation and errors, for diagnostics and usage statistics. We use your IP address briefly to limit abuse.</p>
+<p>Cloudflare runs our server and storage. Its request logs include details such as your IP address and are kept for up to 7 days. Copies of databases kept for recovery can hold deleted data for up to 30 days more. Resend, or Cloudflare, sends our emails, such as sign-in codes and notices to administrators, and sees the address they go to and what they say. Apple, Google or Facebook know that you use this app if you sign in with them. Apple, or Google on Android, delivers notifications. On Android, Google’s barcode scanner, which reads group QR codes, and its notification service send Google technical details, such as the device model, app version, an identifier for the installation and errors, for diagnostics and usage statistics. We use your IP address briefly to limit abuse.</p>
 
 <h2>Your choices</h2>
 <p>You can use the map without sharing your location. You can turn off location, camera and notifications in your device’s settings, and choose which notifications you get on the Account screen in the app. See <a href="/support">Support</a> for how to delete your data.</p>

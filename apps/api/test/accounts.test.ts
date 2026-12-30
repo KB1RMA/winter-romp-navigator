@@ -706,7 +706,7 @@ describe('asking to join', () => {
     expect(sendEmail.mock.calls.map(([{ to }]) => to)).toEqual([
       'admin@example.com',
     ]);
-    expect(JSON.stringify(sendEmail.mock.calls)).not.toContain('alex@');
+    expect(sendEmail.mock.calls[0]?.[0].text).toContain('alex@example.com');
   });
 
   it('lets in someone approved, with or without a registration', async () => {
@@ -1208,7 +1208,10 @@ describe('notifications', () => {
     await vi.waitFor(() => {
       expect(told().map(({ to }) => to)).toEqual(['boss@example.com']);
     });
-    expect(JSON.stringify(told())).not.toContain('new@');
+    const [first] = told();
+    expect(first?.text).toContain('Email: new@example.com');
+    expect(first?.text).toContain('/organizer/requests/');
+    expect(first?.text).toContain('turn off New sign-ups');
 
     // Signing in again tells nobody. The next new account shows the first has had its turn.
     await signIn('new@example.com');
@@ -1217,6 +1220,8 @@ describe('notifications', () => {
       expect(told()).toHaveLength(2);
     });
   });
+
+  const newcomer = { id: 'new-id', email: 'new@example.com', name: '' };
 
   it('stops sign-up emails at the daily limit, leaving the rest for codes', async () => {
     await addRole(env.DB, 'boss@example.com', ADMIN);
@@ -1227,11 +1232,11 @@ describe('notifications', () => {
         ),
       ),
     );
-    await notifyOfSignUp(testEnv(), 'new@example.com');
+    await notifyOfSignUp(testEnv(), newcomer);
     expect(told()).toEqual([]);
 
     await env.DB.prepare('UPDATE sign_up_emails SET sent_at = 0').run();
-    await notifyOfSignUp(testEnv(), 'new@example.com');
+    await notifyOfSignUp(testEnv(), newcomer);
     expect(told()).toHaveLength(1);
   });
 
@@ -1254,7 +1259,23 @@ describe('notifications', () => {
     const quiet = await signInAdministrator('quiet@example.com');
     await choose(quiet, { joinRequests: false });
     sendEmail.mockClear();
-    await notifyOfJoinRequest(testEnv());
+    const { token } = await signIn('asking@example.com');
+    await call('PUT', '/account/access-request', {
+      token,
+      body: profile({ name: 'Pat <Lee>' }),
+    });
+    const id = await env.DB.prepare(
+      `SELECT "id" FROM "user" WHERE email = 'asking@example.com'`,
+    ).first<string>('id');
+    sendEmail.mockClear();
+    await notifyOfJoinRequest(testEnv(), id ?? '');
+    const [[sent] = []] = sendEmail.mock.calls;
+    expect(sent?.text).toContain('Name: Pat <Lee>');
+    expect(sent?.text).toContain('Email: asking@example.com');
+    expect(sent?.text).toContain(`/organizer/requests/${id ?? ''}`);
+    expect(sent?.text).toContain('turn off Requests to join');
+    expect(sent?.html).toContain('Pat &lt;Lee&gt;');
+    expect(sent?.html).not.toContain('<Lee>');
     expect(sendEmail.mock.calls.map(([{ to }]) => to)).toEqual([
       'boss@example.com',
     ]);

@@ -139,11 +139,13 @@ export const createAuth = (
           before: ({ name }) =>
             Promise.resolve({ data: { name: fullName(name), image: null } }),
           // Not awaited: signing up must not wait for, or fail with, our email.
-          after: ({ email }) => {
+          after: ({ id, email, name }) => {
             waitUntil(
-              notifyOfSignUp(env, email).catch((error: unknown) => {
-                console.error('Sign-up notice failed', emailProblem(error));
-              }),
+              notifyOfSignUp(env, { id, email, name }).catch(
+                (error: unknown) => {
+                  console.error('Sign-up notice failed', emailProblem(error));
+                },
+              ),
             );
 
             return Promise.resolve();

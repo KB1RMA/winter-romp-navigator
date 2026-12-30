@@ -234,7 +234,7 @@ A request holds a whole profile, so that an administrator can tell who it is fro
 
 **The server refuses a request with any of it missing**, and administrators are not asked to answer anyone until it is sent. Someone who has only signed in is under **People** in the app, and under a closed heading on the website, where they can still be approved. Someone who has not registered is told to do that first.
 
-**Push is the first way to notify, and email is the backup.** Push reaches an administrator who signed in on a phone with notifications on. Only those who left **Requests to join** on count. If none of them has such a phone, each of them gets an email. Neither says who asked. Requests wait in the list either way. Tapping the notification opens the list.
+**Push is the first way to notify, and email is the backup.** Push reaches an administrator who signed in on a phone with notifications on. Only those who left **Requests to join** on count. If none of them has such a phone, each of them gets an email. The email says who asked: their name, address, how they are coming, vehicle and what they wrote. The notification does not, as it shows on a locked phone. Requests wait in the list either way. Tapping the notification opens the list.
 
 Administrators also see how many are waiting, whether or not they were notified: on the app's menu, at the top left of every tab (before iOS 26 its icon only fills in, and the number is inside), and on the website's menu, in the same place, and its browser tab. The website shows a browser notification too, while it is open and notifications are allowed. It does not push to a closed browser.
 
@@ -248,8 +248,10 @@ Everything is on until someone turns it off, under **Notifications** on the Acco
 | ---------------- | --------------------------------------- | ------------------------------------------------- |
 | News             | Everyone with notifications turned on   | Push                                              |
 | Requests to join | Those with the `people` permission      | Push, or email if none of them has a phone set up |
-| New sign-ups     | Those with the `people` permission      | Email, for each new account. It does not say who  |
+| New sign-ups     | Those with the `people` permission      | Email, for each new account                       |
 | Approval         | The person let in. Cannot be turned off | Push and email                                    |
+
+**Administrators' emails link to the person** with one button, `/organizer/requests/<id>` on the API's domain. The iPhone app opens it as that screen (`applinks` in `apple-app-site-association`); a browser is sent on to the website's requests page, with that person first. Each email ends by saying which switch turns it off. The HTML is made in [`admin-email.ts`](../apps/api/src/accounts/admin-email.ts), not in the email service, so that it is tested and works with either service. Leave the service's click tracking off: it would rewrite the links, and the app would not open them.
 
 **Approval is told to anyone a change lets in**: an administrator's answer, an import or link that gives them a registration, or a role. One import emails at most 20 people, to leave emails for sign-in codes. The rest get only the push. Declining tells nobody.
 
