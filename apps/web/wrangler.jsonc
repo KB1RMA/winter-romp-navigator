@@ -18,7 +18,9 @@
   },
   // Where the site's news, reports, groups and accounts come from. Deploy that Worker first.
   "services": [{ "binding": "API", "service": "winter-romp-api" }],
-  // Secrets ACCESS_TEAM_DOMAIN and ACCESS_AUD turn the site on. See docs/web.md.
+  // Registered and approved people sign in as they do in the app. Keep it the same as MAP_MEMBERS
+  // in apps/api/wrangler.jsonc. See docs/web.md.
+  "vars": { "MEMBERS": "on" },
   "env": {
     // A copy for trying changes. Bindings are not inherited, so they repeat here.
     "test": {
@@ -26,7 +28,6 @@
       "workers_dev": false,
       "routes": [{ "pattern": "map-test.nowhining.me", "custom_domain": true }],
       "preview_urls": false,
-      // Registered and approved people can sign in as they do in the app. See docs/web.md.
       "vars": { "MEMBERS": "on" },
       "services": [{ "binding": "API", "service": "winter-romp-api-test" }],
       "assets": {

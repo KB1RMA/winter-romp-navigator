@@ -65,6 +65,6 @@ For local development, `npm run dev -w apps/api` puts the pack in the local buck
 ## Not covered
 
 - **The map can still be copied by someone allowed to have it.** A rooted or jailbroken phone can read the file, and Scout > Export trail map writes it as GPX. Remove that button if the organizer wants that.
-- **The web map** still builds the map into the site, behind Cloudflare Access. See [web.md](web.md).
+- **The web map** still builds the map into the site, behind the same sign-in as the app. See [web.md](web.md).
 - A phone that loses access keeps the map it already has, and so does one whose account is deleted.
 - The map's date shown in the app is when the pack was made, not when the trails last changed.

@@ -47,15 +47,13 @@ The list has published groups, and others only while they are sharing, reported 
 
 ## Who can see it
 
-The official map is private, so the site sits behind [Cloudflare Access](https://developers.cloudflare.com/workers/configuration/cloudflare-access/). The Worker also checks the Access token on every file and serves nothing without one. A new site, or one with Access switched off, answers with an error instead of the map.
+The official map is private, and its organizer allows it only for registered members of the event. Everyone who has been [let in](accounts.md#who-is-let-in) signs in with the same [account](accounts.md) as in the app. Having an account is not enough: everyone else is sent to the [account page](accounts.md#getting-in-step-by-step), which asks who they are. The Worker checks this on every request, so no file is served first.
 
-### Let members in
+`"MEMBERS": "on"` in `apps/web/wrangler.jsonc` turns this on, for the real site and the test copy. `MAP_MEMBERS` in `apps/api/wrangler.jsonc` must be the same, so that approval emails link to the map. [Register the site's return addresses](accounts.md#setting-up-apple-google-and-facebook) with each provider.
 
-Off by default. With it on, everyone who has been [let in](accounts.md#who-is-let-in) can also sign in with their [account](accounts.md) instead of Cloudflare Access. Having an account is not enough: everyone else is sent to the [account page](accounts.md#getting-in-step-by-step), which asks who they are. **Wait for the organizer's permission**, as for any other way of sharing the map.
+### Cloudflare Access instead
 
-1. In `apps/web/wrangler.jsonc`, add the variable `"MEMBERS": "on"`, and in `apps/api/wrangler.jsonc` set `MAP_MEMBERS` to `on`, so that approval emails link to the map.
-2. Turn off Access for the Worker, or it asks first. The Worker then does all of the checking.
-3. [Register the site's return addresses](accounts.md#setting-up-apple-google-and-facebook) with each provider.
+The Worker also lets in anyone with a token from [Cloudflare Access](https://developers.cloudflare.com/workers/configuration/cloudflare-access/), if it is [set up](#set-up-a-site) for that site. With `MEMBERS` off, that is the only way in, and a site without it answers with an error instead of the map. With both on, the Access application must not cover the whole site, or it asks first.
 
 The site passes `/account`, `/v1/auth` and the policy pages on to the API, for members and for anyone Access let in.
 
@@ -78,8 +76,8 @@ These are for the test copy, `winter-romp-web-test`. For the real one, `winter-r
    npm run map:push
    ```
 
-2. Deploy: `npm run deploy:test`. The site says Access is not set up.
-3. In the Cloudflare dashboard, open **Workers & Pages**, the Worker, then **Access**. Choose **Protect this Worker behind Access**, **All traffic**, and check that the application covers the `nowhining.me` address. Add a policy naming who may see the map. This needs Zero Trust turned on for the account.
+2. Deploy: `npm run deploy:test`. With `MEMBERS` on, this is all it needs.
+3. Only for Cloudflare Access: in the Cloudflare dashboard, open **Workers & Pages**, the Worker, then **Access**. Choose **Protect this Worker behind Access**, **All traffic**, and check that the application covers the `nowhining.me` address. Add a policy naming who may see the map. This needs Zero Trust turned on for the account.
 4. Give the Worker the application's audience (AUD) tag and your team domain:
 
    ```bash

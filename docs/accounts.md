@@ -18,7 +18,7 @@ The email's link is `/get-map` on the API. The app opens it itself on an iPhone 
 
 **On the web it is the same, on the account page** (`/account`, on the API and on the map's website). It says who the app is for, asks for the same [profile](#asking-to-join), and shows what was sent and the answer. Nobody needs the app to ask. The map's website sends everyone it does not let in there, and takes them back to the page they opened once they are signed in and let in. Administrators get a link to moderation, with how many are waiting.
 
-`MAP_URL` in `wrangler.jsonc` is the map's website, for that link and the one in the email about a request to join. `MAP_MEMBERS` must match `MEMBERS` [on the website](web.md#let-members-in): when it is `on`, the approval email links to the map too.
+`MAP_URL` in `wrangler.jsonc` is the map's website, for that link and the one in the email about a request to join. `MAP_MEMBERS` must match `MEMBERS` [on the website](web.md#who-can-see-it): when it is `on`, the approval email links to the map too.
 
 ## What a registration is
 
@@ -107,7 +107,7 @@ Each button appears once all of its secrets are set. Set them from `apps/api` wi
   For codes to reach people who chose "Hide My Email", also add the domain and address in `EMAIL_FROM` under **Sign in with Apple for Email Communication** ([Apple's steps](https://developer.apple.com/help/account/capabilities/configure-private-email-relay-service)). Without it Apple drops those emails, and they can sign in only with Apple.
 - **Google:** make an OAuth client of type **Web application**, for the phone apps too. The only scopes are `openid` and `email`. Publish the consent screen, or only listed testers can sign in.
 - **Facebook:** add Facebook Login. Only `public_profile` is used. Before the app can go live, Facebook wants a privacy policy (`https://nowhining.me/privacy`) and a data deletion address (`https://api.nowhining.me/account`).
-- **If the web map lets members in** (see [web.md](web.md#let-members-in)), register the same three addresses on its domain too.
+- **If the web map lets members in** (see [web.md](web.md#who-can-see-it)), register the same three addresses on its domain too.
 
 [Apple's guideline 4.8](https://developer.apple.com/app-store/review/guidelines/) asks an app that offers Google or Facebook to also offer a private choice such as Sign in with Apple. **Do not set up either without Apple's.**
 
@@ -268,7 +268,7 @@ The first administrators come from the secret `ADMIN_EMAILS`, a list with commas
 
 - Every administrator endpoint needs a person's own session. There is no shared key.
 - Nobody can remove their own administrator role. Deleting your account does remove it: `ADMIN_EMAILS` can then add another.
-- Any role opens the app and, where [members are let in](web.md#let-members-in), the website's map.
+- Any role opens the app and, where [members are let in](web.md#who-can-see-it), the website's map.
 - **Whoever can set the server's secrets can make themselves an administrator.** Protect the Cloudflare account.
 
 ## Who is let in
