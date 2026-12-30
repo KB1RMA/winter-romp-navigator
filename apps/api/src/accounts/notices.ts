@@ -19,6 +19,11 @@ const JOIN_REQUEST: Notice = {
   body: 'Open the app to answer.',
 };
 
+const joinRequestEmail = ({ MAP_URL }: Env): Notice => ({
+  ...JOIN_REQUEST,
+  body: `Open the app to answer, or answer on the website:\n${MAP_URL}/admin/people`,
+});
+
 const SIGN_UP: Notice = {
   title: 'Someone signed up',
   body: 'A new account was created. To stop these emails, turn off New sign-ups under Account, in the latest version of the app.',
@@ -71,7 +76,11 @@ const emailEach = async (env: Env, to: string[], { title, body }: Notice) => {
 /** By push, or by email if no administrator who wants it has a phone set up. */
 export const notifyOfJoinRequest = async (env: Env) => {
   if ((await queueForAdministrators(env, JOIN_REQUEST)) > 0) return;
-  await emailEach(env, await wanting(env, 'join_requests'), JOIN_REQUEST);
+  await emailEach(
+    env,
+    await wanting(env, 'join_requests'),
+    joinRequestEmail(env),
+  );
 };
 
 /** False once the day's share is used up. Counted and saved in one statement: see ./codes.ts. */
@@ -121,7 +130,13 @@ One step is left: download the trail map to your device while you have a signal.
 
 Open this link on the phone or tablet that has the app:
 ${env.PUBLIC_URL}${GET_MAP_PATH}
-
+${
+  env.MAP_MEMBERS === 'on'
+    ? `
+To see the map in a browser, sign in there with the same account:\n${env.MAP_URL}
+`
+    : ''
+}
 You get this email because you made an account with this address.`,
 });
 

@@ -16,6 +16,10 @@ The API, the app and the web map are built. A deployed API needs `AUTH_SECRET` a
 
 The email's link is `/get-map` on the API. The app opens it itself on an iPhone built with the Associated Domains entitlement and on Android where `ANDROID_CERT_SHA256` is set, as for [passkeys](#passkeys). Anywhere else it is a page with a button that opens the app. `PUBLIC_URL` in `wrangler.jsonc` is the server's address in that link.
 
+**On the web it is the same, on the account page** (`/account`, on the API and on the map's website). It says who the app is for, asks for the same [profile](#asking-to-join), and shows what was sent and the answer. Nobody needs the app to ask. The map's website sends everyone it does not let in there, and takes them back to the page they opened once they are signed in and let in. Administrators get a link to moderation, with how many are waiting.
+
+`MAP_URL` in `wrangler.jsonc` is the map's website, for that link and the one in the email about a request to join. `MAP_MEMBERS` must match `MEMBERS` [on the website](web.md#let-members-in): when it is `on`, the approval email links to the map too.
+
 ## What a registration is
 
 From the [2026 form](https://winterromp.me/registration/), read in December 2026:

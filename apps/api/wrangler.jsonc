@@ -16,6 +16,10 @@
     "APNS_TOPIC": "me.nowhining.navigator",
     // Where this server is reached, for links in emails.
     "PUBLIC_URL": "https://api.nowhining.me",
+    // The map's website, and whether people sign in there with their account. Keep the second the
+    // same as MEMBERS in apps/web/wrangler.jsonc.
+    "MAP_URL": "https://map.nowhining.me",
+    "MAP_MEMBERS": "off",
     // Made-up groups on everyone's map. Must stay "off" for the real event.
     "SIMULATION": "off",
   },
@@ -83,6 +87,8 @@
         "TRAIL_BOUNDS": "-69.4730,44.6010,-69.4560,44.6210",
         "APNS_TOPIC": "me.nowhining.navigator",
         "PUBLIC_URL": "https://api-test.nowhining.me",
+        "MAP_URL": "https://map-test.nowhining.me",
+        "MAP_MEMBERS": "on",
         "SIMULATION": "on",
       },
       "secrets": { "required": ["AUTH_SECRET"] },

@@ -817,6 +817,10 @@ describe('telling people they are let in', () => {
     await answer('approve');
     expect(approvals()).toMatchObject([{ to: 'alex@example.com' }]);
     expect(approvals()[0]!.text).toContain(`${env.PUBLIC_URL}/get-map`);
+    // Only where people may sign in to the map's website with their account.
+    expect(approvals()[0]!.text.includes(env.MAP_URL)).toBe(
+      env.MAP_MEMBERS === 'on',
+    );
     expect(pushes()).toHaveLength(1);
     expect(pushes()[0]!.devices.map((device) => device.token)).toEqual([
       'a'.repeat(64),

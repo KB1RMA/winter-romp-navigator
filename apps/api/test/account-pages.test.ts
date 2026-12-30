@@ -5,6 +5,8 @@ import {
 import { env } from 'cloudflare:workers';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import worker from '../src';
+import { eventYear } from '../src/accounts/event-year';
+import { safeReturn } from '../src/accounts/return-to';
 import { migrate } from './session';
 
 const ORIGIN = 'https://api.test';
@@ -38,6 +40,20 @@ const open = async (
   return response;
 };
 
+const PROFILE = {
+  name: 'Pat Lee',
+  attending: 'registered',
+  registeredAs: 'Patricia Lee',
+  kind: 'land-rover',
+  model: 'Defender 90',
+  year: '1994',
+  color: 'white',
+  message: 'From Bangor <3',
+};
+
+/** As the map's website passes a request on. */
+const FROM_MAP = { 'X-Romp-Map': '1' };
+
 const signIn = async () => {
   await open('/account/code', { form: { email: 'pat@example.com' } });
   const code = /\d{6}/.exec(sendEmail.mock.calls.at(-1)![0].subject)![0];
@@ -52,7 +68,7 @@ const signIn = async () => {
 beforeAll(migrate);
 beforeEach(async () => {
   await env.DB.batch(
-    ['"user"', 'sent_codes'].map((table) =>
+    ['"user"', 'sent_codes', 'role_members'].map((table) =>
       env.DB.prepare(`DELETE FROM ${table}`),
     ),
   );
@@ -105,14 +121,14 @@ describe('the account page', () => {
       Cookie: cookie.split(';')[0]!,
       Origin: 'https://evil.example',
     };
-    const paths = ['code', 'verify', 'sign-out', 'delete'];
+    const paths = ['code', 'verify', 'request', 'sign-out', 'delete'];
     const statuses = await Promise.all(
       paths.map(
         async (path) =>
           (await open(`/account/${path}`, { form: {}, headers })).status,
       ),
     );
-    expect(statuses).toEqual([403, 403, 403, 403]);
+    expect(statuses).toEqual([403, 403, 403, 403, 403]);
     expect(
       await env.DB.prepare('SELECT COUNT(*) AS n FROM "user"').first('n'),
     ).toBe(1);
@@ -147,6 +163,120 @@ describe('the account page', () => {
     });
     expect(response.headers.get('Location')).toBe('/account');
     expect(response.headers.getSetCookie()).toEqual([]);
+  });
+
+  it('asks a newcomer who they are, then shows what they sent', async () => {
+    const headers = { Cookie: (await signIn()).cookie.split(';')[0]! };
+    const before = await (await open('/account', { headers })).text();
+    expect(before).toContain('Ask for access');
+    expect(before).not.toContain('Waiting for approval');
+
+    const sent = await open('/account/request', { form: PROFILE, headers });
+    expect([sent.status, sent.headers.get('Location')]).toEqual([
+      303,
+      '/account',
+    ]);
+    const after = await (await open('/account', { headers })).text();
+    expect(after).toContain('Waiting for approval');
+    expect(after).toContain('Registered as Patricia Lee');
+    expect(after).toContain('1994 Defender 90, white');
+    expect(after).toContain('From Bangor &lt;3');
+  });
+
+  it('sends nothing that is incomplete, and keeps what was typed', async () => {
+    const headers = { Cookie: (await signIn()).cookie.split(';')[0]! };
+    const response = await open('/account/request', {
+      form: { ...PROFILE, year: '94', message: ' ' },
+      headers,
+    });
+    const text = await response.text();
+    expect(response.status).toBe(400);
+    expect(text).toMatch(/role="alert">Check your vehicle’s year.*know you\./);
+    expect(text).toContain('value="Patricia Lee"');
+    expect(
+      await env.DB.prepare('SELECT COUNT(*) AS n FROM join_requests').first(
+        'n',
+      ),
+    ).toBe(0);
+  });
+
+  it('asks a passenger for no vehicle', async () => {
+    const headers = { Cookie: (await signIn()).cookie.split(';')[0]! };
+    const form = {
+      ...PROFILE,
+      attending: 'passenger',
+      model: '',
+      year: '',
+      color: '',
+    };
+    const sent = await open('/account/request', { form, headers });
+    expect(sent.status).toBe(303);
+  });
+
+  it('takes someone let in back to where they were going, once', async () => {
+    const started = await open('/account?to=/admin/people?a=1', {
+      headers: FROM_MAP,
+    });
+    const back = started.headers.getSetCookie()[0]!.split(';')[0]!;
+    const session = (await signIn()).cookie.split(';')[0]!;
+    const headers = { ...FROM_MAP, Cookie: `${session}; ${back}` };
+    // Not let in yet, so they stay with the form.
+    expect((await open('/account', { headers })).status).toBe(200);
+
+    await env.DB.prepare(
+      "INSERT INTO role_members (email, role_id, added_at) VALUES ('pat@example.com', 'admin', 0)",
+    ).run();
+    const response = await open('/account', { headers });
+    expect(response.headers.get('Location')).toBe(`${ORIGIN}/admin/people?a=1`);
+    expect(response.headers.getSetCookie().join()).toMatch(
+      /romp-return-to=;.*Max-Age=0/,
+    );
+  });
+
+  it('never leads to another website or back to itself', async () => {
+    const links = [
+      'https://evil.example/',
+      '//evil.example/',
+      '/\\evil.example/',
+      '/account',
+      '/x/../account/delete',
+      '/v1/auth/x',
+    ];
+    const kept = await Promise.all(
+      links.map(async (to) =>
+        (
+          await open(`/account?${new URLSearchParams({ to }).toString()}`, {
+            headers: FROM_MAP,
+          })
+        ).headers.getSetCookie(),
+      ),
+    );
+    expect(kept).toEqual(links.map(() => []));
+    expect(safeReturn('/.//evil.example', ORIGIN)).toBe(
+      `${ORIGIN}//evil.example`,
+    );
+  });
+
+  it('shows administrators how many are waiting', async () => {
+    await env.DB.prepare(
+      `INSERT INTO "user" ("id", "name", "email", "emailVerified", "createdAt", "updatedAt")
+       VALUES ('sam', '', 'sam@example.com', 1, '2026-12-01', '2026-12-01')`,
+    ).run();
+    await env.DB.prepare(
+      "INSERT INTO join_requests (user_id, year, name, message, created_at) VALUES ('sam', ?, 'Sam', 'Hi', 0)",
+    )
+      .bind(eventYear())
+      .run();
+    await env.DB.prepare(
+      "INSERT INTO role_members (email, role_id, added_at) VALUES ('pat@example.com', 'admin', 0)",
+    ).run();
+    const headers = {
+      ...FROM_MAP,
+      Cookie: (await signIn()).cookie.split(';')[0]!,
+    };
+    const text = await (await open('/account', { headers })).text();
+    expect(text).toContain('href="/admin/people">Moderation: 1 waiting');
+    expect(text).not.toContain('sam@example.com');
   });
 
   it('runs no scripts and repeats nothing from a link', async () => {

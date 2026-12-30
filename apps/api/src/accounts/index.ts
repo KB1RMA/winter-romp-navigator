@@ -13,13 +13,8 @@ import {
 import { type Context, Hono } from 'hono';
 import { requireAllowedText } from '../guards';
 import { saveDevice } from '../push';
-import {
-  accessRequests,
-  accountOf,
-  answerRequest,
-  askForAccess,
-  shutOut,
-} from './access';
+import { accessRequests, accountOf, answerRequest, shutOut } from './access';
+import { submitRequest } from './ask';
 import { isReviewAddress } from './codes';
 import { eventYear } from './event-year';
 import {
@@ -30,7 +25,7 @@ import {
   permitted,
   signedIn,
 } from './http';
-import { notifyOfApproval, notifyOfJoinRequest } from './notices';
+import { notifyOfApproval } from './notices';
 import { saveNotificationSettings } from './preferences';
 import {
   allRegistrations,
@@ -112,12 +107,7 @@ accounts.put('/account/vehicle', signedIn, async (c) => {
 });
 
 accounts.put('/account/access-request', signedIn, async (c) => {
-  const profile = await parseBody(c, AskForAccess);
-  if (profile.vehicle)
-    requireAllowedText(profile.vehicle.model, profile.vehicle.color);
-  const asked = await askForAccess(c.env.DB, c.var.user.id, profile);
-  if (!asked) throw fail(409, 'Your request was already answered');
-  if (asked.isNew) c.executionCtx.waitUntil(notifyOfJoinRequest(c.env));
+  await submitRequest(c, c.var.user.id, await parseBody(c, AskForAccess));
 
   return c.json(await accountOf(c.env.DB, c.var.user));
 });

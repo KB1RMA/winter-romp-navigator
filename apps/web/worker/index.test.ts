@@ -78,6 +78,40 @@ test('with members, a session is needed and forged headers are not enough', asyn
   assert.deepEqual(await visit(env, {}, '/account'), [200, 'the API']);
 });
 
+test('sends people to the account page, saying where they were going', async () => {
+  const opening = { 'Sec-Fetch-Mode': 'navigate' };
+  const stranger = fetcher(() =>
+    Response.json({ ...administrator, administrator: false }),
+  );
+
+  const follow = async (api: object, headers: object) => {
+    const response = await (
+      worker.fetch as unknown as (
+        request: Request,
+        env: object,
+      ) => Promise<Response>
+    )(
+      new Request('https://map.example/admin/people?a=1', {
+        headers: { ...headers },
+      }),
+      { ASSETS, API: api, MEMBERS: 'on' },
+    );
+
+    return [response.status, response.headers.get('Location')];
+  };
+
+  assert.deepEqual(await follow(API, opening), [
+    303,
+    'https://map.example/account?to=%2Fadmin%2Fpeople%3Fa%3D1',
+  ]);
+  const waiting = { Cookie: 'better-auth.session_token=waiting' };
+  assert.deepEqual(await follow(stranger, { ...opening, ...waiting }), [
+    303,
+    'https://map.example/account',
+  ]);
+  assert.deepEqual(await follow(stranger, waiting), [403, null]);
+});
+
 test('an API that is down is not a no', async () => {
   const down = fetcher(() => new Response(null, { status: 500 }));
   const cookie = { Cookie: 'better-auth.session_token=other' };

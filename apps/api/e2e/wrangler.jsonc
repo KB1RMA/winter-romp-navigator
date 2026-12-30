@@ -12,6 +12,8 @@
     "TRAIL_BOUNDS": "-69.4730,44.6010,-69.4560,44.6210",
     "APNS_TOPIC": "me.nowhining.navigator",
     "PUBLIC_URL": "http://localhost:8788",
+    "MAP_URL": "http://localhost:8789",
+    "MAP_MEMBERS": "on",
     "SIMULATION": "on",
     "ADMIN_EMAILS": "admin@gmail.com",
     "AUTH_SECRET": "only-for-end-to-end-tests-on-one-computer",
