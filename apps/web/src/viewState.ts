@@ -19,6 +19,9 @@ export type ViewState = {
   hillScale: HillScale;
   changeLayers: (changes: Partial<MapLayers>) => void;
   changeHills: (scale: HillScale) => void;
+  /** Counts presses of "Show all trails", so each one moves the map again. */
+  fits: number;
+  showAll: () => void;
 };
 
 export const ViewStateContext = createContext<ViewState | null>(null);

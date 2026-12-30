@@ -2,6 +2,13 @@ import { defaultLayers, type MapLayers } from '@/model/mapLayers';
 
 const KEY = 'romp.layers';
 
+/** A browser has the room for the hills and the photo, so it starts with both. */
+const webDefaults: MapLayers = {
+  ...defaultLayers,
+  ground: 'photo',
+  threeD: true,
+};
+
 /** What this browser last showed. */
 export const loadLayers = (): MapLayers => {
   try {
@@ -9,9 +16,9 @@ export const loadLayers = (): MapLayers => {
       localStorage.getItem(KEY) ?? '{}',
     ) as Partial<MapLayers>;
 
-    return { ...defaultLayers, ...saved };
+    return { ...webDefaults, ...saved };
   } catch {
-    return defaultLayers;
+    return webDefaults;
   }
 };
 

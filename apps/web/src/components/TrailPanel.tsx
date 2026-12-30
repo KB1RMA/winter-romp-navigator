@@ -7,16 +7,15 @@ import {
   heightsAlong,
   steepness,
 } from '@/model/hills';
+import {
+  describeAdded,
+  directionLabels,
+  trailWarnings,
+} from '@/model/trailFacts';
 import type { TrailProperties } from '@/model/trailMap';
 import { mapData } from '../mapData';
+import { useViewState } from '../viewState';
 import { TrailConditions } from './TrailConditions';
-
-const directionLabels: Record<TrailProperties['direction'], string | null> = {
-  'one-way': 'One-way',
-  mixed: 'One-way in places',
-  disputed: 'Direction unconfirmed',
-  unmarked: null,
-};
 
 /** As in the app: climbs are warm and descents blue. */
 const CLIMB = ['#8A9A83', '#F08C00', 'var(--climbSteep)'];
@@ -104,6 +103,31 @@ const Profile = ({ id }: { id: string }) => {
   );
 };
 
+const MapHistory = ({ trail }: { trail: TrailProperties }) => {
+  const added = describeAdded(trail, mapData.history[0]?.year ?? 0);
+  const facts = [
+    added,
+    trail.mapYears.length > 1
+      ? `Maps with it: ${trail.mapYears.join(', ')}`
+      : null,
+    trail.rerouted.length > 0 ? `Rerouted: ${trail.rerouted.join(', ')}` : null,
+    trail.formerNames.length > 0
+      ? `Also called: ${trail.formerNames.join(', ')}`
+      : null,
+  ].filter((fact) => fact !== null);
+
+  return (
+    <>
+      <h3>On the map</h3>
+      {facts.map((fact) => (
+        <p key={fact} className="muted">
+          {fact}
+        </p>
+      ))}
+    </>
+  );
+};
+
 export const TrailPanel = ({
   trailId,
   onClose,
@@ -111,12 +135,12 @@ export const TrailPanel = ({
   trailId: string;
   onClose: () => void;
 }) => {
+  const { layers, changeLayers } = useViewState();
   const trail = mapData.trails.features.find(
     ({ properties }) => properties.id === trailId,
   );
   if (!trail) return null;
-  const { name, direction, difficulty, frozenOnly, unconfirmed, notes } =
-    trail.properties;
+  const { name, direction, difficulty, notes } = trail.properties;
 
   return (
     <section className="panel" aria-label={name}>
@@ -135,13 +159,25 @@ export const TrailPanel = ({
           .filter(Boolean)
           .join(' · ')}
       </p>
-      {frozenOnly ? <p className="warning">Cross only when frozen</p> : null}
-      {unconfirmed ? (
-        <p className="warning">{`Last on the ${String(trail.properties.lastSeen ?? 2021)} map. It may not be open.`}</p>
-      ) : null}
+      {trailWarnings(trail.properties).map((warning) => (
+        <p key={warning} className="warning">
+          {warning}
+        </p>
+      ))}
       {notes ? <p className="muted">{notes}</p> : null}
       <Profile id={trailId} />
+      {layers.threeD ? null : (
+        <button
+          type="button"
+          onClick={() => {
+            changeLayers({ threeD: true });
+          }}
+        >
+          See in 3D
+        </button>
+      )}
       <TrailConditions trailId={trailId} />
+      <MapHistory trail={trail.properties} />
     </section>
   );
 };

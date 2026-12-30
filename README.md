@@ -9,7 +9,7 @@ A companion app for the Winter Romp: the trail map with one-way directions, wher
 - **Driving view**: for a phone or tablet on the windshield. Shows the trail you are on, the next junction and one-way warnings. To try it from home, turn on demo mode in Map settings, which adds practice drives.
 - **Reports**: what an obstacle is like right now, with a note or photo. Works without signal and sends later.
 - **3D view**: the hills themselves, from lidar, for the whole area or one trail. It can also follow a truck. See [docs/relief-3d.md](docs/relief-3d.md).
-- **Trails**: every trail in a list, with its facts, reports, the years you drove it and the first map that had it. The [web map](docs/web.md) also shows each year's map.
+- **Trails**: every trail in a list, with its facts, reports, the years you drove it and the first map that had it.
 
 Phones and tablets, upright and sideways. On a tablet the controls sit beside or below the map, and the screen stays on.
 

@@ -18,34 +18,3 @@ export type YearMap = {
   comparedTo: number | null;
   trails: FeatureCollection<LineString, YearTrail>;
 };
-
-export const changeLabels: Record<TrailChange, string> = {
-  new: 'New',
-  rerouted: 'Rerouted',
-  renamed: 'Renamed',
-  split: 'Named section',
-  dropped: 'Dropped',
-  same: 'Unchanged',
-};
-
-export { changeColors } from './changeColors';
-
-/** Trails that differ from the year before, grouped by kind of change. */
-export const changesIn = ({ trails }: YearMap) =>
-  (Object.keys(changeLabels) as TrailChange[])
-    .filter((change) => change !== 'same')
-    .map((change) => ({
-      change,
-      trails: trails.features
-        .map(({ properties }) => properties)
-        .filter((trail) => trail.change === change),
-    }))
-    .filter(({ trails: changed }) => changed.length > 0);
-
-export const describeChange = ({ name, change, was }: YearTrail) => {
-  if (!was) return name;
-
-  return change === 'split'
-    ? `${name} (part of ${was})`
-    : `${name} (was ${was})`;
-};

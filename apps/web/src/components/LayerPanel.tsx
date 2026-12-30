@@ -1,104 +1,138 @@
 import { type MapLayers, photoYearOf, photoYears } from '@/model/mapLayers';
 import { type HillScale, stepHillScale } from '@/model/reliefScene';
+import { Icon, type IconName } from './Icon';
 
 const Choice = ({
   label,
+  icon,
   checked,
   onClick,
 }: {
   label: string;
+  icon: IconName;
   checked: boolean;
   onClick: () => void;
 }) => (
-  <button type="button" aria-pressed={checked} onClick={onClick}>
+  <button
+    type="button"
+    className="choice"
+    aria-pressed={checked}
+    onClick={onClick}
+  >
+    <Icon name={icon} />
     {label}
   </button>
 );
 
 export const LayerPanel = ({
   layers,
-  threeD,
   hillScale,
   onLayers,
   onHills,
 }: {
   layers: MapLayers;
-  threeD: boolean;
   hillScale: HillScale;
   onLayers: (changes: Partial<MapLayers>) => void;
   onHills: (scale: HillScale) => void;
-}) => (
-  <section className="panel" aria-label="Map layers">
-    <div className="row">
-      <Choice
-        label="Terrain"
-        checked={layers.ground === 'terrain'}
-        onClick={() => {
-          onLayers({ ground: 'terrain' });
-        }}
-      />
-      <Choice
-        label="Photo"
-        checked={layers.ground === 'photo'}
-        onClick={() => {
-          onLayers({ ground: 'photo' });
-        }}
-      />
-    </div>
-    {layers.ground === 'photo' ? (
-      <>
-        <div className="row">
-          {photoYears.map(({ year }) => (
-            <Choice
-              key={year}
-              label={year}
-              checked={year === photoYearOf(layers)}
-              onClick={() => {
-                onLayers({ photoYear: year });
-              }}
-            />
-          ))}
-        </div>
-        <p className="muted">
-          2023 is from November, with most leaves down. The rest are summer.
-        </p>
-      </>
-    ) : null}
-    <div className="row">
-      {(['trails', 'contours', 'water'] as const).map((name) => (
+}) => {
+  const threeD = Boolean(layers.threeD);
+
+  return (
+    <section className="panel" aria-label="Map layers">
+      <div className="row">
         <Choice
-          key={name}
-          label={`${name.charAt(0).toUpperCase()}${name.slice(1)}`}
-          checked={layers[name]}
+          label="Flat"
+          icon="map"
+          checked={!threeD}
           onClick={() => {
-            onLayers({ [name]: !layers[name] });
+            onLayers({ threeD: false });
           }}
         />
-      ))}
-    </div>
-    {threeD ? (
-      <div className="row">
-        <button
-          type="button"
+        <Choice
+          label="3D"
+          icon="cube"
+          checked={threeD}
           onClick={() => {
-            onHills(stepHillScale(hillScale, -1));
+            onLayers({ threeD: true });
           }}
-        >
-          Flatter
-        </button>
-        <b>{`Hills ${String(hillScale)}×`}</b>
-        <button
-          type="button"
-          onClick={() => {
-            onHills(stepHillScale(hillScale, 1));
-          }}
-        >
-          Taller
-        </button>
+        />
       </div>
-    ) : null}
-    <p className="muted">
-      Arrows show one-way trails. A ? means the direction is not confirmed.
-    </p>
-  </section>
-);
+      <div className="row">
+        <Choice
+          label="Terrain"
+          icon="terrain"
+          checked={layers.ground === 'terrain'}
+          onClick={() => {
+            onLayers({ ground: 'terrain' });
+          }}
+        />
+        <Choice
+          label="Photo"
+          icon="photo"
+          checked={layers.ground === 'photo'}
+          onClick={() => {
+            onLayers({ ground: 'photo' });
+          }}
+        />
+      </div>
+      {layers.ground === 'photo' ? (
+        <>
+          <div className="row years" role="group" aria-label="Photo year">
+            {photoYears.map(({ year }) => (
+              <button
+                key={year}
+                type="button"
+                aria-pressed={year === photoYearOf(layers)}
+                onClick={() => {
+                  onLayers({ photoYear: year });
+                }}
+              >
+                {year}
+              </button>
+            ))}
+          </div>
+          <p className="muted">
+            2023 is from November, with most leaves down. The rest are summer.
+          </p>
+        </>
+      ) : null}
+      <div className="row">
+        {(['trails', 'contours', 'water'] as const).map((name) => (
+          <Choice
+            key={name}
+            label={`${name.charAt(0).toUpperCase()}${name.slice(1)}`}
+            icon={name}
+            checked={layers[name]}
+            onClick={() => {
+              onLayers({ [name]: !layers[name] });
+            }}
+          />
+        ))}
+      </div>
+      {threeD ? (
+        <div className="row">
+          <button
+            type="button"
+            onClick={() => {
+              onHills(stepHillScale(hillScale, -1));
+            }}
+          >
+            Flatter
+          </button>
+          <b>{`Hills ${String(hillScale)}×`}</b>
+          <button
+            type="button"
+            onClick={() => {
+              onHills(stepHillScale(hillScale, 1));
+            }}
+          >
+            Taller
+          </button>
+        </div>
+      ) : null}
+      <p className="muted">
+        Arrows show one-way trails. A ? means the direction is not confirmed.
+      </p>
+    </section>
+  );
+};

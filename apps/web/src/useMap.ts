@@ -1,5 +1,4 @@
 import {
-  type GeoJSONSource,
   type ImageSource,
   type Map,
   Marker,
@@ -8,7 +7,7 @@ import {
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import { startRelief } from '@/components/reliefEngine';
 import type { MapLayers } from '@/model/mapLayers';
-import { casingColor, historyLayers } from '@/model/mapStyle';
+import { casingColor } from '@/model/mapStyle';
 import {
   groundUrl,
   switchedLayers,
@@ -22,13 +21,48 @@ import type { Mark } from './viewState';
 /** How far from a tap a trail still counts, in pixels. */
 const TOUCH = 16;
 const TILT = 55;
+/** Room around the trails when all of them are shown, in pixels. */
+const FIT_PADDING = 40;
+
+/** Room the trails keep even when a panel takes most of the map. */
+const LEAST_SHOWN = 120;
+
+/** Padding that keeps the trails clear of an open panel, beside them or below. */
+const paddingAround = (map: Map) => {
+  const frame = map.getContainer().getBoundingClientRect();
+  const stage = map.getContainer().closest('.stage');
+  const panel = stage?.querySelector('.panel')?.getBoundingClientRect();
+  const even = {
+    top: FIT_PADDING,
+    right: FIT_PADDING,
+    bottom: FIT_PADDING,
+    left: FIT_PADDING,
+  };
+  if (!panel) return even;
+  const room = (size: number) => size - FIT_PADDING - LEAST_SHOWN;
+  if (panel.width < frame.width * 0.8)
+    return {
+      ...even,
+      left: Math.min(panel.right - frame.left + FIT_PADDING, room(frame.width)),
+    };
+  // On an upright phone the buttons sit in a row above the panel.
+  const tools = stage?.querySelector('.tools')?.getBoundingClientRect();
+
+  return {
+    ...even,
+    bottom: Math.min(
+      frame.bottom - (tools?.top ?? panel.top) + FIT_PADDING,
+      room(frame.height),
+    ),
+  };
+};
 
 export type View = {
   layers: MapLayers;
   threeD: boolean;
   hillScale: number;
-  /** An older or current year's map, or null for the live trails. */
-  year: number | null;
+  /** Goes up each time someone asks to see all the trails. */
+  fits: number;
   trailId: string | null;
   marks: Mark[];
 };
@@ -53,15 +87,8 @@ const useStarted = (
         if (stay.over) return;
         started.addControl(
           new NavigationControl({ visualizePitch: true }),
-          'top-left',
+          'top-right',
         );
-        started.addSource('year', {
-          type: 'geojson',
-          data: { type: 'FeatureCollection', features: [] },
-        });
-        historyLayers.forEach((layer) => {
-          started.addLayer(layer, 'place-dots');
-        });
         setMap(started);
       },
       (error: unknown) => {
@@ -103,7 +130,7 @@ export const useMap = (
   },
 ) => {
   const map = useStarted(containerRef, view, onProblem);
-  const { layers, threeD, hillScale, year, trailId, marks } = view;
+  const { layers, threeD, hillScale, fits, trailId, marks } = view;
   const tappedRef = useRef(onTrail);
 
   useEffect(() => {
@@ -173,18 +200,33 @@ export const useMap = (
 
     show(switchedLayers.contours, layers.contours);
     show(switchedLayers.water, layers.water);
-    show(switchedLayers.trails, layers.trails && year === null);
-    show(
-      historyLayers.map(({ id }) => id),
-      year !== null,
-    );
-  }, [map, layers, threeD, year]);
+    show(switchedLayers.trails, layers.trails);
+  }, [map, layers, threeD]);
+
+  // Fitted once on arrival too: the engine's own first fit leaves the ends of the trails off screen.
+  const fittedRef = useRef<number | null>(null);
 
   useEffect(() => {
-    const chosen = mapData.history.find((candidate) => candidate.year === year);
-    if (chosen)
-      void map?.getSource<GeoJSONSource>('year')?.setData(chosen.trails);
-  }, [map, year]);
+    if (!map || fits === fittedRef.current) return;
+    fittedRef.current = fits;
+    const padding = paddingAround(map);
+    const [west, south, east, north] = mapData.trailBounds;
+    const fitted = map.cameraForBounds(mapData.trailBounds, { padding });
+    // The padding stays on the camera, so that hills too are centered in what the panel leaves open.
+    map.easeTo({
+      center: [(west + east) / 2, (south + north) / 2],
+      ...(fitted?.zoom === undefined ? {} : { zoom: fitted.zoom }),
+      pitch: threeD ? TILT : 0,
+      bearing: 0,
+      padding: {
+        top: padding.top - FIT_PADDING,
+        right: padding.right - FIT_PADDING,
+        bottom: padding.bottom - FIT_PADDING,
+        left: padding.left - FIT_PADDING,
+      },
+      duration: 600,
+    });
+  }, [map, fits, threeD]);
 
   useEffect(() => {
     map?.setPaintProperty('trail-casing', 'line-color', casingColor(trailId));

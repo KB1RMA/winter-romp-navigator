@@ -9,6 +9,7 @@ export const ViewStateProvider = ({ children }: { children: ReactNode }) => {
   const [hillScale, setHillScale] = useState<HillScale>(DEFAULT_HILL_SCALE);
 
   const [marks, setMarks] = useState<Mark[]>([]);
+  const [fits, setFits] = useState(0);
 
   // Memoized because the React Compiler, which the phone app relies on for this, is not on here.
   const state = useMemo(
@@ -17,6 +18,10 @@ export const ViewStateProvider = ({ children }: { children: ReactNode }) => {
       hillScale,
       marks,
       showMarks: setMarks,
+      fits,
+      showAll: () => {
+        setFits((count) => count + 1);
+      },
       changeHills: setHillScale,
       changeLayers: (changes: Partial<MapLayers>) => {
         const next = { ...layers, ...changes };
@@ -24,7 +29,7 @@ export const ViewStateProvider = ({ children }: { children: ReactNode }) => {
         setLayers(next);
       },
     }),
-    [layers, hillScale, marks],
+    [layers, hillScale, marks, fits],
   );
 
   return <ViewStateContext value={state}>{children}</ViewStateContext>;
