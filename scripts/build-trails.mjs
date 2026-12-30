@@ -1,9 +1,11 @@
 // Turns the Romp maps into the map pack: data/romp-pack.json, which the phone apps and the
 // web map download. It is ignored by git, like the files it comes from. See docs/map-pack.md.
 //   data/romp.gpx           the current map; decides where trails run
+//   data/romp-directions.json  which way each of its trails runs. See directions.mjs
 //   data/romp-traced.geojson  roads traced from the aerial photo, to correct that map's lines
 //   data/romp-2021.geojson  older map with directions, difficulty and warnings
 //   data/romp-2022.geojson, romp-2023.geojson  maps in between, for the trail history
+//   data/romp-2025.gpx     the map before the current one, for the same
 //   data/romp-drives.geojson  recorded drives, used to check those directions
 //   data/elevation.*        public terrain from terrain.py, for grades
 //   data/romp-license.txt   the terms the map is shared under, if there are any
@@ -11,6 +13,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { tidyTrails } from './connect.mjs';
+import { settleDirections } from './directions.mjs';
 import { readElevation } from './elevation.mjs';
 import { lastSeen, mapRecord, trailHistory } from './history.mjs';
 import { mergeMaps } from './merge.mjs';
@@ -18,7 +21,7 @@ import { buildNetwork } from './network.mjs';
 import { gpxToMap } from './trails.mjs';
 
 /** The Romp that data/romp.gpx was last used for. */
-const CURRENT_YEAR = 2025;
+const CURRENT_YEAR = 2027;
 
 const path = (relative) => fileURLToPath(new URL(relative, import.meta.url));
 const read = (file) => readFileSync(file, 'utf8');
@@ -30,10 +33,12 @@ const useOfficial = !process.env.ROMP_SAMPLE_MAP && existsSync(official);
  */
 const SOURCES = [
   'romp.gpx',
+  'romp-directions.json',
   'romp-traced.geojson',
   'romp-2021.geojson',
   'romp-2022.geojson',
   'romp-2023.geojson',
+  'romp-2025.gpx',
   'romp-drives.geojson',
 ];
 const missing = SOURCES.filter((name) => !existsSync(path(`../data/${name}`)));
@@ -59,12 +64,18 @@ const optional = (name) => {
     : { features: [] };
 };
 
+const previous = path('../data/romp-2025.gpx');
+const listed = path('../data/romp-directions.json');
+const settled =
+  useOfficial && existsSync(listed)
+    ? settleDirections(current.trails, JSON.parse(read(listed)))
+    : current.trails;
 const older = optional('romp-2021.geojson');
 // The history below compares the maps as drawn, so it keeps the untidied lines.
 const { unplacedArrows, ...map } = mergeMaps(
   {
     ...current,
-    trails: tidyTrails(current.trails, optional('romp-traced.geojson')),
+    trails: tidyTrails(settled, optional('romp-traced.geojson')),
   },
   older,
   optional('romp-drives.geojson'),
@@ -73,6 +84,13 @@ const maps = [
   { year: 2021, trails: older.features },
   { year: 2022, trails: optional('romp-2022.geojson').features },
   { year: 2023, trails: optional('romp-2023.geojson').features },
+  {
+    year: 2025,
+    trails:
+      useOfficial && existsSync(previous)
+        ? gpxToMap(read(previous)).trails.features
+        : [],
+  },
   { year: CURRENT_YEAR, trails: current.trails.features },
 ]
   .map(({ year, trails }) => ({

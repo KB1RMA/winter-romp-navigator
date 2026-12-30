@@ -151,3 +151,63 @@ test('driving well along a trail against its arrows disputes it, away from the a
   // On ground two trails share, either could be the one driven.
   assert.equal(direction(44.6119, 44.6115, line('B', NORTH)), 'one-way');
 });
+
+test('a warned stretch of a longer trail keeps its own entry, on the current line', () => {
+  const stretch = [
+    [-69.46505, 44.6108],
+    [-69.46505, 44.6112],
+  ];
+  const merge = (color) =>
+    mergeMaps(
+      current(line('A', NORTH)),
+      older(
+        line('A', NORTH, { color: '#0F9D58' }),
+        line('Pond', stretch, { color, notes: 'CROSS ONLY WHEN FROZEN!' }),
+        arrow([-69.465, 44.611], 0),
+      ),
+    ).trails.features;
+  const [trail, pond] = merge('#B2EBF2');
+  assert.equal(trail.properties.frozenOnly, false);
+  // The arrow stays with the trail.
+  assert.equal(trail.properties.direction, 'one-way');
+  assert.equal(pond.properties.name, 'Pond');
+  assert.equal(pond.properties.frozenOnly, true);
+  assert.equal(pond.properties.unconfirmed, false);
+  assert.equal(pond.properties.direction, 'unmarked');
+  assert.ok(
+    pond.geometry.coordinates.every(([lon]) => Math.abs(lon + 69.465) < 1e-6),
+  );
+  assert.equal(merge('#FF5252')[1].properties.difficulty, 'hard');
+  // An easy stretch is no warning.
+  assert.equal(merge('#0F9D58').length, 1);
+});
+
+test('a warning the current map already shows is not repeated', () => {
+  const { trails } = mergeMaps(
+    current(line('Pond', NORTH)),
+    older(line('Pond', NORTH, { color: '#B2EBF2' })),
+  );
+  assert.equal(trails.features.length, 1);
+});
+
+test('a warned trail running beside a stretch does not stand in for it', () => {
+  // About 11 m apart.
+  const beside = NORTH.map(([lon, lat]) => [lon + 0.00014, lat]);
+  const { trails } = mergeMaps(
+    current(line('A', NORTH), line('B', beside, { difficulty: 'hard' })),
+    older(
+      line(
+        'Hill',
+        [
+          [-69.465, 44.6108],
+          [-69.465, 44.6112],
+        ],
+        { color: '#FF5252' },
+      ),
+    ),
+  );
+  assert.deepEqual(
+    trails.features.map(({ properties }) => properties.name),
+    ['A', 'B', 'Hill'],
+  );
+});
