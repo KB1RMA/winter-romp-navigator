@@ -38,14 +38,13 @@ const withDomain = (written) => {
   };
 };
 
-/** A release built outside EAS takes its version from its tag: see docs/sideload.md. */
-const withVersion = (written) => {
-  const { ROMP_VERSION: version, ROMP_VERSION_CODE: code } = process.env;
-  if (!version || !code) return written;
+/** Android compares this number, not the version. EAS counts its own: see docs/releases.md. */
+const withVersionCode = (written) => {
+  const code = process.env.ROMP_VERSION_CODE;
+  if (!code) return written;
 
   return {
     ...written,
-    version,
     android: { ...written.android, versionCode: Number(code) },
   };
 };
@@ -55,7 +54,7 @@ const withVersion = (written) => {
  * need is private, so it is named only where it exists.
  */
 module.exports = ({ config: written }) => {
-  const config = withVersion(withDomain(written));
+  const config = withVersionCode(withDomain(written));
   if (existsSync(join(__dirname, FIREBASE_FILE)))
     return {
       ...config,

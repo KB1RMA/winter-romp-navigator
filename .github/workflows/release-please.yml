@@ -1,0 +1,48 @@
+name: Release Please
+run-name: Release Please
+
+# Keeps a release pull request open with the next version and its changelog, worked out
+# from the commit titles on main. Merging it tags the commit and drafts a GitHub release.
+# The tag starts release-android.yml, which publishes that draft. See docs/releases.md.
+#
+# It acts as a GitHub App, because events made with GITHUB_TOKEN start no workflows: the
+# release pull request would get no checks, and the tag would build nothing.
+#
+# Off until the repository variable RELEASE_PLEASE is "true".
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: Release Please
+    if: vars.RELEASE_PLEASE == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Holds the app's secrets. Only main may use it.
+    environment: release
+    # Everything is done with the app's token.
+    permissions: {}
+    steps:
+      - id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+      - uses: googleapis/release-please-action@v5
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json

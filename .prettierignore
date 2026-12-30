@@ -2,3 +2,6 @@ package-lock.json
 worker-configuration.d.ts
 *.generated.json
 routeTree.gen.ts
+# Written by release-please.
+CHANGELOG.md
+.release-please-manifest.json

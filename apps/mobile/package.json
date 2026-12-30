@@ -1,6 +1,5 @@
 {
   "name": "@romp/mobile",
-  "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@better-auth/expo": "^1.7.32",
