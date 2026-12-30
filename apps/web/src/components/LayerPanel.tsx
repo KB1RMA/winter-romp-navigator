@@ -52,21 +52,25 @@ const CloseUpChoice = ({
   if (typeof closeUp === 'string') return null;
 
   return (
-    <>
-      <div className="row">
-        <Choice
-          label="Drone close-up"
-          icon="area"
-          checked={layers.closeUp !== false}
-          onClick={() => {
-            onLayers({ closeUp: layers.closeUp === false });
-          }}
-        />
-      </div>
-      <p className="muted">
-        {`The clearing from a drone on ${new Date(`${closeUp.taken}T12:00`).toLocaleDateString('en-US', { dateStyle: 'long' })}. The trucks are not there now.`}
-      </p>
-    </>
+    <button
+      type="button"
+      role="switch"
+      className={styles.switch}
+      aria-checked={layers.closeUp !== false}
+      aria-labelledby="drone-name"
+      aria-describedby="drone-note"
+      onClick={() => {
+        onLayers({ closeUp: layers.closeUp === false });
+      }}
+    >
+      <span>
+        <span id="drone-name">Drone close-up</span>
+        <small id="drone-note" className="muted">
+          {`${new Date(`${closeUp.taken}T12:00`).toLocaleDateString('en-US', { dateStyle: 'medium' })}. The trucks have left.`}
+        </small>
+      </span>
+      <span className={styles.track} />
+    </button>
   );
 };
 
