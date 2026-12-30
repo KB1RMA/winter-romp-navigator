@@ -30,12 +30,20 @@ The server asks for what groups and news already ask for: a signed-in account th
 
 1. `npm run trails` writes `data/romp-pack.json` (git ignores it). Without the private files it holds the made-up sample.
 2. `npm run map:publish` checks it and uploads it to a private R2 bucket.
-3. `GET /v1/map` serves it to attendees. The app sends the version it has and usually gets `304 Not Modified`.
+3. `GET /v1/map` serves the latest one to attendees, `GET /v1/maps` lists the revisions there are and `GET /v1/maps/<id>` serves one of them. The app sends the version it has and usually gets `304 Not Modified`.
 4. The app writes it to a temporary file and then moves it into place, so a lost signal never leaves half a map.
 
 The app keeps the pack in its own documents folder, which other apps cannot read on iOS or Android. It is not in the cache folder, which the system may empty when space runs short. Phone backups may include it.
 
 A download that fails, or that this version of the app cannot read, leaves the map on the phone as it was. So does signing out. A new map applies at once, including in the driving view, which then starts matching again.
+
+### Revisions
+
+Every map published is a revision. It never changes: a correction is a new one, so there can be several for one year. Its id is when it was made, and people see it as its name and that date.
+
+The bucket holds each revision under its id, a list of them, and a copy of the latest as `map-v1.json`, which older apps and the web map read. The app always downloads the latest and shows it, unless someone picks another. Map settings > Choose and manage maps (`/maps`) lists every revision, to download, show or remove. The latest cannot be removed, since it would only come back. Someone who picks an older one stays on it when a new map comes out, but the map and the driving view say it is not the latest. The web map always shows the latest.
+
+A new revision is announced once, though not in the driving view or while sharing or recording.
 
 ### Formats
 
@@ -53,9 +61,29 @@ npm run map:publish -- test
 npm run map:publish -- production
 ```
 
+For production, this only says what would go out and how many trails it has. If that is right, run it again with `--confirm` and that number. The made-up sample is always refused.
+
 It stops if any of the [source files](../README.md#update-the-trail-map) is missing. A map built without one would be wrong without looking wrong: the corrections from the aerial photo, or the drives that show an arrow is disputed, would be left out.
 
-Phones get it the next time they are opened with a signal, and the web map the next time its page is opened. The test and production maps are separate: publish to both to keep them the same. To go back, restore the old source files and publish again.
+It is called after its year, such as "2027 map". Give a correction a name that says what it is:
+
+```bash
+npm run map:publish -- production --name "2027 map, directions checked"
+```
+
+If nothing changed since the latest map, nothing is published. Every revision that goes out is also kept in `data/romp-maps/`, named after its id, and so is the map it replaces. If an upload fails halfway, run the same command again to finish it. To offer one that is not on the list, without making it the latest:
+
+```bash
+npm run map:publish -- production --earlier data/romp-maps/1798586735617.json
+```
+
+To stop offering one, give its id. Phones that have it keep it, marked as not the latest:
+
+```bash
+npm run map:publish -- production --withdraw 1798586735617
+```
+
+Phones get the latest the next time they are opened with a signal, and the web map the next time its page is opened. The test and production maps are separate: publish to both to keep them the same. To go back, restore the old source files and publish again.
 
 For local development, `npm run dev -w apps/api` puts the pack in the local bucket first.
 

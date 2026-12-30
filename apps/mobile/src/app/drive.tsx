@@ -28,6 +28,7 @@ import { LockedScreen } from '@/components/LockedScreen';
 import { useMapMarks } from '@/components/mapMarks';
 import { ReliefDrive } from '@/components/ReliefDrive';
 import { RoundButton } from '@/components/RoundButton';
+import { OldMapBanner } from '@/components/OldMapBanner';
 import { SimulationBanner } from '@/components/SimulationBanner';
 import {
   Button,
@@ -220,12 +221,11 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
             },
           ]}
         >
-          {practice ? (
-            <View pointerEvents="box-none" style={{ flex: 1 }}>
-              <PracticeBar {...practice} />
-            </View>
-          ) : null}
-          <View style={{ marginLeft: 'auto' }}>
+          <View pointerEvents="box-none" style={{ flex: 1, gap: 8 }}>
+            {practice ? <PracticeBar {...practice} /> : null}
+            <OldMapBanner />
+          </View>
+          <View>
             <Compass
               up={view.up}
               north={view.north}

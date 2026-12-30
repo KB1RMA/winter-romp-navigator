@@ -47,6 +47,11 @@ if (process.env.ROMP_MAP_REQUIRED && (!useOfficial || missing.length > 0))
   throw new Error(
     `The real map is needed here. Missing from data/: ${missing.join(', ') || 'nothing, but ROMP_SAMPLE_MAP is set'}`,
   );
+// A copy of the made-up map under the real one's name.
+const isSample =
+  !useOfficial || read(official) === read(path('../data/sample.gpx'));
+if (process.env.ROMP_MAP_REQUIRED && isSample)
+  throw new Error('data/romp.gpx is the made-up sample, not the real map');
 // Without it the app would look for the server on the phone itself.
 // Only the app's store builds set this.
 if (process.env.ROMP_API_REQUIRED && !process.env.EXPO_PUBLIC_API_URL)
@@ -136,6 +141,7 @@ writeFileSync(
   path('../data/romp-pack.json'),
   JSON.stringify({
     format: 1,
+    ...(isSample ? { sample: true } : {}),
     builtAt: Date.now(),
     license:
       useOfficial && existsSync(license) ? read(license).trim() || null : null,

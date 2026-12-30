@@ -27,6 +27,7 @@ import { useMapMarks } from '@/components/mapMarks';
 import { ObstacleSheet } from '@/components/ObstacleSheet';
 import { ReliefMap } from '@/components/ReliefMap';
 import { RoundButton } from '@/components/RoundButton';
+import { OldMapBanner } from '@/components/OldMapBanner';
 import { SimulationBanner } from '@/components/SimulationBanner';
 import { TabHeader } from '@/components/TabHeader';
 import { TrailMap } from '@/components/TrailMap';
@@ -443,6 +444,20 @@ export default function MapScreen() {
             <SimulationBanner
               top={topEdge + (group ? (docked ? 64 : 52) : 8)}
             />
+            <View
+              pointerEvents="none"
+              style={[
+                styles.oldMap,
+                {
+                  top:
+                    topEdge +
+                    (group ? (docked ? 64 : 52) : 8) +
+                    (simulating ? 48 : 0),
+                },
+              ]}
+            >
+              <OldMapBanner />
+            </View>
             {sideways ? null : <CornerCompass {...compassProps} />}
           </>
         }
@@ -620,6 +635,8 @@ export default function MapScreen() {
 }
 
 const styles = StyleSheet.create({
+  // Clear of the compass in the corner.
+  oldMap: { position: 'absolute', left: 72, right: 72 },
   status: {
     position: 'absolute',
     alignSelf: 'center',

@@ -117,7 +117,7 @@ Each organizer tool is a screen of its own under `app/organizer/`. `/account` is
 
 ## Map settings
 
-The layer picker holds what people change while looking at a map: flat or 3D, the ground and photo year, and which layers show. What is set once is on `/map-settings`, which opens from the picker and from the menu: trail style, hill height, the wrong-way warning and speed stats. Put a new setting there unless its effect has to be seen on the map while choosing.
+The layer picker holds what people change while looking at a map: flat or 3D, the ground and photo year, and which layers show. What is set once is on `/map-settings`, which opens from the picker and from the menu: trail style, hill height, the wrong-way warning and speed stats. Which trail map is shown, and which are on the device, is on `/maps`, which opens from there. Put a new setting there unless its effect has to be seen on the map while choosing.
 
 ## Trail style
 

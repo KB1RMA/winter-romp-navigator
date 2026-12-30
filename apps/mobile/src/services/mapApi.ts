@@ -1,10 +1,10 @@
+import { MapList } from '@romp/shared';
 import { ApiError, BASE, NO_CONNECTION, sessionHeaders } from './api';
 
 // Longer than other requests: it is the one large thing fetched, often on a weak signal.
 const TIMEOUT_MS = 60_000;
 
-/** The published map, or null when the version named is still the latest. */
-export const downloadMap = async (etag: string | null) => {
+const get = async (path: string, etag: string | null) => {
   const controller = new AbortController();
   const timer = setTimeout(() => {
     controller.abort();
@@ -15,7 +15,7 @@ export const downloadMap = async (etag: string | null) => {
   };
 
   try {
-    const response = await fetch(`${BASE}/map`, {
+    const response = await fetch(`${BASE}/${path}`, {
       signal: controller.signal,
       headers: {
         ...sessionHeaders(),
@@ -43,4 +43,22 @@ export const downloadMap = async (etag: string | null) => {
   } finally {
     clearTimeout(timer);
   }
+};
+
+/** The latest map, or null when the version named is still the latest. */
+export const downloadLatestMap = (etag: string | null) => get('map', etag);
+
+/** One revision, which never changes. */
+export const downloadMap = async (id: number) => {
+  const found = await get(`maps/${String(id)}`, null);
+  if (!found) throw new ApiError('The map could not be downloaded', 304);
+
+  return found.text;
+};
+
+/** Which maps can be downloaded. */
+export const downloadMapList = async () => {
+  const found = await get('maps', null);
+
+  return found ? MapList.parse(JSON.parse(found.text)) : null;
 };

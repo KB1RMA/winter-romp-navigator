@@ -2,8 +2,13 @@ import { z } from 'zod';
 
 /** A change that older apps cannot read gets a new number, and a new file beside the old one. */
 export const MAP_FORMAT = 1;
-/** What the pack is called in its bucket. */
+/** What the latest pack is called in its bucket. */
 export const MAP_KEY = `map-v${String(MAP_FORMAT)}.json`;
+/** Each revision is also kept under a name of its own, so that people can go back to it. */
+export const mapRevisionKey = (id: number) =>
+  `map-v${String(MAP_FORMAT)}-${String(id)}.json`;
+/** Which revisions there are. */
+export const MAP_LIST_KEY = `map-v${String(MAP_FORMAT)}-list.json`;
 
 const lngLat = z.tuple([z.number(), z.number()]);
 const line = z.looseObject({
@@ -28,6 +33,10 @@ export const MapPack = z.looseObject({
   builtAt: z.number().int().positive(),
   /** Terms of the map itself, which the code's license does not cover. */
   license: z.string().nullable(),
+  /** What people see it as. Missing from the first maps. */
+  name: z.string().min(1).optional(),
+  /** Made up, for screenshots and development. Never to be driven by. */
+  sample: z.boolean().optional(),
   trails: collection(
     z.looseObject({
       geometry: line,
@@ -70,6 +79,56 @@ export const MapPack = z.looseObject({
   }),
 });
 export type MapPack = z.output<typeof MapPack>;
+
+/** A map as it was published. It never changes: a correction is a new revision. */
+export const MapRevision = z.object({
+  /** When it was made, in epoch milliseconds, which no two share. A later one is newer. */
+  id: z.number().int().positive(),
+  name: z.string().min(1),
+});
+export type MapRevision = z.output<typeof MapRevision>;
+
+export const mapRevisionOf = ({
+  builtAt,
+  name,
+  history,
+  sample,
+}: Pick<MapPack, 'builtAt' | 'name' | 'history' | 'sample'>): MapRevision => ({
+  id: builtAt,
+  name:
+    name ??
+    (sample ? 'Sample map' : null) ??
+    (history.length > 0
+      ? `${String(Math.max(...history.map(({ year }) => year)))} map`
+      : 'Trail map'),
+});
+
+/** The maps that can be downloaded. */
+export const MapList = z.object({
+  latest: z.number().int().nullable(),
+  /** Newest first. */
+  revisions: z.array(MapRevision),
+});
+export type MapList = z.output<typeof MapList>;
+
+export const NO_MAPS: MapList = { latest: null, revisions: [] };
+
+export const withRevision = (
+  { latest, revisions }: MapList,
+  revision: MapRevision,
+  isLatest: boolean,
+): MapList => ({
+  latest: isLatest ? revision.id : latest,
+  revisions: [
+    ...revisions.filter(({ id }) => id !== revision.id),
+    revision,
+  ].sort((a, b) => b.id - a.id),
+});
+
+export const withoutRevision = (list: MapList, id: number): MapList => ({
+  ...list,
+  revisions: list.revisions.filter((revision) => revision.id !== id),
+});
 
 /** What the drone close-up is called in the trail map's bucket. One file, so replacing or deleting it is one step. */
 export const CLOSE_UP_KEY = 'close-up.json';
