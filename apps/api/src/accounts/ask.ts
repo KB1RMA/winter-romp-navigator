@@ -15,5 +15,5 @@ export const submitRequest = async (
     requireAllowedText(profile.vehicle.model, profile.vehicle.color);
   const asked = await askForAccess(c.env.DB, userId, profile);
   if (!asked) throw fail(409, 'Your request was already answered');
-  if (asked.isNew) c.executionCtx.waitUntil(notifyOfJoinRequest(c.env));
+  if (asked.isNew) c.executionCtx.waitUntil(notifyOfJoinRequest(c.env, userId));
 };

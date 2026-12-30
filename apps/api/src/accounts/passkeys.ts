@@ -1,7 +1,7 @@
 import { passkey } from '@better-auth/passkey';
 import type { PasskeyPlatform, SavedPasskey } from '@romp/shared';
 import { Hono } from 'hono';
-import { GET_MAP_PATH } from '../pages';
+import { GET_MAP_PATH, personPath, requestPath } from '../pages';
 
 /** More than anyone has devices and password managers. */
 export const MAX_PASSKEYS = 10;
@@ -95,9 +95,16 @@ wellKnown.get('/apple-app-site-association', (c) => {
   return app
     ? c.json({
         webcredentials: { apps: [app] },
-        // The link in the approval email. Every other page here is for the browser.
+        // The links in our emails. Every other page here is for the browser.
         applinks: {
-          details: [{ appIDs: [app], components: [{ '/': GET_MAP_PATH }] }],
+          details: [
+            {
+              appIDs: [app],
+              components: [GET_MAP_PATH, requestPath('*'), personPath('*')].map(
+                (path) => ({ '/': path }),
+              ),
+            },
+          ],
         },
       })
     : c.notFound();

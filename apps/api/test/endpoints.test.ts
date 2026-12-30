@@ -13,6 +13,9 @@ const PUBLIC = [
   'GET /account/problem',
   // Where the approval email leads. The same page for everyone.
   'GET /get-map',
+  // Where an administrator's email leads in a browser. It shows nothing about anyone.
+  'GET /organizer/requests/:userId',
+  'GET /organizer/people/:userId',
   // Only with a link the app was given, and it shows whose account that is.
   'GET /account/connect',
   'POST /account/connect',
