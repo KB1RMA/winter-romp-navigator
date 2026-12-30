@@ -1,5 +1,5 @@
-// Turns the Romp maps into the map pack: data/romp-pack.json, which the apps download and the
-// web map is built with. It is ignored by git, like the files it comes from. See docs/map-pack.md.
+// Turns the Romp maps into the map pack: data/romp-pack.json, which the phone apps and the
+// web map download. It is ignored by git, like the files it comes from. See docs/map-pack.md.
 //   data/romp.gpx           the current map; decides where trails run
 //   data/romp-traced.geojson  roads traced from the aerial photo, to correct that map's lines
 //   data/romp-2021.geojson  older map with directions, difficulty and warnings
@@ -27,6 +27,14 @@ const useOfficial = !process.env.ROMP_SAMPLE_MAP && existsSync(official);
 // Set wherever the map goes out, so the made-up sample can never be published.
 if (process.env.ROMP_MAP_REQUIRED && !useOfficial)
   throw new Error('data/romp.gpx is missing, and the real map is needed here');
+// Without it every line still looks right, but some sit up to 20 m from the road in the photo.
+if (
+  process.env.ROMP_MAP_REQUIRED &&
+  !existsSync(path('../data/romp-traced.geojson'))
+)
+  throw new Error(
+    'data/romp-traced.geojson is missing, and the map needs its corrections',
+  );
 // Without it the app would look for the server on the phone itself.
 // Only the app's store builds set this: the web app needs the map, but no address.
 if (process.env.ROMP_API_REQUIRED && !process.env.EXPO_PUBLIC_API_URL)

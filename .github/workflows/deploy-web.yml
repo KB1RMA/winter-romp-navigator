@@ -17,12 +17,10 @@ on:
       - apps/mobile/src/**
       - apps/mobile/assets/**
       - packages/shared/**
-      - scripts/**
-      - data/**
+      - scripts/copy-map-worker.mjs
       - package-lock.json
       - .github/workflows/deploy-web.yml
       - .github/workflows/deploy-web-worker.yml
-  # Also how to publish a new map after `npm run map:push`.
   workflow_dispatch:
 
 jobs:

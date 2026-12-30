@@ -3,11 +3,12 @@ import { buildObstacles } from '@/model/obstacles';
 import { buildPointsOfInterest } from '@/model/pointsOfInterest';
 import { noReports } from '@/model/reports';
 import { call } from './api';
-import { PLACES } from './places';
+import { usePlaces } from './places';
 import { useResource } from './useResource';
 
 /** Obstacles and what people said about them, refreshed about once a minute, as in the app. */
 export const useReports = () => {
+  const places = usePlaces();
   const { data, error, reload } = useResource(
     'reports',
     () => call<ReportFeed>('GET', '/reports'),
@@ -15,13 +16,13 @@ export const useReports = () => {
   );
 
   const obstacles = data
-    ? buildObstacles(PLACES, { ...noReports, feed: data })
+    ? buildObstacles(places, { ...noReports, feed: data })
     : null;
 
   return {
     obstacles,
     /** The named places on the map, each with its own reports. */
-    points: obstacles ? buildPointsOfInterest(PLACES, obstacles) : null,
+    points: obstacles ? buildPointsOfInterest(places, obstacles) : null,
     photos: data?.photos ?? false,
     error,
     reload,

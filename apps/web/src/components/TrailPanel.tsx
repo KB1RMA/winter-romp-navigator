@@ -13,7 +13,7 @@ import {
   trailWarnings,
 } from '@/model/trailFacts';
 import type { TrailProperties } from '@/model/trailMap';
-import { mapData } from '../mapData';
+import { useMapData } from '../mapData';
 import { useViewState } from '../viewState';
 import { TrailConditions } from './TrailConditions';
 
@@ -69,11 +69,12 @@ const Chart = ({
 
 /** The whole trail from the side. Drawn the way a one-way trail runs; otherwise it says which end is which. */
 const Profile = ({ id }: { id: string }) => {
-  const trail = mapData.network.trails.find((candidate) => candidate.id === id);
+  const { network } = useMapData();
+  const trail = network.trails.find((candidate) => candidate.id === id);
   if (!trail) return null;
   const heights = heightsAlong(
     trail,
-    mapData.network.profileStep,
+    network.profileStep,
     trail.oneWay ?? 'forward',
   );
   if (!heights) return <p className="muted">No height data for this trail</p>;
@@ -104,7 +105,8 @@ const Profile = ({ id }: { id: string }) => {
 };
 
 const MapHistory = ({ trail }: { trail: TrailProperties }) => {
-  const added = describeAdded(trail, mapData.history[0]?.year ?? 0);
+  const { history } = useMapData();
+  const added = describeAdded(trail, history[0]?.year ?? 0);
   const facts = [
     added,
     trail.mapYears.length > 1
@@ -136,7 +138,8 @@ export const TrailPanel = ({
   onClose: () => void;
 }) => {
   const { layers, changeLayers } = useViewState();
-  const trail = mapData.trails.features.find(
+  const { trails } = useMapData();
+  const trail = trails.features.find(
     ({ properties }) => properties.id === trailId,
   );
   if (!trail) return null;

@@ -13,7 +13,7 @@ import {
   describeReport,
   freshness,
 } from '@/model/reports';
-import { mapData } from '../mapData';
+import { useMapData } from '../mapData';
 import { call } from '../api';
 import { addTo, listOf } from '../mine';
 import { shrinkPhoto } from '../photos';
@@ -244,6 +244,7 @@ const Add = ({
 
 export const Place = ({ id }: { id: string }) => {
   const now = useNow();
+  const { network } = useMapData();
   const { obstacles, points, photos, error, reload } = useReports();
   // A place left off the obstacles, such as a parking area, can still be reported on.
   const obstacle =
@@ -252,9 +253,7 @@ export const Place = ({ id }: { id: string }) => {
 
   return (
     <Panel
-      title={
-        obstacle ? obstacleName(mapData.network, obstacle) : 'Trail conditions'
-      }
+      title={obstacle ? obstacleName(network, obstacle) : 'Trail conditions'}
     >
       {!obstacles ? (
         error ? (
@@ -266,7 +265,7 @@ export const Place = ({ id }: { id: string }) => {
         <p>Nothing has been reported here lately.</p>
       ) : (
         <>
-          {mapWarnings(mapData.network, obstacle.point).map((warning) => (
+          {mapWarnings(network, obstacle.point).map((warning) => (
             <p key={warning} className="warning">
               {warning}
             </p>

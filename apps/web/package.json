@@ -7,10 +7,8 @@
     "dev": "vite",
     "preview": "vite build && wrangler dev --var ACCESS_OFF:true",
     "build": "vite build",
-    "map:push": "node scripts/map-files.mjs push",
-    "map:pull": "node scripts/map-files.mjs pull",
-    "deploy": "ROMP_MAP_REQUIRED=1 npm run trails --prefix ../.. && vite build && wrangler deploy --env=\"\"",
-    "deploy:test": "ROMP_MAP_REQUIRED=1 npm run trails --prefix ../.. && vite build && wrangler deploy --env test",
+    "deploy": "vite build && wrangler deploy --env=\"\"",
+    "deploy:test": "vite build && wrangler deploy --env test",
     "type:check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p worker/tsconfig.json",
     "test": "node --test worker/*.test.ts"
   },

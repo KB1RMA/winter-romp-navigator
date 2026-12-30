@@ -4,7 +4,7 @@ The map in a browser, what attendees share, and the moderation pages. It looks l
 
 The phone app still does everything that needs a phone on the trails: the driving view, sharing or recording a location, offline use and notifications. A browser can watch a group, but never shares a position. It shows in the group as watching, never leads it, and is left behind when signed out of the site or another account signs in. A group ends when only browsers are left.
 
-It is served at `map.nowhining.me`, and the test copy at `map-test.nowhining.me`. It is `apps/web`, built with Vite and `maplibre-gl`. It imports the phone app's models, map style, 3D engine and bundled files. It builds the trail map in, unlike the phone apps, which [download it](map-pack.md).
+It is served at `map.nowhining.me`, and the test copy at `map-test.nowhining.me`. It is `apps/web`, built with Vite and `maplibre-gl`. It imports the phone app's models, map style, 3D engine and bundled files, and downloads the same [trail map](map-pack.md) from the API each time the page opens.
 
 ## How it is put together
 
@@ -23,7 +23,7 @@ It is served at `map.nowhining.me`, and the test copy at `map-test.nowhining.me`
 | `/me`              | Your account       |
 | `/admin`           | Moderation         |
 
-Each view, the map engine, React and the trail data are separate chunks. Loading uses React Suspense: views get a skeleton and the map gets a bouncing truck.
+Each view, the map engine, and React are separate chunks. Loading uses React Suspense: views get a skeleton and the map gets a bouncing truck.
 
 ## The API
 
@@ -53,7 +53,7 @@ The official map is private, and its organizer allows it only for registered mem
 
 ### Cloudflare Access instead
 
-The Worker also lets in anyone with a token from [Cloudflare Access](https://developers.cloudflare.com/workers/configuration/cloudflare-access/), if it is [set up](#set-up-a-site) for that site. With `MEMBERS` off, that is the only way in, and a site without it answers with an error instead of the map. With both on, the Access application must not cover the whole site, or it asks first.
+The Worker also lets in anyone with a token from [Cloudflare Access](https://developers.cloudflare.com/workers/configuration/cloudflare-access/), if it is [set up](#set-up-a-site) for that site. With `MEMBERS` off, that is the only way in, and a site without it answers with an error instead of the map. Access opens the site but not the trail map, which the API gives only to people signed in with an account that has been let in. With both on, the Access application must not cover the whole site, or it asks first.
 
 The site passes `/account`, `/v1/auth` and the policy pages on to the API, for members and for anyone Access let in.
 
@@ -64,18 +64,13 @@ npm run dev -w apps/web      # while editing
 npm run preview -w apps/web  # the built site through the Worker, without Access
 ```
 
+`dev` has no API behind it and shows the map in `data/romp-pack.json`, which `npm run trails` writes. `preview` gets the map from the API, so run `npm run dev -w apps/api` beside it and sign in at `/account`.
+
 ## Set up a site
 
 These are for the test copy, `winter-romp-web-test`. For the real one, `winter-romp-web`, use `deploy` and `--env=""`.
 
-1. Once per account, make the private bucket that holds the map, and upload it. Never make this bucket public.
-
-   ```bash
-   cd apps/web
-   npx wrangler r2 bucket create winter-romp-map
-   npm run map:push
-   ```
-
+1. Deploy the API and [publish the map](map-pack.md#publishing-a-map) to it. The site has no trails of its own.
 2. Deploy: `npm run deploy:test`. With `MEMBERS` on, this is all it needs.
 3. Only for Cloudflare Access: in the Cloudflare dashboard, open **Workers & Pages**, the Worker, then **Access**. Choose **Protect this Worker behind Access**, **All traffic**, and check that the application covers the `nowhining.me` address. Add a policy naming who may see the map. This needs Zero Trust turned on for the account.
 4. Give the Worker the application's audience (AUD) tag and your team domain:
@@ -87,10 +82,10 @@ These are for the test copy, `winter-romp-web-test`. For the real one, `winter-r
 
 ## Deploy from GitHub
 
-Add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (the same two the API uses) to the `staging` environment for the test copy, and to `production` for the real one. The token needs edit access to Workers Scripts and Workers R2 Storage, and Workers Routes on the `nowhining.me` zone. Then set the variable `DEPLOY_TEST_WEB` or `DEPLOY_WEB` to `true`.
+Add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (the same two the API uses) to the `staging` environment for the test copy, and to `production` for the real one. The token needs edit access to Workers Scripts, and Workers Routes on the `nowhining.me` zone. Then set the variable `DEPLOY_TEST_WEB` or `DEPLOY_WEB` to `true`.
 
 After that, merging to `main` checks, builds and deploys. The Access secrets stay on the Worker, so GitHub never needs them.
 
 ## Update the map
 
-After [updating the trail map](../README.md#update-the-trail-map), run `npm run map:push -w apps/web`, then run **Deploy web map** from the Actions tab. CI builds from the bucket, not from your computer. The phones are separate: [publish to them](map-pack.md#publishing-a-map) too.
+[Publish it](map-pack.md#publishing-a-map), as for the phones. The site needs no deployment: it shows the new map the next time the page is opened or reloaded.

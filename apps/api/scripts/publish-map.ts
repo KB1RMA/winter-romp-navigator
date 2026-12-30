@@ -1,4 +1,4 @@
-// Puts the trail map where the apps download it from. See docs/map-pack.md.
+// Puts the trail map where the phone apps and the web map download it from. See docs/map-pack.md.
 // Usage, from apps/api: node scripts/publish-map.ts local|test|production [--sample]
 // --sample publishes the made-up map, for screenshots. Never to production.
 import { spawnSync } from 'node:child_process';
@@ -21,13 +21,9 @@ if (process.argv[3] && !sample) throw new Error('The only option is --sample');
 if (sample && target === 'production')
   throw new Error('The sample map never goes to production');
 
-// Each is optional to the build, so say what is about to go out without.
-if (!local && !sample)
-  ['romp-traced.geojson', 'romp-license.txt']
-    .filter((name) => !existsSync(join(root, 'data', name)))
-    .forEach((name) => {
-      console.warn(`Publishing without data/${name}`);
-    });
+// Optional, so say when it goes out without. The build stops if anything it needs is missing.
+if (!local && !sample && !existsSync(join(root, 'data/romp-license.txt')))
+  console.warn('Publishing without data/romp-license.txt');
 
 const run = (command: string, args: string[], extra = {}) => {
   const { status } = spawnSync(command, args, {

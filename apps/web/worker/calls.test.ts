@@ -42,6 +42,11 @@ test('sends it beside a group token elsewhere, never one the page made up', asyn
   assert.equal(passed.headers.get('X-Session'), 'abc.def%3D');
 });
 
+test('asks for the trail map as whoever is signed in', async () => {
+  const { passed } = await send('/api/v1/map', { headers: { Cookie: COOKIE } });
+  assert.equal(passed?.headers.get('X-Session'), 'abc.def%3D');
+});
+
 test('takes changes only from the site itself', async () => {
   const change = (origin?: string) =>
     send('/api/v1/organizer/announcements', {

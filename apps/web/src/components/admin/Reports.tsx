@@ -2,7 +2,7 @@ import type { FlaggedReport } from '@romp/shared';
 import { useState } from 'react';
 import { conditionLabel, reportAge } from '@/model/reports';
 import { call } from '../../api';
-import { obstacleTitle } from '../../places';
+import { useObstacleTitle } from '../../places';
 import { useAction, useNow, useResource } from '../../useResource';
 import { Photo } from '../Photo';
 import { ConfirmButton, Failure, Problem, Waiting } from '../ui';
@@ -18,10 +18,11 @@ const Item = ({
 }) => {
   const { busy, problem, run } = useAction();
   const path = `/organizer/reports/${report.id}`;
+  const title = useObstacleTitle(report.obstacleId, report.obstacleName);
 
   return (
     <li className="card">
-      <h3>{obstacleTitle(report.obstacleId, report.obstacleName)}</h3>
+      <h3>{title}</h3>
       <p className="muted">{`${conditionLabel(report.condition)} · ${reportAge(report.at, now)}`}</p>
       {report.note ? <p>{report.note}</p> : null}
       {report.photo ? <Photo path={`${path}/photo`} /> : null}
