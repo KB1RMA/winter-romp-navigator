@@ -20,10 +20,31 @@ const CODE_ATTEMPTS = 5;
 /** The library would quietly use a well-known secret in place of an empty one. */
 const MIN_SECRET_LENGTH = 32;
 
-export const codeEmail = (code: string) => ({
-  subject: `${code} is your No Whining code`,
-  text: `Your code is ${code}. It works once, for the next ${CODE_MINUTES} minutes.\n\nIf you did not ask for it, you can ignore this email.`,
-});
+/**
+ * Worded and laid out so that mail apps recognize the code: Gmail offers to copy it, and Apple's
+ * keyboard to type it. Neither documents a format, so keep the words "verification code", the code
+ * on a line of its own, and no other long number. See docs/accounts.md.
+ */
+export const codeEmail = (code: string) => {
+  const intro = 'Your No Whining verification code is:';
+  const rules = `It works once, for the next ${CODE_MINUTES} minutes.`;
+  const ignore = 'If you did not ask for it, you can ignore this email.';
+
+  return {
+    subject: `${code} is your No Whining verification code`,
+    text: [intro, code, rules, ignore].join('\n\n'),
+    // No colors, so that mail apps can apply their own dark theme.
+    html: `<!doctype html>
+<html lang="en">
+<body style="font: 17px/1.5 -apple-system, 'Segoe UI', Roboto, sans-serif">
+<p>${intro}</p>
+<p style="font-size: 32px; font-weight: 700; letter-spacing: 4px">${code}</p>
+<p>${rules}</p>
+<p>${ignore}</p>
+</body>
+</html>`,
+  };
+};
 
 /** Only for addresses added to an account. Codes to sign in are sent by ./sign-in.ts. */
 const sendChangeCode = (env: Env, to: string, code: string) => {

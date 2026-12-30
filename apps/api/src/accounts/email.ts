@@ -1,4 +1,10 @@
-export type Email = { to: string; subject: string; text: string };
+export type Email = {
+  to: string;
+  subject: string;
+  text: string;
+  /** The same words with a layout. Without it, the email is plain text. */
+  html?: string;
+};
 export type SendEmailTo = (email: Email) => Promise<void>;
 
 const NAME = 'No Whining';
@@ -15,14 +21,14 @@ class EmailError extends Error {
 
 const withResend =
   (key: string, from: string): SendEmailTo =>
-  async ({ to, subject, text }) => {
+  async (email) => {
     const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
         authorization: `Bearer ${key}`,
         'content-type': 'application/json',
       },
-      body: JSON.stringify({ from: `${NAME} <${from}>`, to, subject, text }),
+      body: JSON.stringify({ from: `${NAME} <${from}>`, ...email }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     // Always read the body: an unread one holds its connection open.
@@ -32,13 +38,8 @@ const withResend =
 
 const withCloudflare =
   (binding: SendEmail, from: string): SendEmailTo =>
-  async ({ to, subject, text }) => {
-    await binding.send({
-      to,
-      from: { email: from, name: NAME },
-      subject,
-      text,
-    });
+  async (email) => {
+    await binding.send({ ...email, from: { email: from, name: NAME } });
   };
 
 const toLog: SendEmailTo = ({ to, subject, text }) => {
