@@ -1,4 +1,10 @@
-import { MAP_KEY, MAP_LIST_KEY, mapRevisionKey, NO_MAPS } from '@romp/shared';
+import {
+  CLOSE_UP_KEY,
+  MAP_KEY,
+  MAP_LIST_KEY,
+  mapRevisionKey,
+  NO_MAPS,
+} from '@romp/shared';
 import { Hono } from 'hono';
 import { fail } from './accounts/http';
 import { attendee } from './guards';
@@ -58,3 +64,14 @@ map.get('/maps/:id', attendee, (c) =>
     'This map is no longer available',
   ),
 );
+
+/** The drone close-up, which shows attendees' trucks, so it is for attendees only too. */
+map.get('/map/close-up', attendee, async (c) => {
+  const found = await c.env.MAP.get(CLOSE_UP_KEY);
+  if (!found) throw fail(404, 'There is no close-up');
+
+  return c.body(found.body, 200, {
+    'Cache-Control': 'no-store',
+    'Content-Type': 'application/json',
+  });
+});

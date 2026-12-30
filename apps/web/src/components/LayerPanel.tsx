@@ -1,5 +1,6 @@
 import { type MapLayers, photoYearOf, photoYears } from '@/model/mapLayers';
 import { type HillScale, stepHillScale } from '@/model/reliefScene';
+import { askForCloseUp, useCloseUp } from '../closeUp';
 import { Icon, type IconName } from './Icon';
 import styles from './LayerPanel.module.css';
 
@@ -24,6 +25,50 @@ const Choice = ({
     {label}
   </button>
 );
+
+/** Appears once the close-up is here, so the rest of the panel never waits for it. */
+const CloseUpChoice = ({
+  layers,
+  onLayers,
+}: {
+  layers: MapLayers;
+  onLayers: (changes: Partial<MapLayers>) => void;
+}) => {
+  const closeUp = useCloseUp(true);
+
+  if (closeUp === 'failed')
+    return (
+      <>
+        <p className="muted" role="status">
+          The drone close-up did not arrive. Check your signal.
+        </p>
+        <div className="row">
+          <button type="button" onClick={askForCloseUp}>
+            Try again
+          </button>
+        </div>
+      </>
+    );
+  if (typeof closeUp === 'string') return null;
+
+  return (
+    <>
+      <div className="row">
+        <Choice
+          label="Drone close-up"
+          icon="area"
+          checked={layers.closeUp !== false}
+          onClick={() => {
+            onLayers({ closeUp: layers.closeUp === false });
+          }}
+        />
+      </div>
+      <p className="muted">
+        {`The clearing from a drone on ${new Date(`${closeUp.taken}T12:00`).toLocaleDateString('en-US', { dateStyle: 'long' })}. The trucks are not there now.`}
+      </p>
+    </>
+  );
+};
 
 export const LayerPanel = ({
   layers,
@@ -99,6 +144,7 @@ export const LayerPanel = ({
           <p className="muted">
             2023 is from November, with most leaves down. The rest are summer.
           </p>
+          <CloseUpChoice layers={layers} onLayers={onLayers} />
         </>
       ) : null}
       <div className="row">

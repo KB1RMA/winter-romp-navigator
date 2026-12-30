@@ -125,3 +125,35 @@ export const withoutRevision = (list: MapList, id: number): MapList => ({
   ...list,
   revisions: list.revisions.filter((revision) => revision.id !== id),
 });
+
+/** What the drone close-up is called in the trail map's bucket. One file, so replacing or deleting it is one step. */
+export const CLOSE_UP_KEY = 'close-up.json';
+
+/** A drone picture of the clearing, and what stands in it. Files are in base64. */
+export const CloseUpPack = z.object({
+  /** The day it was taken, as YYYY-MM-DD. */
+  taken: z.iso.date(),
+  /** Northwest, northeast, southeast, southwest. */
+  corners: z.tuple([lngLat, lngLat, lngLat, lngLat]),
+  /** What the shapes are measured from. */
+  origin: lngLat,
+  vertices: z.number().int().positive().max(65_536),
+  indices: z.number().int().positive(),
+  /** The ground from above, as WebP. */
+  picture: z.string().min(1),
+  /** The vertices, then the indices. */
+  shapes: z.string().min(1),
+  /** What the shapes are colored with, as WebP. */
+  colors: z.string().min(1),
+});
+export type CloseUpPack = z.output<typeof CloseUpPack>;
+
+/** East, south, ground height, height above ground, and the two places in the colors. */
+export const CLOSE_UP_NUMBERS = 6;
+
+/** How long the shapes are: every vertex as 4-byte numbers, then the 2-byte indices. */
+export const closeUpBytes = ({
+  vertices,
+  indices,
+}: Pick<CloseUpPack, 'vertices' | 'indices'>) =>
+  vertices * CLOSE_UP_NUMBERS * 4 + indices * 2;

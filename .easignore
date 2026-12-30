@@ -1,6 +1,7 @@
 # EAS uses this instead of .gitignore.
-# The apps download the private map, so it stays on this computer.
+# The apps download the private map, so it stays on this computer. So do the drone pictures.
 /data/romp*
+/data/drone/
 node_modules/
 .DS_Store
 .git/
