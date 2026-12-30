@@ -27,3 +27,6 @@ google-services.json
 
 # Copied from the installed maplibre-gl by scripts/copy-map-worker.mjs
 /apps/mobile/assets/map/maplibre-worker.bin
+
+# Drone pictures of the event: they show attendees and where they park.
+/data/drone/

@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { CLOSE_UP_FILES } from '../../packages/shared/src/map.ts';
 import { THEME_COLORS, THEME_CSS } from '../../packages/shared/src/theme.ts';
 
 export default defineConfig({
@@ -30,6 +31,28 @@ export default defineConfig({
     {
       name: 'local-map',
       configureServer: ({ middlewares }) => {
+        // The drone pictures, on a computer that has them. First, because the map's address starts the same.
+        Object.entries(CLOSE_UP_FILES).forEach(([file, type]) => {
+          middlewares.use(
+            `/api/v1/map/close-up/${file}`,
+            (_request, response) => {
+              readFile(
+                fileURLToPath(
+                  new URL(`../../data/drone/${file}`, import.meta.url),
+                ),
+              ).then(
+                (content) => {
+                  response.setHeader('Content-Type', type);
+                  response.end(content);
+                },
+                () => {
+                  response.statusCode = 404;
+                  response.end();
+                },
+              );
+            },
+          );
+        });
         middlewares.use('/api/v1/map', (_request, response, next) => {
           readFile(
             fileURLToPath(

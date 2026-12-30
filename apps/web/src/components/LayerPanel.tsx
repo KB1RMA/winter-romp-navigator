@@ -1,5 +1,7 @@
+import { use } from 'react';
 import { type MapLayers, photoYearOf, photoYears } from '@/model/mapLayers';
 import { type HillScale, stepHillScale } from '@/model/reliefScene';
+import { loadCloseUpAbout } from '../closeUp';
 import { Icon, type IconName } from './Icon';
 import styles from './LayerPanel.module.css';
 
@@ -37,6 +39,7 @@ export const LayerPanel = ({
   onHills: (scale: HillScale) => void;
 }) => {
   const threeD = Boolean(layers.threeD);
+  const closeUp = use(loadCloseUpAbout());
 
   return (
     <section className="panel" aria-label="Map layers">
@@ -99,6 +102,23 @@ export const LayerPanel = ({
           <p className="muted">
             2023 is from November, with most leaves down. The rest are summer.
           </p>
+          {closeUp ? (
+            <>
+              <div className="row">
+                <Choice
+                  label="Drone close-up"
+                  icon="area"
+                  checked={layers.closeUp !== false}
+                  onClick={() => {
+                    onLayers({ closeUp: layers.closeUp === false });
+                  }}
+                />
+              </div>
+              <p className="muted">
+                {`The clearing from a drone on ${new Date(`${closeUp.taken}T12:00`).toLocaleDateString('en-US', { dateStyle: 'long' })}. The trucks are not there now.`}
+              </p>
+            </>
+          ) : null}
         </>
       ) : null}
       <div className="row">

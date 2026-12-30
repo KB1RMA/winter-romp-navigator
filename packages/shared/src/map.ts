@@ -70,3 +70,37 @@ export const MapPack = z.looseObject({
   }),
 });
 export type MapPack = z.output<typeof MapPack>;
+
+/** The drone picture of the clearing, and what stands in it. The web map asks for these and nothing else beside them. */
+export const CLOSE_UP_FILES = {
+  'clearing.json': 'application/json',
+  'clearing.bin': 'application/octet-stream',
+  'clearing.webp': 'image/webp',
+  'clearing-objects.webp': 'image/webp',
+} as const;
+export type CloseUpFile = keyof typeof CLOSE_UP_FILES;
+
+export const isCloseUpFile = (name: string): name is CloseUpFile =>
+  Object.hasOwn(CLOSE_UP_FILES, name);
+
+/** What a file is called in the trail map's bucket. */
+export const closeUpKey = (name: string) => `close-up/${name}`;
+
+export const CloseUpAbout = z.object({
+  /** The day it was taken, as YYYY-MM-DD. */
+  taken: z.iso.date(),
+  /** Northwest, northeast, southeast, southwest. */
+  corners: z.tuple([lngLat, lngLat, lngLat, lngLat]),
+  /** What the shapes are measured from. */
+  origin: lngLat,
+  vertices: z.number().int().positive().max(65_536),
+  indices: z.number().int().positive(),
+});
+export type CloseUpAbout = z.output<typeof CloseUpAbout>;
+
+/** East, south, ground height, height above ground, and the two places in the colors. */
+export const CLOSE_UP_NUMBERS = 6;
+
+/** How long the shapes are: every vertex as 4-byte numbers, then the 2-byte indices. */
+export const closeUpBytes = ({ vertices, indices }: CloseUpAbout) =>
+  vertices * CLOSE_UP_NUMBERS * 4 + indices * 2;

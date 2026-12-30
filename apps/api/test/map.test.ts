@@ -1,5 +1,5 @@
 import { env, exports } from 'cloudflare:workers';
-import { MAP_KEY } from '@romp/shared';
+import { closeUpKey, MAP_KEY } from '@romp/shared';
 import { beforeAll, expect, it } from 'vitest';
 import { sessionFor, signedInDatabase } from './session';
 
@@ -52,5 +52,41 @@ it('refuses someone who has not signed in or been let in', async () => {
   const waiting = await download({
     'X-Session': await sessionFor('waiting@example.com'),
   });
+  expect(await waiting.json()).toMatchObject({ reason: 'pending' });
+});
+
+const closeUp = (file: string, headers: Record<string, string> = {}) =>
+  exports.default.fetch(
+    new Request(`https://api.test/v1/map/close-up/${file}`, {
+      headers: { 'X-Session': session, ...headers },
+    }),
+  );
+
+it('hands an attendee the drone close-up, and nothing else in the bucket', async () => {
+  expect((await closeUp('clearing.webp')).status).toBe(404);
+  await env.MAP.put(closeUpKey('clearing.webp'), 'picture');
+  await env.MAP.put(closeUpKey('notes.txt'), 'private');
+  await publish('{}');
+
+  const found = await closeUp('clearing.webp');
+  expect(found.status).toBe(200);
+  expect(found.headers.get('Content-Type')).toBe('image/webp');
+  expect(found.headers.get('Cache-Control')).toBe('no-store');
+  expect(await found.text()).toBe('picture');
+
+  const others = await Promise.all(
+    ['notes.txt', 'toString', `..%2F${MAP_KEY}`].map((file) => closeUp(file)),
+  );
+  expect(others.map(({ status }) => status)).toEqual([404, 404, 404]);
+});
+
+it('refuses the close-up to someone who has not signed in or been let in', async () => {
+  await env.MAP.put(closeUpKey('clearing.webp'), 'picture');
+  const signedOut = await closeUp('clearing.webp', { 'X-Session': '' });
+  expect(signedOut.status).toBe(403);
+  const waiting = await closeUp('clearing.webp', {
+    'X-Session': await sessionFor('waiting@example.com'),
+  });
+  expect(waiting.status).toBe(403);
   expect(await waiting.json()).toMatchObject({ reason: 'pending' });
 });
