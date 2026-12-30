@@ -152,6 +152,10 @@ npx eas-cli@latest build --profile preview
 
 Set `EXPO_PUBLIC_API_URL` as an EAS environment variable first.
 
+### Android APK (GitHub release)
+
+For people who install the app without a store, pushing a tag such as `v1.0.0` publishes a signed APK as a GitHub release. Set up its signing key first: see [sideloading](docs/sideload.md).
+
 ## License
 
 Copyright (C) 2026 Christopher Snyder.
