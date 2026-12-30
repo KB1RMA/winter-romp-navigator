@@ -4,6 +4,7 @@ import { bearer, emailOTP } from 'better-auth/plugins';
 import { waitUntil } from 'cloudflare:workers';
 import { emailProblem, emailSender } from './email';
 import { fail } from './fail';
+import { fullName } from './names';
 import { notifyOfSignUp } from './notices';
 import { passkeyPlugin } from './passkeys';
 import { availableProviders, revokeLater, socialProviders } from './providers';
@@ -134,7 +135,9 @@ export const createAuth = (
     databaseHooks: {
       user: {
         create: {
-          before: () => Promise.resolve({ data: { name: '', image: null } }),
+          // Empty unless Apple or Google gave one: see ./providers.ts.
+          before: ({ name }) =>
+            Promise.resolve({ data: { name: fullName(name), image: null } }),
           // Not awaited: signing up must not wait for, or fail with, our email.
           after: ({ email }) => {
             waitUntil(

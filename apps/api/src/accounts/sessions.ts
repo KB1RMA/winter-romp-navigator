@@ -7,6 +7,8 @@ import { ADMIN, permissionsOf, rolesOf } from './roles';
 
 export type User = {
   id: string;
+  /** First and last, from Apple or Google. Empty if neither gave one. */
+  name: string;
   /** Null unless proven to be theirs. */
   email: string | null;
   administrator: boolean;
@@ -36,7 +38,7 @@ export const sessionOf = async (
     withProviders: false,
   }).api.getSession({ headers, returnHeaders: true });
   if (!found) return null;
-  const { id, email: address, emailVerified } = found.user;
+  const { id, name, email: address, emailVerified } = found.user;
   const email = emailVerified ? address : null;
 
   const roles = email === null ? [] : await rolesOf(env, email);
@@ -44,6 +46,7 @@ export const sessionOf = async (
   return {
     user: {
       id,
+      name,
       email,
       administrator: roles.includes(ADMIN),
       roles,

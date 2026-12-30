@@ -63,6 +63,7 @@ export const accountOf = async (
 
   return {
     email: user.email,
+    name: user.name,
     connections,
     // A passkey would outlive the reviewers' code, so the app is told not to offer one.
     ...(user.reviewer ? {} : { passkeys }),

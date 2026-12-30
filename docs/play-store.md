@@ -79,7 +79,7 @@ Keep this in step with `apps/site/src/pages.ts` and the [App Privacy answers](ap
 | Data type                             | What it is                                                                  | Purpose                      |
 | ------------------------------------- | --------------------------------------------------------------------------- | ---------------------------- |
 | Location: precise and approximate     | Shared positions, nearby search, and where a report was made                | App functionality            |
-| Personal info: name                   | The name a person types for their group                                     | App functionality            |
+| Personal info: name                   | The name a person types, or from Apple or Google sign-in                    | App functionality            |
 | Personal info: email address          | The address of the account                                                  | Account management           |
 | Personal info: user IDs               | The account's id, and Apple's, Google's or Facebook's                       | Account management           |
 | Photos and videos: photos             | Photos in trail reports                                                     | App functionality            |

@@ -64,7 +64,7 @@ Two ways to sign in become one account only when both prove the same address, or
 - The app's browser is passed on only to a sign-in the app itself started. It gets no session of its own.
 - **A passkey is added only by someone already signed in**, and needs a face, fingerprint or screen lock each time. The server keeps its public key. It does not count as the one way in that has to stay, because it can be lost with the device.
 - A session ends after 180 days without use. The app keeps it in the device's secure storage and sends it in a header. Browsers keep it in a cookie that scripts cannot read.
-- Names, pictures, IP addresses and the providers' tokens are not kept. The exception is Apple's refresh token, encrypted, because Apple wants it revoked when an account is deleted.
+- The first and last name from Apple or Google is kept, to fill in the request to join and so that administrators can find people. Apple sends it only the first time someone signs in to the app. Accounts made before this have none. Pictures, IP addresses and the providers' tokens are not kept, nor is anything from Facebook but its id. The exception is Apple's refresh token, encrypted, because Apple wants it revoked when an account is deleted.
 - **`AUTH_SECRET` signs sessions and encrypts codes.** The API refuses to sign anyone in when it is missing or short. Changing it signs everyone out.
 - Every endpoint outside a short list needs a session, a group's own token or a role. `test/endpoints.test.ts` reads the list of routes, so a new one that is open to strangers fails the tests.
 
@@ -105,7 +105,7 @@ Each button appears once all of its secrets are set. Set them from `apps/api` wi
 
 - **Apple:** turn on Sign in with Apple for the app's identifier, then make a **Services ID** that belongs to it, with the API's domain and return address. `APPLE_SERVICE_ID` is that ID, not the app's bundle identifier: iPhone, Android and the web all go through Apple's page. Make a key for Sign in with Apple, which is separate from the push key, and set it with `npx wrangler secret put APPLE_KEY < AuthKey_XXXXXXXXXX.p8`.
   For codes to reach people who chose "Hide My Email", also add the domain and address in `EMAIL_FROM` under **Sign in with Apple for Email Communication** ([Apple's steps](https://developer.apple.com/help/account/capabilities/configure-private-email-relay-service)). Without it Apple drops those emails, and they can sign in only with Apple.
-- **Google:** make an OAuth client of type **Web application**, for the phone apps too. The only scopes are `openid` and `email`. Publish the consent screen, or only listed testers can sign in.
+- **Google:** make an OAuth client of type **Web application**, for the phone apps too. The only scopes are `openid`, `email` and `profile`, none of which Google has to review. Publish the consent screen, or only listed testers can sign in.
 - **Facebook:** add Facebook Login. Only `public_profile` is used. Before the app can go live, Facebook wants a privacy policy (`https://nowhining.me/privacy`) and a data deletion address (`https://api.nowhining.me/account`).
 - **If the web map lets members in** (see [web.md](web.md#who-can-see-it)), register the same three addresses on its domain too.
 
@@ -308,7 +308,7 @@ Approval lasts for one year's event. **Import registrations well before the even
 
 | Data                                                                | Who sees it                                                     | Deleted                                                                                |
 | ------------------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Email address, and ids from Apple, Google and Facebook              | The person; administrators see the address                      | With the account, or after 18 months without use                                       |
+| Email address, name, and ids from Apple, Google and Facebook        | The person; administrators see the address and name             | With the account, or after 18 months without use                                       |
 | A role holder's email address                                       | Administrators                                                  | When the role is removed, or when they delete their account. Never for lack of use     |
 | Registration: email, name, vehicle, party size                      | People linked to it, administrators                             | July 1 after the event                                                                 |
 | Vehicle: year, model and color                                      | The person, their group or one they ask to join, administrators | With the account                                                                       |
