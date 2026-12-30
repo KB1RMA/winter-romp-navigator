@@ -276,12 +276,12 @@ describe('signing in by email', () => {
   it('lays the code out so that mail apps recognize it', async () => {
     const { otp } = await askForCode('pat@example.com');
     const { subject, text, html = '' } = sendEmail.mock.calls.at(-1)![0];
-    const seen = html.replaceAll(/<[^>]+>/g, '');
 
     expect(subject).toBe(`${otp} is your No Whining verification code`);
-    [text, seen].forEach((words) => {
+    expect(text.split('\n')).toContain(otp);
+    expect(html).toContain(`>${otp}</p>`);
+    [text, html].forEach((words) => {
       expect(words).toContain('verification code');
-      expect(words.split('\n')).toContain(otp);
       // A second long number could be taken for the code.
       expect(words.match(/\d{4,}/g)).toEqual([otp]);
     });
