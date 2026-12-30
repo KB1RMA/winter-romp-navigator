@@ -269,6 +269,14 @@ describe('passkeys', () => {
     expect(apple.headers.get('content-type')).toContain('application/json');
     expect(await apple.json()).toEqual({
       webcredentials: { apps: ['TESTTEAM12.me.nowhining.navigator'] },
+      applinks: {
+        details: [
+          {
+            appIDs: ['TESTTEAM12.me.nowhining.navigator'],
+            components: [{ '/': '/get-map' }],
+          },
+        ],
+      },
     });
     const google = await call('GET', '/.well-known/assetlinks.json');
     expect(await google.json()).toMatchObject([

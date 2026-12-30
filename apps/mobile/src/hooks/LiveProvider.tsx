@@ -19,7 +19,7 @@ import { applyLive } from '@/model/liveGroup';
 import { api, needsAccountCheck } from '@/services/api';
 import { connectToGroup } from '@/services/groupSocket';
 import { forgetGroup } from '@/services/location';
-import { onAccessRequestReceived } from '@/services/push';
+import { onNoticeReceived } from '@/services/push';
 import { LiveContext } from './liveContext';
 import { useAccount, useManagesPeople } from './useAccount';
 import { useAppState } from './useAppState';
@@ -70,7 +70,7 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
 
     refreshAccessRequests();
     const timer = setInterval(refreshAccessRequests, ACCESS_REQUESTS_POLL_MS);
-    const stop = onAccessRequestReceived(refreshAccessRequests);
+    const stop = onNoticeReceived('access-request', refreshAccessRequests);
 
     return () => {
       clearInterval(timer);

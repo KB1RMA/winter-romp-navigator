@@ -3,21 +3,37 @@ const { join } = require('node:path');
 
 const FIREBASE_FILE = 'google-services.json';
 
+/** Opens the approval email's link in the app. Android checks with the server that it may. */
+const androidLinks = (host) => [
+  {
+    action: 'VIEW',
+    autoVerify: true,
+    data: [{ scheme: 'https', host, path: '/get-map' }],
+    category: ['BROWSABLE', 'DEFAULT'],
+  },
+];
+
 /**
- * Passkeys belong to the server's domain, so the iOS app has to be signed for it. A free
- * developer team cannot sign for any domain: set ROMP_NO_PASSKEYS=1 to build with one.
+ * Passkeys and the approval email's link belong to the server's domain, so the iOS app has to be
+ * signed for it. A free developer team cannot sign for any domain: set ROMP_NO_PASSKEYS=1 to
+ * build with one. The email's link then opens a page with a button instead.
  */
-const withPasskeys = (config) => {
+const withDomain = (written) => {
   const host = /^https:\/\/([^/:?#]+)/.exec(
     process.env.EXPO_PUBLIC_API_URL ?? '',
   )?.[1];
-  if (!host || process.env.ROMP_NO_PASSKEYS) return config;
+  if (!host) return written;
+  const config = {
+    ...written,
+    android: { ...written.android, intentFilters: androidLinks(host) },
+  };
+  if (process.env.ROMP_NO_PASSKEYS) return config;
 
   return {
     ...config,
     ios: {
       ...config.ios,
-      associatedDomains: [`webcredentials:${host}`],
+      associatedDomains: [`webcredentials:${host}`, `applinks:${host}`],
     },
   };
 };
@@ -27,7 +43,7 @@ const withPasskeys = (config) => {
  * need is private, so it is named only where it exists.
  */
 module.exports = ({ config: written }) => {
-  const config = withPasskeys(written);
+  const config = withDomain(written);
   if (existsSync(join(__dirname, FIREBASE_FILE)))
     return {
       ...config,

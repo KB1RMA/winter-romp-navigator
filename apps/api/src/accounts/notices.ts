@@ -1,7 +1,12 @@
-/** What administrators are told. None of it says who it is about. */
-import { queueForAdministrators } from '../push';
+/**
+ * What people are told: administrators about requests and accounts, never saying whose, and
+ * everyone else when they are let in.
+ */
+import { GET_MAP_PATH } from '../pages';
+import { queueForAdministrators, queueForUsers } from '../push';
 import { emailProblem, emailSender } from './email';
 import { emailsWith } from './roles';
+import { PROVEN_EMAIL } from './sessions';
 
 type Notice = { title: string; body: string };
 
@@ -39,19 +44,28 @@ const emailEach = async (env: Env, to: string[], { title, body }: Notice) => {
   const send = emailSender(env);
 
   if (!send) {
-    console.warn('Email is not set up, so administrators were not told', title);
+    console.warn('Email is not set up, so nobody was sent', title);
 
     return;
   }
 
-  const sent = await Promise.allSettled(
-    to.map((email) => send({ to: email, subject: title, text: body })),
-  );
-  const problems = sent.flatMap((result) =>
-    result.status === 'rejected' ? [emailProblem(result.reason)] : [],
+  // One at a time: email services refuse a burst. A failure does not stop the rest.
+  const problems = await to.reduce<Promise<string[]>>(
+    async (earlier, email) => {
+      const found = await earlier;
+
+      try {
+        await send({ to: email, subject: title, text: body });
+
+        return found;
+      } catch (error) {
+        return [...found, emailProblem(error)];
+      }
+    },
+    Promise.resolve([]),
   );
   if (problems.length > 0)
-    console.error('Administrators were not emailed', problems);
+    console.error('Some emails were not sent', title, problems);
 };
 
 /** By push, or by email if no administrator who wants it has a phone set up. */
@@ -93,4 +107,48 @@ export const notifyOfSignUp = async (env: Env, newAddress: string) => {
     counted.flatMap(({ email, allowed }) => (allowed ? [email] : [])),
     SIGN_UP,
   );
+};
+
+/** An import can let in many people at once, and sign-in codes need the rest of the day's emails. */
+export const APPROVAL_EMAILS_AT_ONCE = 20;
+
+const approval = (env: Env) => ({
+  title: "You're in. Download your trail map",
+  push: 'The organizers approved your account. Tap to download the map while you have a signal.',
+  email: `The organizers approved your No Whining account.
+
+One step is left: download the trail map to your device while you have a signal. There may be none on the trails.
+
+Open this link on the phone or tablet that has the app:
+${env.PUBLIC_URL}${GET_MAP_PATH}
+
+You get this email because you made an account with this address.`,
+});
+
+/** By push and email, both of which lead to the map download. */
+export const notifyOfApproval = async (env: Env, userIds: string[]) => {
+  if (userIds.length === 0) return;
+  const { title, push, email } = approval(env);
+  const { results } = await env.DB.prepare(
+    `SELECT ${PROVEN_EMAIL} FROM "user" WHERE "id" IN (SELECT value FROM json_each(?))`,
+  )
+    .bind(JSON.stringify(userIds))
+    .all<{ email: string | null }>();
+  const addresses = results.flatMap(({ email: to }) => (to ? [to] : []));
+  const left = addresses.length - APPROVAL_EMAILS_AT_ONCE;
+  if (left > 0)
+    console.warn(`${String(left)} people let in were told by push only`);
+
+  // One failing must not stop the other.
+  const outcomes = await Promise.allSettled([
+    queueForUsers(env, userIds, { title, body: push }),
+    emailEach(env, addresses.slice(0, APPROVAL_EMAILS_AT_ONCE), {
+      title,
+      body: email,
+    }),
+  ]);
+  outcomes.forEach((outcome) => {
+    if (outcome.status === 'rejected')
+      console.error('An approval notice failed', emailProblem(outcome.reason));
+  });
 };

@@ -4,6 +4,7 @@ import { isLocked } from '@/model/access';
 import { getAccountState, subscribeToAccount } from '@/storage/accountState';
 import { useAppState } from './useAppState';
 import { useForeground } from './useForeground';
+import { useHasMap } from './useHasMap';
 
 /** The account as this phone last saw it. `ended` means they should sign in again. */
 export const useAccount = () => {
@@ -29,10 +30,12 @@ export const useManagesPeople = () => {
 export const useLocked = () => {
   const saved = useSyncExternalStore(subscribeToAccount, getAccountState);
   const { session, recordingId } = useAppState();
+  const hasMap = useHasMap();
 
   return isLocked(saved, {
     inGroup: session !== null,
     recording: recordingId !== null,
+    hasMap,
   });
 };
 
@@ -43,4 +46,14 @@ export const useAccountSync = () => {
     // Most likely no signal. The saved answer still counts.
     if (foreground) accountActions.refresh().catch(console.log);
   }, [foreground]);
+};
+
+/**
+ * Checks the account when the caller first shows. The approval email's link can open the app
+ * while it is already in front, where `useAccountSync` sees no change.
+ */
+export const useFreshAccount = () => {
+  useEffect(() => {
+    accountActions.refresh().catch(console.log);
+  }, []);
 };

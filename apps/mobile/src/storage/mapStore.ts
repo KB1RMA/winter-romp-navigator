@@ -15,6 +15,8 @@ export type MapState = {
   syncing: boolean;
   /** Why the last try at getting a map failed. */
   problem: string | null;
+  /** They chose to get the map later. Not saved, so the next launch asks again. */
+  later: boolean;
 };
 
 /** Losing this only means downloading the same map again. */
@@ -49,7 +51,12 @@ const load = (): Pick<MapState, 'data' | 'etag'> => {
 };
 
 // Read at once, so that nothing, the background location task included, ever starts without it.
-let state: MapState = { ...load(), syncing: false, problem: null };
+let state: MapState = {
+  ...load(),
+  syncing: false,
+  problem: null,
+  later: false,
+};
 const listeners = new Set<() => void>();
 
 const setState = (changes: Partial<MapState>) => {
@@ -71,7 +78,7 @@ export const subscribeToMap = (listener: () => void) => {
 };
 
 export const setMapStatus = (
-  status: Partial<Pick<MapState, 'syncing' | 'problem'>>,
+  status: Partial<Pick<MapState, 'syncing' | 'problem' | 'later'>>,
 ) => {
   setState(status);
 };

@@ -73,19 +73,26 @@ export const refreshPushToken = async () => {
   if (pushAvailable && (await notificationsAllowed())) await register();
 };
 
+/** Notices that open a screen. News has no topic. */
+export type NoticeTopic = 'access-request' | 'approved';
+const TOPICS: readonly unknown[] = ['access-request', 'approved'];
+const isTopic = (topic: unknown): topic is NoticeTopic =>
+  TOPICS.includes(topic);
+
 /** Android puts what the server sent in the content, and iOS leaves it in the trigger. */
-const isAccessRequest = ({ request }: Notifications.Notification) => {
+const topicOf = ({ request }: Notifications.Notification) => {
   const { content, trigger } = request;
   const sent = trigger && 'payload' in trigger ? trigger.payload : content.data;
+  const topic: unknown = sent?.topic ?? content.data?.topic;
 
-  return (sent?.topic ?? content.data?.topic) === 'access-request';
+  return isTopic(topic) ? topic : null;
 };
 
-/** Calls when a notice that someone asked to join arrives while the app is open. */
-export const onAccessRequestReceived = (received: () => void) => {
+/** Calls when a notice about this arrives while the app is open. */
+export const onNoticeReceived = (topic: NoticeTopic, received: () => void) => {
   const subscription = Notifications.addNotificationReceivedListener(
     (notification) => {
-      if (isAccessRequest(notification)) received();
+      if (topicOf(notification) === topic) received();
     },
   );
 
@@ -94,12 +101,13 @@ export const onAccessRequestReceived = (received: () => void) => {
   };
 };
 
-/** Calls when such a notice is tapped, including the tap that opened the app. */
-export const onAccessRequestOpened = (opened: () => void) => {
+/** Calls when a notice is tapped, including the tap that opened the app. */
+export const onNoticeOpened = (opened: (topic: NoticeTopic) => void) => {
   const handle = (response: Notifications.NotificationResponse | null) => {
-    if (!response || !isAccessRequest(response.notification)) return;
+    const topic = response && topicOf(response.notification);
+    if (!topic) return;
     Notifications.clearLastNotificationResponse();
-    opened();
+    opened(topic);
   };
 
   handle(Notifications.getLastNotificationResponse());

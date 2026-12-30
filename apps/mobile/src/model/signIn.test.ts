@@ -20,6 +20,14 @@ test('keeps the session out of the router', () => {
   assert.equal(routeFor('/signed-in?cookie=secret', false), null);
 });
 
+test('opens the map download from the approval email', () => {
+  assert.equal(routeFor('https://api.nowhining.me/get-map', true), '/get-map');
+  assert.equal(
+    routeFor('https://api.nowhining.me/get-map?x=1', false),
+    '/get-map',
+  );
+});
+
 test('leaves every other link alone', () => {
   const links = ['romp://join/ABC234?event=X', '/group', '/signed-in-else'];
   assert.deepEqual(

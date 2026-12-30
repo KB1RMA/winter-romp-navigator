@@ -11,6 +11,8 @@ const PUBLIC = [
   'GET /support',
   'GET /account',
   'GET /account/problem',
+  // Where the approval email leads. The same page for everyone.
+  'GET /get-map',
   // Only with a link the app was given, and it shows whose account that is.
   'GET /account/connect',
   'POST /account/connect',

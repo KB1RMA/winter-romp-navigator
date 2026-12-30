@@ -24,7 +24,8 @@ test('finds people by every word typed, across name, address and vehicle', () =>
 
 test('names someone and says where they stand', () => {
   assert.equal(userName(user({})), 'pat@example.com');
-  assert.equal(standing(user({})), 'Waiting');
+  assert.equal(standing(user({})), 'Has not asked to join');
+  assert.equal(standing(user({ name: 'Pat' })), 'Waiting');
   assert.equal(
     standing(user({ roles: [{ id: 1, role: 'moderator' }] })),
     'Moderator',

@@ -9,11 +9,18 @@ export type SavedAccount = { account: Account | null; access: Access | null };
 export const accessOf = ({ account, access }: SavedAccount) =>
   account?.access ?? access;
 
-/** Locked only on a clear no from the server, and never on someone who is out there with others. */
+/** What someone has here that must not be taken away. */
+type InUse = { inGroup: boolean; recording: boolean; hasMap: boolean };
+
+/**
+ * Locked on a clear no from the server. With no answer yet, only a phone that already has a map
+ * stays open: anyone else has just installed the app, and starts with setting up an account.
+ * Never locks someone who is out there with others.
+ */
 export const isLocked = (
   saved: SavedAccount,
-  { inGroup, recording }: { inGroup: boolean; recording: boolean },
-) => accessOf(saved)?.allowed === false && !inGroup && !recording;
+  { inGroup, recording, hasMap }: InUse,
+) => !(accessOf(saved)?.allowed ?? hasMap) && !inGroup && !recording;
 
 /** The top-level routes that stay open. None shows the map. */
 const OPEN_WHEN_LOCKED: readonly string[] = ['account', 'join/[code]', 'scan'];
@@ -36,6 +43,25 @@ export const signedOut = (saved: SavedAccount): SavedAccount => ({
 
 /** The top-level routes that are nothing without the trail map. */
 const NEEDS_MAP: readonly string[] = ['drive', 'relief', 'trail/[id]'];
+
+/** Whether to offer the first download before anything else. */
+export const offersMap = (
+  route: string,
+  { allowed, putOff, ...inUse }: InUse & { allowed: boolean; putOff: boolean },
+) =>
+  route === '(tabs)' &&
+  allowed &&
+  !putOff &&
+  !inUse.hasMap &&
+  !inUse.inGroup &&
+  !inUse.recording;
+
+/**
+ * Whether to explain the permissions first. Not over the screens that lead to being let in, or
+ * the map download: those come before them.
+ */
+export const asksPermissions = (route: string, setupDone: boolean) =>
+  !setupDone && route !== 'get-map' && !OPEN_WHEN_LOCKED.includes(route);
 
 export const needsMap = (route: string, hasMap: boolean) =>
   !hasMap && NEEDS_MAP.includes(route);

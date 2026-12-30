@@ -1,19 +1,22 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { GetMap } from '@/components/GetMap';
 import { LockedScreen } from '@/components/LockedScreen';
 import { MapNeeded } from '@/components/MapNeeded';
 import { PermissionSetup } from '@/components/PermissionSetup';
 import { colors } from '@/components/ui';
 import { LiveProvider } from '@/hooks/LiveProvider';
 import { useAppState } from '@/hooks/useAppState';
-import { useAccountSync, useLocked } from '@/hooks/useAccount';
-import { useMapData, useMapSync } from '@/hooks/useMapData';
-import { useOpenRequests } from '@/hooks/useOpenRequests';
+import { useAccount, useAccountSync, useLocked } from '@/hooks/useAccount';
+import { useHasMap } from '@/hooks/useHasMap';
+import { useMapLater, useMapSync } from '@/hooks/useMapData';
+import { useOpenNotices } from '@/hooks/useOpenNotices';
 import { useReportSync } from '@/hooks/useReports';
 import { useStartup } from '@/hooks/useStartup';
 import { useVehiclePrompt } from '@/hooks/useVehiclePrompt';
-import { isHidden, needsMap } from '@/model/access';
+import { asksPermissions, isHidden, needsMap, offersMap } from '@/model/access';
 
 /** Keeps the tabs underneath a screen opened from a link. */
 export const unstable_settings = { anchor: '(tabs)' };
@@ -21,16 +24,18 @@ export const unstable_settings = { anchor: '(tabs)' };
 export default function RootLayout() {
   const loaded = useStartup();
   const locked = useLocked();
-  const { setupDone } = useAppState();
   const scheme = useColorScheme();
   // Headers and screen backgrounds, which `colors` does not reach.
   const theme = scheme === 'dark' ? DarkTheme : DefaultTheme;
   useAccountSync();
   useReportSync();
   useMapSync();
-  const hasMap = useMapData().builtAt !== null;
-  useOpenRequests(loaded);
-  useVehiclePrompt(loaded);
+  const hasMap = useHasMap();
+  const { later, putOff } = useMapLater();
+  const { allowed } = useAccount();
+  const { session, recordingId, setupDone } = useAppState();
+  useOpenNotices(loaded);
+  useVehiclePrompt(loaded && setupDone);
   if (!loaded) return null;
 
   return (
@@ -39,11 +44,30 @@ export default function RootLayout() {
         <StatusBar style="auto" />
         <Stack
           screenOptions={{ headerTintColor: colors.accent }}
-          // Covers every route, so a link cannot open a map that the tabs hide,
-          // or skip past the first launch.
+          // Covers every route, so a link cannot open a map that the tabs hide.
+          // In the order someone new meets them: an account, the map, then permissions.
           screenLayout={({ route, children }) => {
-            if (!setupDone) return <PermissionSetup />;
             if (isHidden(route.name, locked)) return <LockedScreen />;
+
+            if (
+              offersMap(route.name, {
+                allowed,
+                hasMap,
+                putOff: later,
+                inGroup: session !== null,
+                recording: recordingId !== null,
+              })
+            )
+              return (
+                <SafeAreaView
+                  style={{ flex: 1, backgroundColor: colors.paper }}
+                >
+                  <GetMap onLater={putOff} />
+                </SafeAreaView>
+              );
+
+            if (asksPermissions(route.name, setupDone))
+              return <PermissionSetup />;
 
             return needsMap(route.name, hasMap) ? (
               <MapNeeded />

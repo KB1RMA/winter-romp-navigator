@@ -1,7 +1,9 @@
 import type { Announcement, PushDevice } from '@romp/shared';
 
-/** An announcement, or a notice for administrators, which has no id of its own. */
-export type PushMessage = Announcement & { topic?: 'access-request' };
+/** An announcement, or a notice for certain people, which has no id of its own. */
+export type PushMessage = Announcement & {
+  topic?: 'access-request' | 'approved';
+};
 
 export type Outcome =
   | { status: 'sent' }
@@ -19,8 +21,11 @@ export type PrepareSend = (
   announcement: PushMessage,
 ) => Promise<Send>;
 
-/** An announcement is old news after this long, so stop trying to deliver it. */
-export const EXPIRES_AFTER_SECONDS = 4 * 60 * 60;
+const HOUR = 60 * 60;
+
+/** An announcement is old news after a few hours. Being let in is not, for a phone that was off. */
+export const expiresAfterSeconds = ({ topic }: PushMessage) =>
+  topic === 'approved' ? 14 * 24 * HOUR : 4 * HOUR;
 
 export const SEND_TIMEOUT_MS = 10_000;
 

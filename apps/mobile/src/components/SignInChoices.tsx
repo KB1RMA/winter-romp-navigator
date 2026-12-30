@@ -54,7 +54,7 @@ const Choose = ({
       {data.email ? (
         <EnterEmail
           {...(data.providers.length > 0 ? { title: 'Or use your email' } : {})}
-          footer="Use the address you registered with. We'll email you a code, so there's no password."
+          footer="Use the address you registered with. We'll email you a code, so there's no password. If you're new here, this makes your account."
           initial={account?.email ?? ''}
           onSend={async (email) => {
             await accountActions.sendCode(email);

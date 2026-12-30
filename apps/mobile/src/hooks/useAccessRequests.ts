@@ -1,4 +1,8 @@
-import type { PendingUser, RegistrationDetails } from '@romp/shared';
+import {
+  isWaiting,
+  type PendingUser,
+  type RegistrationDetails,
+} from '@romp/shared';
 import { useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 import { accountActions } from '@/actions/accountActions';
@@ -28,8 +32,7 @@ export const useAccessRequests = (): {
 
 /** How many people are waiting for an answer. Zero for everyone but administrators. */
 export const useWaitingCount = () =>
-  useLive().accessRequests?.filter(({ status }) => status === 'pending')
-    .length ?? 0;
+  useLive().accessRequests?.filter(isWaiting).length ?? 0;
 
 /** For administrators: this year's registrations. */
 export const useRegistrations = () =>

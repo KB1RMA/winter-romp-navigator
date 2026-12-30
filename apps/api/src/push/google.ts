@@ -1,7 +1,7 @@
 import { signJwt } from './jwt';
 import {
   collapseId,
-  EXPIRES_AFTER_SECONDS,
+  expiresAfterSeconds,
   type Outcome,
   payload,
   type PrepareSend,
@@ -82,7 +82,7 @@ export const prepareGoogle: PrepareSend = async (env, announcement) => {
     ),
     android: {
       priority: 'HIGH',
-      ttl: `${Math.max(0, EXPIRES_AFTER_SECONDS - age)}s`,
+      ttl: `${Math.max(0, expiresAfterSeconds(announcement) - age)}s`,
       notification: {
         channel_id: 'announcements',
         tag: collapseId(announcement),

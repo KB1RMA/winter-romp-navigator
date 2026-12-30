@@ -1,9 +1,19 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAccount } from '@/hooks/useAccount';
 import { ApprovalSection } from './ApprovalSection';
-import { Form, Paragraph, Section } from './form';
+import { Form, InfoRow, Paragraph, Section } from './form';
 import { SignInChoices } from './SignInChoices';
 import { colors } from './ui';
+
+const STEPS = [
+  { title: 'Make an account', detail: 'Or sign in to the one you have' },
+  { title: 'Say who you are', detail: 'So the organizers recognize you' },
+  {
+    title: 'Get approved',
+    detail: 'They check you against the registrations',
+  },
+  { title: 'Download the trail map', detail: 'It works without a signal' },
+];
 
 /** Stands in for the whole app until someone is let in. It hides the map, but does not protect it: see docs/accounts.md. */
 export const LockedScreen = () => {
@@ -16,11 +26,20 @@ export const LockedScreen = () => {
           <ApprovalSection />
         ) : (
           <>
-            <Section title="No Whining">
+            <Section title="Welcome to No Whining">
               <Paragraph>
-                This app is for people the Winter Romp organizers have let in.
-                Sign in with the email address you registered with.
+                The trail map for the Winter Romp. It is only for registered
+                participants, so the organizers approve every account.
               </Paragraph>
+            </Section>
+            <Section title="Getting in">
+              {STEPS.map(({ title, detail }, index) => (
+                <InfoRow
+                  key={title}
+                  title={`${String(index + 1)}. ${title}`}
+                  detail={detail}
+                />
+              ))}
             </Section>
             <SignInChoices />
           </>

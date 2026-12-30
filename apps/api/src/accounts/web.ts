@@ -93,7 +93,7 @@ const accountPage = async (c: Page, problem?: string) => {
   const waiting =
     request?.status === 'declined'
       ? '<p>The organizers declined your request. Contact them if you think this is a mistake.</p>'
-      : '<p>Your account is waiting for the organizers’ approval.</p>';
+      : `<p>Your account is waiting for the organizers’ approval.${request ? ' We email you when you are approved.' : ' Open the app and tell them who you are: they answer only once you have.'}</p>`;
   const passkeys = await passkeysOf(c.env.DB, found.user.id);
 
   return page(

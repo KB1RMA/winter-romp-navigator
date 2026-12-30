@@ -6,10 +6,10 @@ import type { Announcement, PushDevice } from '@romp/shared';
 import { prepareApple } from './apple';
 import { prepareGoogle } from './google';
 import type { Outcome, PrepareSend, PushMessage, Send } from './types';
-import { EXPIRES_AFTER_SECONDS } from './types';
+import { expiresAfterSeconds } from './types';
 
 type Platform = PushDevice['platform'];
-type Audience = 'everyone' | 'administrators';
+type Audience = 'everyone' | 'administrators' | { userIds: string[] };
 
 export type PushJob = {
   announcement: PushMessage;
@@ -65,20 +65,33 @@ const ADMINISTRATORS_ONLY = `AND session_id IN (
 /** Leaves out phones whose owner turned news off, signed in or not. */
 const WANTING_NEWS = 'AND news = 1';
 
+/** The phones certain people are signed in on. */
+const THEIRS = `AND session_id IN (
+  SELECT "id" FROM "session" WHERE "userId" IN (SELECT value FROM json_each(?)))`;
+
+/** The condition for an audience, and what fills its placeholders. */
+const only = (env: Env, audience: Audience): [string, ...string[]] => {
+  if (audience === 'everyone') return [WANTING_NEWS];
+
+  return audience === 'administrators'
+    ? [
+        ADMINISTRATORS_ONLY,
+        'people',
+        JSON.stringify(configuredAdministrators(env)),
+      ]
+    : [THEIRS, JSON.stringify(audience.userIds)];
+};
+
 const devicesOn = async (
   env: Env,
   platform: Platform,
   audience: Audience,
 ): Promise<PushDevice[]> => {
+  const [condition, ...values] = only(env, audience);
   const { results } = await env.DB.prepare(
-    `SELECT token, sandbox FROM devices WHERE platform = ? ${audience === 'administrators' ? ADMINISTRATORS_ONLY : WANTING_NEWS}`,
+    `SELECT token, sandbox FROM devices WHERE platform = ? ${condition}`,
   )
-    .bind(
-      platform,
-      ...(audience === 'administrators'
-        ? ['people', JSON.stringify(configuredAdministrators(env))]
-        : []),
-    )
+    .bind(platform, ...values)
     .all<{ token: string; sandbox: number }>();
 
   return results.map(({ token, sandbox }) =>
@@ -144,6 +157,18 @@ export const queueForAdministrators = (
     'administrators',
   );
 
+/** Tells people that they have been let in. */
+export const queueForUsers = (
+  env: Env,
+  userIds: string[],
+  message: { title: string; body: string },
+) =>
+  queueMessage(
+    env,
+    { ...message, id: 0, createdAt: Date.now(), topic: 'approved' },
+    { userIds },
+  );
+
 const trySend = async (send: Send, device: PushDevice): Promise<Outcome> => {
   try {
     return await send(device);
@@ -207,7 +232,7 @@ export const deliver = async (env: Env, job: PushJob) => {
 
   if (
     attempt >= MAX_ATTEMPTS ||
-    nextTry > announcement.createdAt + EXPIRES_AFTER_SECONDS * 1000
+    nextTry > announcement.createdAt + expiresAfterSeconds(announcement) * 1000
   ) {
     console.error(
       `Announcement ${announcement.id}: gave up on ${again.length} devices`,

@@ -4,7 +4,7 @@ import { useAccount } from '@/hooks/useAccount';
 import { useMapData, useMapStatus } from '@/hooks/useMapData';
 import { ActionRow, InfoRow, Paragraph, Section } from './form';
 
-/** Says which map this phone has, and gets a newer one. */
+/** Says which map this device has, and gets a newer one. */
 export const MapDownload = () => {
   const { builtAt, license } = useMapData();
   const { syncing, problem } = useMapStatus();
@@ -16,13 +16,13 @@ export const MapDownload = () => {
   return (
     <Section
       title="Trail map"
-      footer="The map stays on this phone and works without a signal. A newer one is looked for each time the app is opened."
+      footer="The map stays on this device and works without a signal. A newer one is looked for each time the app is opened."
     >
       {builtAt === null ? (
-        <Paragraph>The trail map is not on this phone yet.</Paragraph>
+        <Paragraph>The trail map is not on this device yet.</Paragraph>
       ) : (
         <InfoRow
-          title="On this phone"
+          title="On this device"
           detail={`Map of ${new Date(builtAt).toLocaleDateString([], { dateStyle: 'medium' })}`}
         />
       )}

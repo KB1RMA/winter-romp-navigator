@@ -10,7 +10,7 @@ import {
   type Roles,
   type SignInOptions,
 } from '@romp/shared';
-import { Hono } from 'hono';
+import { type Context, Hono } from 'hono';
 import { requireAllowedText } from '../guards';
 import { saveDevice } from '../push';
 import {
@@ -18,6 +18,7 @@ import {
   accountOf,
   answerRequest,
   askForAccess,
+  shutOut,
 } from './access';
 import { isReviewAddress } from './codes';
 import { eventYear } from './event-year';
@@ -29,7 +30,7 @@ import {
   permitted,
   signedIn,
 } from './http';
-import { notifyOfJoinRequest } from './notices';
+import { notifyOfApproval, notifyOfJoinRequest } from './notices';
 import { saveNotificationSettings } from './preferences';
 import {
   allRegistrations,
@@ -111,16 +112,36 @@ accounts.put('/account/vehicle', signedIn, async (c) => {
 });
 
 accounts.put('/account/access-request', signedIn, async (c) => {
-  const asked = await askForAccess(
-    c.env.DB,
-    c.var.user.id,
-    await parseBody(c, AskForAccess),
-  );
+  const profile = await parseBody(c, AskForAccess);
+  if (profile.vehicle)
+    requireAllowedText(profile.vehicle.model, profile.vehicle.color);
+  const asked = await askForAccess(c.env.DB, c.var.user.id, profile);
   if (!asked) throw fail(409, 'Your request was already answered');
   if (asked.isNew) c.executionCtx.waitUntil(notifyOfJoinRequest(c.env));
 
   return c.json(await accountOf(c.env.DB, c.var.user));
 });
+
+/**
+ * Makes a change and notifies everyone it let in. An approval, a registration and a role all
+ * do that, so this compares who was shut out before and after.
+ */
+const tellingThoseLetIn = async <T>(
+  c: Context<AccountsApp>,
+  change: () => Promise<T>,
+) => {
+  const before = await shutOut(c.env);
+  const result = await change();
+  const after = new Set(await shutOut(c.env));
+  c.executionCtx.waitUntil(
+    notifyOfApproval(
+      c.env,
+      before.filter((userId) => !after.has(userId)),
+    ),
+  );
+
+  return result;
+};
 
 // Administrators
 accounts.get(
@@ -137,13 +158,15 @@ accounts.post(
   async (c) => {
     const userId = c.req.param('userId');
     const { registrationId } = await parseBody(c, ApproveAccess);
-    if (
-      registrationId !== undefined &&
-      !(await link(c.env.DB, userId, registrationId, eventYear()))
-    )
-      throw fail(404, 'Registration not found');
-    if (!(await answerRequest(c.env.DB, userId, 'approved')))
-      throw fail(404, 'Person not found');
+    await tellingThoseLetIn(c, async () => {
+      if (
+        registrationId !== undefined &&
+        !(await link(c.env.DB, userId, registrationId, eventYear()))
+      )
+        throw fail(404, 'Registration not found');
+      if (!(await answerRequest(c.env.DB, userId, 'approved')))
+        throw fail(404, 'Person not found');
+    });
 
     return c.body(null, 204);
   },
@@ -174,7 +197,9 @@ accounts.post(
     if (request.year < eventYear())
       throw fail(400, 'Registrations for past events are not kept');
 
-    return c.json(await importRegistrations(c.env.DB, request));
+    return c.json(
+      await tellingThoseLetIn(c, () => importRegistrations(c.env.DB, request)),
+    );
   },
 );
 
@@ -184,8 +209,10 @@ accounts.put(
   permitted('people'),
   async (c) => {
     const { id, userId } = c.req.param();
-    if (!(await link(c.env.DB, userId, Number(id), eventYear())))
-      throw fail(404, 'Person or registration not found');
+    const linked = await tellingThoseLetIn(c, () =>
+      link(c.env.DB, userId, Number(id), eventYear()),
+    );
+    if (!linked) throw fail(404, 'Person or registration not found');
 
     return c.body(null, 204);
   },
@@ -226,7 +253,9 @@ accounts.post(
     // Its code never changes, and is written down in the stores' review notes.
     if (isReviewAddress(c.env, email))
       throw fail(409, 'The address for app review cannot have a role');
-    const added = await addRole(c.env.DB, email, role);
+    const added = await tellingThoseLetIn(c, () =>
+      addRole(c.env.DB, email, role),
+    );
     if (!added) throw fail(404, 'No such role');
 
     return c.json(added, 201);
