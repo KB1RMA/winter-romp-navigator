@@ -1,0 +1,141 @@
+name: Release Android APK
+run-name: Release Android APK ${{ github.ref_name }}
+
+# Pushing a tag such as v1.0.0 builds an APK for sideloading and publishes it as a
+# GitHub release. See docs/sideload.md for the signing key and secrets it needs.
+
+permissions:
+  contents: read
+
+on:
+  push:
+    tags:
+      - v*
+
+concurrency:
+  group: release-android-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    uses: ./.github/workflows/validate.yml
+
+  build:
+    name: Build APK
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      EXPO_PUBLIC_API_URL: ${{ vars.ANDROID_API_URL || 'https://api.nowhining.me' }}
+      ROMP_API_REQUIRED: '1'
+      # Without Firebase's file the app installs and runs, but never shows an announcement.
+      ROMP_PUSH_REQUIRED: '1'
+    steps:
+      # Android only installs an update with a higher code, so it comes from the version.
+      - name: Read the version from the tag
+        run: |
+          pattern='^v(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)$'
+          if [[ ! "$GITHUB_REF_NAME" =~ $pattern || "$GITHUB_REF_NAME" == v0.0.0 ]]; then
+            echo "::error::Tag a release as v<major>.<minor>.<patch>, such as v1.2.3, without leading zeros"
+            exit 1
+          fi
+          code=$((BASH_REMATCH[1] * 10000 + BASH_REMATCH[2] * 100 + BASH_REMATCH[3]))
+          echo "ROMP_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          echo "ROMP_VERSION_CODE=$code" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # Catches a tag on the wrong commit. The tag chooses this file too, so it is no lock.
+      - name: Check that the tag is on main
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$GITHUB_REF_NAME is not on main"
+            exit 1
+          fi
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - name: Add the Firebase file
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [[ -n "$GOOGLE_SERVICES_JSON" ]]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > apps/mobile/google-services.json
+          fi
+      - run: npx expo prebuild --platform android --no-install
+        working-directory: apps/mobile
+      # Phones and tablets only: leaving out the emulator's processors keeps the download small.
+      - run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+        working-directory: apps/mobile/android
+      # Signed with the debug key so far. The next job replaces that signature.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apk-to-sign
+          path: apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          # As long as GitHub lets the release job wait for approval.
+          retention-days: 30
+
+  release:
+    name: Sign and publish
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: android-release
+    permissions:
+      contents: write
+    steps:
+      # Checked here, after any approval: a newer release may have been published by then.
+      - name: Check that the version is the newest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          released=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 1000 \
+            --json tagName --jq '.[].tagName')
+          newest=$(printf '%s\n' "$released" "$GITHUB_REF_NAME" |
+            grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+          if [[ "$newest" != "$GITHUB_REF_NAME" ]]; then
+            echo "::error::$newest is already released, so Android would refuse $GITHUB_REF_NAME as an update"
+            exit 1
+          fi
+      - uses: actions/download-artifact@v8
+        with:
+          name: apk-to-sign
+      - name: Sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [[ -z "$KEYSTORE_BASE64" || -z "$KEYSTORE_PASSWORD" ]]; then
+            echo "::error::The signing secrets are not set. See docs/sideload.md"
+            exit 1
+          fi
+          keystore="$RUNNER_TEMP/release.keystore"
+          trap 'rm -f "$keystore"' EXIT
+          base64 --decode <<< "$KEYSTORE_BASE64" > "$keystore"
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          apk="no-whining-$GITHUB_REF_NAME.apk"
+          "$tools/apksigner" sign --ks "$keystore" --ks-pass env:KEYSTORE_PASSWORD \
+            --out "$apk" app-release.apk
+          "$tools/apksigner" verify --print-certs "$apk" | tee certificate.txt
+          sha256sum "$apk" > "$apk.sha256"
+          {
+            echo 'Signing certificate (the server needs its SHA-256 for passkeys):'
+            echo '```'
+            cat certificate.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" no-whining-*.apk no-whining-*.apk.sha256 \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "Android $GITHUB_REF_NAME" \
+            --notes 'To install on Android, download the `.apk` file below on your phone or tablet and open it. [How to install and update](https://github.com/${{ github.repository }}/blob/main/docs/sideload.md).' \
+            --generate-notes

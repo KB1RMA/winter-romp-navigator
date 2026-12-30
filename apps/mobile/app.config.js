@@ -38,12 +38,24 @@ const withDomain = (written) => {
   };
 };
 
+/** A release built outside EAS takes its version from its tag: see docs/sideload.md. */
+const withVersion = (written) => {
+  const { ROMP_VERSION: version, ROMP_VERSION_CODE: code } = process.env;
+  if (!version || !code) return written;
+
+  return {
+    ...written,
+    version,
+    android: { ...written.android, versionCode: Number(code) },
+  };
+};
+
 /**
  * Adds to app.json what depends on this computer. The Firebase file that Android notifications
  * need is private, so it is named only where it exists.
  */
 module.exports = ({ config: written }) => {
-  const config = withDomain(written);
+  const config = withVersion(withDomain(written));
   if (existsSync(join(__dirname, FIREBASE_FILE)))
     return {
       ...config,
@@ -53,10 +65,11 @@ module.exports = ({ config: written }) => {
       },
     };
 
-  // A store build without it would install and run, but never show an announcement.
+  // A released build without it would install and run, but never show an announcement.
   if (
-    process.env.EAS_BUILD_PROFILE === 'production' &&
-    process.env.EAS_BUILD_PLATFORM === 'android'
+    process.env.ROMP_PUSH_REQUIRED ||
+    (process.env.EAS_BUILD_PROFILE === 'production' &&
+      process.env.EAS_BUILD_PLATFORM === 'android')
   )
     throw new Error(
       `apps/mobile/${FIREBASE_FILE} is missing, and this build needs it for notifications`,
