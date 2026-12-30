@@ -1,7 +1,7 @@
 name: Release Android APK
 run-name: Release Android APK ${{ github.ref_name }}
 
-# Merging the release pull request pushes a tag such as v1.1.0 and drafts its GitHub
+# Merging the app's release pull request pushes a tag such as v1.1.0 and drafts its GitHub
 # release (see release-please.yml). This builds an APK for sideloading, records how it was
 # built in signed attestations, adds it to the draft and publishes that. See
 # docs/releases.md, and docs/sideload.md for the signing key and secrets it needs.

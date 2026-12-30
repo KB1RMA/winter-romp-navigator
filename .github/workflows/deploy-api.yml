@@ -1,6 +1,9 @@
 name: Deploy API
 run-name: Deploy API
 
+# Merging to main updates the test copy. Production is updated by a release: see
+# release-services.yml. Running this by hand also puts main live, for a fix that can't wait.
+#
 # Each Worker is off until its repository variable is "true": DEPLOY_API for the
 # real event, DEPLOY_TEST_API for the test backend. See README.md > Deploying.
 
@@ -21,7 +24,7 @@ on:
 
 jobs:
   validate:
-    if: vars.DEPLOY_API == 'true' || vars.DEPLOY_TEST_API == 'true'
+    if: vars.DEPLOY_TEST_API == 'true' || (vars.DEPLOY_API == 'true' && github.event_name == 'workflow_dispatch')
     uses: ./.github/workflows/validate.yml
 
   test:
@@ -36,7 +39,9 @@ jobs:
   production:
     name: Real event
     needs: validate
-    if: vars.DEPLOY_API == 'true' && github.ref == 'refs/heads/main'
+    if: >-
+      vars.DEPLOY_API == 'true' && github.ref == 'refs/heads/main'
+      && github.event_name == 'workflow_dispatch'
     uses: ./.github/workflows/deploy-worker.yml
     with:
       environment: production

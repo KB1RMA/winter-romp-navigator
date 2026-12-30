@@ -1,26 +1,42 @@
 # Releases
 
-One version covers the whole project. It is in `apps/mobile/app.json`, and only [release-please](https://github.com/googleapis/release-please) changes it.
+There are two versions, each with its own release pull request, changelog and tag. Only [release-please](https://github.com/googleapis/release-please) changes them.
 
-1. Merge pull requests as usual. Their titles become the changelog, so write them for someone reading that.
-2. Release-please keeps one release pull request open, with the next version and [CHANGELOG.md](../CHANGELOG.md).
-3. Merge it when you want to release. That tags the commit, such as `v1.1.0`, and drafts a GitHub release.
-4. The tag starts [Release Android APK](../.github/workflows/release-android.yml). It builds and signs the APK, adds it to the draft and publishes that.
+|           | App                                        | Services                                                           |
+| --------- | ------------------------------------------ | ------------------------------------------------------------------ |
+| Covers    | iPhone and Android                         | The API, web map and website                                       |
+| Tag       | `v1.2.0`                                   | `services-v1.2.0`                                                  |
+| Changelog | [apps/mobile](../apps/mobile/CHANGELOG.md) | [CHANGELOG.md](../CHANGELOG.md)                                    |
+| Counts    | Changes in `apps/mobile`                   | Every change, because the web map is built from the app's code too |
+| A release | Builds, signs and publishes the APK        | Deploys to production, the API first                               |
 
-| Title                                                       | Next version | In the changelog |
-| ----------------------------------------------------------- | ------------ | ---------------- |
-| `feat: …`                                                   | 1.1.0        | Yes              |
-| `fix: …`, `perf: …`, `revert: …`                            | 1.0.1        | Yes              |
-| Any type with `!`, such as `feat!: …`                       | 2.0.0        | Yes              |
-| `docs`, `style`, `chore`, `refactor`, `test`, `build`, `ci` | None         | No               |
+1. Merge pull requests as usual. Their titles become the changelogs, so write them for someone reading those. The test server and test web map are updated on every merge. The website has no test copy.
+2. Release-please keeps the release pull requests up to date.
+3. Merge one when you want to release it. That tags the commit and drafts a GitHub release.
+4. The tag starts [Release Android APK](../.github/workflows/release-android.yml) or [Release services](../.github/workflows/release-services.yml). Approve it on GitHub when it asks. It publishes the draft once everything worked.
 
-To choose the version yourself, put `Release-As: 1.2.0` at the end of a commit message on `main`.
+**When both are waiting, release the services first.** The app may need what is new in the API. The API must also keep working with the apps people already have.
 
-Never push a `v*` tag yourself, or edit the release pull request: release-please writes over it.
+| Title                                                       | After 1.0.0 | In the changelog |
+| ----------------------------------------------------------- | ----------- | ---------------- |
+| `feat: …`                                                   | 1.1.0       | Yes              |
+| `fix: …`, `perf: …`, `revert: …`                            | 1.0.1       | Yes              |
+| Any type with `!`, such as `feat!: …`                       | 2.0.0       | Yes              |
+| `docs`, `style`, `chore`, `refactor`, `test`, `build`, `ci` | None        | No               |
 
-If the workflow fails, run its failed jobs again. The release stays a draft until everything worked.
+Never push a release tag yourself, or edit a release pull request: release-please writes over it.
 
-The iPhone app is not part of this yet: [build it by hand](app-store.md) from the tag, so it gets the same version. The server and the websites still go live on every merge.
+The iPhone app is not part of this yet: [build it by hand](app-store.md) from the app's tag, so it gets the same version.
+
+## Shared code
+
+A change only in `packages/shared` counts for the services, not the app, and its pull request says so. If phones need it, also change something in `apps/mobile` in the same pull request, such as a test that covers it.
+
+## When something goes wrong
+
+- **A release failed:** run its failed jobs again. It stays a draft until everything worked.
+- **A fix can't wait for a release:** run **Deploy API**, **Deploy web map** or **Deploy website** by hand under **Actions**. It puts everything on `main` live for that part.
+- **Go back to an earlier version:** open that release's **Release services** run and run all its jobs again, within 30 days. The database is not rolled back.
 
 ## Check a download
 
@@ -49,11 +65,12 @@ Without a connection to GitHub, add `--bundle` with the matching `.sigstore.json
    gh secret set RELEASE_APP_PRIVATE_KEY --env release < private-key.pem
    ```
 
-3. Under **Settings > Rules > Rulesets**, add a tag ruleset for `v*` that restricts creations, updates and deletions, with only the app on its bypass list.
-4. Under **Settings > General > Pull Requests**, set the default squash commit message to the pull request's title. Otherwise a pull request with one commit uses that commit's title, which nothing checks.
-5. Under **Settings > General > Releases**, turn on immutable releases, so that nobody can change published files.
-6. Set up the [Android signing key and Firebase file](sideload.md#set-up-once).
-7. Turn it on:
+3. Under **Settings > Rules > Rulesets**, add a tag ruleset for `v*` and `services-v*` that restricts creations, updates and deletions, with only the app on its bypass list.
+4. Let `services-v*` tags use the `production` environment, beside `main`.
+5. Under **Settings > General > Pull Requests**, set the default squash commit message to the pull request's title. Otherwise a pull request with one commit uses that commit's title, which nothing checks.
+6. Under **Settings > General > Releases**, turn on immutable releases, so that nobody can change published files.
+7. Set up the [Android signing key and Firebase file](sideload.md#set-up-once).
+8. Turn it on:
 
    ```bash
    gh variable set RELEASE_PLEASE --body true

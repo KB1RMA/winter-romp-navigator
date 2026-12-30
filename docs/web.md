@@ -116,7 +116,7 @@ These are for the test copy, `winter-romp-web-test`. For the real one, `winter-r
 
 Add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (the same two the API uses) to the `staging` environment for the test copy, and to `production` for the real one. The token needs edit access to Workers Scripts, and Workers Routes on the `nowhining.me` zone. Then set the variable `DEPLOY_TEST_WEB` or `DEPLOY_WEB` to `true`.
 
-After that, merging to `main` checks, builds and deploys. The Access secrets stay on the Worker, so GitHub never needs them.
+After that, merging to `main` updates the test copy, and a [services release](releases.md) the real one. The Access secrets stay on the Worker, so GitHub never needs them.
 
 ## Update the map
 

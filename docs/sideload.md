@@ -12,7 +12,7 @@ The APK and the Play Store version are signed with different keys, so one cannot
 
 ## Publish a release
 
-Merge the release pull request: see [releases](releases.md). The [Release Android APK](../.github/workflows/release-android.yml) workflow then checks the code, builds and signs the APK, and publishes the release.
+Merge the app's release pull request: see [releases](releases.md). The [Release Android APK](../.github/workflows/release-android.yml) workflow then checks the code, builds and signs the APK, and publishes the release.
 
 The version must be higher than every one already released, or Android would refuse the update. Minor and patch numbers go up to 99.
 
