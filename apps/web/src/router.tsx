@@ -1,5 +1,5 @@
 import { createRouter } from '@tanstack/react-router';
-import { Failed } from './components/Failed';
+import { ViewFailed } from './components/Failed';
 import { ButtonsSkeleton } from './components/Skeletons';
 import { routeTree } from './routeTree.gen';
 
@@ -11,7 +11,7 @@ const Missing = () => (
 
 export const router = createRouter({
   routeTree,
-  defaultErrorComponent: Failed,
+  defaultErrorComponent: ViewFailed,
   defaultNotFoundComponent: Missing,
   defaultPendingComponent: ButtonsSkeleton,
   // A skeleton at once, not after a second of nothing.

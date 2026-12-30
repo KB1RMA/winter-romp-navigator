@@ -53,7 +53,7 @@ npm run map:publish -- test
 npm run map:publish -- production
 ```
 
-It stops if `data/romp.gpx`, or the corrections from the aerial photo in `data/romp-traced.geojson`, are missing.
+It stops if any of the [source files](../README.md#update-the-trail-map) is missing. A map built without one would be wrong without looking wrong: the corrections from the aerial photo, or the drives that show an arrow is disputed, would be left out.
 
 Phones get it the next time they are opened with a signal, and the web map the next time its page is opened. The test and production maps are separate: publish to both to keep them the same. To go back, restore the old source files and publish again.
 

@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { MapPack } from '../packages/shared/src/map.ts';
@@ -17,4 +27,33 @@ test('the build script writes a pack the app can read', () => {
   );
   assert.ok(pack.trails.features.length > 0);
   assert.ok(pack.network.trails.length > 0);
+});
+
+// Without the drives, a trail whose direction is disputed would get a firm arrow.
+test('refuses to publish a map with any of its sources missing', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'romp-map-'));
+
+  try {
+    cpSync(path('.'), join(folder, 'scripts'), { recursive: true });
+    symlinkSync(path('../node_modules'), join(folder, 'node_modules'));
+    mkdirSync(join(folder, 'data'));
+    cpSync(path('../data/sample.gpx'), join(folder, 'data/romp.gpx'));
+    ['traced', '2021', '2022', '2023'].forEach((name) => {
+      writeFileSync(
+        join(folder, `data/romp-${name}.geojson`),
+        '{"features":[]}',
+      );
+    });
+    assert.throws(
+      () =>
+        execFileSync(
+          process.execPath,
+          [join(folder, 'scripts/build-trails.mjs')],
+          { env: { ...process.env, ROMP_MAP_REQUIRED: '1' }, stdio: 'pipe' },
+        ),
+      /Missing from data\/: romp-drives\.geojson/,
+    );
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 });

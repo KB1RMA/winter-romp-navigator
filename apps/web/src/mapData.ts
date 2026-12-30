@@ -2,12 +2,12 @@ import { MapPack } from '@romp/shared';
 import { use } from 'react';
 import { type MapData, toMapData } from '@/model/mapData';
 import { photoBounds } from '@/model/trailMap';
-import { call } from './api';
+import { ApiError, call } from './api';
 
 const download = async (): Promise<{ pack: MapPack; data: MapData }> => {
   const found = MapPack.safeParse(await call<unknown>('GET', '/map'));
   if (!found.success)
-    throw new Error('This page cannot read the new map. Reload it.');
+    throw new ApiError('This page cannot read the new map. Reload it.', 200);
 
   return { pack: found.data, data: toMapData(found.data, photoBounds) };
 };
@@ -22,6 +22,18 @@ export const loadMap = () => {
   loading ??= download();
 
   return loading;
+};
+
+let settling: Promise<MapData | null> | null = null;
+
+/** For what can do without the map: null if it did not load. */
+export const loadMapIfAny = () => {
+  settling ??= loadMap().then(
+    ({ data }) => data,
+    () => null,
+  );
+
+  return settling;
 };
 
 /** Suspends until the map is here. */

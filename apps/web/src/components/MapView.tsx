@@ -5,7 +5,7 @@ import type { ReliefFile } from '@/model/reliefScene';
 import { groundFile, loadFile, loadMapFiles } from '../mapFiles';
 import { useMap } from '../useMap';
 import { useViewState } from '../viewState';
-import { Failed } from './Failed';
+import { MapFailed } from './Failed';
 import { MapSkeleton } from './Skeletons';
 
 /** Shows its fallback until a newly chosen ground picture has arrived. */
@@ -62,7 +62,7 @@ export const MapView = () => {
         // Its own boundary, so the map stays up when only the new picture is missing.
         <CatchBoundary
           getResetKey={() => groundFile(layers)}
-          errorComponent={Failed}
+          errorComponent={MapFailed}
         >
           <Suspense
             fallback={
