@@ -121,6 +121,10 @@ export const notifyOfSignUp = async (env: Env, newAddress: string) => {
 /** An import can let in many people at once, and sign-in codes need the rest of the day's emails. */
 export const APPROVAL_EMAILS_AT_ONCE = 20;
 
+/** Whether people sign in to the map's website with their account: see wrangler.jsonc. */
+export const letsMembersOnMap = ({ MAP_MEMBERS }: { MAP_MEMBERS: string }) =>
+  MAP_MEMBERS === 'on';
+
 const approval = (env: Env) => ({
   title: "You're in. Download your trail map",
   push: 'The organizers approved your account. Tap to download the map while you have a signal.',
@@ -131,7 +135,7 @@ One step is left: download the trail map to your device while you have a signal.
 Open this link on the phone or tablet that has the app:
 ${env.PUBLIC_URL}${GET_MAP_PATH}
 ${
-  env.MAP_MEMBERS === 'on'
+  letsMembersOnMap(env)
     ? `
 To see the map in a browser, sign in there with the same account:\n${env.MAP_URL}
 `
