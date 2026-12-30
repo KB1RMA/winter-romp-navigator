@@ -114,6 +114,10 @@ export default function RootLayout() {
             options={{ headerShown: false, presentation: 'modal' }}
           />
           <Stack.Screen
+            name="organizer"
+            options={{ headerShown: false, presentation: 'modal' }}
+          />
+          <Stack.Screen
             name="scan"
             options={{ title: 'Scan QR code', presentation: 'fullScreenModal' }}
           />

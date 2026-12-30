@@ -9,6 +9,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@/components/ui';
 import { useLayout } from '@/hooks/useLayout';
+import { useTopEdge } from '@/hooks/useTopEdge';
 
 type Props = {
   map: ReactNode;
@@ -30,8 +31,10 @@ type Props = {
   onCover?: (height: number) => void;
 };
 
-/** Below the top safe area, enough to clear the compass and the banners beside it. */
+/** Below the top safe area or header, enough to clear the compass and the banners beside it. */
 const TOP_CLEAR = 96;
+/** The width of three round buttons and the gaps between them. */
+const THREE_COLUMNS = 176;
 /** The most of the screen an open panel takes, so some map always shows. */
 const PANEL_SHARE = 0.6;
 
@@ -44,6 +47,7 @@ export const MapFrame = ({
   onCover,
 }: Props) => {
   const insets = useSafeAreaInsets();
+  const top = useTopEdge();
   const { height } = useWindowDimensions();
   const { tablet, controls } = useLayout();
 
@@ -55,7 +59,7 @@ export const MapFrame = ({
           style={[
             styles.overlay,
             styles.bounded,
-            { top: insets.top + TOP_CLEAR, bottom: insets.bottom + 12 },
+            { top: top + TOP_CLEAR, bottom: insets.bottom + 12 },
           ]}
           pointerEvents="box-none"
         >
@@ -86,6 +90,7 @@ export const MapFrame = ({
   }
 
   const beside = controls === 'beside';
+  const sideways = beside && !tablet;
   // With the panel below the map, that panel is what clears the bottom edge.
   const bottom = (beside || !panel ? insets.bottom : 0) + 12;
 
@@ -98,6 +103,8 @@ export const MapFrame = ({
             style={[
               styles.pinned,
               { left: (beside && panel ? 0 : insets.left) + 12, bottom },
+              // Beside a panel, a small phone has no room for both at full width.
+              sideways && { right: insets.right + 12 + THREE_COLUMNS + 10 },
             ]}
             pointerEvents="box-none"
           >
@@ -108,7 +115,7 @@ export const MapFrame = ({
           style={[
             styles.overlay,
             styles.tools,
-            beside && !tablet && styles.twoColumns,
+            sideways && styles.threeColumns,
             {
               left: undefined,
               right: insets.right + 12,
@@ -131,7 +138,7 @@ export const MapFrame = ({
           contentContainerStyle={{
             gap: 12,
             padding: 16,
-            paddingTop: beside ? insets.top + 16 : 16,
+            paddingTop: beside ? top + 16 : 16,
             paddingLeft: beside ? insets.left + 16 : 16,
             paddingRight: beside ? 16 : insets.right + 16,
             paddingBottom: insets.bottom + 16,
@@ -160,12 +167,12 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   scroll: { flexGrow: 0, flexShrink: 1 },
-  /** One column of round buttons is taller than a phone on its side. */
-  twoColumns: {
+  /** On a phone on its side, two rows are all that fit under the header. */
+  threeColumns: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'flex-end',
-    width: 114,
+    width: THREE_COLUMNS,
   },
   pinned: {
     position: 'absolute',

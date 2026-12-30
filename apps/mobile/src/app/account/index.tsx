@@ -6,6 +6,8 @@ import {
   PROVIDER_NAMES,
 } from '@romp/shared';
 import { router } from 'expo-router';
+import { HeaderBackContext } from 'expo-router/react-navigation';
+import { use } from 'react';
 import { Alert, Platform } from 'react-native';
 import {
   ActionRow,
@@ -18,7 +20,6 @@ import {
 import { CloseAccountButton } from '@/components/HeaderButtons';
 import { SignInChoices } from '@/components/SignInChoices';
 import { showError } from '@/components/ui';
-import { useWaitingCount } from '@/hooks/useAccessRequests';
 import { useAccount, useManagesPeople } from '@/hooks/useAccount';
 import { useNotifications } from '@/hooks/useNotifications';
 import { offersPasskeys } from '@/hooks/offersPasskeys';
@@ -240,33 +241,6 @@ const confirmDelete = (hasPasskeys: boolean) => {
   );
 };
 
-const Administration = () => {
-  const managesPeople = useManagesPeople();
-  const waiting = useWaitingCount();
-  if (!managesPeople) return null;
-
-  return (
-    <Section title="Administrator">
-      <ActionRow
-        label="Requests to join"
-        {...(waiting > 0 ? { detail: `${waiting} waiting` } : {})}
-        opens
-        onPress={() => {
-          router.push('/account/requests');
-        }}
-      />
-      <ActionRow
-        label="People"
-        detail="Search accounts and give roles"
-        opens
-        onPress={() => {
-          router.push('/account/people');
-        }}
-      />
-    </Section>
-  );
-};
-
 const Notifications = ({ notifications }: Account) => {
   const managesPeople = useManagesPeople();
   const { allowed, enable } = useNotifications();
@@ -369,7 +343,6 @@ const AccountContent = () => {
       ) : null}
       {ended ? null : <MyVehicle {...account} />}
       <Registrations {...account} />
-      <Administration />
       {ended ? null : <Notifications {...account} />}
       <Section
         footer={`Deleting your account removes your email address and request. The organizers' registration list is separate, and is deleted from this app on July 1, ${account.year}.`}
@@ -390,12 +363,12 @@ const AccountContent = () => {
 };
 
 export default function AccountScreen() {
+  const hasBackArrow = Platform.OS === 'android' && use(HeaderBackContext);
+
   return (
     <>
-      {/* Android already shows a back arrow here, which does the same. */}
-      {Platform.OS === 'android' && router.canGoBack() ? null : (
-        <CloseAccountButton />
-      )}
+      {/* The arrow does the same. */}
+      {hasBackArrow ? null : <CloseAccountButton />}
       <AccountContent />
     </>
   );

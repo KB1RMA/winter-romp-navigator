@@ -36,7 +36,7 @@ const readOutcome = async (response: Response): Promise<Outcome> => {
 };
 
 export const prepareApple: PrepareSend = async (env, announcement) => {
-  const { title, body, createdAt } = announcement;
+  const { title, body, createdAt, badge } = announcement;
   const token = await env.EVENT_HUB.getByName('event').appleToken();
   const request = {
     method: 'POST',
@@ -51,7 +51,11 @@ export const prepareApple: PrepareSend = async (env, announcement) => {
       ),
     },
     body: JSON.stringify({
-      aps: { alert: { title, body }, sound: 'default' },
+      aps: {
+        alert: { title, body },
+        sound: 'default',
+        ...(badge === undefined ? {} : { badge }),
+      },
       ...payload(announcement),
     }),
   };

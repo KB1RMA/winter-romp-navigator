@@ -64,19 +64,19 @@ Paste into **App Review Information > Notes**, filling in the placeholders. Turn
 
 > No Whining is a trail map for attendees of an off-road event. There are no purchases.
 >
-> SIGN IN: News tab > the person at the top right > Sign in. Enter `<review address>` under "Or use your email", tap "Email me a code", and type `<review code>`. No email is sent to this address; that code always works for it. To delete the account: the same screen > Delete account.
+> SIGN IN: the person at the top right of any tab > Sign in. Enter `<review address>` under "Or use your email", tap "Email me a code", and type `<review code>`. No email is sent to this address; that code always works for it. To delete the account: the same screen > Delete account.
 >
 > DEMO GROUP CODE: `<group code>` (Group tab)
 >
 > The app needs a sign-in and the organizers' approval, because it shows where people at the event are and holds the event's own map. The review address is already approved. To get the map: Map tab > "Get the trail map", then sign in.
 >
-> PRACTICE DRIVE (works anywhere): on the Map tab, tap the layers button, then "Map settings", and turn on "Demo mode" under Developer. Go back, tap a trail, then "Practice". It drives a made-up truck, clearly marked, so you do not need to be at the event.
+> PRACTICE DRIVE (works anywhere): open the menu at the top left, tap "Map settings", and turn on "Demo mode" under Developer. Go back, tap a trail, then "Practice". It drives a made-up truck, clearly marked, so you do not need to be at the event.
 >
 > BACKGROUND LOCATION: used only after the user turns on group sharing or starts recording a track. Trucks drive for hours with the screen locked or another app open, and the group must still see them (or the track must keep recording). iOS shows its location indicator. Sharing turns itself off after 10 hours. Recorded tracks stay on the device.
 >
 > USER CONTENT: users agree to the terms before posting. Slurs and strong profanity in names, tags and notes are refused. To flag or block, open a report on the map, then "Flag this report" or "Block whoever posted this". To report a group name: Group tab > "Groups on the map" > "Report and hide". A group's leader can remove members. Organizers review what is reported, within 24 hours during the event.
 >
-> ORGANIZER TOOLS (News tab > Organizer tools) are for the few people running the event, and need an account with a role. See the demo video: `<link>`.
+> ORGANIZER TOOLS (in the menu at the top left) are for the few people running the event, and need an account with a role. See the demo video: `<link>`.
 >
 > DEMO VIDEO: `<link>`
 
@@ -102,7 +102,7 @@ Record on a real device, with made-up names, away from anything that identifies 
 7. Post a report with a photo. On the other device, flag it, then block its author.
 8. Publish the group, then report and hide it from the other device.
 9. As leader, remove a member.
-10. Organizer tools, signed in as an administrator: review the flagged report and group, remove them, send an announcement and show the notification arriving.
+10. The organizer tools in the menu, signed in as an administrator: review the flagged report and group, remove them, send an announcement and show the notification arriving.
 11. Leave the group and delete a report.
 
 ## App Privacy answers

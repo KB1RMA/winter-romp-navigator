@@ -5,7 +5,20 @@ import { useAppState } from '@/hooks/useAppState';
 import { useNow } from '@/hooks/useNow';
 import { useSimulation } from '@/hooks/useSimulation';
 import { formatTime } from '@/model/geo';
-import { ActionRow, InfoRow, PickerRow, Section, SwitchRow } from './form';
+import {
+  ActionRow,
+  InfoRow,
+  Paragraph,
+  PickerRow,
+  Section,
+  SwitchRow,
+} from './form';
+
+const Unavailable = ({ why }: { why: string }) => (
+  <Section>
+    <Paragraph muted>{why}</Paragraph>
+  </Section>
+);
 
 const GROUPS = [3, 4, 5, 6].map((count) => ({
   value: count,
@@ -17,8 +30,8 @@ const MINUTES = [15, 30, 60].map((minutes) => ({
 }));
 
 /**
- * Starts and stops made-up groups. Shows nothing on servers that don't allow it. Starting one needs demo mode, but a
- * running one can always be stopped.
+ * Starts and stops made-up groups, on servers that allow it. Starting one needs demo mode, but a running one can
+ * always be stopped.
  */
 export const SimulationControls = ({ token }: { token: string }) => {
   const { refresh } = useLive();
@@ -28,7 +41,15 @@ export const SimulationControls = ({ token }: { token: string }) => {
   const [groups, setGroups] = useState(4);
   const [minutes, setMinutes] = useState(30);
   const [withMembers, setWithMembers] = useState(true);
-  if (!allowed) return null;
+  if (allowed === null)
+    return (
+      <Section>
+        <Paragraph muted>Not loaded yet.</Paragraph>
+        <ActionRow label="Check again" onPress={checkAgain} />
+      </Section>
+    );
+  if (!allowed)
+    return <Unavailable why="This server doesn't allow simulations." />;
 
   const showChange = async () => {
     checkAgain();
@@ -39,7 +60,7 @@ export const SimulationControls = ({ token }: { token: string }) => {
     return (
       <Section
         title="Simulation"
-        footer="Everyone on this server sees these made-up trucks, in purple. They are not in the counts above."
+        footer="Everyone on this server sees these made-up trucks, in purple. They are not in the truck counts."
       >
         <InfoRow title="Running until" value={formatTime(status.endsAt)} />
         <InfoRow title="Simulated groups" value={String(status.groups)} />
@@ -60,7 +81,10 @@ export const SimulationControls = ({ token }: { token: string }) => {
       </Section>
     );
 
-  if (!demoMode) return null;
+  if (!demoMode)
+    return (
+      <Unavailable why="Turn on Demo mode in Map settings to start one." />
+    );
 
   return (
     <Section

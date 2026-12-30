@@ -1,12 +1,10 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 import { colors } from '@/components/ui';
 import { useLive } from '@/hooks/liveContext';
-import { useWaitingCount } from '@/hooks/useAccessRequests';
 
 export default function TabLayout() {
   const { group } = useLive();
   const waiting = group?.requests.length ?? 0;
-  const toApprove = useWaitingCount();
 
   return (
     <NativeTabs
@@ -15,7 +13,7 @@ export default function TabLayout() {
       // Android otherwise names only the chosen tab when there are this many.
       labelVisibilityMode="labeled"
     >
-      <NativeTabs.Trigger name="index">
+      <NativeTabs.Trigger name="(map)">
         <NativeTabs.Trigger.Label>Map</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           sf={{ default: 'map', selected: 'map.fill' }}
@@ -42,11 +40,6 @@ export default function TabLayout() {
           sf={{ default: 'megaphone', selected: 'megaphone.fill' }}
           md="campaign"
         />
-        {toApprove > 0 ? (
-          <NativeTabs.Trigger.Badge>
-            {String(toApprove)}
-          </NativeTabs.Trigger.Badge>
-        ) : null}
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="scout">
         <NativeTabs.Trigger.Label>Scout</NativeTabs.Trigger.Label>

@@ -50,6 +50,7 @@ test('explains permissions only after the account and the map', () => {
   assert.equal(asksPermissions('drive', false), true);
   assert.equal(asksPermissions('account', false), false);
   assert.equal(asksPermissions('get-map', false), false);
+  assert.equal(asksPermissions('organizer', false), false);
   assert.equal(asksPermissions('(tabs)', true), false);
 });
 

@@ -88,6 +88,33 @@ const topicOf = ({ request }: Notifications.Notification) => {
   return isTopic(topic) ? topic : null;
 };
 
+/** Android drops what was sent once it shows a notice by itself, but keeps the tag in its id. */
+const isJoinRequest = (notification: Notifications.Notification) =>
+  topicOf(notification) === 'access-request' ||
+  notification.request.identifier.includes('tag=access-request');
+
+/**
+ * Shows on the app's icon how many people are waiting for an answer. On Android the number comes
+ * with the notification, so that goes once nobody waits. Setting zero there would clear the news too.
+ */
+export const showWaitingOnIcon = async (waiting: number) => {
+  if (Platform.OS === 'ios') {
+    await Notifications.setBadgeCountAsync(waiting);
+
+    return;
+  }
+
+  if (waiting > 0) return;
+  const shown = await Notifications.getPresentedNotificationsAsync();
+  await Promise.all(
+    shown
+      .filter(isJoinRequest)
+      .map(({ request }) =>
+        Notifications.dismissNotificationAsync(request.identifier),
+      ),
+  );
+};
+
 /** Calls when a notice about this arrives while the app is open. */
 export const onNoticeReceived = (topic: NoticeTopic, received: () => void) => {
   const subscription = Notifications.addNotificationReceivedListener(

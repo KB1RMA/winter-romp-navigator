@@ -18,14 +18,14 @@ const ForAdministrators = () => {
   return (
     <Section
       title="You're an administrator"
-      footer="People ask to join with a profile. Approve those you can match to a registration. This is also under Account."
+      footer="People ask to join with a profile. Approve those you can match to a registration. This is also in the menu at the top left."
     >
       <ActionRow
         label="Requests to join"
         detail={waiting > 0 ? waitingLabel(waiting) : 'Nobody is waiting'}
         opens
         onPress={() => {
-          router.push('/account/requests', { withAnchor: true });
+          router.push('/organizer/requests', { withAnchor: true });
         }}
       />
       {allowed ? null : (

@@ -4,8 +4,11 @@ import { router, Stack } from 'expo-router';
 
 // The system's own header buttons, so they get its size, press effect and glass.
 
-export const AccountButton = () => (
-  <Stack.Toolbar placement="right">
+export const AccountButton = (container: {
+  buttonContainerColor?: string;
+  backgroundColor?: string;
+}) => (
+  <Stack.Toolbar placement="right" {...container}>
     <Stack.Toolbar.Button
       accessibilityLabel="Account"
       icon={process.env.EXPO_OS === 'ios' ? 'person.crop.circle' : PersonIcon}

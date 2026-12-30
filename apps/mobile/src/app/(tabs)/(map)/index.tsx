@@ -18,7 +18,7 @@ import {
   stopSharing,
 } from '@/actions/locationActions';
 import { showAllTrails, useMapPadding } from '@/components/BaseMap';
-import { CornerCompass } from '@/components/Compass';
+import { CornerCompass, MapCompass } from '@/components/Compass';
 import { Icon } from '@/components/Icon';
 import { KeepScreenOn } from '@/components/KeepScreenOn';
 import { LayerPicker } from '@/components/LayerPicker';
@@ -28,6 +28,7 @@ import { ObstacleSheet } from '@/components/ObstacleSheet';
 import { ReliefMap } from '@/components/ReliefMap';
 import { RoundButton } from '@/components/RoundButton';
 import { SimulationBanner } from '@/components/SimulationBanner';
+import { TabHeader } from '@/components/TabHeader';
 import { TrailMap } from '@/components/TrailMap';
 import { TrailSheet } from '@/components/TrailSheet';
 import { UnfinishedReport } from '@/components/UnfinishedReport';
@@ -41,21 +42,21 @@ import {
   showError,
 } from '@/components/ui';
 import { useLive } from '@/hooks/liveContext';
-import { useWaitingCount } from '@/hooks/useAccessRequests';
 import { useBackCloses } from '@/hooks/useBackCloses';
 import { useAppState } from '@/hooks/useAppState';
 import { useLayout } from '@/hooks/useLayout';
 import { useMapCompass } from '@/hooks/useMapCompass';
 import { useNow } from '@/hooks/useNow';
 import { useReports } from '@/hooks/useReports';
+import { useTopEdge } from '@/hooks/useTopEdge';
 import { useTracks } from '@/hooks/useTracks';
 import { boundsAround, formatAge } from '@/model/geo';
-import { waitingLabel } from '@/model/people';
 import { type ReliefCamera } from '@/model/reliefScene';
 import type { TrailProperties } from '@/model/trailMap';
 
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
+  const topEdge = useTopEdge();
   const { tablet, controls } = useLayout();
   const mapPadding = useMapPadding();
   const cameraRef = useRef<CameraRef>(null);
@@ -69,7 +70,6 @@ export default function MapScreen() {
     demoMode,
   } = useAppState();
   const { group, connected, simulating } = useLive();
-  const toApprove = useWaitingCount();
   const threeD = Boolean(layers.threeD);
   // The driving view has a 3D map of its own, and two at once could run the device short of memory.
   const focused = useIsFocused();
@@ -269,16 +269,6 @@ export default function MapScreen() {
 
   const unfinishedReport =
     obstacle || trail ? null : <UnfinishedReport now={now} />;
-  const approvalButton =
-    toApprove > 0 && !obstacle && !trail ? (
-      <Button
-        label={waitingLabel(toApprove)}
-        kind="secondary"
-        onPress={() => {
-          router.push('/account/requests', { withAnchor: true });
-        }}
-      />
-    ) : null;
   const stopRecordingButton = recordingId ? (
     <Button
       label="Stop recording track"
@@ -313,9 +303,20 @@ export default function MapScreen() {
   /** An upright phone's panel that someone opened, which moves the buttons into a row above it. */
   const overlayOpen = !docked && Boolean(trail || obstacle || showLayers);
 
+  /** A phone on its side has no height for a compass between the header and the buttons. */
+  const sideways = controls === 'beside' && !tablet;
+  const compassProps = {
+    ...compass,
+    onChange: async () => {
+      const toNorth = mapUp === 'heading';
+      await compass.onChange();
+      if (threeD && toNorth) setNorthings((count) => count + 1);
+    },
+  };
+
   /** What the buttons and panels cover, so the 3D land is centered in what is left. */
   const covered = {
-    top: insets.top + (group || simulating ? 56 : 0),
+    top: topEdge + (group || simulating ? 56 : 0),
     right: insets.right + (overlayOpen ? 0 : tablet ? 80 : 60),
     bottom: overlayOpen ? insets.bottom + overlayHeight : 0,
     left: controls === 'beside' && panelOpen ? 0 : insets.left,
@@ -323,6 +324,7 @@ export default function MapScreen() {
 
   return (
     <>
+      <TabHeader overMap />
       {/* The map looks the same in dark mode, so the clock over it must not turn light.
           Beside an open panel, the clock is over that instead. */}
       {focused && !(controls === 'beside' && panelOpen) ? (
@@ -419,7 +421,7 @@ export default function MapScreen() {
                 style={({ pressed }) => [
                   styles.status,
                   styles.statusButton,
-                  { top: insets.top + 8 },
+                  { top: topEdge + 8 },
                   pressed && pressedStyle,
                 ]}
               >
@@ -432,27 +434,21 @@ export default function MapScreen() {
               </Pressable>
             ) : group ? (
               <View
-                style={[styles.status, { top: insets.top + 8 }]}
+                style={[styles.status, { top: topEdge + 8 }]}
                 pointerEvents="none"
               >
                 {status}
               </View>
             ) : null}
             <SimulationBanner
-              top={insets.top + (group ? (docked ? 64 : 52) : 8)}
+              top={topEdge + (group ? (docked ? 64 : 52) : 8)}
             />
-            <CornerCompass
-              {...compass}
-              onChange={async () => {
-                const toNorth = mapUp === 'heading';
-                await compass.onChange();
-                if (threeD && toNorth) setNorthings((count) => count + 1);
-              }}
-            />
+            {sideways ? null : <CornerCompass {...compassProps} />}
           </>
         }
         tools={
           <>
+            {sideways ? <MapCompass {...compassProps} /> : null}
             <RoundButton
               icon="car"
               label="Driving view"
@@ -503,7 +499,6 @@ export default function MapScreen() {
         }
         pinned={
           <>
-            {approvalButton}
             {builtAt === null ? (
               <Card title="No trail map yet">
                 <Body>
@@ -535,7 +530,6 @@ export default function MapScreen() {
                   }}
                 />
               ) : null}
-              {docked ? null : approvalButton}
               {docked ? null : unfinishedReport}
               {obstacle ? (
                 <ObstacleSheet obstacle={obstacle} now={now} />

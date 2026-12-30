@@ -56,12 +56,17 @@ export const offersMap = (
   !inUse.inGroup &&
   !inUse.recording;
 
+/** The map download, and the requests that it leads administrators to. */
+const BEFORE_SETUP: readonly string[] = ['get-map', 'organizer'];
+
 /**
  * Whether to explain the permissions first. Not over the screens that lead to being let in, or
  * the map download: those come before them.
  */
 export const asksPermissions = (route: string, setupDone: boolean) =>
-  !setupDone && route !== 'get-map' && !OPEN_WHEN_LOCKED.includes(route);
+  !setupDone &&
+  !BEFORE_SETUP.includes(route) &&
+  !OPEN_WHEN_LOCKED.includes(route);
 
 export const needsMap = (route: string, hasMap: boolean) =>
   !hasMap && NEEDS_MAP.includes(route);

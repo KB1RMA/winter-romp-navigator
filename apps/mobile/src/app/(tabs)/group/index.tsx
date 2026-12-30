@@ -11,6 +11,7 @@ import {
   TextRow,
 } from '@/components/form';
 import { MyGroup } from '@/components/MyGroup';
+import { TabHeader } from '@/components/TabHeader';
 import { useLive } from '@/hooks/liveContext';
 import { useAppState } from '@/hooks/useAppState';
 import { parseGroupCode } from '@/model/invite';
@@ -138,7 +139,7 @@ const CurrentGroup = ({ memberId }: { memberId: string }) => {
   );
 };
 
-export default function GroupScreen() {
+const GroupContent = () => {
   const { session, joinRequest, positionToClear } = useAppState();
 
   // Their place in the group is enough, so nobody loses it when a sign-in ends.
@@ -157,5 +158,14 @@ export default function GroupScreen() {
       <JoinRequest />
       {joinRequest?.status === 'pending' ? null : <WaysToJoin />}
     </Form>
+  );
+};
+
+export default function GroupScreen() {
+  return (
+    <>
+      <TabHeader />
+      <GroupContent />
+    </>
   );
 }

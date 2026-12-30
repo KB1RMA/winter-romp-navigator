@@ -9,6 +9,7 @@ import {
   PrimaryButton,
   Section,
 } from '@/components/form';
+import { TabHeader } from '@/components/TabHeader';
 import { useAppState } from '@/hooks/useAppState';
 import { useTracks } from '@/hooks/useTracks';
 import { formatMiles, lengthMiles } from '@/model/geo';
@@ -36,53 +37,59 @@ export default function ScoutScreen() {
   const finished = tracks.filter(({ id }) => id !== recordingId);
 
   return (
-    <Form>
-      {recordingId ? (
-        <>
-          <Section title="Recording">
-            <Paragraph muted>
-              {recording ? summary(recording) : 'Waiting for GPS'}
-            </Paragraph>
+    <>
+      <TabHeader />
+      <Form>
+        {recordingId ? (
+          <>
+            <Section title="Recording">
+              <Paragraph muted>
+                {recording ? summary(recording) : 'Waiting for GPS'}
+              </Paragraph>
+            </Section>
+            <Section>
+              <PrimaryButton
+                label="Stop recording"
+                onPress={async () => {
+                  await stopRecording();
+                  edit(recordingId);
+                }}
+              />
+            </Section>
+          </>
+        ) : (
+          <Section footer="Drive a trail to map it, then mark its direction and add notes. Works without a signal, and while you use other apps.">
+            <PrimaryButton label="Start recording" onPress={startRecording} />
           </Section>
-          <Section>
-            <PrimaryButton
-              label="Stop recording"
-              onPress={async () => {
-                await stopRecording();
-                edit(recordingId);
-              }}
-            />
-          </Section>
-        </>
-      ) : (
-        <Section footer="Drive a trail to map it, then mark its direction and add notes. Works without a signal, and while you use other apps.">
-          <PrimaryButton label="Start recording" onPress={startRecording} />
-        </Section>
-      )}
-      {finished.length > 0 ? (
-        <Section title="My tracks">
-          {finished.map((track) => (
+        )}
+        {finished.length > 0 ? (
+          <Section title="My tracks">
+            {finished.map((track) => (
+              <ActionRow
+                key={track.id}
+                label={track.name}
+                detail={summary(track)}
+                opens
+                onPress={() => {
+                  edit(track.id);
+                }}
+              />
+            ))}
             <ActionRow
-              key={track.id}
-              label={track.name}
-              detail={summary(track)}
-              opens
-              onPress={() => {
-                edit(track.id);
-              }}
+              label="Export all"
+              onPress={() => shareTracks(finished)}
             />
-          ))}
-          <ActionRow label="Export all" onPress={() => shareTracks(finished)} />
-        </Section>
-      ) : null}
-      {hasMap ? (
-        <Section
-          title="Use the trails in onX or Gaia"
-          footer="Saves the trail map as a GPX file you can open in other apps."
-        >
-          <ActionRow label="Export trail map" onPress={shareTrailMap} />
-        </Section>
-      ) : null}
-    </Form>
+          </Section>
+        ) : null}
+        {hasMap ? (
+          <Section
+            title="Use the trails in onX or Gaia"
+            footer="Saves the trail map as a GPX file you can open in other apps."
+          >
+            <ActionRow label="Export trail map" onPress={shareTrailMap} />
+          </Section>
+        ) : null}
+      </Form>
+    </>
   );
 }

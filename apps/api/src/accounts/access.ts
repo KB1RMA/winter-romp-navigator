@@ -8,7 +8,7 @@ import type {
   Registration,
   Vehicle,
 } from '@romp/shared';
-import { describeVehicle } from '@romp/shared';
+import { describeVehicle, isWaiting } from '@romp/shared';
 import { eventYear } from './event-year';
 import { registrationsOf } from './registrations';
 import { passkeysOf } from './passkeys';
@@ -145,6 +145,10 @@ export const accessRequests = async (env: Env) => {
     vehicle: year === null ? null : describeVehicle({ year, model, color }),
   }));
 };
+
+/** How many people have sent their profile and wait for an answer. */
+export const waitingCount = async (env: Env) =>
+  (await accessRequests(env)).filter(isWaiting).length;
 
 /** Ids of everyone with an account who is not let in, whether waiting or declined. */
 export const shutOut = async (env: Env) =>

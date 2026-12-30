@@ -24,6 +24,7 @@ import {
 } from 'vitest';
 import worker, { root } from '../src';
 import { purge } from '../src/accounts';
+import { waitingCount } from '../src/accounts/access';
 import { eventYear } from '../src/accounts/event-year';
 import {
   letsMembersOnMap,
@@ -676,6 +677,24 @@ describe('asking to join', () => {
         status: 'pending',
       }),
     ]);
+  });
+
+  it('counts those waiting for an answer for the icon', async () => {
+    const admin = await signInAdministrator();
+    const alex = await signIn('alex@example.com');
+    const sam = await signIn('sam@example.com');
+    // Signed up without sending a profile, so there is nothing to answer yet.
+    await signIn('lou@example.com');
+
+    expect(await waitingCount(testEnv())).toBe(0);
+    await askToJoin(alex.token);
+    await askToJoin(sam.token, 'Sam');
+    expect(await waitingCount(testEnv())).toBe(2);
+    const [{ userId } = { userId: '' }] = await requests(admin);
+    await call('POST', `/admin/access-requests/${userId}/decline`, {
+      token: admin,
+    });
+    expect(await waitingCount(testEnv())).toBe(1);
   });
 
   it('emails administrators when none has a phone set up', async () => {

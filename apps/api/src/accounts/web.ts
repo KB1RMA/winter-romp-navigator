@@ -176,7 +176,7 @@ ${list([
   ),
   ...(passkeys.length > 0 ? [`Passkeys: ${String(passkeys.length)}`] : []),
 ])}
-<p>To change your address or what you are connected to, use the app: Account, on the News tab.</p>
+<p>To change your address or what you are connected to, use the app: the person at the top right of any tab.</p>
 ${button('sign-out', 'Sign out', 'quiet')}
 <h2>Delete your account</h2>
 <p>This deletes your address, your connections, your passkeys, your requests to join and all of your sessions right away. Phones signed in to it get no more notifications. It cannot be undone.</p>

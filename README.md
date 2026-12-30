@@ -4,7 +4,7 @@ A companion app for the Winter Romp: the trail map with one-way directions, wher
 
 - **Map**: trails, places, lidar terrain, contours, water and aerial photos from five years, all stored on the device, so it works with no signal.
 - **Groups**: join with a QR code, link or code, or ask a group standing next to you, and see each other live. A group can say which GMRS/FRS channel or ham frequency it uses. A group can also publish itself to everyone at the event.
-- **News**: announcements, sent as push notifications. Organizers also see how many trucks are on the trails.
+- **News**: announcements, sent as push notifications. The menu at the top left of every tab has map settings, and the organizer tools for those with a role.
 - **Scout**: record a trail, mark its direction and difficulty, and export it as GPX.
 - **Driving view**: for a phone or tablet on the windshield. Shows the trail you are on, the next junction and one-way warnings. To try it from home, turn on demo mode in Map settings, which adds practice drives.
 - **Reports**: what an obstacle is like right now, with a note or photo. Works without signal and sends later.
@@ -24,7 +24,7 @@ npm run dev -w apps/api
 npm run ios -w apps/mobile
 ```
 
-Use `npm run android -w apps/mobile` for Android. To see other groups on the map, turn on demo mode in Map settings, sign in with an administrator's account, open Organizer tools on the News tab and start a simulation. It works locally and on the test backend, never for the real event. On a real device, set `EXPO_PUBLIC_API_URL` to your computer's address (see `apps/mobile/.env.example`). Administrators are the addresses in `ADMIN_EMAILS` in `.dev.vars`, and `npm run dev` prints the code each one signs in with.
+Use `npm run android -w apps/mobile` for Android. To see other groups on the map, turn on demo mode in Map settings, sign in with an administrator's account, choose Simulation in the menu at the top left and start one. It works locally and on the test backend, never for the real event. On a real device, set `EXPO_PUBLIC_API_URL` to your computer's address (see `apps/mobile/.env.example`). Administrators are the addresses in `ADMIN_EMAILS` in `.dev.vars`, and `npm run dev` prints the code each one signs in with.
 
 Before opening a pull request, run `npm run lint`, `npm run type:check` and `npm test`.
 
