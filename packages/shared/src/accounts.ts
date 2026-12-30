@@ -160,12 +160,44 @@ export const NotificationChanges = z.object({
 });
 export type NotificationChanges = z.output<typeof NotificationChanges>;
 
-export const AskForAccess = z.object({
-  name: z.string().trim().min(1).max(80),
-  message: z.string().trim().max(300).default(''),
-});
+/** How someone comes to be at the event. Everyone there is on a registration, or sponsored by a member. */
+export const Attending = z.enum(['registered', 'passenger', 'sponsored']);
+export type Attending = z.infer<typeof Attending>;
+export const ATTENDING_LABELS: Record<Attending, string> = {
+  registered: 'I registered',
+  passenger: "I'm riding with someone",
+  sponsored: 'A member sponsors me',
+};
+/** What `registeredAs` holds for each, as an administrator reads it. */
+export const REGISTERED_AS_LABELS: Record<Attending, string> = {
+  registered: 'Registered as',
+  passenger: 'Riding with',
+  sponsored: 'Sponsored by',
+};
+
+/** Everything an administrator needs to recognize someone. All of it, so no request is a riddle. */
+export const AskForAccess = z
+  .object({
+    name: z.string().trim().min(1).max(80),
+    attending: Attending,
+    /** The name on their registration, or of whoever brings or sponsors them. */
+    registeredAs: z.string().trim().min(1).max(80),
+    /** Null only for passengers. */
+    vehicle: Vehicle.nullable(),
+    message: z.string().trim().min(1).max(300),
+  })
+  .refine(
+    ({ attending, vehicle }) => attending === 'passenger' || vehicle !== null,
+    'Only passengers have no vehicle',
+  );
+export type AskForAccess = z.output<typeof AskForAccess>;
 export type AccessRequestStatus = 'pending' | 'approved' | 'declined';
-export type AccessRequest = z.output<typeof AskForAccess> & {
+export type AccessRequest = {
+  name: string;
+  message: string;
+  /** Null, empty or missing in requests from before these were asked for. */
+  attending?: Attending | null;
+  registeredAs?: string;
   status: AccessRequestStatus;
   createdAt: number;
 };
@@ -200,11 +232,19 @@ export type Account = {
 };
 
 // Administrators
-/** Name and message are empty for someone who has signed in but sent neither. */
+/** The name is empty for someone who has signed in but not asked to join yet. */
 export type PendingUser = AccessRequest & {
   userId: string;
   email: string | null;
+  /** What they drive, as their group would see it. */
+  vehicle?: string | null;
 };
+
+/** Those to answer: they have sent their profile, and nobody has replied. */
+export const isWaiting = ({
+  name,
+  status,
+}: Pick<PendingUser, 'name' | 'status'>) => status === 'pending' && name !== '';
 
 /** Anyone with an account, for administrators to look up. */
 export type RegisteredUser = {

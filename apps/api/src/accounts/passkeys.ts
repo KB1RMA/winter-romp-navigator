@@ -1,6 +1,7 @@
 import { passkey } from '@better-auth/passkey';
 import type { PasskeyPlatform, SavedPasskey } from '@romp/shared';
 import { Hono } from 'hono';
+import { GET_MAP_PATH } from '../pages';
 
 /** More than anyone has devices and password managers. */
 export const MAX_PASSKEYS = 10;
@@ -91,7 +92,15 @@ export const wellKnown = new Hono<{ Bindings: Env }>().basePath('/.well-known');
 wellKnown.get('/apple-app-site-association', (c) => {
   const app = appleApp(c.env);
 
-  return app ? c.json({ webcredentials: { apps: [app] } }) : c.notFound();
+  return app
+    ? c.json({
+        webcredentials: { apps: [app] },
+        // The link in the approval email. Every other page here is for the browser.
+        applinks: {
+          details: [{ appIDs: [app], components: [{ '/': GET_MAP_PATH }] }],
+        },
+      })
+    : c.notFound();
 });
 
 wellKnown.get('/assetlinks.json', (c) => {
@@ -100,8 +109,8 @@ wellKnown.get('/assetlinks.json', (c) => {
 
   return c.json([
     {
-      // Google's example for passkeys has both. The app claims no web links, so the first does
-      // nothing more.
+      // The first opens the approval email's link in the app, which app.config.js claims.
+      // Google's example for passkeys has both.
       relation: [
         'delegate_permission/common.handle_all_urls',
         'delegate_permission/common.get_login_creds',

@@ -1,4 +1,4 @@
-import type { PendingUser } from '@romp/shared';
+import { isWaiting, type PendingUser } from '@romp/shared';
 import { useRouter } from '@tanstack/react-router';
 import { type ReactNode, useEffect, useMemo, useRef } from 'react';
 import { waitingLabel } from '@/model/people';
@@ -40,7 +40,7 @@ export const WaitingProvider = ({ children }: { children: ReactNode }) => {
         : Promise.resolve([]),
     manages ? POLL_MS : 0,
   );
-  const pending = data?.filter(({ status }) => status === 'pending') ?? [];
+  const pending = data?.filter(isWaiting) ?? [];
   const ids = pending.map(({ userId }) => userId).join(' ');
   /** Who was waiting last time, so that only someone new is announced. */
   const seenRef = useRef<Set<string> | null>(null);

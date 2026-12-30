@@ -9,8 +9,8 @@ export const MapNeeded = () => (
     <Form>
       <Section title="No trail map yet">
         <Paragraph>
-          This needs the trail map, which is not on this phone. Get it while you
-          have a signal.
+          This needs the trail map, which is not on this device. Get it while
+          you have a signal.
         </Paragraph>
       </Section>
       <Section>

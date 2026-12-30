@@ -4,6 +4,22 @@ People sign in with Apple, Google, Facebook, a code by email, or a passkey they 
 
 The API, the app and the web map are built. A deployed API needs `AUTH_SECRET` and at least one way to sign in: until then, nobody can get past the sign-in screen. See [What is left](#what-is-left).
 
+## Getting in, step by step
+
+| Step | An attendee                                                                                                                       | An administrator                                                                   |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| 1    | **Welcome.** Says the app is only for registered participants and that every account is approved, then offers the ways to sign in | The same screen. Their address has a role, so they are let in at once              |
+| 2    | **Ask for access.** Fills in a [profile](#asking-to-join). Skipped by someone whose address matches a registration                | Gets the map, on a screen that also leads to the requests and offers notifications |
+| 3    | **Waiting for approval.** Shows what they sent, and offers notifications                                                          | Is notified, sees the whole profile, and approves it against a registration        |
+| 4    | **Told by push and email.** Both open the map download                                                                            | -                                                                                  |
+| 5    | **Get the map.** The first download waits for a tap. Until then the app opens on this screen, unless they choose **Not now**      | -                                                                                  |
+
+The email's link is `/get-map` on the API. The app opens it itself on an iPhone built with the Associated Domains entitlement and on Android where `ANDROID_CERT_SHA256` is set, as for [passkeys](#passkeys). Anywhere else it is a page with a button that opens the app. `PUBLIC_URL` in `wrangler.jsonc` is the server's address in that link.
+
+**On the web it is the same, on the account page** (`/account`, on the API and on the map's website). It says who the app is for, asks for the same [profile](#asking-to-join), and shows what was sent and the answer. Nobody needs the app to ask. The map's website sends everyone it does not let in there, and takes them back to the page they opened once they are signed in and let in. Administrators get a link to moderation, with how many are waiting.
+
+`MAP_URL` in `wrangler.jsonc` is the map's website, for that link and the one in the email about a request to join. `MAP_MEMBERS` must match `MEMBERS` [on the website](web.md#let-members-in): when it is `on`, the approval email links to the map too.
+
 ## What a registration is
 
 From the [2026 form](https://winterromp.me/registration/), read in December 2026:
@@ -18,7 +34,7 @@ So an email address does not identify one person or one vehicle. Someone may reg
 
 ## Vehicles
 
-After signing in for the first time, the app asks what someone drives, with the registration form's year, model and color. The model is picked from the Land Rover lines sold in the US. A hybrid or custom build is described instead, and so is another make, which the screen says a member has to sponsor on their registration form. **The app does not check sponsorship**: who is let in is still decided as under [Who is let in](#who-is-let-in). Where their registration already names a vehicle, the screen starts filled in from it. It can be skipped, as passengers have none, and changed later under Account. The plate is not asked for.
+The request to join asks what someone drives. Someone let in without one is asked after they have the map, with the registration form's year, model and color. The model is picked from the Land Rover lines sold in the US. A hybrid or custom build is described instead, and so is another make, which the screen says a member has to sponsor on their registration form. **The app does not check sponsorship**: who is let in is still decided as under [Who is let in](#who-is-let-in). Where their registration already names a vehicle, the screen starts filled in from it. It can be skipped, as passengers have none, and changed later under Account. The plate is not asked for.
 
 It is kept with the account, so another device does not ask again. The app sends it to their group as one line, such as "1995 Discovery, green", which shows in the member list and on the group's map. A group someone asks to join nearby sees it too, before letting them in, and administrators see it under **People**. Nobody else does.
 
@@ -198,11 +214,23 @@ It signs in with an emailed code, shows what would change, asks, and then import
 
 ### When nothing matches
 
-Expected causes are another address, a typo, a passenger, or a sponsored driver. They wait for approval, and can send a name and a short message, which notifies the administrators. Everyone waiting is listed, whether or not they sent one, and an administrator can then:
+Expected causes are another address, a typo, a passenger, or a sponsored driver. They [ask to join](#asking-to-join), which notifies the administrators. An administrator can then:
 
 - approve and link them to a registration,
 - approve without one, for someone the organizer vouches for, or
 - decline. Another request in the same year is refused, but an administrator can still approve them.
+
+### Asking to join
+
+A request holds a whole profile, so that an administrator can tell who it is from:
+
+- their name,
+- whether they registered, ride with someone who did, or are sponsored by a member,
+- the name on that registration, or of that person,
+- their vehicle, unless they are a passenger, and
+- a few words about themselves.
+
+**The server refuses a request with any of it missing**, and administrators are not asked to answer anyone until it is sent. Someone who has only signed in is under **People** in the app, and under a closed heading on the website, where they can still be approved. Someone who has not registered is told to do that first.
 
 **Push is the first way to notify, and email is the backup.** Push reaches an administrator who signed in on a phone with notifications on. Only those who left **Requests to join** on count. If none of them has such a phone, each of them gets an email. Neither says who asked. Requests wait in the list either way. Tapping the notification opens the list.
 
@@ -212,11 +240,14 @@ Administrators also see how many are waiting, whether or not they were notified:
 
 Everything is on until someone turns it off, under **Notifications** on the Account screen.
 
-| Notice           | Who can get it                        | How                                               |
-| ---------------- | ------------------------------------- | ------------------------------------------------- |
-| News             | Everyone with notifications turned on | Push                                              |
-| Requests to join | Those with the `people` permission    | Push, or email if none of them has a phone set up |
-| New sign-ups     | Those with the `people` permission    | Email, for each new account. It does not say who  |
+| Notice           | Who can get it                          | How                                               |
+| ---------------- | --------------------------------------- | ------------------------------------------------- |
+| News             | Everyone with notifications turned on   | Push                                              |
+| Requests to join | Those with the `people` permission      | Push, or email if none of them has a phone set up |
+| New sign-ups     | Those with the `people` permission      | Email, for each new account. It does not say who  |
+| Approval         | The person let in. Cannot be turned off | Push and email                                    |
+
+**Approval is told to anyone a change lets in**: an administrator's answer, an import or link that gives them a registration, or a role. One import emails at most 20 people, to leave emails for sign-in codes. The rest get only the push. Declining tells nobody.
 
 **News off stays off on a phone** after signing out or a session expiring, until whoever signs in on it next, whose own choice then applies.
 
@@ -264,7 +295,7 @@ Approval lasts for one year's event. **Import registrations well before the even
 
 ## No signal
 
-- The app remembers the last answer about access. No answer means "keep what you have", never "locked".
+- The app remembers the last answer about access. No answer means "keep what you have": a phone with the map stays open. One without it has nothing to keep, and starts at the welcome screen.
 - If a session ends, the app keeps the map and asks the person to sign in again. Only signing out, or the server saying that someone has not been let in, hides it.
 - The app never hides anything from someone who is in a group or recording a track.
 - Reports made without a sign-in are saved, and sent after one.
@@ -277,7 +308,7 @@ Approval lasts for one year's event. **Import registrations well before the even
 | A role holder's email address                                       | Administrators                                                  | When the role is removed, or when they delete their account. Never for lack of use     |
 | Registration: email, name, vehicle, party size                      | People linked to it, administrators                             | July 1 after the event                                                                 |
 | Vehicle: year, model and color                                      | The person, their group or one they ask to join, administrators | With the account                                                                       |
-| Request to join: name and message                                   | The person, administrators                                      | July 1 after the event, or with the account                                            |
+| Request to join: name, how they are coming and with whom, message   | The person, administrators                                      | July 1 after the event, or with the account                                            |
 | Passkey's id and public key, when it was added, and what kind it is | The person sees when                                            | When they remove it, or with the account                                               |
 | Session and device                                                  | Nobody                                                          | At sign-out (the device stays, for announcements), after 180 days, or with the account |
 | Sign-in code                                                        | Nobody                                                          | Within a day or so of asking                                                           |
@@ -314,7 +345,7 @@ All under `/v1`. "Session" and "Administrator" mean `Authorization: Bearer <sess
 | `DELETE /account/session`                              | Session       | Signs out                                                                 |
 | `PUT /account/vehicle`                                 | Session       | Saves what they drive                                                     |
 | `PUT /account/device`                                  | Session       | Says this phone is theirs                                                 |
-| `PUT /account/access-request`                          | Session       | Asks to join, or edits a pending request                                  |
+| `PUT /account/access-request`                          | Session       | Asks to join with a profile, or edits a pending request                   |
 | `GET /admin/access-requests`                           | Administrator | Who is waiting, and who was answered this year                            |
 | `POST /admin/access-requests/:userId/approve`          | Administrator | Approves, and links a registration if one is given                        |
 | `POST /admin/access-requests/:userId/decline`          | Administrator | Declines                                                                  |

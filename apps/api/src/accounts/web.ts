@@ -1,15 +1,32 @@
-import { EmailAddress, PROVIDER_NAMES, Provider } from '@romp/shared';
+import {
+  type Account,
+  describeVehicle,
+  EmailAddress,
+  isWaiting,
+  PROVIDER_NAMES,
+  Provider,
+  REGISTERED_AS_LABELS,
+} from '@romp/shared';
 import { type Context, Hono } from 'hono';
 import { csrf } from 'hono/csrf';
 import { HTTPException } from 'hono/http-exception';
 import { secureHeaders } from 'hono/secure-headers';
 import { escape, list, page } from '../../../../packages/shared/src/page.ts';
-import { accountOf } from './access';
+import { accessRequests, accountOf } from './access';
+import { submitRequest } from './ask';
 import { CODE_MINUTES, createAuth, PROBLEM_PATH } from './auth';
 import { CONNECT_PATH, openProvider, startedInApp } from './browser';
 import { sendSignInCode } from './codes';
 import { type AccountsApp, authLimit, signInLimit } from './http';
 import { passkeysOf } from './passkeys';
+import {
+  type ProfileFields,
+  profileFields,
+  profileInputs,
+  readProfile,
+  savedFields,
+} from './profile-form';
+import { rememberReturn, safeReturn, takeReturn } from './return-to';
 import { connectionsOf, deleteUser, PROVEN_EMAIL, sessionOf } from './sessions';
 import { signInOptions } from './sign-in';
 
@@ -63,9 +80,11 @@ const signInPage = (env: Env, problem?: string) => {
     : '';
 
   return page(
-    TITLE,
-    `${alert(problem)}<p>Sign in to see or delete your No Whining account. The same account works in the app.</p>
-${byProvider}${byEmail || (byProvider ? '' : '<p>Signing in is not set up yet.</p>')}`,
+    'Sign in or create an account',
+    `${alert(problem)}<p>No Whining has the trail map for the Winter Romp. It is only for registered participants, so the organizers approve every account.</p>
+<ol><li>Make an account, or sign in to the one you have</li><li>Say who you are, so the organizers recognize you</li><li>Get approved: they check you against the registrations</li><li>Download the trail map in the app</li></ol>
+${byProvider}${byEmail || (byProvider ? '' : '<p>Signing in is not set up yet.</p>')}
+<p>The same account works in the app and on the web. Sign in to see or delete it.</p>`,
   );
 };
 
@@ -82,31 +101,80 @@ ${button(
 <p><a href="${HOME}">Use a different address</a></p>`,
   );
 
-const accountPage = async (c: Page, problem?: string) => {
+/** What the organizers said, or the form that asks them. */
+const approvalSection = (
+  account: Account,
+  { fields, problem }: { fields?: ProfileFields; problem?: string },
+) => {
+  const { request, email, vehicle } = account;
+  const form = (label: string) =>
+    button('request', label, '', profileInputs(fields ?? savedFields(account)));
+  if (request?.status === 'declined')
+    return `<h2>Not approved</h2>
+<p>The organizers declined your request. Contact them if you think this is a mistake.</p>`;
+  if (!request)
+    return `<h2>Ask for access</h2>
+<p>You have an account. Now tell the organizers who you are. They check everyone against the event’s registrations before letting them in. If you have not registered for the Winter Romp, do that first.</p>
+${alert(problem)}${form('Send for approval')}
+<p class="hint">The organizers see this and your email address. Once you are in, your group sees your vehicle.</p>`;
+  const { name, attending, registeredAs, message } = request;
+
+  return `<h2>Waiting for approval</h2>
+<p>The organizers have your request. They check it against the event’s registrations, and let in the people who are coming. ${email ? `We email ${escape(email)} as soon as you are approved.` : 'Your account has no email address, so look here again later.'}</p>
+<h2>What you sent</h2>
+${list(
+  [
+    name,
+    attending ? `${REGISTERED_AS_LABELS[attending]} ${registeredAs ?? ''}` : '',
+    vehicle ? describeVehicle(vehicle) : '',
+    message,
+  ]
+    .filter(Boolean)
+    .map(escape),
+)}
+<details${problem ? ' open' : ''}><summary>Change it</summary>${alert(problem)}${form('Send the changes')}</details>`;
+};
+
+/** Where to go once let in. The map's website is only linked for people it lets in. */
+const approvedSection = async (c: Page, { permissions = [] }: Account) => {
+  const onMap = Boolean(c.req.header(MAP_HEADER));
+  const map = onMap ? '' : c.env.MAP_URL;
+  const moderates = permissions.length > 0;
+  const waiting = permissions.includes('people')
+    ? (await accessRequests(c.env)).filter(isWaiting).length
+    : 0;
+
+  return `<h2>You’re in</h2>
+<p>In the app, download the trail map while you have a signal. There may be none on the trails.</p>
+${onMap || moderates || c.env.MAP_MEMBERS === 'on' ? `<p><a class="button" href="${map}/">Open the map</a></p>` : ''}
+${moderates ? `<p><a class="button" href="${map}/admin${waiting > 0 ? '/people' : ''}">${waiting > 0 ? `Moderation: ${String(waiting)} waiting` : 'Moderation'}</a></p>` : ''}`;
+};
+
+const accountPage = async (
+  c: Page,
+  { problem, ...draft }: { problem?: string; fields?: ProfileFields } = {},
+) => {
   const found = await visitor(c);
-  if (!found) return signInPage(c.env, problem);
+  if (!found) return c.html(signInPage(c.env, problem));
   withCookies(c, { headers: found.renewed });
-  const { email, connections, access, request } = await accountOf(
-    c.env.DB,
-    found.user,
-  );
-  const waiting =
-    request?.status === 'declined'
-      ? '<p>The organizers declined your request. Contact them if you think this is a mistake.</p>'
-      : '<p>Your account is waiting for the organizers’ approval.</p>';
+  const account = await accountOf(c.env.DB, found.user);
+  const { email, connections, access } = account;
+  const returnTo = access.allowed ? takeReturn(c, originOf(c)) : null;
+  if (returnTo && !problem) return c.redirect(returnTo, 303);
   const passkeys = await passkeysOf(c.env.DB, found.user.id);
 
-  return page(
-    TITLE,
-    `${alert(problem)}${list([
-      email ? `Email: ${escape(email)}` : 'No email address',
-      ...connections.map(
-        ({ provider }) => `Connected to ${PROVIDER_NAMES[provider]}`,
-      ),
-      ...(passkeys.length > 0 ? [`Passkeys: ${String(passkeys.length)}`] : []),
-    ])}
-${access.allowed ? '' : waiting}
-${access.allowed && c.req.header(MAP_HEADER) ? '<p><a href="/">Open the map</a></p>' : ''}
+  return c.html(
+    page(
+      TITLE,
+      `${access.allowed ? await approvedSection(c, account) : approvalSection(account, { ...draft, ...(problem ? { problem } : {}) })}
+<h2>Signed in</h2>
+${list([
+  email ? `Email: ${escape(email)}` : 'No email address',
+  ...connections.map(
+    ({ provider }) => `Connected to ${PROVIDER_NAMES[provider]}`,
+  ),
+  ...(passkeys.length > 0 ? [`Passkeys: ${String(passkeys.length)}`] : []),
+])}
 <p>To change your address or what you are connected to, use the app: Account, on the News tab.</p>
 ${button('sign-out', 'Sign out', 'quiet')}
 <h2>Delete your account</h2>
@@ -118,6 +186,8 @@ ${button(
   'danger',
   '<label class="check"><input type="checkbox" required> I want to delete my account for good</label>',
 )}`,
+    ),
+    problem ? 400 : 200,
   );
 };
 
@@ -177,7 +247,34 @@ accountPages.onError((error, c) => {
   return c.html(signInPage(c.env, error.message), error.status);
 });
 
-accountPages.get('/', async (c) => c.html(await accountPage(c)));
+accountPages.get('/', (c) => {
+  const to = c.req.query('to') ?? '';
+  // Only the map's website has pages to go back to.
+  if (!c.req.header(MAP_HEADER) || !safeReturn(to, originOf(c)))
+    return accountPage(c);
+  rememberReturn(c, to);
+
+  return c.redirect(HOME, 303);
+});
+
+accountPages.post('/request', authLimit, async (c) => {
+  const found = await visitor(c);
+  if (!found) return c.redirect(HOME, 303);
+  const fields = profileFields(await c.req.parseBody());
+  const read = readProfile(fields);
+  if ('problem' in read)
+    return accountPage(c, { problem: read.problem, fields });
+
+  try {
+    await submitRequest(c, found.user.id, read.profile);
+  } catch (error) {
+    if (!(error instanceof HTTPException)) throw error;
+
+    return accountPage(c, { problem: error.message, fields });
+  }
+
+  return c.redirect(HOME, 303);
+});
 
 accountPages.get(PROBLEM_PATH.replace(HOME, ''), (c) => {
   const reason =

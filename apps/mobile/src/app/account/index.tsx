@@ -36,8 +36,8 @@ const Request = ({ request }: { request: Account['request'] }) => {
   if (!request)
     return (
       <Section
-        title="Waiting for approval"
-        footer="Say who you are so the organizers recognize you, especially if you registered with another address or came with someone who did."
+        title="Ask for access"
+        footer="Tell the organizers who you are. They let in people they can match to a registration."
       >
         <ActionRow label="Ask to join" opens onPress={askToJoin} />
       </Section>
@@ -48,7 +48,7 @@ const Request = ({ request }: { request: Account['request'] }) => {
       return (
         <Section
           title="Your request"
-          footer="The organizers have it. Check back here for their answer."
+          footer="The organizers have it. You'll hear from us when you're approved."
         >
           <ActionRow
             label="Waiting for an answer"

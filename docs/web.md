@@ -51,9 +51,9 @@ The official map is private, so the site sits behind [Cloudflare Access](https:/
 
 ### Let members in
 
-Off by default. With it on, everyone who has been [let in](accounts.md#who-is-let-in) can also sign in with their [account](accounts.md) instead of Cloudflare Access. Having an account is not enough. **Wait for the organizer's permission**, as for any other way of sharing the map.
+Off by default. With it on, everyone who has been [let in](accounts.md#who-is-let-in) can also sign in with their [account](accounts.md) instead of Cloudflare Access. Having an account is not enough: everyone else is sent to the [account page](accounts.md#getting-in-step-by-step), which asks who they are. **Wait for the organizer's permission**, as for any other way of sharing the map.
 
-1. In `apps/web/wrangler.jsonc`, add the variable `"MEMBERS": "on"`.
+1. In `apps/web/wrangler.jsonc`, add the variable `"MEMBERS": "on"`, and in `apps/api/wrangler.jsonc` set `MAP_MEMBERS` to `on`, so that approval emails link to the map.
 2. Turn off Access for the Worker, or it asks first. The Worker then does all of the checking.
 3. [Register the site's return addresses](accounts.md#setting-up-apple-google-and-facebook) with each provider.
 

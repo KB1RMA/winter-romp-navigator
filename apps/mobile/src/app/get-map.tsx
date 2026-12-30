@@ -1,14 +1,20 @@
+import { router } from 'expo-router';
 import { EventGate } from '@/components/EventGate';
-import { Form } from '@/components/form';
-import { MapDownload } from '@/components/MapDownload';
+import { GetMap } from '@/components/GetMap';
+import { useMapLater } from '@/hooks/useMapData';
 
-/** Signs in and waits for approval if need be, then downloads the trail map. */
+/** Where the approval notice and email lead. Signs in and waits for approval if need be. */
 export default function GetMapScreen() {
+  const { putOff } = useMapLater();
+
   return (
     <EventGate>
-      <Form>
-        <MapDownload />
-      </Form>
+      <GetMap
+        onLater={() => {
+          putOff();
+          router.dismissTo('/');
+        }}
+      />
     </EventGate>
   );
 }

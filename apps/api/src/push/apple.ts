@@ -1,6 +1,6 @@
 import {
   collapseId,
-  EXPIRES_AFTER_SECONDS,
+  expiresAfterSeconds,
   type Outcome,
   payload,
   type PrepareSend,
@@ -47,7 +47,7 @@ export const prepareApple: PrepareSend = async (env, announcement) => {
       'apns-priority': '10',
       'apns-collapse-id': collapseId(announcement),
       'apns-expiration': String(
-        Math.floor(createdAt / 1000) + EXPIRES_AFTER_SECONDS,
+        Math.floor(createdAt / 1000) + expiresAfterSeconds(announcement),
       ),
     },
     body: JSON.stringify({

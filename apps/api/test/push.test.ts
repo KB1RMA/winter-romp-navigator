@@ -257,6 +257,26 @@ describe('push', () => {
     expect(toApple!.body + toGoogle!.body).not.toContain('announcementId');
   });
 
+  it('keeps trying to say someone was let in for longer than news lasts', async () => {
+    const sent = mockServices();
+    const createdAt = Date.now();
+    await run({
+      announcement: announcement(createdAt),
+      devices: [iphone('a')],
+    });
+    await run({
+      announcement: { ...announcement(createdAt), topic: 'approved' },
+      devices: [iphone('a')],
+    });
+    const hours = sent.map(({ headers }) =>
+      Math.round(
+        (Number(headers.get('apns-expiration')) - createdAt / 1000) / 3600,
+      ),
+    );
+    expect(hours).toEqual([4, 14 * 24]);
+    expect(JSON.parse(sent[1]!.body)).toMatchObject({ topic: 'approved' });
+  });
+
   it('forgets devices that removed the app, but not ones it failed to reach', async () => {
     const [gone, wrongKey, removed, kept] = [
       iphone('a'),

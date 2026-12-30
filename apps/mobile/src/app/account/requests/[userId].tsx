@@ -15,6 +15,7 @@ import { showError } from '@/components/ui';
 import { SignInSection } from '@/components/SignInSection';
 import { useAccount } from '@/hooks/useAccount';
 import { useAccessRequests, useRegistrations } from '@/hooks/useAccessRequests';
+import { attendance } from '@/model/people';
 import { findRegistrations } from '@/model/registrationSearch';
 
 /** More than this and it is quicker to type another letter than to scroll. */
@@ -40,10 +41,10 @@ const confirm = (
   ]);
 };
 
-const PickRegistration = ({ userId, name }: PendingUser) => {
+const PickRegistration = ({ userId, name, registeredAs }: PendingUser) => {
   const { data, problem } = useRegistrations();
   const [typed, setTyped] = useState('');
-  const found = findRegistrations(data ?? [], typed, name);
+  const found = findRegistrations(data ?? [], typed, registeredAs || name);
 
   return (
     <Section
@@ -108,7 +109,8 @@ export default function RequestScreen() {
         </Section>
       </Form>
     );
-  const { email, message, status } = request;
+  const { email, message, status, vehicle } = request;
+  const coming = attendance(request);
   // Someone who has signed in and not sent a name goes by their address.
   const name = request.name || (email ?? 'No email address');
 
@@ -119,12 +121,20 @@ export default function RequestScreen() {
           title={name}
           {...(request.name ? { detail: email ?? 'No email address' } : {})}
         />
+        {coming ? <InfoRow title={coming} /> : null}
+        {vehicle ? <InfoRow title={vehicle} detail="Vehicle" /> : null}
         {message ? <Paragraph>{message}</Paragraph> : null}
+        {request.name || status !== 'pending' ? null : (
+          <Paragraph muted>
+            They have an account, but haven't filled in their profile or asked
+            to join yet.
+          </Paragraph>
+        )}
       </Section>
       <PickRegistration {...request} name={name} />
       <Section
         title="Or"
-        footer="Approve without a registration only if the organizers know them."
+        footer="Approve without a registration only if the organizers know them. Whoever you approve gets an email and a notification to download the map."
       >
         {status === 'approved' ? null : (
           <ActionRow

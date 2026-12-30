@@ -1,6 +1,6 @@
 # The map download
 
-The official trail map is not built into the iPhone or Android app. The app downloads it from our server after someone signs in and is let in, keeps it on the phone, and checks for a newer one when it is opened. A new map therefore needs no app release.
+The official trail map is not built into the iPhone or Android app. Once someone is let in, the app asks them to download it from our server. It keeps it on the phone, and checks for a newer one when it is opened. A new map therefore needs no app release.
 
 ## What is in it, and what is not
 

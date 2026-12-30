@@ -1,5 +1,6 @@
 import {
   type Account,
+  type AskForAccess,
   describeVehicle,
   type NotificationChanges,
   type Provider,
@@ -94,6 +95,9 @@ const enter = async (token: string) => {
   refreshPushToken().catch(console.warn);
   await refresh();
 };
+
+/** As long as a name can be in a group. */
+const GROUP_NAME_MAX = 40;
 
 /** What it says once a group or request is gone. */
 const GONE = [401, 403, 404, 409];
@@ -191,11 +195,18 @@ export const accountActions = {
     );
     await setAccountState({ account });
   },
-  askForAccess: async (name: string, message: string) => {
+  askForAccess: async (request: AskForAccess) => {
     const account = await signedIn((token) =>
-      accountApi.askForAccess(token, { name, message }),
+      accountApi.askForAccess(token, request),
     );
     await setAccountState({ account });
+    await adoptVehicle(account);
+    // Their group will want a name too, and this is one less thing to type.
+    const { profile } = getState();
+    if (!profile.name.trim())
+      await setState({
+        profile: { ...profile, name: request.name.slice(0, GROUP_NAME_MAX) },
+      });
   },
   signOut: async () => {
     const { token } = getAccountState();

@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Access, Account } from '@romp/shared';
 import {
+  asksPermissions,
   isHidden,
   isLocked,
+  offersMap,
   signedOut,
   withAnonymousAccess,
 } from './access.ts';
@@ -19,10 +21,39 @@ const account = (access: Access): Account => ({
   request: null,
   access,
 });
-const alone = { inGroup: false, recording: false };
+const alone = { inGroup: false, recording: false, hasMap: false };
 
-test('stays open until the server clearly says no', () => {
-  assert.equal(isLocked({ account: null, access: null }, alone), false);
+test('starts with an account, unless this phone already has a map', () => {
+  const unknown = { account: null, access: null };
+  assert.equal(isLocked(unknown, alone), true);
+  assert.equal(isLocked(unknown, { ...alone, hasMap: true }), false);
+});
+
+test('offers the first map to someone let in, over the tabs only', () => {
+  const ready = { ...alone, allowed: true, putOff: false };
+  assert.equal(offersMap('(tabs)', ready), true);
+  assert.equal(offersMap('account', ready), false);
+  assert.deepEqual(
+    [
+      { allowed: false },
+      { putOff: true },
+      { hasMap: true },
+      { inGroup: true },
+      { recording: true },
+    ].map((change) => offersMap('(tabs)', { ...ready, ...change })),
+    [false, false, false, false, false],
+  );
+});
+
+test('explains permissions only after the account and the map', () => {
+  assert.equal(asksPermissions('(tabs)', false), true);
+  assert.equal(asksPermissions('drive', false), true);
+  assert.equal(asksPermissions('account', false), false);
+  assert.equal(asksPermissions('get-map', false), false);
+  assert.equal(asksPermissions('(tabs)', true), false);
+});
+
+test('follows what the server says', () => {
   assert.equal(isLocked({ account: null, access: allowed }, alone), false);
   assert.equal(isLocked({ account: null, access: refused }, alone), true);
   assert.equal(
@@ -33,8 +64,8 @@ test('stays open until the server clearly says no', () => {
 
 test('never locks someone in a group or recording', () => {
   const saved = { account: null, access: refused };
-  assert.equal(isLocked(saved, { inGroup: true, recording: false }), false);
-  assert.equal(isLocked(saved, { inGroup: false, recording: true }), false);
+  assert.equal(isLocked(saved, { ...alone, inGroup: true }), false);
+  assert.equal(isLocked(saved, { ...alone, recording: true }), false);
 });
 
 test('keeps access after a session ends', () => {

@@ -1,11 +1,13 @@
-import type {
-  ImportSummary,
-  PendingUser,
-  RegistrationDetails,
-  RegistrationEntry,
+import {
+  type ImportSummary,
+  isWaiting,
+  type PendingUser,
+  type RegistrationDetails,
+  type RegistrationEntry,
 } from '@romp/shared';
 import { useState } from 'react';
 import { readRegistrations } from '../../../../api/scripts/registrations-csv';
+import { attendance } from '@/model/people';
 import { call } from '../../api';
 import { useAccount } from '../../useAccount';
 import { useAction, useResource } from '../../useResource';
@@ -31,6 +33,11 @@ const Request = ({
       <p className="muted">
         {[request.email ?? 'No email address', request.status].join(' · ')}
       </p>
+      {[attendance(request), request.vehicle]
+        .filter((line) => line)
+        .map((line) => (
+          <p key={line}>{line}</p>
+        ))}
       {request.message ? <p>{request.message}</p> : null}
       {request.status === 'approved' ? null : (
         <label>
@@ -243,7 +250,11 @@ export const Attendees = () => {
     ) : (
       <Waiting />
     );
-  const pending = waiting.requests.filter(({ status }) => status === 'pending');
+  const pending = waiting.requests.filter(isWaiting);
+  // Kept apart: there is nothing to go by until they send their profile.
+  const unfinished = waiting.requests.filter(
+    (request) => request.status === 'pending' && !isWaiting(request),
+  );
   const answered = waiting.requests.filter(
     ({ status }) => status !== 'pending',
   );
@@ -266,6 +277,12 @@ export const Attendees = () => {
       <AllowNotices />
       {pending.length === 0 ? <p>Nobody is waiting.</p> : null}
       <ul className="cards">{pending.map(card)}</ul>
+      {unfinished.length > 0 ? (
+        <details>
+          <summary>{`Have an account, but have not asked to join (${String(unfinished.length)})`}</summary>
+          <ul className="cards">{unfinished.map(card)}</ul>
+        </details>
+      ) : null}
       {answered.length > 0 ? (
         <>
           <h2>Answered</h2>

@@ -1,7 +1,7 @@
 import { createRemoteJWKSet } from 'jose';
 import { signedIn } from './access.ts';
 import { forwardCall, isCall } from './calls.ts';
-import { isForApi, toApi, visitorOf } from './members.ts';
+import { isForApi, toApi, type Visitor, visitorOf } from './members.ts';
 
 type Env = {
   ASSETS: Fetcher;
@@ -78,20 +78,28 @@ const allowedByAccess = async (request: Request, env: Env) => {
     : false;
 };
 
+/** Says where a signed-out visitor was going, so that signing in can take them there. */
+const accountAddress = ({ url }: Request, visitor: Visitor) => {
+  const { pathname, search } = new URL(url);
+  const address = new URL('/account', url);
+  if (visitor === 'signed-out')
+    address.searchParams.set('to', `${pathname}${search}`);
+
+  return address.href;
+};
+
 const forMembers = async (request: Request, env: Env, api: Fetcher) => {
   if (isForApi(request)) return api.fetch(toApi(request));
   const visitor = await visitorOf(request, api);
   if (visitor === 'member') return open(request, env);
   if (visitor === 'unknown')
     return refuse(503, 'Could not check your account. Try again in a minute.');
-  if (visitor === 'stranger')
-    return refuse(
-      403,
-      'This map is for people the organizers have let in. Your account is waiting for approval: see /account.',
-    );
+  // The account page signs people in, and asks for or explains the approval they still need.
+  if (request.headers.get('Sec-Fetch-Mode') === 'navigate')
+    return Response.redirect(accountAddress(request, visitor), 303);
 
-  return request.headers.get('Sec-Fetch-Mode') === 'navigate'
-    ? Response.redirect(new URL('/account', request.url).href, 303)
+  return visitor === 'stranger'
+    ? refuse(403, 'Your account is waiting for approval.')
     : refuse(403, 'Sign in to see this map.');
 };
 

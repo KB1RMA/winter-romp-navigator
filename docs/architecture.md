@@ -90,7 +90,7 @@ Apple needs HTTP/2. Deployed Workers reached it in tests in December 2026, but C
 
 One background task feeds both sharing and recording, so either works while onX or Gaia is on screen. The driver starts it, so "While Using" permission is enough.
 
-The first launch explains location, notifications and the camera, one screen each, before the system asks (`PermissionSetup`). It skips what the system has already been asked, and each screen only leads to the prompt, as Apple requires.
+Once someone is [let in](accounts.md#who-is-let-in) and has been offered the map, the app explains location, notifications and the camera, one screen each, before the system asks (`PermissionSetup`). It skips what the system has already been asked, and each screen only leads to the prompt, as Apple requires.
 
 A position has a `source` (`app`, `aprs` or `mesh`). Only `app` is used today. An APRS or Meshtastic gateway can later report positions through the same model.
 

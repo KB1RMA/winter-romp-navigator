@@ -1,6 +1,7 @@
 import type {
   Access,
   Account,
+  AskForAccess,
   NotificationChanges,
   PendingUser,
   PushDevice,
@@ -45,7 +46,7 @@ export const accountApi = {
     request<Account>('PUT', '/account/vehicle', { token, body: vehicle }),
   saveNotifications: (token: string, body: NotificationChanges) =>
     request<Account>('PUT', '/account/notifications', { token, body }),
-  askForAccess: (token: string, body: { name: string; message: string }) =>
+  askForAccess: (token: string, body: AskForAccess) =>
     request<Account>('PUT', '/account/access-request', { token, body }),
 
   users: (token: string) =>

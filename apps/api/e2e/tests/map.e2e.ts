@@ -15,9 +15,37 @@ test('sends a stranger to sign in, and shows them no map', async ({
 test('an account is not enough to see the map', async ({ page }) => {
   await signInWith(page, MAP, 'Google', 'Pat');
   await expect(page.getByText('Email: pat@gmail.com')).toBeVisible();
-  await expect(page.getByText(/waiting for the organizers/)).toBeVisible();
-  const response = await page.goto(MAP);
-  expect(response?.status()).toBe(403);
+  await page.goto(MAP);
+  await expect(page).toHaveURL(`${MAP}/account`);
+  await expect(
+    page.getByRole('heading', { name: 'Ask for access' }),
+  ).toBeVisible();
+});
+
+test('a newcomer asks for access without the app', async ({ page }) => {
+  await signInWith(page, MAP, 'Facebook', 'Alex, without an address');
+  await page.getByLabel('Your name').fill('Alex Reed');
+  await page.getByLabel('Name on the registration').fill('Robin Reed');
+  await page.getByLabel('How would the organizers').fill('From Bangor');
+  await page.getByLabel('At the Romp').selectOption('registered');
+  await expect(page.getByLabel('Color')).toBeVisible();
+  await page.getByLabel('At the Romp').selectOption('passenger');
+  await expect(page.getByLabel('Color')).toBeHidden();
+  await press(page, 'Send for approval');
+  await expect(
+    page.getByRole('heading', { name: 'Waiting for approval' }),
+  ).toBeVisible();
+  await expect(page.getByText('Riding with Robin Reed')).toBeVisible();
+});
+
+test('takes an administrator on to the page they opened', async ({ page }) => {
+  await page.goto(`${MAP}/admin/people`);
+  await page.getByRole('link', { name: 'Continue with Google' }).click();
+  await press(page, 'Admin');
+  await expect(page).toHaveURL(`${MAP}/admin/people`);
+
+  await page.goto(`${MAP}/account`);
+  await expect(page.getByRole('link', { name: /^Moderation/ })).toBeVisible();
 });
 
 test('shows the map to someone it is for', async ({ page }) => {

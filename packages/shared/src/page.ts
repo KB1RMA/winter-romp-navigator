@@ -29,7 +29,13 @@ const STYLES = `
   form { margin: 0.75rem 0; }
   label { display: block; margin-bottom: 0.25rem; }
   a.button { display: flex; align-items: center; justify-content: center; text-decoration: none; }
-  input, button, a.button { box-sizing: border-box; width: 100%; max-width: 22rem; min-height: ${TOUCH_TARGET}px; padding: 0 1rem; font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: ${RADIUS.control}px; }
+  input, select, textarea, button, a.button { box-sizing: border-box; width: 100%; max-width: 22rem; min-height: ${TOUCH_TARGET}px; padding: 0 1rem; font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: ${RADIUS.control}px; }
+  input + label, select + label { margin-top: 0.75rem; }
+  textarea { padding-block: 0.75rem; }
+  fieldset { margin: 1rem 0; padding: 0; border: 0; }
+  legend { padding: 0; font-weight: 700; }
+  summary { min-height: ${TOUCH_TARGET}px; align-content: center; cursor: pointer; color: var(--accent); }
+  .hint { margin: 0.25rem 0 0.75rem; font-size: 0.9rem; }
   input[type=checkbox] { width: 24px; min-height: 24px; vertical-align: middle; accent-color: var(--forest); }
   label.check { padding: 0.75rem 0; }
   button, a.button { margin-top: 0.5rem; background: var(--forest); border-color: var(--forest); color: var(--onFill); border-radius: ${RADIUS.button}px; font-weight: 700; cursor: pointer; }

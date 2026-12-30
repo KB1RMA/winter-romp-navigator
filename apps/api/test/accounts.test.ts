@@ -111,6 +111,15 @@ const signInAdministrator = async (email = 'admin@example.com') => {
 const accountOf = async (token: string) =>
   (await call('GET', '/account', { token })).json<Account>();
 
+const profile = (changes = {}) => ({
+  name: 'Alex',
+  attending: 'passenger',
+  registeredAs: 'Pat Lee',
+  vehicle: null,
+  message: 'Riding with Pat',
+  ...changes,
+});
+
 const entry = (entryId: string, email: string, changes = {}) => ({
   entryId,
   email,
@@ -559,7 +568,7 @@ describe('registrations', () => {
     );
     await call('PUT', '/account/access-request', {
       token,
-      body: { name: 'Friend' },
+      body: profile({ name: 'Friend' }),
     });
     const [{ userId } = { userId: '' }] = await requests(admin);
     expect(
@@ -623,7 +632,7 @@ describe('asking to join', () => {
   const askToJoin = (token: string, name = 'Alex') =>
     call('PUT', '/account/access-request', {
       token,
-      body: { name, message: 'Riding with Pat' },
+      body: profile({ name }),
     });
 
   it('notifies the phones of administrators only, once per person', async () => {
@@ -713,6 +722,149 @@ describe('asking to join', () => {
       access: { allowed: false },
     });
     expect((await askToJoin(passenger.token)).status).toBe(409);
+  });
+});
+
+describe('asking with a profile', () => {
+  const send = (token: string, body: unknown) =>
+    call('PUT', '/account/access-request', { token, body });
+  const vehicle = {
+    kind: 'land-rover',
+    year: 1995,
+    model: 'Discovery',
+    color: 'green',
+  };
+
+  it('refuses one with anything missing, and tells nobody', async () => {
+    await signInAdministrator();
+    const { token } = await signIn('alex@example.com');
+    sendEmail.mockClear();
+    const answers = await Promise.all(
+      [
+        { name: 'Alex' },
+        profile({ name: ' ' }),
+        profile({ message: '' }),
+        profile({ registeredAs: '' }),
+        profile({ attending: 'lost' }),
+        // Only a passenger has no vehicle.
+        profile({ attending: 'registered' }),
+      ].map((body) => send(token, body)),
+    );
+    expect(answers.map(({ status }) => status)).toEqual(Array(6).fill(400));
+    expect(await count('join_requests')).toBe(0);
+    expect(sendEmail).not.toHaveBeenCalled();
+  });
+
+  it('shows administrators all of it, and keeps the vehicle', async () => {
+    const admin = await signInAdministrator();
+    const { token } = await signIn('alex@example.com');
+    const asked = profile({ attending: 'registered', vehicle });
+    expect((await send(token, asked)).status).toBe(200);
+    expect(await requests(admin)).toMatchObject([
+      {
+        name: 'Alex',
+        attending: 'registered',
+        registeredAs: 'Pat Lee',
+        message: 'Riding with Pat',
+        vehicle: '1995 Discovery, green',
+        status: 'pending',
+      },
+    ]);
+    expect(await accountOf(token)).toMatchObject({
+      vehicle,
+      request: { attending: 'registered', registeredAs: 'Pat Lee' },
+    });
+  });
+});
+
+describe('telling people they are let in', () => {
+  const approvals = () =>
+    sendEmail.mock.calls
+      .map(([email]) => email)
+      .filter(({ subject }) => subject.startsWith("You're in"));
+  const pushes = () =>
+    queue.mock.calls
+      .map(([job]) => job)
+      .filter(({ announcement }) => announcement.topic === 'approved');
+
+  const waitingWithPhone = async (email: string, digit: string) => {
+    const { token } = await signIn(email);
+    await call('PUT', '/account/device', {
+      token,
+      body: { platform: 'ios', token: digit.repeat(64), sandbox: false },
+    });
+
+    return token;
+  };
+
+  const idOf = async (admin: string, email: string) =>
+    (await requests(admin)).find((person) => person.email === email)!.userId;
+
+  it('emails and notifies the person approved, once, with the way to the map', async () => {
+    const admin = await signInAdministrator();
+    await waitingWithPhone('alex@example.com', 'a');
+    await waitingWithPhone('other@example.com', 'b');
+    const userId = await idOf(admin, 'alex@example.com');
+    const answer = (decision: string) =>
+      call('POST', `/admin/access-requests/${userId}/${decision}`, {
+        token: admin,
+        body: {},
+      });
+
+    await answer('decline');
+    expect([approvals(), pushes()]).toEqual([[], []]);
+    await answer('approve');
+    await answer('approve');
+    expect(approvals()).toMatchObject([{ to: 'alex@example.com' }]);
+    expect(approvals()[0]!.text).toContain(`${env.PUBLIC_URL}/get-map`);
+    // Only where people may sign in to the map's website with their account.
+    expect(approvals()[0]!.text.includes(env.MAP_URL)).toBe(
+      env.MAP_MEMBERS === 'on',
+    );
+    expect(pushes()).toHaveLength(1);
+    expect(pushes()[0]!.devices.map((device) => device.token)).toEqual([
+      'a'.repeat(64),
+    ]);
+  });
+
+  it('still notifies when the email fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const admin = await signInAdministrator();
+    await waitingWithPhone('alex@example.com', 'a');
+    const userId = await idOf(admin, 'alex@example.com');
+    sendEmail.mockRejectedValue(new Error('no'));
+    const answer = await call(
+      'POST',
+      `/admin/access-requests/${userId}/approve`,
+      { token: admin, body: {} },
+    );
+    expect(answer.status).toBe(204);
+    expect(pushes()).toHaveLength(1);
+  });
+
+  it('also when a registration or a role lets them in', async () => {
+    const admin = await signInAdministrator();
+    await signIn('pat@example.com');
+    await signIn('mod@example.com');
+    await importEntries(admin, [entry('1', 'pat@example.com')], {
+      dryRun: true,
+    });
+    expect(approvals()).toEqual([]);
+    await importEntries(admin, [entry('1', 'pat@example.com')]);
+    await call('POST', '/admin/roles/members', {
+      token: admin,
+      body: { email: 'mod@example.com', role: 'moderator' },
+    });
+    expect(approvals().map(({ to }) => to)).toEqual([
+      'pat@example.com',
+      'mod@example.com',
+    ]);
+    // Let in from the start, so there is nothing to tell.
+    await importEntries(admin, [
+      entry('1', 'pat@example.com'),
+      entry('2', 'sam@example.com'),
+    ]);
+    expect(approvals()).toHaveLength(2);
   });
 });
 
@@ -896,7 +1048,7 @@ describe('personal data', () => {
     await importEntries(admin, [entry('1', 'admin@example.com')]);
     await call('PUT', '/account/access-request', {
       token: admin,
-      body: { name: 'Pat' },
+      body: profile({ name: 'Pat' }),
     });
     await call('PUT', '/account/device', {
       token: admin,
@@ -929,7 +1081,7 @@ describe('personal data', () => {
     await askForCode('pat@example.com');
     await call('PUT', '/account/access-request', {
       token: admin,
-      body: { name: 'Pat' },
+      body: profile({ name: 'Pat' }),
     });
     const left = () =>
       Promise.all(
