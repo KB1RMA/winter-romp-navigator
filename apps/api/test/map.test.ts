@@ -1,5 +1,13 @@
 import { env, exports } from 'cloudflare:workers';
-import { MAP_KEY } from '@romp/shared';
+import {
+  MAP_KEY,
+  MAP_LIST_KEY,
+  mapRevisionKey,
+  mapRevisionOf,
+  NO_MAPS,
+  withoutRevision,
+  withRevision,
+} from '@romp/shared';
 import { beforeAll, expect, it } from 'vitest';
 import { sessionFor, signedInDatabase } from './session';
 
@@ -8,9 +16,9 @@ beforeAll(async () => {
   session = await signedInDatabase();
 });
 
-const download = (headers: Record<string, string> = {}) =>
+const download = (headers: Record<string, string> = {}, path = 'map') =>
   exports.default.fetch(
-    new Request('https://api.test/v1/map', {
+    new Request(`https://api.test/v1/${path}`, {
       headers: {
         'X-Session': session,
         ...headers,
@@ -53,4 +61,44 @@ it('refuses someone who has not signed in or been let in', async () => {
     'X-Session': await sessionFor('waiting@example.com'),
   });
   expect(await waiting.json()).toMatchObject({ reason: 'pending' });
+});
+
+it('offers each revision', async () => {
+  const none = await download({}, 'maps');
+  expect(await none.json()).toEqual(NO_MAPS);
+
+  const list = withRevision(NO_MAPS, { id: 5, name: '2025 map' }, true);
+  await env.MAP.put(MAP_LIST_KEY, JSON.stringify(list));
+  await env.MAP.put(mapRevisionKey(5), '{"builtAt":5}');
+  expect(await (await download({}, 'maps')).json()).toEqual(list);
+  expect(await (await download({}, 'maps/5')).text()).toBe('{"builtAt":5}');
+  expect((await download({}, 'maps/6')).status).toBe(404);
+  // Not a way to anything else in the bucket.
+  expect((await download({}, 'maps/list')).status).toBe(404);
+});
+
+it('keeps every revision from anyone who is not let in', async () => {
+  const headers = { 'X-Session': '' };
+  expect((await download(headers, 'maps')).status).toBe(403);
+  expect((await download(headers, 'maps/5')).status).toBe(403);
+});
+
+it('lists revisions newest first, whichever was published last', () => {
+  const newer = { id: 7, name: '2027 map' };
+  const older = { id: 5, name: '2025 map' };
+  const list = withRevision(withRevision(NO_MAPS, newer, true), older, false);
+  expect(list).toEqual({ latest: 7, revisions: [newer, older] });
+  expect(withRevision(list, older, false)).toEqual(list);
+  expect(withoutRevision(list, 5).revisions).toEqual([newer]);
+});
+
+it('names a map after its year unless it has a name', () => {
+  const history = [2025, 2027].map((year) => ({
+    year,
+    trails: { type: 'FeatureCollection' as const, features: [] },
+  }));
+  expect(mapRevisionOf({ builtAt: 5, history }).name).toBe('2027 map');
+  expect(mapRevisionOf({ builtAt: 5, history, name: 'Fixed' }).name).toBe(
+    'Fixed',
+  );
 });

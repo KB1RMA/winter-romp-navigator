@@ -28,6 +28,7 @@ import { LockedScreen } from '@/components/LockedScreen';
 import { useMapMarks } from '@/components/mapMarks';
 import { ReliefDrive } from '@/components/ReliefDrive';
 import { RoundButton } from '@/components/RoundButton';
+import { OldMapBanner } from '@/components/OldMapBanner';
 import { SimulationBanner } from '@/components/SimulationBanner';
 import {
   Button,
@@ -210,6 +211,7 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
           </View>
         ) : null}
         {practice ? null : <SimulationBanner top={top} />}
+        <OldMapBanner top={top + (practice || simulating ? 56 : 0)} />
         <View
           pointerEvents="box-none"
           style={[

@@ -1,17 +1,31 @@
-import { MapPack } from '@romp/shared';
+import { MapPack, type MapRevision, mapRevisionOf } from '@romp/shared';
 import { Directory, File, Paths } from 'expo-file-system';
 import { type MapData, toMapData } from '@/model/mapData';
+import {
+  knownBefore,
+  type MapChoice,
+  mapToShow,
+  mayRemove,
+} from '@/model/mapRevisions';
 import { photoBounds } from '@/model/trailMap';
 
 // In documents, not the cache: the system empties that when space runs short, maybe out on a trail.
 const directory = new Directory(Paths.document, 'map');
-const packFile = new File(directory, 'map-v1.json');
-const metaFile = new File(directory, 'meta.json');
+const indexFile = new File(directory, 'maps.json');
+const fileOf = (id: number) => new File(directory, `map-${String(id)}.json`);
 
-export type MapState = {
-  data: MapData;
-  /** The server's name for this version, to ask for anything newer. */
+/** What is remembered about the maps, beside the maps themselves. */
+type Index = MapChoice & {
+  /** The server's name for the latest map, to ask for anything newer. */
   etag: string | null;
+  /** The newest map they know of, so that a newer one is announced once. */
+  known: number | null;
+};
+
+export type MapState = Index & {
+  data: MapData;
+  /** Those that can be downloaded, as last heard since the app opened. */
+  offered: MapRevision[];
   syncing: boolean;
   /** Why the last try at getting a map failed. */
   problem: string | null;
@@ -19,40 +33,107 @@ export type MapState = {
   later: boolean;
 };
 
-/** Losing this only means downloading the same map again. */
-const readEtag = () => {
-  try {
-    return metaFile.exists
-      ? (JSON.parse(metaFile.textSync()) as { etag: string | null }).etag
-      : null;
-  } catch (error) {
-    console.warn('Could not read which map is saved', error);
+const writeWhole = (file: File, text: string) => {
+  const arriving = new File(directory, 'arriving.json');
+  arriving.create({ overwrite: true });
+  arriving.writeSync(text);
+  arriving.moveSync(file, { overwrite: true });
+};
 
-    return null;
+const writeIndex = ({ chosen, latest, saved, etag, known }: Index) => {
+  writeWhole(
+    indexFile,
+    JSON.stringify({ chosen, latest, saved, etag, known } satisfies Index),
+  );
+};
+
+/** Losing this means downloading the same map again, and showing the latest one. */
+const readIndex = (): Index => {
+  try {
+    if (indexFile.exists) return JSON.parse(indexFile.textSync()) as Index;
+  } catch (error) {
+    console.warn('Could not read which maps are saved', error);
+  }
+
+  return { chosen: null, latest: null, saved: [], etag: null, known: null };
+};
+
+/** Every map saved was checked before. */
+const readPack = (file: File) => JSON.parse(file.textSync()) as MapPack;
+
+/** Earlier versions of the app kept only one map. */
+const adoptOnlyMap = () => {
+  const only = new File(directory, 'map-v1.json');
+  const meta = new File(directory, 'meta.json');
+
+  try {
+    if (!only.exists) return;
+    const revision = mapRevisionOf(readPack(only));
+    const { etag } = meta.exists
+      ? (JSON.parse(meta.textSync()) as { etag: string | null })
+      : { etag: null };
+    writeIndex({
+      chosen: null,
+      latest: revision.id,
+      saved: [revision],
+      etag,
+      known: revision.id,
+    });
+    only.moveSync(fileOf(revision.id), { overwrite: true });
+    if (meta.exists) meta.delete();
+  } catch (error) {
+    console.warn('Could not take over the saved map', error);
   }
 };
 
-const load = (): Pick<MapState, 'data' | 'etag'> => {
-  try {
-    if (packFile.exists) {
-      // Checked before it was saved.
-      const data = toMapData(
-        JSON.parse(packFile.textSync()) as MapPack,
-        photoBounds,
-      );
+/** The maps that are really here, whatever the index says. */
+const findSaved = (indexed: MapRevision[]): MapRevision[] =>
+  directory.exists
+    ? directory.list().flatMap(({ name }) => {
+        const id = Number(/^map-(\d+)\.json$/.exec(name)?.[1]);
+        if (!id) return [];
+        const known = indexed.find((revision) => revision.id === id);
+        if (known) return [known];
 
-      return { data, etag: readEtag() };
+        try {
+          return [mapRevisionOf(readPack(fileOf(id)))];
+        } catch (error) {
+          console.warn('Could not read a saved map', error);
+
+          return [];
+        }
+      })
+    : [];
+
+const load = (): Index & Pick<MapState, 'data'> => {
+  adoptOnlyMap();
+  const index = readIndex();
+
+  // Passes over one that cannot be read, which can then be downloaded again.
+  const open = (saved: MapRevision[]): ReturnType<typeof load> => {
+    const next = { ...index, saved };
+    const shown = mapToShow(next);
+    if (shown === null) return { ...next, data: toMapData(null, photoBounds) };
+
+    try {
+      return {
+        ...next,
+        data: toMapData(readPack(fileOf(shown)), photoBounds),
+      };
+    } catch (error) {
+      console.warn('Could not read a saved map', error);
+
+      return open(saved.filter(({ id }) => id !== shown));
     }
-  } catch (error) {
-    console.warn('Could not read the saved map', error);
-  }
+  };
 
-  return { data: toMapData(null, photoBounds), etag: null };
+  return open(findSaved(index.saved));
 };
 
 // Read at once, so that nothing, the background location task included, ever starts without it.
 let state: MapState = {
   ...load(),
+  offered: [],
   syncing: false,
   problem: null,
   later: false,
@@ -78,31 +159,96 @@ export const subscribeToMap = (listener: () => void) => {
 };
 
 export const setMapStatus = (
-  status: Partial<Pick<MapState, 'syncing' | 'problem' | 'later'>>,
+  status: Partial<Pick<MapState, 'syncing' | 'problem' | 'later' | 'offered'>>,
 ) => {
   setState(status);
 };
 
-/** The saved pack as base64, for the 3D view. Empty without one. */
-export const readSavedMap = async () =>
-  packFile.exists ? packFile.base64() : '';
+/** The map shown, as base64, for the 3D view. Empty without one. */
+export const readSavedMap = async () => {
+  const shown = mapToShow(state);
 
-/** Takes the place of the map on this phone, but only once all of it is written. */
-export const saveMap = (text: string, etag: string | null) => {
+  return shown === null ? '' : fileOf(shown).base64();
+};
+
+/** The version of the latest map on this device, or null to get it whole. */
+export const latestEtag = () =>
+  state.saved.some(({ id }) => id === state.latest) ? state.etag : null;
+
+const readShown = (id: number) => {
+  try {
+    return toMapData(readPack(fileOf(id)), photoBounds);
+  } catch (error) {
+    console.warn('Could not read a saved map', error);
+    // Offered for download again.
+    setState({ saved: state.saved.filter((revision) => revision.id !== id) });
+    throw new Error(
+      'That map cannot be read on this device. Download it again.',
+      { cause: error },
+    );
+  }
+};
+
+/** Takes on a change and shows the map that follows from it. */
+const settle = (changes: Partial<Index>) => {
+  const next = { ...state, ...changes };
+  const shown = mapToShow(next);
+  const data =
+    shown === null || shown === mapToShow(state)
+      ? state.data
+      : readShown(shown);
+  writeIndex(next);
+  setState({ ...changes, data });
+};
+
+/** Changes which map is shown, from those on this device. */
+export const showMap = (chosen: number | null) => {
+  settle({ chosen });
+};
+
+/** They have been told of this map. */
+export const setKnownMap = (known: number) => {
+  settle({ known });
+};
+
+/** Hears which map is the latest, whether or not it is on this device. */
+export const setLatestMap = (latest: number, etag: string | null) => {
+  directory.create({ intermediates: true, idempotent: true });
+  settle({ latest, etag });
+};
+
+/** Takes a map off this device. If it was the one shown, the latest is shown instead. */
+export const removeMap = (id: number) => {
+  if (!mayRemove(id, state)) return;
+  settle({
+    saved: state.saved.filter((revision) => revision.id !== id),
+    ...(state.chosen === id ? { chosen: null } : {}),
+  });
+  fileOf(id).delete();
+};
+
+/** Keeps a map beside the others, once all of it is written. Returns its id. */
+export const saveMap = (text: string) => {
   const pack = MapPack.safeParse(JSON.parse(text));
   if (!pack.success)
     throw new Error(
       'This version of the app cannot read the new map. Update the app.',
     );
+  const revision = mapRevisionOf(pack.data);
   const data = toMapData(pack.data, photoBounds);
   directory.create({ intermediates: true, idempotent: true });
-  const arriving = new File(directory, 'download.json');
-  arriving.create({ overwrite: true });
-  arriving.writeSync(text);
-  // Gone first, so that it can never name a version other than the one saved.
-  if (metaFile.exists) metaFile.delete();
-  arriving.moveSync(packFile, { overwrite: true });
-  metaFile.create({ overwrite: true });
-  metaFile.writeSync(JSON.stringify({ etag }));
-  setState({ data, etag });
+  writeWhole(fileOf(revision.id), text);
+  const next = {
+    ...state,
+    known: knownBefore(state.known, state.saved, revision.id),
+    saved: [...state.saved.filter(({ id }) => id !== revision.id), revision],
+  };
+  writeIndex(next);
+  setState({
+    saved: next.saved,
+    known: next.known,
+    ...(mapToShow(next) === revision.id ? { data } : {}),
+  });
+
+  return revision.id;
 };

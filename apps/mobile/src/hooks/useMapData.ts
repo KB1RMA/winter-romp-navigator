@@ -1,6 +1,13 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { syncMap } from '@/actions/mapActions';
 import {
+  allMaps,
+  isOldMap,
+  mapToAnnounce,
+  mayRemove,
+  mapToShow,
+} from '@/model/mapRevisions';
+import {
   getMapData,
   getMapState,
   setMapStatus,
@@ -22,6 +29,26 @@ export const useMapStatus = () => {
   );
 
   return { syncing, problem };
+};
+
+/** Which map is shown, and which others there are. */
+export const useMapRevisions = () => {
+  const state = useSyncExternalStore(subscribeToMap, getMapState);
+  const shown = mapToShow(state);
+  const announce = mapToAnnounce(state);
+  const maps = allMaps(state, state.offered).map((map) => ({
+    ...map,
+    isShown: map.id === shown,
+    isRemovable: mayRemove(map.id, state),
+  }));
+
+  return {
+    shown: maps.find(({ isShown }) => isShown) ?? null,
+    isOld: isOldMap(state),
+    maps,
+    /** A new map that they have not heard of. */
+    announced: maps.find(({ id }) => id === announce) ?? null,
+  };
 };
 
 /** Whether they chose to get the map later. Forgotten when the app closes, so it asks again. */

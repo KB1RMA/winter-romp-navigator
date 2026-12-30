@@ -27,6 +27,7 @@ import { useMapMarks } from '@/components/mapMarks';
 import { ObstacleSheet } from '@/components/ObstacleSheet';
 import { ReliefMap } from '@/components/ReliefMap';
 import { RoundButton } from '@/components/RoundButton';
+import { OldMapBanner } from '@/components/OldMapBanner';
 import { SimulationBanner } from '@/components/SimulationBanner';
 import { TabHeader } from '@/components/TabHeader';
 import { TrailMap } from '@/components/TrailMap';
@@ -442,6 +443,13 @@ export default function MapScreen() {
             ) : null}
             <SimulationBanner
               top={topEdge + (group ? (docked ? 64 : 52) : 8)}
+            />
+            <OldMapBanner
+              top={
+                topEdge +
+                (group ? (docked ? 64 : 52) : 8) +
+                (simulating ? 48 : 0)
+              }
             />
             {sideways ? null : <CornerCompass {...compassProps} />}
           </>

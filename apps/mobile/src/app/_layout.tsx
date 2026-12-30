@@ -12,6 +12,7 @@ import { useAppState } from '@/hooks/useAppState';
 import { useAccount, useAccountSync, useLocked } from '@/hooks/useAccount';
 import { useHasMap } from '@/hooks/useHasMap';
 import { useMapLater, useMapSync } from '@/hooks/useMapData';
+import { useMapNotice } from '@/hooks/useMapNotice';
 import { useOpenNotices } from '@/hooks/useOpenNotices';
 import { useReportSync } from '@/hooks/useReports';
 import { useStartup } from '@/hooks/useStartup';
@@ -36,6 +37,7 @@ export default function RootLayout() {
   const { session, recordingId, setupDone } = useAppState();
   useOpenNotices(loaded);
   useVehiclePrompt(loaded && setupDone);
+  useMapNotice(loaded && setupDone);
   if (!loaded) return null;
 
   return (
@@ -101,6 +103,7 @@ export default function RootLayout() {
             name="map-settings"
             options={{ title: 'Map settings', headerBackTitle: 'Back' }}
           />
+          <Stack.Screen name="maps" options={{ title: 'Trail maps' }} />
           <Stack.Screen name="get-map" options={{ title: 'Trail map' }} />
           <Stack.Screen
             name="join/[code]"
