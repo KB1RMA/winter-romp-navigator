@@ -5,7 +5,7 @@ run-name: Release Please
 # out from the commit titles on main. Merging one tags the commit and drafts a GitHub
 # release. The tag starts the workflow that publishes that draft. See docs/releases.md.
 #
-#   app       v1.2.0            release-android.yml
+#   app       v1.2.0            release-app.yml
 #   services  services-v1.2.0   release-services.yml
 #
 # It acts as a GitHub App, because events made with GITHUB_TOKEN start no workflows: the

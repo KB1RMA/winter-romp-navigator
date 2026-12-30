@@ -2,18 +2,18 @@
 
 There are two versions, each with its own release pull request, changelog and tag. Only [release-please](https://github.com/googleapis/release-please) changes them.
 
-|           | App                                        | Services                                                           |
-| --------- | ------------------------------------------ | ------------------------------------------------------------------ |
-| Covers    | iPhone and Android                         | The API, web map and website                                       |
-| Tag       | `v1.2.0`                                   | `services-v1.2.0`                                                  |
-| Changelog | [apps/mobile](../apps/mobile/CHANGELOG.md) | [CHANGELOG.md](../CHANGELOG.md)                                    |
-| Counts    | Changes in `apps/mobile`                   | Every change, because the web map is built from the app's code too |
-| A release | Builds, signs and publishes the APK        | Deploys to production, the API first                               |
+|           | App                                                      | Services                                                           |
+| --------- | -------------------------------------------------------- | ------------------------------------------------------------------ |
+| Covers    | iPhone and Android                                       | The API, web map and website                                       |
+| Tag       | `v1.2.0`                                                 | `services-v1.2.0`                                                  |
+| Changelog | [apps/mobile](../apps/mobile/CHANGELOG.md)               | [CHANGELOG.md](../CHANGELOG.md)                                    |
+| Counts    | Changes in `apps/mobile`                                 | Every change, because the web map is built from the app's code too |
+| A release | Sends the iPhone app to TestFlight and publishes the APK | Deploys to production, the API first                               |
 
 1. Merge pull requests as usual. Their titles become the changelogs, so write them for someone reading those. The test server and test web map are updated on every merge. The website has no test copy.
 2. Release-please keeps the release pull requests up to date.
 3. Merge one when you want to release it. That tags the commit and drafts a GitHub release.
-4. The tag starts [Release Android APK](../.github/workflows/release-android.yml) or [Release services](../.github/workflows/release-services.yml). Approve it on GitHub when it asks. It publishes the draft once everything worked.
+4. The tag starts [Release app](../.github/workflows/release-app.yml) or [Release services](../.github/workflows/release-services.yml). Approve it on GitHub when it asks. It publishes the draft once everything worked.
 
 **When both are waiting, release the services first.** The app may need what is new in the API. The API must also keep working with the apps people already have.
 
@@ -26,7 +26,9 @@ There are two versions, each with its own release pull request, changelog and ta
 
 Never push a release tag yourself, or edit a release pull request: release-please writes over it.
 
-The iPhone app is not part of this yet: [build it by hand](app-store.md) from the app's tag, so it gets the same version.
+An app release builds both apps without any keys, then waits. One approval signs both, sends the iPhone app to TestFlight and publishes the APK. Submitting to the App Store stays a step you take in App Store Connect.
+
+**To practice,** run **Release app** by hand under **Actions**. It builds both apps from `main`, and signs and publishes nothing.
 
 ## Shared code
 
@@ -35,6 +37,7 @@ A change only in `packages/shared` counts for the services, not the app, and its
 ## When something goes wrong
 
 - **A release failed:** run its failed jobs again. It stays a draft until everything worked.
+- **Apple refused the iPhone app after it was sent:** run all jobs again, which gives it a new build number.
 - **A fix can't wait for a release:** run **Deploy API**, **Deploy web map** or **Deploy website** by hand under **Actions**. It puts everything on `main` live for that part.
 - **Go back to an earlier version:** open that release's **Release services** run and run all its jobs again, within 30 days. The database is not rolled back.
 
@@ -49,6 +52,8 @@ gh attestation verify no-whining-v1.1.0.apk --repo KB1RMA/winter-romp-navigator
 ```bash
 gh attestation verify no-whining-v1.1.0.apk --repo KB1RMA/winter-romp-navigator --predicate-type https://cyclonedx.org/bom
 ```
+
+The iPhone app has a record too, of the file sent to Apple. It cannot be checked on a phone, because Apple signs the app again.
 
 Without a connection to GitHub, add `--bundle` with the matching `.sigstore.json` file from the release.
 
@@ -69,9 +74,44 @@ Without a connection to GitHub, add `--bundle` with the matching `.sigstore.json
 4. Let `services-v*` tags use the `production` environment, beside `main`.
 5. Under **Settings > General > Pull Requests**, set the default squash commit message to the pull request's title. Otherwise a pull request with one commit uses that commit's title, which nothing checks.
 6. Under **Settings > General > Releases**, turn on immutable releases, so that nobody can change published files.
-7. Set up the [Android signing key and Firebase file](sideload.md#set-up-once).
-8. Turn it on:
+7. Under **Settings > Environments**, create `app-release`. Allow only tags matching `v*`, and add yourself as a required reviewer. You have 30 days to approve each release.
+8. Set up the [Android signing key and Firebase file](sideload.md#set-up-once), and the [iPhone keys](#iphone-keys).
+9. Turn it on:
 
    ```bash
    gh variable set RELEASE_PLEASE --body true
+   ```
+
+### iPhone keys
+
+The certificate and profile last a year. Make new ones before they run out, and set the secrets again: apps already installed keep working. Keep the files outside this repository.
+
+1. **Certificate:** in Xcode, open **Settings > Accounts**, choose the team, then **Manage Certificates**. Add an **Apple Distribution** certificate, then right-click it and export it with a password.
+
+   ```bash
+   base64 -i ~/no-whining-distribution.p12 | gh secret set IOS_CERTIFICATE_BASE64 --env app-release
+   ```
+
+   ```bash
+   gh secret set IOS_CERTIFICATE_PASSWORD --env app-release
+   ```
+
+2. **Profile:** on the [Apple Developer site](https://developer.apple.com/account/resources/profiles/list), add an **App Store Connect** distribution profile for `me.nowhining.navigator` with that certificate, and download it.
+
+   ```bash
+   base64 -i ~/Downloads/No_Whining.mobileprovision | gh secret set IOS_PROFILE_BASE64 --env app-release
+   ```
+
+3. **Upload key:** in App Store Connect, under **Users and Access > Integrations > App Store Connect API**, add a team key with the **App Manager** role. Apple lets you download it only once. The issuer ID is above the list of keys.
+
+   ```bash
+   gh secret set APP_STORE_CONNECT_KEY --env app-release < ~/Downloads/AuthKey_XXXXXXXXXX.p8
+   ```
+
+   ```bash
+   gh secret set APP_STORE_CONNECT_KEY_ID --env app-release
+   ```
+
+   ```bash
+   gh secret set APP_STORE_CONNECT_ISSUER_ID --env app-release
    ```
