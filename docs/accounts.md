@@ -234,7 +234,9 @@ A request holds a whole profile, so that an administrator can tell who it is fro
 
 **Push is the first way to notify, and email is the backup.** Push reaches an administrator who signed in on a phone with notifications on. Only those who left **Requests to join** on count. If none of them has such a phone, each of them gets an email. Neither says who asked. Requests wait in the list either way. Tapping the notification opens the list.
 
-Administrators also see how many are waiting, whether or not they were notified: on the app's map, the News tab and the Account screen, and on the website's map, menu and **People** tab. The website shows a browser notification too, while it is open and notifications are allowed. It does not push to a closed browser.
+Administrators also see how many are waiting, whether or not they were notified: on the app's menu, at the top left of every tab, and on the website's map, menu and **People** tab. The website shows a browser notification too, while it is open and notifications are allowed. It does not push to a closed browser.
+
+**The app's icon shows the number too**, for those who left **Requests to join** on. Each notification carries it, and the app corrects it when opened. When another administrator answers, an icon keeps the old number until then. On Android it depends on the launcher: many show only a dot, and the number goes with the notification.
 
 ## Notifications
 

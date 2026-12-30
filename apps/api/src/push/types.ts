@@ -3,6 +3,8 @@ import type { Announcement, PushDevice } from '@romp/shared';
 /** An announcement, or a notice for certain people, which has no id of its own. */
 export type PushMessage = Announcement & {
   topic?: 'access-request' | 'approved';
+  /** The number for the app's icon. Left alone without one. */
+  badge?: number;
 };
 
 export type Outcome =

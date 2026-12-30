@@ -2,9 +2,9 @@ import type { SimulationStatus } from '@romp/shared';
 import { useEffect, useState } from 'react';
 import { ApiError, api } from '@/services/api';
 
-/** What the organizer's server is simulating, if it allows that at all. */
+/** What the organizer's server is simulating. `allowed` is null until it says whether it does that at all. */
 export const useSimulation = (token: string) => {
-  const [allowed, setAllowed] = useState(false);
+  const [allowed, setAllowed] = useState<boolean | null>(null);
   const [status, setStatus] = useState<SimulationStatus | null>(null);
   const [checks, setChecks] = useState(0);
 

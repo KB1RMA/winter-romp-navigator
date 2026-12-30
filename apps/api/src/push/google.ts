@@ -69,7 +69,7 @@ const readOutcome = async (response: Response): Promise<Outcome> => {
 
 export const prepareGoogle: PrepareSend = async (env, announcement) => {
   const account = JSON.parse(env.FCM_SERVICE_ACCOUNT ?? '') as ServiceAccount;
-  const { title, body, createdAt } = announcement;
+  const { title, body, createdAt, badge } = announcement;
   const token = await accessToken(account);
   const age = Math.floor((Date.now() - createdAt) / 1000);
   const message = {
@@ -87,6 +87,7 @@ export const prepareGoogle: PrepareSend = async (env, announcement) => {
         channel_id: 'announcements',
         tag: collapseId(announcement),
         sound: 'default',
+        ...(badge === undefined ? {} : { notification_count: badge }),
       },
     },
   };

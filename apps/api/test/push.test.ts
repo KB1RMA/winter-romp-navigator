@@ -239,6 +239,7 @@ describe('push', () => {
       ...announcement(),
       id: 0,
       topic: 'access-request' as const,
+      badge: 3,
     };
     await run({ announcement: notice, devices: [iphone('a')] });
     await run({ announcement: notice, devices: [android('phone')] });
@@ -246,12 +247,15 @@ describe('push', () => {
     const [toApple, , toGoogle] = sent;
     expect(toApple!.headers.get('apns-collapse-id')).toBe('access-request');
     expect(JSON.parse(toApple!.body)).toMatchObject({
+      aps: { badge: 3 },
       topic: 'access-request',
     });
     expect(JSON.parse(toGoogle!.body)).toMatchObject({
       message: {
         data: { topic: 'access-request' },
-        android: { notification: { tag: 'access-request' } },
+        android: {
+          notification: { tag: 'access-request', notification_count: 3 },
+        },
       },
     });
     expect(toApple!.body + toGoogle!.body).not.toContain('announcementId');
@@ -418,7 +422,7 @@ describe('notification choices', () => {
 
   it('leaves out administrators who turned requests off', async () => {
     const { user } = await signedInPhone('organizer@example.com', 'boss');
-    const notice = { title: 'Someone', body: 'asked' };
+    const notice = { title: 'Someone', body: 'asked', badge: 1 };
     expect(await queueForAdministrators(queued(), notice)).toBe(1);
     await saveNotificationSettings(env.DB, user.id, { joinRequests: false });
     expect(await queueForAdministrators(queued(), notice)).toBe(0);

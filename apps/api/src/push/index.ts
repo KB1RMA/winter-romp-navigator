@@ -149,7 +149,7 @@ export const queueAnnouncement = (env: Env, announcement: Announcement) =>
 /** Repeats replace each other on the phone, so a busy day shows one notification. */
 export const queueForAdministrators = (
   env: Env,
-  message: { title: string; body: string },
+  message: { title: string; body: string; badge: number },
 ) =>
   queueMessage(
     env,

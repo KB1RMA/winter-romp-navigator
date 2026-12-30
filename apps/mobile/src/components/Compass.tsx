@@ -6,6 +6,7 @@ import { changeMapUp } from '@/actions/mapActions';
 import { colors, showError } from '@/components/ui';
 import { useAppState } from '@/hooks/useAppState';
 import { useLayout } from '@/hooks/useLayout';
+import { useTopEdge } from '@/hooks/useTopEdge';
 import { headingLetters, type MapUp } from '@/model/driveView';
 
 /** Any flatter and the letters cannot be read. */
@@ -132,22 +133,27 @@ export const Compass = ({
   );
 };
 
-/** The compass where every map has it: at the top right. */
-export const CornerCompass = (
-  props: Pick<Props, 'north' | 'tilt' | 'course' | 'current' | 'onChange'>,
-) => {
-  const insets = useSafeAreaInsets();
+type MapCompassProps = Pick<
+  Props,
+  'north' | 'tilt' | 'course' | 'current' | 'onChange'
+>;
+
+/** Among a map's round buttons, where there is no height for it in the corner. */
+export const MapCompass = (props: MapCompassProps) => {
   const { mapUp } = useAppState();
   const { tablet } = useLayout();
 
+  return <Compass {...props} up={mapUp} tablet={tablet} />;
+};
+
+/** The compass where most maps have it: at the top right. */
+export const CornerCompass = (props: MapCompassProps) => {
+  const insets = useSafeAreaInsets();
+  const top = useTopEdge();
+
   return (
-    <View
-      style={[
-        styles.corner,
-        { top: insets.top + 10, right: insets.right + 12 },
-      ]}
-    >
-      <Compass {...props} up={mapUp} tablet={tablet} />
+    <View style={[styles.corner, { top: top + 10, right: insets.right + 12 }]}>
+      <MapCompass {...props} />
     </View>
   );
 };

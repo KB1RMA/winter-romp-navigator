@@ -108,9 +108,15 @@ To correct another road, add a line to `romp-traced.geojson` with its `trailId`.
 
 Aerial photos are public domain, from the USGS National Map. Terrain comes from lidar: see [terrain.md](terrain.md).
 
+## Menu and account
+
+Every tab has the same two buttons, from `components/TabHeader.tsx`: a menu at the top left, and the account at the top right. Both are the system's own, through `Stack.Toolbar`. The menu holds map settings, the organizer tools a role permits, and the legal pages. It shows how many people are waiting to be let in.
+
+Each organizer tool is a screen of its own under `app/organizer/`. `/account` is only about the person signed in. The map's header is see-through, so anything at the top of a map is placed with `useTopEdge`.
+
 ## Map settings
 
-The layer picker holds what people change while looking at a map: flat or 3D, the ground and photo year, and which layers show. What is set once is on `/map-settings`, which opens from the picker: trail style, hill height, the wrong-way warning and speed stats. Put a new setting there unless its effect has to be seen on the map while choosing.
+The layer picker holds what people change while looking at a map: flat or 3D, the ground and photo year, and which layers show. What is set once is on `/map-settings`, which opens from the picker and from the menu: trail style, hill height, the wrong-way warning and speed stats. Put a new setting there unless its effect has to be seen on the map while choosing.
 
 ## Trail style
 
@@ -172,7 +178,7 @@ Pure functions in `apps/mobile/src/model`, tested with made-up drives in `naviga
 
 ## Simulated groups
 
-For trying the app away from the event, an organizer can put made-up groups on everyone's map from Organizer tools. At least one moves, one is stopped, and one goes quiet after 2 minutes so its position gets old. They can also add simulated members to their own group.
+For trying the app away from the event, an organizer can put made-up groups on everyone's map from Simulation in the menu. At least one moves, one is stopped, and one goes quiet after 2 minutes so its position gets old. They can also add simulated members to their own group.
 
 | Endpoint                              | Who       | What                                       |
 | ------------------------------------- | --------- | ------------------------------------------ |

@@ -3,7 +3,9 @@
  * everyone else when they are let in.
  */
 import { GET_MAP_PATH } from '../pages';
+import { isWaiting } from '@romp/shared';
 import { queueForAdministrators, queueForUsers } from '../push';
+import { accessRequests } from './access';
 import { emailProblem, emailSender } from './email';
 import { emailsWith } from './roles';
 import { PROVEN_EMAIL } from './sessions';
@@ -75,7 +77,9 @@ const emailEach = async (env: Env, to: string[], { title, body }: Notice) => {
 
 /** By push, or by email if no administrator who wants it has a phone set up. */
 export const notifyOfJoinRequest = async (env: Env) => {
-  if ((await queueForAdministrators(env, JOIN_REQUEST)) > 0) return;
+  const badge = (await accessRequests(env)).filter(isWaiting).length;
+  if ((await queueForAdministrators(env, { ...JOIN_REQUEST, badge })) > 0)
+    return;
   await emailEach(
     env,
     await wanting(env, 'join_requests'),

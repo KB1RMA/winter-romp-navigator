@@ -19,6 +19,7 @@ import { MapLayerList } from '@/components/MapLayerList';
 import { MapTilt } from '@/components/MapTilt';
 import { useGlyphs } from '@/hooks/useGlyphs';
 import { usePhotoTiles } from '@/hooks/usePhotoTiles';
+import { useTopEdge } from '@/hooks/useTopEdge';
 import { useAppState } from '@/hooks/useAppState';
 import {
   aerialPhotos,
@@ -36,10 +37,11 @@ import { aerialCorners } from '@/model/trailMap';
 
 /** Keeps the trails clear of the tab bar, notch and anything else over the map. */
 export const useMapPadding = (covered = 0) => {
-  const { top, bottom } = useSafeAreaInsets();
+  const { bottom } = useSafeAreaInsets();
+  const top = useTopEdge();
 
   return {
-    // Leaves room for the group status under the notch.
+    // Leaves room for the group status at the top.
     top: top + 52,
     right: 30,
     bottom: Math.max(bottom, covered) + 24,

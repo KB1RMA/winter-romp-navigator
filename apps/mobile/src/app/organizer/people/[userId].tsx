@@ -139,7 +139,7 @@ export default function PersonScreen() {
             opens
             onPress={() => {
               router.push({
-                pathname: '/account/requests/[userId]',
+                pathname: '/organizer/requests/[userId]',
                 params: { userId },
               });
             }}

@@ -24,6 +24,7 @@ import { LiveContext } from './liveContext';
 import { useAccount, useManagesPeople } from './useAccount';
 import { useAppState } from './useAppState';
 import { useForeground } from './useForeground';
+import { useIconCount } from './useIconCount';
 
 const POLL_MS = 15_000;
 /** Someone is standing there waiting to be let in. */
@@ -49,6 +50,8 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
     null,
   );
   const [accessProblem, setAccessProblem] = useState<string | null>(null);
+
+  useIconCount(accessRequests);
 
   const refreshAccessRequests = useCallback(() => {
     if (!managesPeople) return;

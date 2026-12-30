@@ -19,7 +19,7 @@ export const useOpenNotices = (ready: boolean) => {
     const stopReceiving = onNoticeReceived('approved', checkAccount);
     const stopOpening = onNoticeOpened((topic) => {
       if (topic === 'access-request') {
-        router.push('/account/requests', { withAnchor: true });
+        router.push('/organizer/requests', { withAnchor: true });
 
         return;
       }

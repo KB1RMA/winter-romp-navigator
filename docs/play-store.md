@@ -53,7 +53,7 @@ The icon and feature graphic are ready: [play-icon.png](store/play-icon.png) and
 
 **App access instructions:**
 
-> Sign in: News tab > the person at the top right > Sign in, enter `<review address>`, tap "Email me a code", and type `<review code>`. No email is sent to this address; that code always works for it. The trail map downloads once signed in. Then join group `<group code>` on the Group tab, or start your own group there. To try the driving view anywhere: on the Map tab, tap the layers button, then "Map settings", and turn on "Demo mode" under Developer. Go back, tap a trail, then "Practice". To report or block: open a report on the map. To report a group name: Group tab > "Groups on the map" > "Report and hide".
+> Sign in: the person at the top right of any tab > Sign in, enter `<review address>`, tap "Email me a code", and type `<review code>`. No email is sent to this address; that code always works for it. The trail map downloads once signed in. Then join group `<group code>` on the Group tab, or start your own group there. To try the driving view anywhere: open the menu at the top left, tap "Map settings", and turn on "Demo mode" under Developer. Go back, tap a trail, then "Practice". To report or block: open a report on the map. To report a group name: Group tab > "Groups on the map" > "Report and hide".
 
 Google requires these details to work at any time, and reviews again for new releases. A group is deleted about 5 days after it starts, so put a fresh group code here before every submission and [keep the demo alive](app-store.md#keep-the-demo-alive).
 

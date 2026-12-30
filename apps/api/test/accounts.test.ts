@@ -664,6 +664,24 @@ describe('asking to join', () => {
     ]);
   });
 
+  it('counts those waiting for an answer for the icon', async () => {
+    const admin = await signInAdministrator();
+    await call('PUT', '/account/device', {
+      token: admin,
+      body: { platform: 'ios', token: 'a'.repeat(64), sandbox: false },
+    });
+    const alex = await signIn('alex@example.com');
+    const sam = await signIn('sam@example.com');
+    // Signed up without sending a profile, so there is nothing to answer yet.
+    await signIn('lou@example.com');
+
+    await askToJoin(alex.token);
+    await askToJoin(sam.token, 'Sam');
+    expect(queue.mock.calls.map(([job]) => job.announcement.badge)).toEqual([
+      1, 2,
+    ]);
+  });
+
   it('emails administrators when none has a phone set up', async () => {
     await signInAdministrator();
     const { token } = await signIn('alex@example.com');

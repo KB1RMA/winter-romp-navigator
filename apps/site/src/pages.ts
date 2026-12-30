@@ -109,7 +109,7 @@ ${contact(env)}
 
 <h2>Delete your data</h2>
 ${list([
-  '<strong>Your account:</strong> on the News tab, tap the person at the top, then “Delete account”. This also leaves your group and deletes the reports made on that device. Without the app, use the <a href="' +
+  '<strong>Your account:</strong> tap the person at the top right of any tab, then “Delete account”. This also leaves your group and deletes the reports made on that device. Without the app, use the <a href="' +
     env.API_URL +
     '/account">account page</a>.',
   '<strong>Your position:</strong> turn off location sharing.',

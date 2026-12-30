@@ -12,6 +12,7 @@ import {
 } from '@/components/form';
 import { MapDownloadPrompt } from '@/components/MapDownloadPrompt';
 import { reportsPage } from '@/components/reportsPage';
+import { TabHeader } from '@/components/TabHeader';
 import { showError } from '@/components/ui';
 import { useAppState } from '@/hooks/useAppState';
 import { useDriven } from '@/hooks/useDriven';
@@ -116,84 +117,90 @@ export default function TrailListScreen() {
   // An empty list would read as though there were no trails out there.
   if (builtAt === null)
     return (
-      <Form>
-        <MapDownloadPrompt />
-      </Form>
+      <>
+        <TabHeader />
+        <Form>
+          <MapDownloadPrompt />
+        </Form>
+      </>
     );
 
   return (
-    <Form>
-      <Section>
-        <PickerRow
-          label="Show"
-          value={kind}
-          options={KINDS}
-          onChange={setKind}
-        />
-      </Section>
-      {kind === 'trails' ? null : <PointsOfInterest />}
-      {kind === 'points' ? null : (
-        <>
-          <Section
-            title="Trails"
-            footer={`You've driven ${String(driven)} of ${String(all.length)} trails. Drives are noted in the driving view, or while you share or record, and stay on this phone.`}
-          >
-            <PickerRow
-              label="Driven"
-              value={filter}
-              options={FILTERS}
-              onChange={setFilter}
-            />
-            <PickerRow
-              label="Sort by"
-              value={sort}
-              options={SORTS}
-              onChange={setSort}
-            />
-          </Section>
-          <Section>
-            {listed.length === 0 ? (
-              <Paragraph muted>No trails to show.</Paragraph>
-            ) : (
-              listed.map((trail) => {
-                const drive = drives.get(trail.id);
-
-                return (
-                  <ActionRow
-                    key={trail.id}
-                    label={trail.name}
-                    compact
-                    swatch={trailColor(trail, palette)}
-                    detail={[
-                      ...trailWarnings(trail),
-                      formatMiles(trail.miles),
-                      directionLabels[trail.direction],
-                      trail.difficulty,
-                      drive && drive.years.length + drive.partly.length > 0
-                        ? describeDrives(drive)
-                        : null,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                    opens
-                    onPress={() => {
-                      router.push({
-                        pathname: '/trail/[id]',
-                        params: { id: trail.id },
-                      });
-                    }}
-                  />
-                );
-              })
-            )}
-          </Section>
-        </>
-      )}
-      {hasRecorded && kind !== 'points' ? (
+    <>
+      <TabHeader />
+      <Form>
         <Section>
-          <ActionRow label="Forget recorded drives" danger onPress={forget} />
+          <PickerRow
+            label="Show"
+            value={kind}
+            options={KINDS}
+            onChange={setKind}
+          />
         </Section>
-      ) : null}
-    </Form>
+        {kind === 'trails' ? null : <PointsOfInterest />}
+        {kind === 'points' ? null : (
+          <>
+            <Section
+              title="Trails"
+              footer={`You've driven ${String(driven)} of ${String(all.length)} trails. Drives are noted in the driving view, or while you share or record, and stay on this phone.`}
+            >
+              <PickerRow
+                label="Driven"
+                value={filter}
+                options={FILTERS}
+                onChange={setFilter}
+              />
+              <PickerRow
+                label="Sort by"
+                value={sort}
+                options={SORTS}
+                onChange={setSort}
+              />
+            </Section>
+            <Section>
+              {listed.length === 0 ? (
+                <Paragraph muted>No trails to show.</Paragraph>
+              ) : (
+                listed.map((trail) => {
+                  const drive = drives.get(trail.id);
+
+                  return (
+                    <ActionRow
+                      key={trail.id}
+                      label={trail.name}
+                      compact
+                      swatch={trailColor(trail, palette)}
+                      detail={[
+                        ...trailWarnings(trail),
+                        formatMiles(trail.miles),
+                        directionLabels[trail.direction],
+                        trail.difficulty,
+                        drive && drive.years.length + drive.partly.length > 0
+                          ? describeDrives(drive)
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                      opens
+                      onPress={() => {
+                        router.push({
+                          pathname: '/trail/[id]',
+                          params: { id: trail.id },
+                        });
+                      }}
+                    />
+                  );
+                })
+              )}
+            </Section>
+          </>
+        )}
+        {hasRecorded && kind !== 'points' ? (
+          <Section>
+            <ActionRow label="Forget recorded drives" danger onPress={forget} />
+          </Section>
+        ) : null}
+      </Form>
+    </>
   );
 }
