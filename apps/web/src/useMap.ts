@@ -13,6 +13,7 @@ import {
   switchedLayers,
   WIDE_BRIGHTNESS,
 } from '@/model/reliefStyle';
+import { addPicture, addShapes, useCloseUp } from './closeUp';
 import { useMapData } from './mapData';
 import { groundBrightness, resolveTrailStyle } from '@/model/trailStyle';
 import { loadFile } from './mapFiles';
@@ -204,6 +205,26 @@ export const useMap = (
     show(switchedLayers.water, layers.water);
     show(switchedLayers.trails, layers.trails);
   }, [map, layers, threeD]);
+
+  const { background } = resolveTrailStyle(layers.trailStyle);
+  const bright = groundBrightness[background];
+  const closeUpWanted = layers.ground === 'photo' && layers.closeUp !== false;
+  const answer = useCloseUp(closeUpWanted);
+  const closeUp = closeUpWanted && typeof answer === 'object' ? answer : null;
+
+  useEffect(
+    () => (map && closeUp ? addPicture(map, closeUp, bright) : undefined),
+    [map, closeUp, bright],
+  );
+
+  // Only in 3D: seen from straight above, the picture already shows them.
+  useEffect(
+    () =>
+      map && closeUp && threeD
+        ? addShapes(map, closeUp, { hillScale, bright })
+        : undefined,
+    [map, closeUp, threeD, hillScale, bright],
+  );
 
   // Fitted once on arrival too: the engine's own first fit leaves the ends of the trails off screen.
   const fittedRef = useRef<number | null>(null);

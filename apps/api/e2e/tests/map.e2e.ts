@@ -22,6 +22,8 @@ test('an account is not enough to see the map', async ({ page }) => {
   ).toBeVisible();
   const trails = await page.request.get(`${MAP}/api/v1/map`);
   expect(trails.status()).toBe(403);
+  const closeUp = await page.request.get(`${MAP}/api/v1/map/close-up`);
+  expect(closeUp.status()).toBe(403);
 });
 
 test('a newcomer asks for access without the app', async ({ page }) => {

@@ -30,6 +30,23 @@ export default defineConfig({
     {
       name: 'local-map',
       configureServer: ({ middlewares }) => {
+        // First, because the map's address starts the same. Most computers have no close-up.
+        middlewares.use('/api/v1/map/close-up', (_request, response) => {
+          readFile(
+            fileURLToPath(
+              new URL('../../data/drone/close-up.json', import.meta.url),
+            ),
+          ).then(
+            (closeUp) => {
+              response.setHeader('Content-Type', 'application/json');
+              response.end(closeUp);
+            },
+            () => {
+              response.statusCode = 404;
+              response.end();
+            },
+          );
+        });
         middlewares.use('/api/v1/map', (_request, response, next) => {
           readFile(
             fileURLToPath(

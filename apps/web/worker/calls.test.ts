@@ -47,6 +47,13 @@ test('asks for the trail map as whoever is signed in', async () => {
   assert.equal(passed?.headers.get('X-Session'), 'abc.def%3D');
 });
 
+test('asks for the drone close-up as whoever is signed in', async () => {
+  const { passed } = await send('/api/v1/map/close-up', {
+    headers: { Cookie: COOKIE, 'X-Session': 'made-up' },
+  });
+  assert.equal(passed?.headers.get('X-Session'), 'abc.def%3D');
+});
+
 test('takes changes only from the site itself', async () => {
   const change = (origin?: string) =>
     send('/api/v1/organizer/announcements', {

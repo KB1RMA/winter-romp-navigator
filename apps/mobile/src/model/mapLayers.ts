@@ -26,6 +26,8 @@ export type MapLayers = {
   trails: boolean;
   contours: boolean;
   water: boolean;
+  /** The drone picture of the clearing, on the web map only. Missing until someone changes it. */
+  closeUp?: boolean;
   /** The land as a surface instead of flat. Missing in settings saved before the two shared a screen. */
   threeD?: boolean;
   /** How many times taller than real the 3D hills are drawn. Missing until someone changes it. */
