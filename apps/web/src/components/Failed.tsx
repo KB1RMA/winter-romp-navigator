@@ -26,7 +26,7 @@ export const MapFailed = ({ error }: { error: unknown }) => (
   </div>
 );
 
-/** In place of a view over the map, or of a moderation page. */
+/** In place of a view over the map, or of an organizer page. */
 export const ViewFailed = ({ error }: { error: unknown }) => (
   <section className="panel">
     <Why error={error} />

@@ -9,11 +9,10 @@ import {
 import { lazy, Suspense } from 'react';
 import { MapFailed } from '../components/Failed';
 import { Icon } from '../components/Icon';
+import { AccountButton, Menu } from '../components/Menu';
 import { MapSkeleton } from '../components/Skeletons';
-import { waitingLabel } from '@/model/people';
 import { ViewStateProvider } from '../ViewStateProvider';
 import { useViewState } from '../viewState';
-import { useWaiting } from '../waiting';
 import { WaitingProvider } from '../WaitingProvider';
 
 const MapView = lazy(async () => ({
@@ -21,25 +20,21 @@ const MapView = lazy(async () => ({
 }));
 
 /** The app's tabs. Scout is left to the phone, which is what gets driven down a trail. */
-const Tabs = ({ waiting }: { waiting: number }) => {
+const Tabs = () => {
   const matches = useMatchRoute();
   const trails = Boolean(matches({ to: '/trails' }));
   const groups = Boolean(matches({ to: '/groups' }));
   const news = Boolean(matches({ to: '/news' }));
-  const more = (['/menu', '/me', '/reports'] as const).some((to) =>
-    matches({ to }),
-  );
   const tabs = [
     {
       to: '/',
       label: 'Map',
       icon: 'map',
-      on: !(trails || groups || news || more),
+      on: !(trails || groups || news),
     },
     { to: '/trails', label: 'Trails', icon: 'list', on: trails },
     { to: '/groups', label: 'Group', icon: 'group', on: groups },
     { to: '/news', label: 'News', icon: 'news', on: news },
-    { to: '/menu', label: 'More', icon: 'more', on: more },
   ] as const;
 
   return (
@@ -54,9 +49,6 @@ const Tabs = ({ waiting }: { waiting: number }) => {
         >
           <Icon name={icon} />
           {label}
-          {to === '/menu' && waiting > 0 ? (
-            <span className="badge">{waiting}</span>
-          ) : null}
         </Link>
       ))}
     </nav>
@@ -96,10 +88,9 @@ const Tools = () => {
 
 const Shell = () => {
   const matches = useMatchRoute();
-  const { count } = useWaiting();
 
-  // Moderation is a page of its own, with no map to draw.
-  if (matches({ to: '/admin', fuzzy: true })) return <Outlet />;
+  // The organizer tools are pages of their own, with no map to draw.
+  if (matches({ to: '/organizer', fuzzy: true })) return <Outlet />;
 
   return (
     <ViewStateProvider>
@@ -111,16 +102,15 @@ const Shell = () => {
             </Suspense>
           </CatchBoundary>
           <div className="overlay">
-            {count > 0 ? (
-              <Link to="/admin/people" className="alert">
-                {waitingLabel(count)}
-              </Link>
-            ) : null}
+            <div className="corners">
+              <Menu />
+              <AccountButton />
+            </div>
             <Tools />
             <Outlet />
           </div>
         </div>
-        <Tabs waiting={count} />
+        <Tabs />
       </main>
     </ViewStateProvider>
   );

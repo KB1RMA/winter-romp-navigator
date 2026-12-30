@@ -34,7 +34,7 @@ const User = ({
           .join(' · ')}
       </p>
       {user.status === 'approved' ? null : (
-        <Link to="/admin/people" role="button">
+        <Link to="/organizer/requests" role="button">
           Answer their request
         </Link>
       )}
@@ -85,7 +85,7 @@ const User = ({
   );
 };
 
-export const Users = () => {
+export const People = () => {
   const account = useAccount().data;
   const changesRoles = account?.permissions?.includes('roles') ?? false;
   const { data, error, reload } = useResource(
