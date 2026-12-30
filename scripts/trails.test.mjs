@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { gpxToMap, parseNotes } from './trails.mjs';
+import { cleanNotes, gpxToMap, parseNotes } from './trails.mjs';
 
 const track = (name, desc, lons) =>
   `<trk><name>${name}</name><desc>${desc}</desc><trkseg>${lons
@@ -24,6 +24,15 @@ test('reads one-way direction and difficulty from notes', () => {
     reversed: false,
     difficulty: null,
   });
+});
+
+test('drops what Gaia adds to the notes, and keeps what people wrote', () => {
+  assert.equal(cleanNotes('<table>\n<tr><td>Distance</td></tr>\n</table>'), '');
+  assert.equal(cleanNotes('Outhouse location.'), '');
+  assert.equal(
+    cleanNotes('Outhouse location. CROSS ONLY WHEN FROZEN'),
+    'CROSS ONLY WHEN FROZEN',
+  );
 });
 
 test('reversed one-way trails flip their points', () => {

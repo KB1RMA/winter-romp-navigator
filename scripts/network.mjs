@@ -192,30 +192,45 @@ const wayOut = (track, id, at, forward) => {
   ];
 };
 
-/** Ways out that run on the same ground are one way out, under several names. */
-const mergeExits = (exits, center) =>
+const waysOut = ({ id, track, at }) => [
+  ...wayOut(track, id, at, true),
+  ...wayOut(track, id, at, false),
+];
+
+/** Where in these groups a way out belongs, or -1. */
+const groupOf = (groups, exit) =>
+  groups.findIndex((group) =>
+    group.some(
+      (other) =>
+        Math.min(
+          gap(other.probe, exit.probe),
+          locate(exit.probe, other.track).distance + aheadPenalty(other, exit),
+          locate(other.probe, exit.track).distance + aheadPenalty(exit, other),
+        ) <= TOUCH_M,
+    ),
+  );
+
+const addTo = (groups, index, exit) =>
+  groups.map((group, position) =>
+    position === index ? [...group, exit] : group,
+  );
+
+/**
+ * Ways out that run on the same ground are one way out, under several names.
+ * A part of a trail only adds its name to a way out that is there without it.
+ */
+const mergeExits = (exits, partExits, center) =>
   exits
     .reduce((groups, exit) => {
-      const index = groups.findIndex((group) =>
-        group.some(
-          (other) =>
-            Math.min(
-              gap(other.probe, exit.probe),
-              locate(exit.probe, other.track).distance +
-                aheadPenalty(other, exit),
-              locate(other.probe, exit.track).distance +
-                aheadPenalty(exit, other),
-            ) <= TOUCH_M,
-        ),
-      );
+      const index = groupOf(groups, exit);
 
-      return index === -1
-        ? [...groups, [exit]]
-        : groups.map((group, position) =>
-            position === index ? [...group, exit] : group,
-          );
+      return index === -1 ? [...groups, [exit]] : addTo(groups, index, exit);
     }, [])
-    .map((group) => ({
+    .map((group, index, groups) => ({
+      group,
+      parts: partExits.filter((exit) => groupOf(groups, exit) === index),
+    }))
+    .map(({ group, parts }) => ({
       bearing: Math.round(
         bearingBetween(
           center,
@@ -224,7 +239,7 @@ const mergeExits = (exits, center) =>
           ).probe,
         ),
       ),
-      trails: group.map(({ trailId, forward, at }) => ({
+      trails: [...group, ...parts].map(({ trailId, forward, at }) => ({
         trailId,
         forward,
         at: Math.round(at),
@@ -238,7 +253,13 @@ const aheadPenalty = (other, exit) => {
   return (other.forward ? at > other.at : at < other.at) ? 0 : Infinity;
 };
 
-const junctionsOf = (tracks) => {
+/** The parts that pass a junction. They never make one, or move one: their ends are nowhere special. */
+const partsAt = (parts, center) =>
+  parts
+    .map(({ id, track }) => ({ id, track, ...locate(center, track) }))
+    .filter(({ distance }) => distance <= JUNCTION_M);
+
+const junctionsOf = (tracks, parts) => {
   const meetings = tracks.flatMap((a, i) =>
     tracks.flatMap((b, j) =>
       i === j
@@ -273,14 +294,14 @@ const junctionsOf = (tracks) => {
         ).map((run) => ({ id, track, at: average(run) }));
       });
 
+      const passing = partsAt(parts, center);
+
       return {
         center,
-        visits,
+        visits: [...visits, ...passing],
         exits: mergeExits(
-          visits.flatMap(({ id, track, at }) => [
-            ...wayOut(track, id, at, true),
-            ...wayOut(track, id, at, false),
-          ]),
+          visits.flatMap(waysOut),
+          passing.flatMap(waysOut),
           center,
         ),
       };
@@ -348,8 +369,9 @@ const oneWayOf = ({ id, properties }, track, arrows) => {
  * @param {(point: [number, number]) => number | null} elevationAt
  */
 export const buildNetwork = ({ trails, arrows }, elevationAt = () => null) => {
-  const tracks = trails.features.map(({ id, geometry }) => ({
+  const tracks = trails.features.map(({ id, properties, geometry }) => ({
     id,
+    partOf: properties.partOf,
     track: measure(geometry.coordinates),
   }));
 
@@ -374,7 +396,10 @@ export const buildNetwork = ({ trails, arrows }, elevationAt = () => null) => {
       };
     }),
     profileStep: PROFILE_STEP_M,
-    junctions: junctionsOf(tracks).map(({ center, visits, exits }, index) => ({
+    junctions: junctionsOf(
+      tracks.filter(({ partOf }) => !partOf),
+      tracks.filter(({ partOf }) => partOf),
+    ).map(({ center, visits, exits }, index) => ({
       id: `j${index + 1}`,
       coordinates: toLngLat(center),
       visits: visits.map(({ id, at }) => ({

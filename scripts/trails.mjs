@@ -19,6 +19,14 @@ export const parseNotes = (notes) => ({
     notes.match(/\b(easy|moderate|hard)\b/i)?.[1].toLowerCase() ?? null,
 });
 
+/** Gaia leaves its own text on tracks: a table of statistics, and a note copied from a pin that is nowhere near. */
+export const cleanNotes = (notes) =>
+  notes
+    .replace(/<table>[\s\S]*?<\/table>/gi, ' ')
+    .replace(/\bOuthouse location\./gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
 const dedupe = (items, keyOf, merge) => [
   ...items
     .reduce((seen, item) => {
@@ -70,7 +78,7 @@ export const gpxToMap = (gpx) => {
   const segments = asArray(parsed.trk).flatMap((track) =>
     asArray(track.trkseg).map((segment) => ({
       name: text(track.name) || 'Unnamed trail',
-      notes: joinUnique(text(track.desc), text(track.cmt), ' '),
+      notes: cleanNotes(joinUnique(text(track.desc), text(track.cmt), ' ')),
       color: text(track.extensions?.line?.color),
       coordinates: asArray(segment.trkpt).map(lngLat),
     })),

@@ -44,6 +44,8 @@ test('refuses to publish a map with any of its sources missing', () => {
         '{"features":[]}',
       );
     });
+    cpSync(path('../data/sample.gpx'), join(folder, 'data/romp-2025.gpx'));
+    writeFileSync(join(folder, 'data/romp-directions.json'), '{}');
     assert.throws(
       () =>
         execFileSync(
