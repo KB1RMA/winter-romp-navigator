@@ -1,6 +1,7 @@
 import { type MapLayers, photoYearOf, photoYears } from '@/model/mapLayers';
 import { type HillScale, stepHillScale } from '@/model/reliefScene';
 import { Icon, type IconName } from './Icon';
+import styles from './LayerPanel.module.css';
 
 const Choice = ({
   label,
@@ -15,7 +16,7 @@ const Choice = ({
 }) => (
   <button
     type="button"
-    className="choice"
+    className={styles.choice}
     aria-pressed={checked}
     onClick={onClick}
   >
@@ -77,7 +78,11 @@ export const LayerPanel = ({
       </div>
       {layers.ground === 'photo' ? (
         <>
-          <div className="row years" role="group" aria-label="Photo year">
+          <div
+            className={`row ${styles.years}`}
+            role="group"
+            aria-label="Photo year"
+          >
             {photoYears.map(({ year }) => (
               <button
                 key={year}

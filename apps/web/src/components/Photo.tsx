@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fetchFile } from '../api';
+import styles from './Photo.module.css';
 
 /** A report's photo. Fetched by script, because it takes headers that a plain image cannot send. */
 export const Photo = ({ path }: { path: string }) => {
@@ -26,6 +27,6 @@ export const Photo = ({ path }: { path: string }) => {
   }, [path]);
 
   return url ? (
-    <img className="photo" src={url} alt="From this report" />
+    <img className={styles.photo} src={url} alt="From this report" />
   ) : null;
 };

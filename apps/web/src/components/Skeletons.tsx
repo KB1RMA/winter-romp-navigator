@@ -1,14 +1,15 @@
 import { LoadingTruck } from './LoadingTruck';
+import styles from './Skeletons.module.css';
 
 /** Placeholders shaped like what is coming. They must never look like real trails or facts. */
 const Bar = ({ size }: { size: 'title' | 'line' | 'short' | 'block' }) => (
-  <div className={`bone ${size}`} />
+  <div className={`${styles.bone} ${styles[size]}`} />
 );
 
 export const MapSkeleton = () => (
-  <div className="map-skeleton bone" role="status">
+  <div className={`${styles.mapSkeleton} ${styles.bone}`} role="status">
     <LoadingTruck />
-    <span className="hidden">Loading the map</span>
+    <span className={styles.hidden}>Loading the map</span>
   </div>
 );
 

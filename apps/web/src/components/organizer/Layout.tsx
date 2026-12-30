@@ -3,6 +3,7 @@ import { ORGANIZER_TOOLS } from '../../organizerTools';
 import { useAccount } from '../../useAccount';
 import { AccountButton, Menu } from '../Menu';
 import { Problem, Waiting } from '../ui';
+import styles from './Layout.module.css';
 
 /** The organizer's pages, without the map. The server checks every request again. */
 export const Layout = () => {
@@ -15,7 +16,7 @@ export const Layout = () => {
     : permissions.length > 0;
 
   return (
-    <div className="page">
+    <div className={styles.page}>
       <header className="heading">
         <Menu />
         <h1>{tool?.label ?? 'Organizers'}</h1>

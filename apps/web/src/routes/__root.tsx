@@ -1,7 +1,6 @@
 import {
   CatchBoundary,
   createRootRoute,
-  Link,
   Outlet,
   useMatchRoute,
   useNavigate,
@@ -11,6 +10,7 @@ import { MapFailed } from '../components/Failed';
 import { Icon } from '../components/Icon';
 import { AccountButton, Menu } from '../components/Menu';
 import { MapSkeleton } from '../components/Skeletons';
+import { Tabs } from '../components/Tabs';
 import { ViewStateProvider } from '../ViewStateProvider';
 import { useViewState } from '../viewState';
 import { WaitingProvider } from '../WaitingProvider';
@@ -18,42 +18,6 @@ import { WaitingProvider } from '../WaitingProvider';
 const MapView = lazy(async () => ({
   default: (await import('../components/MapView')).MapView,
 }));
-
-/** The app's tabs. Scout is left to the phone, which is what gets driven down a trail. */
-const Tabs = () => {
-  const matches = useMatchRoute();
-  const trails = Boolean(matches({ to: '/trails' }));
-  const groups = Boolean(matches({ to: '/groups' }));
-  const news = Boolean(matches({ to: '/news' }));
-  const tabs = [
-    {
-      to: '/',
-      label: 'Map',
-      icon: 'map',
-      on: !(trails || groups || news),
-    },
-    { to: '/trails', label: 'Trails', icon: 'list', on: trails },
-    { to: '/groups', label: 'Group', icon: 'group', on: groups },
-    { to: '/news', label: 'News', icon: 'news', on: news },
-  ] as const;
-
-  return (
-    <nav className="tabbar">
-      {tabs.map(({ to, label, icon, on }) => (
-        <Link
-          key={to}
-          to={to}
-          // Only the tab chosen below is current: a trail's own page belongs to the map.
-          activeOptions={{ exact: true }}
-          aria-current={on ? 'page' : undefined}
-        >
-          <Icon name={icon} />
-          {label}
-        </Link>
-      ))}
-    </nav>
-  );
-};
 
 /** The buttons that stay on the map. */
 const Tools = () => {

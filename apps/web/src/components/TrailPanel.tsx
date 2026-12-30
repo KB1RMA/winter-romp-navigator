@@ -16,6 +16,7 @@ import type { TrailProperties } from '@/model/trailMap';
 import { useMapData } from '../mapData';
 import { useViewState } from '../viewState';
 import { TrailConditions } from './TrailConditions';
+import styles from './TrailPanel.module.css';
 
 /** As in the app: climbs are warm and descents blue. */
 const CLIMB = ['#8A9A83', '#F08C00', 'var(--climbSteep)'];
@@ -44,7 +45,7 @@ const Chart = ({
 
   return (
     <svg
-      className="chart"
+      className={styles.chart}
       viewBox={`0 0 ${String(WIDTH)} ${String(HEIGHT)}`}
       preserveAspectRatio="none"
       role="img"
@@ -93,7 +94,7 @@ const Profile = ({ id }: { id: string }) => {
         range={trail.length}
         label={`Heights from ${start} to ${finish}. ${climb}`}
       />
-      <div className="ends">
+      <div className={styles.ends}>
         <b>{start}</b>
         <b>{finish}</b>
       </div>

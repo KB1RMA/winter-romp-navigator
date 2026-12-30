@@ -17,6 +17,7 @@ import { useMapData } from './mapData';
 import { groundBrightness, resolveTrailStyle } from '@/model/trailStyle';
 import { loadFile } from './mapFiles';
 import type { Mark } from './viewState';
+import styles from './useMap.module.css';
 
 /** How far from a tap a trail still counts, in pixels. */
 const TOUCH = 16;
@@ -237,7 +238,7 @@ export const useMap = (
     if (!map) return;
     const placed = marks.map(({ lat, lon, label, tone }) => {
       const element = document.createElement('div');
-      element.className = `mark-pin ${tone}`;
+      element.className = [styles.mark, styles[tone]].filter(Boolean).join(' ');
       element.textContent = label;
 
       return new Marker({ element, anchor: 'bottom' })

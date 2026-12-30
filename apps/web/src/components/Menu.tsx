@@ -5,6 +5,7 @@ import { ORGANIZER_TOOLS } from '../organizerTools';
 import { useAccount } from '../useAccount';
 import { useWaiting } from '../waiting';
 import { Icon } from './Icon';
+import styles from './Menu.module.css';
 
 const useTools = () => {
   const permissions = useAccount().data?.permissions ?? [];
@@ -13,7 +14,7 @@ const useTools = () => {
 };
 
 /** The organizer's pages that this account's role permits. */
-export const OrganizerLinks = () => {
+const OrganizerLinks = () => {
   const { count } = useWaiting();
 
   return useTools().map(({ to, label, icon }) => (
@@ -26,6 +27,16 @@ export const OrganizerLinks = () => {
     </Link>
   ));
 };
+
+/** The same links as a page, for `/organizer` itself. */
+export const OrganizerIndex = () => (
+  <nav
+    className={`${styles.links} ${styles.page}`}
+    aria-label="Organizer tools"
+  >
+    <OrganizerLinks />
+  </nav>
+);
 
 /**
  * The menu at the top left of every view, as in the app. The browser's own popover opens it, closes
@@ -40,7 +51,7 @@ export const Menu = () => {
     <>
       <button
         type="button"
-        className="round menu-button"
+        className={`round ${styles.button}`}
         popoverTarget="menu"
         aria-label={count > 0 ? `Menu, ${waitingLabel(count)}` : 'Menu'}
       >
@@ -51,7 +62,7 @@ export const Menu = () => {
         ref={menuRef}
         id="menu"
         popover="auto"
-        className="menu menu-links"
+        className={`${styles.menu} ${styles.links}`}
         aria-label="Menu"
         onClick={(event) => {
           // Following a link leaves the page in place, and the menu with it.

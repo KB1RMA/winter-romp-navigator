@@ -23,6 +23,8 @@ It is served at `map.nowhining.me`, and the test copy at `map-test.nowhining.me`
 | `/me`              | Your account                        |
 | `/organizer/…`     | [Organizer tools](#organizer-tools) |
 
+Styles that one component uses are in a [CSS Module](https://vite.dev/guide/features#css-modules) beside it, such as `Menu.module.css`. `styles.css` holds what views share: plain elements, buttons, cards, forms, and how panels and buttons are laid out over the map. A misspelled `styles.name` is not an error, so check the page.
+
 Each view, the map engine, and React are separate chunks. Loading uses React Suspense: views get a skeleton and the map gets a bouncing truck.
 
 ## The API
