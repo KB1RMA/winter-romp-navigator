@@ -19,7 +19,7 @@
     // The map's website, and whether people sign in there with their account. Keep the second the
     // same as MEMBERS in apps/web/wrangler.jsonc.
     "MAP_URL": "https://map.nowhining.me",
-    "MAP_MEMBERS": "off",
+    "MAP_MEMBERS": "on",
     // Made-up groups on everyone's map. Must stay "off" for the real event.
     "SIMULATION": "off",
   },

@@ -94,7 +94,7 @@ After that, merging to `main` deploys changes to the API. The Cloudflare token n
 
 ### Website
 
-The map, news, reports, groups and moderation also run in a browser, behind Cloudflare Access. See [docs/web.md](docs/web.md).
+The map, news, reports, groups and moderation also run in a browser, for people who have been let in. See [docs/web.md](docs/web.md).
 
 ### Test backend
 
