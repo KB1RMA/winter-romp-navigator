@@ -11,7 +11,7 @@ People drive by this map and share where they are.
 - Sharing is off until someone turns it on, and turns itself off.
 - Outside a group, only its name, tag, truck count and center are visible, and only once it is published. While a member lets people nearby join, attendees close by also see its name and tag, and nothing else. Never expose member names or group codes.
 - Mark simulated groups and trucks wherever they appear, and never let the real event's server run them.
-- Never commit `data/romp*`, `trails.generated.json` or `.dev.vars`. This repository is public.
+- Never commit `data/romp*`, `data/drone/`, `trails.generated.json` or `.dev.vars`. This repository is public. Private data also goes in `.easignore`: phone app builds upload everything not listed there.
 - Never build the trail map into the phone apps. They download it: see `docs/map-pack.md`.
 
 ## Data flow

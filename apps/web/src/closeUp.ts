@@ -1,22 +1,18 @@
-import {
-  CLOSE_UP_NUMBERS,
-  CloseUpAbout,
-  closeUpBytes,
-  type CloseUpFile,
-} from '@romp/shared';
+import { CLOSE_UP_NUMBERS, closeUpBytes, CloseUpPack } from '@romp/shared';
 import {
   type CustomLayerInterface,
   type Map,
   MercatorCoordinate,
 } from 'maplibre-gl';
-import { call, fetchFile } from './api';
+import { useEffect, useSyncExternalStore } from 'react';
+import { ApiError, call } from './api';
 
 /**
  * A drone picture of the clearing, with its trucks and cabin as shapes that stand on the surveyed ground.
  * Only people who may have the trail map get it. See docs/web.md.
  */
-export type CloseUp = CloseUpAbout & {
-  /** The address of the picture, once it is here. */
+export type CloseUp = Omit<CloseUpPack, 'picture' | 'shapes' | 'colors'> & {
+  /** The address of the picture. */
   picture: string;
   shapes: ArrayBuffer;
   colors: ImageBitmap;
@@ -27,48 +23,75 @@ const SHAPES = 'close-up-shapes';
 /** The picture shows 5 cm, far more than the aerial photo, so there is reason to go closer. */
 const CLOSEST = 21;
 
-const pathOf = (file: CloseUpFile) => `/map/close-up/${file}`;
+const bytesOf = (base64: string) =>
+  Uint8Array.from(atob(base64), (letter) => letter.charCodeAt(0));
 
-const loadAbout = async () => {
-  try {
-    return CloseUpAbout.parse(
-      await call<unknown>('GET', pathOf('clearing.json')),
+const load = async (): Promise<CloseUp> => {
+  const pack = CloseUpPack.parse(await call<unknown>('GET', '/map/close-up'));
+  const shapes = bytesOf(pack.shapes).buffer;
+  if (shapes.byteLength !== closeUpBytes(pack))
+    throw new Error('The shapes are not as long as the close-up says');
+  const webp = (base64: string) =>
+    new Blob([bytesOf(base64)], { type: 'image/webp' });
+  const colors = await createImageBitmap(webp(pack.colors), {
+    imageOrientation: 'flipY',
+  });
+
+  return {
+    ...pack,
+    picture: URL.createObjectURL(webp(pack.picture)),
+    shapes,
+    colors,
+  };
+};
+
+type Answer = CloseUp | 'waiting' | 'none' | 'failed';
+
+/** One for the page, so the map and the layer panel share a download. */
+const held: { answer: Answer; asking: boolean } = {
+  answer: 'waiting',
+  asking: false,
+};
+const listeners = new Set<() => void>();
+
+const settle = (answer: Answer) => {
+  held.answer = answer;
+  held.asking = false;
+  listeners.forEach((listener) => {
+    listener();
+  });
+};
+
+/** Downloads it, unless it is here or on its way, or there is none. After a failure it tries again. */
+export const askForCloseUp = () => {
+  if (held.asking) return;
+  if (held.answer !== 'waiting' && held.answer !== 'failed') return;
+  held.asking = true;
+  load().then(settle, (error: unknown) => {
+    settle(
+      error instanceof ApiError && error.status === 404 ? 'none' : 'failed',
     );
-  } catch {
-    // The map is complete without it.
-    return null;
-  }
+  });
 };
 
-let asking: ReturnType<typeof loadAbout> | null = null;
+const listen = (listener: () => void) => {
+  listeners.add(listener);
 
-/** Whether there is one, and from when. The same promise every time, so React can suspend on it. */
-export const loadCloseUpAbout = () => (asking ??= loadAbout());
-
-const load = async (): Promise<CloseUp | null> => {
-  const about = await loadCloseUpAbout();
-  if (!about) return null;
-
-  try {
-    const [picture, shapes, colors] = await Promise.all([
-      fetchFile(pathOf('clearing.webp')),
-      fetchFile(pathOf('clearing.bin')).then((blob) => blob.arrayBuffer()),
-      fetchFile(pathOf('clearing-objects.webp')).then((blob) =>
-        createImageBitmap(blob, { imageOrientation: 'flipY' }),
-      ),
-    ]);
-    // Half of an older close-up, if a new one was published in between.
-    if (shapes.byteLength !== closeUpBytes(about)) return null;
-
-    return { ...about, picture: URL.createObjectURL(picture), shapes, colors };
-  } catch {
-    return null;
-  }
+  return () => {
+    listeners.delete(listener);
+  };
 };
 
-let loading: ReturnType<typeof load> | null = null;
+/** The close-up, or why it is not here. Asks for it each time it starts to be wanted. */
+export const useCloseUp = (wanted: boolean) => {
+  const answer = useSyncExternalStore(listen, () => held.answer);
 
-export const loadCloseUp = () => (loading ??= load());
+  useEffect(() => {
+    if (wanted) askForCloseUp();
+  }, [wanted]);
+
+  return answer;
+};
 
 // Only the ground is stretched like the hills. What stands on it keeps its real height.
 const vertexShader = `#version 300 es
@@ -86,7 +109,7 @@ void main() {
 }`;
 
 const fragmentShader = `#version 300 es
-precision mediump float;
+precision highp float;
 uniform sampler2D u_colors;
 uniform float u_bright;
 in vec2 v_color;
@@ -230,32 +253,56 @@ const shapesLayer = (
   };
 };
 
+/**
+ * Adds now, and again whenever the map has rebuilt its style, which it does after the device takes the graphics away.
+ * The map brings back its own layers then, but not the shapes.
+ */
+const whileStyled = (map: Map, add: () => void) => {
+  if (map.getLayer('contours')) add();
+  const styled = map.on('style.load', add);
+
+  return () => {
+    styled.unsubscribe();
+  };
+};
+
+/** Removes what a lost graphics context may have left out or brought back. */
+const takeAway = (map: Map, id: string) => {
+  if (map.getLayer(id)) map.removeLayer(id);
+  if (map.getSource(id)) map.removeSource(id);
+};
+
 /** Lays the picture over the aerial photo and under the trails. Returns how to take it away. */
 export const addPicture = (
   map: Map,
   { corners, picture }: CloseUp,
   bright: number,
 ) => {
+  const add = () => {
+    takeAway(map, PICTURE);
+    map.addSource(PICTURE, {
+      type: 'image',
+      url: picture,
+      coordinates: corners,
+    });
+    map.addLayer(
+      {
+        id: PICTURE,
+        type: 'raster',
+        source: PICTURE,
+        paint: { 'raster-fade-duration': 0, 'raster-brightness-max': bright },
+      },
+      'contours',
+    );
+  };
+
   const closest = map.getMaxZoom();
   map.setMaxZoom(CLOSEST);
-  map.addSource(PICTURE, {
-    type: 'image',
-    url: picture,
-    coordinates: corners,
-  });
-  map.addLayer(
-    {
-      id: PICTURE,
-      type: 'raster',
-      source: PICTURE,
-      paint: { 'raster-fade-duration': 0, 'raster-brightness-max': bright },
-    },
-    'contours',
-  );
+  const remove = whileStyled(map, add);
 
   return () => {
-    map.removeLayer(PICTURE);
-    map.removeSource(PICTURE);
+    remove();
+    takeAway(map, PICTURE);
     map.setMaxZoom(closest);
   };
 };
@@ -266,12 +313,16 @@ export const addShapes = (
   closeUp: CloseUp,
   { hillScale, bright }: { hillScale: number; bright: number },
 ) => {
-  map.addLayer(
-    shapesLayer(closeUp, hillScale, bright),
-    map.getStyle().layers.find(({ type }) => type === 'symbol')?.id,
-  );
+  const remove = whileStyled(map, () => {
+    takeAway(map, SHAPES);
+    map.addLayer(
+      shapesLayer(closeUp, hillScale, bright),
+      map.getStyle().layers.find(({ type }) => type === 'symbol')?.id,
+    );
+  });
 
   return () => {
-    map.removeLayer(SHAPES);
+    remove();
+    takeAway(map, SHAPES);
   };
 };

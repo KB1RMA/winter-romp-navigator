@@ -71,22 +71,11 @@ export const MapPack = z.looseObject({
 });
 export type MapPack = z.output<typeof MapPack>;
 
-/** The drone picture of the clearing, and what stands in it. The web map asks for these and nothing else beside them. */
-export const CLOSE_UP_FILES = {
-  'clearing.json': 'application/json',
-  'clearing.bin': 'application/octet-stream',
-  'clearing.webp': 'image/webp',
-  'clearing-objects.webp': 'image/webp',
-} as const;
-export type CloseUpFile = keyof typeof CLOSE_UP_FILES;
+/** What the drone close-up is called in the trail map's bucket. One file, so replacing or deleting it is one step. */
+export const CLOSE_UP_KEY = 'close-up.json';
 
-export const isCloseUpFile = (name: string): name is CloseUpFile =>
-  Object.hasOwn(CLOSE_UP_FILES, name);
-
-/** What a file is called in the trail map's bucket. */
-export const closeUpKey = (name: string) => `close-up/${name}`;
-
-export const CloseUpAbout = z.object({
+/** A drone picture of the clearing, and what stands in it. Files are in base64. */
+export const CloseUpPack = z.object({
   /** The day it was taken, as YYYY-MM-DD. */
   taken: z.iso.date(),
   /** Northwest, northeast, southeast, southwest. */
@@ -95,12 +84,21 @@ export const CloseUpAbout = z.object({
   origin: lngLat,
   vertices: z.number().int().positive().max(65_536),
   indices: z.number().int().positive(),
+  /** The ground from above, as WebP. */
+  picture: z.string().min(1),
+  /** The vertices, then the indices. */
+  shapes: z.string().min(1),
+  /** What the shapes are colored with, as WebP. */
+  colors: z.string().min(1),
 });
-export type CloseUpAbout = z.output<typeof CloseUpAbout>;
+export type CloseUpPack = z.output<typeof CloseUpPack>;
 
 /** East, south, ground height, height above ground, and the two places in the colors. */
 export const CLOSE_UP_NUMBERS = 6;
 
 /** How long the shapes are: every vertex as 4-byte numbers, then the 2-byte indices. */
-export const closeUpBytes = ({ vertices, indices }: CloseUpAbout) =>
+export const closeUpBytes = ({
+  vertices,
+  indices,
+}: Pick<CloseUpPack, 'vertices' | 'indices'>) =>
   vertices * CLOSE_UP_NUMBERS * 4 + indices * 2;

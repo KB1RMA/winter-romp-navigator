@@ -1,5 +1,5 @@
 import { env, exports } from 'cloudflare:workers';
-import { closeUpKey, MAP_KEY } from '@romp/shared';
+import { CLOSE_UP_KEY, MAP_KEY } from '@romp/shared';
 import { beforeAll, expect, it } from 'vitest';
 import { sessionFor, signedInDatabase } from './session';
 
@@ -55,36 +55,31 @@ it('refuses someone who has not signed in or been let in', async () => {
   expect(await waiting.json()).toMatchObject({ reason: 'pending' });
 });
 
-const closeUp = (file: string, headers: Record<string, string> = {}) =>
+const closeUp = (headers: Record<string, string> = {}) =>
   exports.default.fetch(
-    new Request(`https://api.test/v1/map/close-up/${file}`, {
+    new Request('https://api.test/v1/map/close-up', {
       headers: { 'X-Session': session, ...headers },
     }),
   );
 
-it('hands an attendee the drone close-up, and nothing else in the bucket', async () => {
-  expect((await closeUp('clearing.webp')).status).toBe(404);
-  await env.MAP.put(closeUpKey('clearing.webp'), 'picture');
-  await env.MAP.put(closeUpKey('notes.txt'), 'private');
-  await publish('{}');
+it('hands an attendee the drone close-up until it is taken away', async () => {
+  expect((await closeUp()).status).toBe(404);
+  await env.MAP.put(CLOSE_UP_KEY, '{"taken":"2023-02-17"}');
 
-  const found = await closeUp('clearing.webp');
+  const found = await closeUp();
   expect(found.status).toBe(200);
-  expect(found.headers.get('Content-Type')).toBe('image/webp');
+  expect(found.headers.get('Content-Type')).toBe('application/json');
   expect(found.headers.get('Cache-Control')).toBe('no-store');
-  expect(await found.text()).toBe('picture');
+  expect(await found.json()).toEqual({ taken: '2023-02-17' });
 
-  const others = await Promise.all(
-    ['notes.txt', 'toString', `..%2F${MAP_KEY}`].map((file) => closeUp(file)),
-  );
-  expect(others.map(({ status }) => status)).toEqual([404, 404, 404]);
+  await env.MAP.delete(CLOSE_UP_KEY);
+  expect((await closeUp()).status).toBe(404);
 });
 
 it('refuses the close-up to someone who has not signed in or been let in', async () => {
-  await env.MAP.put(closeUpKey('clearing.webp'), 'picture');
-  const signedOut = await closeUp('clearing.webp', { 'X-Session': '' });
-  expect(signedOut.status).toBe(403);
-  const waiting = await closeUp('clearing.webp', {
+  await env.MAP.put(CLOSE_UP_KEY, '{}');
+  expect((await closeUp({ 'X-Session': '' })).status).toBe(403);
+  const waiting = await closeUp({
     'X-Session': await sessionFor('waiting@example.com'),
   });
   expect(waiting.status).toBe(403);

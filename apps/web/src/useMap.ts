@@ -13,7 +13,7 @@ import {
   switchedLayers,
   WIDE_BRIGHTNESS,
 } from '@/model/reliefStyle';
-import { addPicture, addShapes, type CloseUp, loadCloseUp } from './closeUp';
+import { addPicture, addShapes, useCloseUp } from './closeUp';
 import { useMapData } from './mapData';
 import { groundBrightness, resolveTrailStyle } from '@/model/trailStyle';
 import { loadFile } from './mapFiles';
@@ -119,17 +119,6 @@ const useStarted = (
   return map;
 };
 
-/** The drone picture once it is here, or null while it is not wanted or there is none. */
-const useCloseUp = (wanted: boolean) => {
-  const [closeUp, setCloseUp] = useState<CloseUp | null>(null);
-
-  useEffect(() => {
-    if (wanted) void loadCloseUp().then(setCloseUp);
-  }, [wanted]);
-
-  return wanted ? closeUp : null;
-};
-
 /** The phone app's map, kept matching what the controls say. */
 export const useMap = (
   containerRef: RefObject<HTMLDivElement | null>,
@@ -219,9 +208,9 @@ export const useMap = (
 
   const { background } = resolveTrailStyle(layers.trailStyle);
   const bright = groundBrightness[background];
-  const closeUp = useCloseUp(
-    layers.ground === 'photo' && layers.closeUp !== false,
-  );
+  const closeUpWanted = layers.ground === 'photo' && layers.closeUp !== false;
+  const answer = useCloseUp(closeUpWanted);
+  const closeUp = closeUpWanted && typeof answer === 'object' ? answer : null;
 
   useEffect(
     () => (map && closeUp ? addPicture(map, closeUp, bright) : undefined),

@@ -1,9 +1,4 @@
-import {
-  CLOSE_UP_FILES,
-  closeUpKey,
-  isCloseUpFile,
-  MAP_KEY,
-} from '@romp/shared';
+import { CLOSE_UP_KEY, MAP_KEY } from '@romp/shared';
 import { Hono } from 'hono';
 import { fail } from './accounts/http';
 import { attendee } from './guards';
@@ -33,15 +28,12 @@ map.get('/map', attendee, async (c) => {
 });
 
 /** The drone close-up, which shows attendees' trucks, so it is for attendees only too. */
-map.get('/map/close-up/:file', attendee, async (c) => {
-  const name = c.req.param('file');
-  const found = isCloseUpFile(name)
-    ? await c.env.MAP.get(closeUpKey(name))
-    : null;
-  if (!found || !isCloseUpFile(name)) throw fail(404, 'There is no close-up');
+map.get('/map/close-up', attendee, async (c) => {
+  const found = await c.env.MAP.get(CLOSE_UP_KEY);
+  if (!found) throw fail(404, 'There is no close-up');
 
   return c.body(found.body, 200, {
     'Cache-Control': 'no-store',
-    'Content-Type': CLOSE_UP_FILES[name],
+    'Content-Type': 'application/json',
   });
 });

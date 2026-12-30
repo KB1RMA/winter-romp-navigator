@@ -12,7 +12,7 @@ const ID = '[^/]+';
 const CALLS: [methods: string, path: string][] = [
   ['GET', '/v1/account'],
   ['GET', '/v1/map'],
-  ['GET', `/v1/map/close-up/${ID}`],
+  ['GET', '/v1/map/close-up'],
   ['GET', '/v1/admin/access-requests'],
   ['POST', `/v1/admin/access-requests/${ID}/(approve|decline)`],
   ['GET', '/v1/admin/users'],
