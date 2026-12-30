@@ -4,6 +4,7 @@ import {
   Link,
   Outlet,
   useMatchRoute,
+  useNavigate,
 } from '@tanstack/react-router';
 import { lazy, Suspense } from 'react';
 import { Failed } from '../components/Failed';
@@ -66,17 +67,21 @@ const Tabs = ({ waiting }: { waiting: number }) => {
 const Tools = () => {
   const onLayers = Boolean(useMatchRoute()({ to: '/layers' }));
   const { showAll } = useViewState();
+  const navigate = useNavigate();
 
   return (
     <div className="tools">
-      <Link
-        to={onLayers ? '/' : '/layers'}
+      <button
+        type="button"
         className="round"
         aria-label="Map layers and 3D view"
         aria-pressed={onLayers}
+        onClick={() => {
+          void navigate({ to: onLayers ? '/' : '/layers' });
+        }}
       >
         <Icon name="layers" />
-      </Link>
+      </button>
       <button
         type="button"
         className="round"

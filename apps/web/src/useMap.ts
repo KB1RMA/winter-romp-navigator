@@ -24,6 +24,39 @@ const TILT = 55;
 /** Room around the trails when all of them are shown, in pixels. */
 const FIT_PADDING = 40;
 
+/** Room the trails keep even when a panel takes most of the map. */
+const LEAST_SHOWN = 120;
+
+/** Padding that keeps the trails clear of an open panel, beside them or below. */
+const paddingAround = (map: Map) => {
+  const frame = map.getContainer().getBoundingClientRect();
+  const stage = map.getContainer().closest('.stage');
+  const panel = stage?.querySelector('.panel')?.getBoundingClientRect();
+  const even = {
+    top: FIT_PADDING,
+    right: FIT_PADDING,
+    bottom: FIT_PADDING,
+    left: FIT_PADDING,
+  };
+  if (!panel) return even;
+  const room = (size: number) => size - FIT_PADDING - LEAST_SHOWN;
+  if (panel.width < frame.width * 0.8)
+    return {
+      ...even,
+      left: Math.min(panel.right - frame.left + FIT_PADDING, room(frame.width)),
+    };
+  // On an upright phone the buttons sit in a row above the panel.
+  const tools = stage?.querySelector('.tools')?.getBoundingClientRect();
+
+  return {
+    ...even,
+    bottom: Math.min(
+      frame.bottom - (tools?.top ?? panel.top) + FIT_PADDING,
+      room(frame.height),
+    ),
+  };
+};
+
 export type View = {
   layers: MapLayers;
   threeD: boolean;
@@ -176,10 +209,21 @@ export const useMap = (
   useEffect(() => {
     if (!map || fits === fittedRef.current) return;
     fittedRef.current = fits;
-    map.fitBounds(mapData.trailBounds, {
+    const padding = paddingAround(map);
+    const [west, south, east, north] = mapData.trailBounds;
+    const fitted = map.cameraForBounds(mapData.trailBounds, { padding });
+    // The padding stays on the camera, so that hills too are centered in what the panel leaves open.
+    map.easeTo({
+      center: [(west + east) / 2, (south + north) / 2],
+      ...(fitted?.zoom === undefined ? {} : { zoom: fitted.zoom }),
       pitch: threeD ? TILT : 0,
       bearing: 0,
-      padding: FIT_PADDING,
+      padding: {
+        top: padding.top - FIT_PADDING,
+        right: padding.right - FIT_PADDING,
+        bottom: padding.bottom - FIT_PADDING,
+        left: padding.left - FIT_PADDING,
+      },
       duration: 600,
     });
   }, [map, fits, threeD]);

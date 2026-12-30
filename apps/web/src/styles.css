@@ -126,7 +126,9 @@ button[aria-pressed='true'] {
 /* Buttons and panel sit at the bottom of the map and never pass its top. */
 .overlay {
   position: absolute;
-  inset: max(10px, env(safe-area-inset-top)) 10px 10px;
+  inset: max(10px, env(safe-area-inset-top))
+    max(10px, env(safe-area-inset-right)) 10px
+    max(10px, env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -196,6 +198,16 @@ button[aria-pressed='true'] {
     max-height: none;
     box-sizing: border-box;
   }
+
+  /* What would otherwise be under the panel moves beside it. */
+  .overlay:has(.panel) .alert {
+    margin-left: calc(min(360px, 60%) + 10px);
+  }
+
+  .stage:has(.panel) .notice {
+    left: calc(50% + min(360px, 60%) / 2);
+    max-width: calc(100% - min(360px, 60%) - 40px);
+  }
 }
 
 .choice {
@@ -253,9 +265,10 @@ button[aria-pressed='true'] {
   border-radius: 4px;
 }
 
+/* Near the top, where no panel reaches. */
 .notice {
   position: absolute;
-  top: 45%;
+  top: 72px;
   left: 50%;
   translate: -50%;
   width: max-content;
@@ -431,320 +444,6 @@ button[aria-pressed='true'] {
 }
 
 .badge {
-  position: absolute;
-  top: 2px;
-  left: calc(50% + 4px);
-}
-
-/* Buttons and panel sit at the bottom of the map and never pass its top. */
-.overlay {
-  position: absolute;
-  inset: max(10px, env(safe-area-inset-top)) 10px 10px;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 10px;
-  pointer-events: none;
-}
-
-.overlay > * {
-  pointer-events: auto;
-}
-
-.tools {
-  display: flex;
-  flex-direction: column;
-  align-self: flex-end;
-  gap: 10px;
-}
-
-.round {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 52px;
-  min-width: 52px;
-  height: 52px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: var(--card);
-  color: var(--accent);
-  box-shadow: 0 1px 8px rgb(0 0 0 / 30%);
-}
-
-.round[aria-pressed='true'] {
-  background: var(--forest);
-  color: var(--onFill);
-}
-
-.panel {
-  min-height: 0;
-  max-height: 60%;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 14px;
-  border-radius: var(--radius-card);
-  background: var(--card);
-  box-shadow: 0 2px 16px rgb(0 0 0 / 30%);
-}
-
-/* An open panel on an upright phone moves the buttons into a row, leaving it the height. */
-@media (orientation: portrait) and (max-width: 599px) {
-  .overlay:has(.panel) .tools {
-    flex-direction: row;
-  }
-}
-
-/* Sideways, or on a tablet, the panel sits beside the trails, as in the app. */
-@media (orientation: landscape), (min-width: 600px) {
-  .panel {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: min(360px, 60%);
-    max-height: none;
-    box-sizing: border-box;
-  }
-}
-
-.choice {
-  flex-direction: column;
-  gap: 2px;
-  min-height: 60px;
-  font-size: 15px;
-}
-
-.years button {
-  padding: 0 6px;
-  border-color: var(--orange);
-  border-radius: 24px;
-}
-
-.years button[aria-pressed='true'] {
-  background: var(--orange);
-  color: var(--onFill);
-}
-
-.row,
-.heading,
-.ends {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.row button {
-  flex: 1;
-}
-
-.muted {
-  color: var(--muted);
-}
-
-.warning {
-  color: var(--warning);
-  font-weight: 700;
-}
-
-.chart {
-  width: 100%;
-  height: 72px;
-  flex-shrink: 0;
-}
-
-.swatch {
-  display: inline-block;
-  width: 14px;
-  height: 14px;
-  margin-right: 8px;
-  border-radius: 4px;
-}
-
-.notice {
-  position: absolute;
-  top: 45%;
-  left: 50%;
-  translate: -50%;
-  width: max-content;
-  max-width: 80%;
-  padding: 10px 16px;
-  border-radius: 20px;
-  background: rgb(16 22 15 / 80%);
-  color: #fff;
-  font-weight: 600;
-}
-
-/* Placeholders while something loads. */
-.bone {
-  border-radius: 8px;
-  background: linear-gradient(
-    90deg,
-    var(--line) 30%,
-    var(--card) 50%,
-    var(--line) 70%
-  );
-  background-size: 300% 100%;
-  animation: shimmer 1.4s linear infinite;
-}
-
-.bone.title {
-  height: 48px;
-}
-
-.bone.line {
-  height: 18px;
-}
-
-.bone.short {
-  width: 60%;
-  height: 18px;
-}
-
-.bone.block {
-  height: 72px;
-}
-
-.panel .bone {
-  flex-shrink: 0;
-}
-
-.map-skeleton {
-  position: absolute;
-  inset: 0;
-  border-radius: 0;
-  background-image: linear-gradient(
-    90deg,
-    var(--mapBackground) 30%,
-    #4d5a4a 50%,
-    var(--mapBackground) 70%
-  );
-}
-
-@keyframes shimmer {
-  to {
-    background-position: -150% 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bone {
-    animation: none;
-  }
-}
-
-.hidden {
-  position: absolute;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.loading {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 100%;
-  color: #f5f3ec;
-  fill: currentcolor;
-  font-weight: 700;
-  font-size: 20px;
-}
-
-.truck {
-  width: min(220px, 60%);
-}
-
-.truck .glass {
-  fill: var(--mapBackground);
-}
-
-.truck .body {
-  animation: bounce 0.6s ease-in-out infinite alternate;
-}
-
-.truck .wheel {
-  animation: roll 0.9s linear infinite;
-}
-
-/* The lines take turns in the same spot. */
-.lines {
-  display: grid;
-  text-align: center;
-}
-
-.lines span {
-  grid-area: 1 / 1;
-  opacity: 0;
-  animation: turn 6s infinite;
-}
-
-.lines span:first-child {
-  opacity: 1;
-}
-
-.lines span:nth-child(2) {
-  animation-delay: 2s;
-}
-
-.lines span:nth-child(3) {
-  animation-delay: 4s;
-}
-
-@keyframes bounce {
-  to {
-    translate: 0 -3px;
-  }
-}
-
-@keyframes roll {
-  to {
-    rotate: 360deg;
-  }
-}
-
-@keyframes turn {
-  0%,
-  32% {
-    opacity: 1;
-  }
-
-  34%,
-  100% {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .truck *,
-  .lines span {
-    animation: none;
-  }
-}
-
-/* Someone is waiting to be approved. */
-.alert {
-  position: absolute;
-  top: calc(max(10px, env(safe-area-inset-top)) + 58px);
-  left: 10px;
-  display: inline-flex;
-  align-items: center;
-  min-height: 48px;
-  padding: 0 14px;
-  border-radius: var(--radius-control);
-  background: var(--orange);
-  color: var(--onFill);
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.badge {
   min-width: 22px;
   margin-left: 6px;
   padding: 0 6px;
@@ -901,6 +600,11 @@ h3 {
 
 .mark-pin.simulated {
   background: var(--simulatedFill);
+}
+
+:root .maplibregl-ctrl-top-right {
+  top: env(safe-area-inset-top);
+  right: env(safe-area-inset-right);
 }
 
 /* Fingers pinch to zoom, so only a mouse needs the buttons. The compass stays. */
