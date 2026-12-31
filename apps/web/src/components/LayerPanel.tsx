@@ -3,6 +3,7 @@ import {
   type MapLayers,
   photoYearOf,
   photoYears,
+  showsGroups,
 } from '@/model/mapLayers';
 import { type HillScale, stepHillScale } from '@/model/reliefScene';
 import { askForCloseUp, useCloseUp } from '../closeUp';
@@ -156,6 +157,16 @@ export const LayerPanel = ({
             }}
           />
         ))}
+      </Row>
+      <Row>
+        <Choice
+          label="Other groups"
+          icon="group"
+          checked={showsGroups(layers)}
+          onClick={() => {
+            onLayers({ groups: !showsGroups(layers) });
+          }}
+        />
       </Row>
       {threeD ? (
         <Row>

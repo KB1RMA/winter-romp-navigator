@@ -10,6 +10,7 @@ import {
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { formatAge } from '@/model/geo';
+import { showsGroups } from '@/model/mapLayers';
 import { describeRadio } from '@/model/radio';
 import { ApiError, call } from '../api';
 import { useAccount } from '../useAccount';
@@ -212,6 +213,8 @@ const Join = ({
 const Published = ({ showOnMap }: { showOnMap: boolean }) => {
   const now = useNow();
   const { busy, problem, run } = useAction();
+  const { layers } = useViewState();
+  const hidden = !showsGroups(layers);
   const { data, error, reload } = useResource(
     'published-groups',
     () => call<PublishedGroup[]>('GET', '/event/groups'),
@@ -219,7 +222,7 @@ const Published = ({ showOnMap }: { showOnMap: boolean }) => {
   );
 
   useMarks(
-    showOnMap
+    showOnMap && !hidden
       ? (data ?? []).map(({ id, lat, lon, name, at, simulated }) => ({
           id,
           lat,
@@ -236,6 +239,12 @@ const Published = ({ showOnMap }: { showOnMap: boolean }) => {
   return (
     <>
       <h3>Published groups</h3>
+      {hidden ? (
+        <Muted>
+          Other groups are hidden on the map. Turn on “Other groups” in the map
+          layers to see them there.
+        </Muted>
+      ) : null}
       {error ? (
         <Failure message="Can't update right now. Check each position's age." />
       ) : null}

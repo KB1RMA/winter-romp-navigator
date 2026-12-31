@@ -15,6 +15,7 @@ import {
   photoYearOf,
   photoYears,
   showsCloseUp,
+  showsGroups,
 } from '@/model/mapLayers';
 
 const Choice = ({
@@ -228,6 +229,16 @@ export const LayerPicker = ({ view }: Props) => {
           role="switch"
           selected={water}
           onPress={change({ water: !water })}
+        />
+      </View>
+      {/* A row of its own: a fourth button beside those above would break its label. */}
+      <View style={styles.row}>
+        <Choice
+          label="Other groups"
+          icon="group"
+          role="switch"
+          selected={showsGroups(layers)}
+          onPress={change({ groups: !showsGroups(layers) })}
         />
       </View>
       <Pressable
