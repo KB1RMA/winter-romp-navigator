@@ -19,7 +19,7 @@ The downloaded file, the **map pack**, is about 350 KB of JSON. It holds everyth
 Separating the map is not the only way to license it differently: one repository or app can hold files under different terms. It is the cleanest way, because the store apps and the public source then contain no map at all, and whoever downloads it can be asked to sign in first.
 
 - The repository's code license does not cover the map pack. Its terms travel inside it: put them in `data/romp-license.txt` (git ignores it) and the app shows them under Map settings.
-- **The map is never public.** The organizers allow it to be distributed only to registered event attendees, so it goes only to the private bucket, never into this repository, a build, a screenshot or a video.
+- **The map is never public.** The organizers allow it to be distributed only to registered event attendees, and app store reviewers may also get it. It goes only to the private bucket, never into this repository, a build, a screenshot or a video.
 - This is not legal advice.
 
 ## Who can download it
