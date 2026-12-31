@@ -1,3 +1,7 @@
+.map {
+  height: 100%;
+}
+
 .mark {
   max-width: 160px;
   padding: 4px 8px;

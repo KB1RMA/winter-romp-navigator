@@ -5,7 +5,7 @@ import { describeReport } from '@/model/reports';
 import { useMapData } from '../mapData';
 import { useReports } from '../useReports';
 import { useNow } from '../useResource';
-import { Problem, Waiting } from './ui';
+import { LinkList, Muted, Problem, Waiting } from './ui';
 
 /** The obstacles on one trail, each with its latest report. */
 export const TrailConditions = ({ trailId }: { trailId: string }) => {
@@ -21,23 +21,21 @@ export const TrailConditions = ({ trailId }: { trailId: string }) => {
   return (
     <>
       <h3>What people reported</h3>
-      {here.length === 0 ? (
-        <p className="muted">No places to report on here.</p>
-      ) : null}
-      <ul className="list">
+      {here.length === 0 ? <Muted>No places to report on here.</Muted> : null}
+      <LinkList>
         {here.map((obstacle) => (
           <li key={obstacle.id}>
             <Link to="/places/$placeId" params={{ placeId: obstacle.id }}>
               <b>{obstacleName(network, obstacle)}</b>
-              <span className="muted">
+              <Muted as="span">
                 {obstacle.reports[0]
                   ? describeReport(obstacle.reports[0], now)
                   : 'No reports'}
-              </span>
+              </Muted>
             </Link>
           </li>
         ))}
-      </ul>
+      </LinkList>
     </>
   );
 };

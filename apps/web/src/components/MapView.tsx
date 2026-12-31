@@ -6,7 +6,9 @@ import { groundFile, loadFile, loadMapFiles } from '../mapFiles';
 import { useMap } from '../useMap';
 import { useViewState } from '../viewState';
 import { MapFailed } from './Failed';
+import styles from './MapView.module.css';
 import { MapSkeleton } from './Skeletons';
+import { Notice } from './ui';
 
 /** Shows its fallback until a newly chosen ground picture has arrived. */
 const Arrived = ({ file }: { file: ReliefFile }) => {
@@ -52,12 +54,9 @@ export const MapView = () => {
 
   return (
     <>
-      <div ref={containerRef} className="frame" />
+      <div ref={containerRef} className={styles.frame} />
       {problem ? (
-        <p
-          className="notice"
-          role="alert"
-        >{`The map could not start. ${problem}`}</p>
+        <Notice role="alert">{`The map could not start. ${problem}`}</Notice>
       ) : ready ? (
         // Its own boundary, so the map stays up when only the new picture is missing.
         <CatchBoundary
@@ -65,11 +64,7 @@ export const MapView = () => {
           errorComponent={MapFailed}
         >
           <Suspense
-            fallback={
-              <p className="notice" role="status">
-                Loading the picture
-              </p>
-            }
+            fallback={<Notice role="status">Loading the picture</Notice>}
           >
             <Arrived file={groundFile(layers)} />
           </Suspense>

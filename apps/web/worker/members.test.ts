@@ -96,10 +96,8 @@ test('passes on signing in, and nothing else of the API', () => {
   const passed = (path: string) =>
     isForApi(new Request(`https://map.example${path}`));
   assert.deepEqual(
-    ['/account', '/account/code', '/v1/auth/callback/google', '/privacy'].map(
-      passed,
-    ),
-    [true, true, true, true],
+    ['/account', '/account/code', '/v1/auth/callback/google'].map(passed),
+    [true, true, true],
   );
   assert.deepEqual(
     ['/', '/accounts', '/v1/admin/registrations', '/v1/groups'].map(passed),

@@ -8,6 +8,7 @@ import { type HillScale, stepHillScale } from '@/model/reliefScene';
 import { askForCloseUp, useCloseUp } from '../closeUp';
 import { Icon, type IconName } from './Icon';
 import styles from './LayerPanel.module.css';
+import { Button, Muted, PanelFrame, Row } from './ui';
 
 const Choice = ({
   label,
@@ -20,15 +21,10 @@ const Choice = ({
   checked: boolean;
   onClick: () => void;
 }) => (
-  <button
-    type="button"
-    className={styles.choice}
-    aria-pressed={checked}
-    onClick={onClick}
-  >
+  <Button className={styles.choice} aria-pressed={checked} onClick={onClick}>
     <Icon name={icon} />
     {label}
-  </button>
+  </Button>
 );
 
 /** Appears once the close-up is here, so the rest of the panel never waits for it. */
@@ -44,21 +40,18 @@ const CloseUpChoice = ({
   if (closeUp === 'failed')
     return (
       <>
-        <p className="muted" role="status">
+        <Muted role="status">
           The extra 3D details did not arrive. Check your signal.
-        </p>
-        <div className="row">
-          <button type="button" onClick={askForCloseUp}>
-            Try again
-          </button>
-        </div>
+        </Muted>
+        <Row>
+          <Button onClick={askForCloseUp}>Try again</Button>
+        </Row>
       </>
     );
   if (typeof closeUp === 'string') return null;
 
   return (
-    <button
-      type="button"
+    <Button
       role="switch"
       className={styles.switch}
       aria-checked={layers.closeUp !== false}
@@ -70,12 +63,12 @@ const CloseUpChoice = ({
     >
       <span>
         <span id="close-up-name">Extra 3D details</span>
-        <small id="close-up-note" className="muted">
+        <Muted as="small" id="close-up-note">
           {closeUpNote(closeUp.taken)}
-        </small>
+        </Muted>
       </span>
       <span className={styles.track} />
-    </button>
+    </Button>
   );
 };
 
@@ -93,8 +86,8 @@ export const LayerPanel = ({
   const threeD = Boolean(layers.threeD);
 
   return (
-    <section className="panel" aria-label="Map layers">
-      <div className="row">
+    <PanelFrame aria-label="Map layers">
+      <Row>
         <Choice
           label="Flat"
           icon="map"
@@ -111,8 +104,8 @@ export const LayerPanel = ({
             onLayers({ threeD: true });
           }}
         />
-      </div>
-      <div className="row">
+      </Row>
+      <Row>
         <Choice
           label="Terrain"
           icon="terrain"
@@ -129,34 +122,29 @@ export const LayerPanel = ({
             onLayers({ ground: 'photo' });
           }}
         />
-      </div>
+      </Row>
       {layers.ground === 'photo' ? (
         <>
-          <div
-            className={`row ${styles.years}`}
-            role="group"
-            aria-label="Photo year"
-          >
+          <Row className={styles.years} role="group" aria-label="Photo year">
             {photoYears.map(({ year }) => (
-              <button
+              <Button
                 key={year}
-                type="button"
                 aria-pressed={year === photoYearOf(layers)}
                 onClick={() => {
                   onLayers({ photoYear: year });
                 }}
               >
                 {year}
-              </button>
+              </Button>
             ))}
-          </div>
-          <p className="muted">
+          </Row>
+          <Muted>
             2023 is from November, with most leaves down. The rest are summer.
-          </p>
+          </Muted>
           <CloseUpChoice layers={layers} onLayers={onLayers} />
         </>
       ) : null}
-      <div className="row">
+      <Row>
         {(['trails', 'contours', 'water'] as const).map((name) => (
           <Choice
             key={name}
@@ -168,31 +156,29 @@ export const LayerPanel = ({
             }}
           />
         ))}
-      </div>
+      </Row>
       {threeD ? (
-        <div className="row">
-          <button
-            type="button"
+        <Row>
+          <Button
             onClick={() => {
               onHills(stepHillScale(hillScale, -1));
             }}
           >
             Flatter
-          </button>
+          </Button>
           <b>{`Hills ${String(hillScale)}×`}</b>
-          <button
-            type="button"
+          <Button
             onClick={() => {
               onHills(stepHillScale(hillScale, 1));
             }}
           >
             Taller
-          </button>
-        </div>
+          </Button>
+        </Row>
       ) : null}
-      <p className="muted">
+      <Muted>
         Arrows show one-way trails. A ? means the direction is not confirmed.
-      </p>
-    </section>
+      </Muted>
+    </PanelFrame>
   );
 };

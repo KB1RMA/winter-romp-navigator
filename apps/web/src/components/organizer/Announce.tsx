@@ -1,77 +1,133 @@
-import type { Announcement } from '@romp/shared';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { type Announcement, AnnouncementForm } from '@romp/shared';
 import { useState } from 'react';
+import { useForm } from 'react-hook-form';
 import { reportAge } from '@/model/reports';
 import { call } from '../../api';
 import { useAction, useNow, useResource } from '../../useResource';
-import { ConfirmButton, Failure, Problem, Waiting } from '../ui';
+import {
+  Button,
+  Card,
+  CardForm,
+  Cards,
+  ConfirmButton,
+  Failure,
+  Muted,
+  Problem,
+  Row,
+  StackForm,
+  TextAreaField,
+  TextField,
+  Waiting,
+} from '../ui';
 
 const PATH = '/organizer/announcements';
 
-const fieldsOf = (form: HTMLFormElement) => {
-  const data = new FormData(form);
+const useAnnouncement = (defaultValues: { title: string; body: string }) =>
+  useForm({ resolver: zodResolver(AnnouncementForm), defaultValues });
 
-  const text = (name: string) => {
-    const value = data.get(name);
+const Fields = ({
+  form: { register, formState },
+}: {
+  form: ReturnType<typeof useAnnouncement>;
+}) => {
+  const { errors } = formState;
 
-    return typeof value === 'string' ? value : '';
-  };
-
-  return { title: text('title'), body: text('body') };
+  return (
+    <>
+      <TextField
+        label="Title"
+        error={errors.title?.message}
+        maxLength={80}
+        required
+        {...register('title')}
+      />
+      <TextAreaField
+        label="Message"
+        error={errors.body?.message}
+        maxLength={500}
+        {...register('body')}
+      />
+    </>
+  );
 };
-
-const Fields = ({ title, body }: { title?: string; body?: string }) => (
-  <>
-    <label>
-      Title
-      <input name="title" defaultValue={title} maxLength={80} required />
-    </label>
-    <label>
-      Message
-      <textarea name="body" defaultValue={body} maxLength={500} rows={3} />
-    </label>
-  </>
-);
 
 const Send = ({ onSent }: { onSent: () => void }) => {
   const { busy, problem, run } = useAction();
+  const form = useAnnouncement({ title: '', body: '' });
+  /** What was checked, and waits for a second press. */
   const [draft, setDraft] = useState<{ title: string; body: string } | null>(
     null,
   );
-  const [sent, setSent] = useState(0);
+  const ask = form.handleSubmit(setDraft);
 
   return (
-    <form
-      key={sent}
-      className="stack card"
+    <CardForm
       onSubmit={(event) => {
-        event.preventDefault();
-        setDraft(fieldsOf(event.currentTarget));
+        void ask(event);
       }}
       onChange={() => {
         setDraft(null);
       }}
     >
-      <h3>Send an announcement</h3>
-      <Fields />
+      <h2>Send an announcement</h2>
+      <Fields form={form} />
       {draft ? (
-        <button
-          type="button"
-          className="danger"
+        <Button
+          look="danger"
           disabled={busy}
           onClick={() => {
             run(async () => {
               await call('POST', PATH, { body: draft });
               setDraft(null);
-              setSent((count) => count + 1);
+              form.reset();
               onSent();
             });
           }}
-        >{`Yes, send “${draft.title}” to everyone`}</button>
+        >{`Yes, send “${draft.title}” to everyone`}</Button>
       ) : (
-        <button type="submit">Send to everyone</button>
+        <Button type="submit">Send to everyone</Button>
       )}
       <Failure message={problem} />
-    </form>
+    </CardForm>
+  );
+};
+
+const Edit = ({
+  news: { title, body },
+  path,
+  onDone,
+  onChange,
+}: {
+  news: Announcement;
+  path: string;
+  onDone: () => void;
+  onChange: () => void;
+}) => {
+  const { busy, problem, run } = useAction();
+  const form = useAnnouncement({ title, body });
+
+  const save = form.handleSubmit((changed) => {
+    run(async () => {
+      await call('PUT', path, { body: changed });
+      onDone();
+      onChange();
+    });
+  });
+
+  return (
+    <StackForm
+      onSubmit={(event) => {
+        void save(event);
+      }}
+    >
+      <Fields form={form} />
+      <Button type="submit" disabled={busy}>
+        Save
+      </Button>
+      <Button onClick={onDone}>Cancel</Button>
+      <Failure message={problem} />
+    </StackForm>
   );
 };
 
@@ -89,47 +145,29 @@ const Item = ({
   const path = `${PATH}/${String(news.id)}`;
 
   return (
-    <li className="card">
+    <Card>
       {editing ? (
-        <form
-          className="stack"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const body = fieldsOf(event.currentTarget);
-            run(async () => {
-              await call('PUT', path, { body });
-              setEditing(false);
-              onChange();
-            });
+        <Edit
+          news={news}
+          path={path}
+          onDone={() => {
+            setEditing(false);
           }}
-        >
-          <Fields title={news.title} body={news.body} />
-          <button type="submit" disabled={busy}>
-            Save
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setEditing(false);
-            }}
-          >
-            Cancel
-          </button>
-        </form>
+          onChange={onChange}
+        />
       ) : (
         <>
           <h3>{news.title}</h3>
           <p>{news.body}</p>
-          <p className="muted">{reportAge(news.createdAt, now)}</p>
-          <div className="row">
-            <button
-              type="button"
+          <Muted>{reportAge(news.createdAt, now)}</Muted>
+          <Row>
+            <Button
               onClick={() => {
                 setEditing(true);
               }}
             >
               Edit
-            </button>
+            </Button>
             <ConfirmButton
               label="Delete"
               disabled={busy}
@@ -137,11 +175,11 @@ const Item = ({
                 run(() => call('DELETE', path).then(onChange));
               }}
             />
-          </div>
+          </Row>
         </>
       )}
       <Failure message={problem} />
-    </li>
+    </Card>
   );
 };
 
@@ -156,15 +194,15 @@ export const Announce = () => {
   return (
     <>
       <Send onSent={reload} />
-      <p className="muted">
+      <Muted>
         Editing or deleting changes the list in the app. It cannot take back a
         notification that already arrived.
-      </p>
-      <ul className="cards">
+      </Muted>
+      <Cards>
         {data.map((news) => (
           <Item key={news.id} news={news} now={now} onChange={reload} />
         ))}
-      </ul>
+      </Cards>
     </>
   );
 };

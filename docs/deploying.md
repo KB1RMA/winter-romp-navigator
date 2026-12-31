@@ -14,7 +14,7 @@ Each is a custom domain in that Worker's `wrangler.jsonc`, so deploying creates 
 
 ## Website (Cloudflare)
 
-`apps/site` is the landing page and the pages the store listings link to. From there, run `npm run deploy`, then `npx wrangler secret put SUPPORT_EMAIL` for the contact address they show. To deploy from GitHub, add the same two Cloudflare secrets as for the API, and set the repository variable `DEPLOY_SITE` to `true`. A [services release](releases.md) then deploys it. The first time, deploy it before the API, which sends `/privacy`, `/terms` and `/support` there.
+`apps/site` is the landing page and the pages the store listings link to: see [site.md](site.md). From there, run `npm run deploy`, then `npx wrangler secret put SUPPORT_EMAIL` for the contact address they show. To deploy from GitHub, add the same two Cloudflare secrets as for the API, and set the repository variable `DEPLOY_SITE` to `true`. A [services release](releases.md) then deploys it. The first time, deploy it before the API, which sends `/privacy`, `/terms` and `/support` there.
 
 ## API (Cloudflare)
 

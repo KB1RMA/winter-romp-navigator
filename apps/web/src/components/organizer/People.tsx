@@ -1,11 +1,21 @@
 import type { RegisteredUser, Roles } from '@romp/shared';
-import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { findUsers, roleName, standing, userName } from '@/model/people';
 import { call } from '../../api';
 import { useAccount } from '../../useAccount';
 import { useAction, useResource } from '../../useResource';
-import { ConfirmButton, Failure, Problem, Waiting } from '../ui';
+import {
+  ButtonLink,
+  Card,
+  Cards,
+  ConfirmButton,
+  Failure,
+  Muted,
+  Problem,
+  Row,
+  TextField,
+  Waiting,
+} from '../ui';
 
 /** More than this and it is quicker to type another letter than to scroll. */
 const MOST_SHOWN = 50;
@@ -26,20 +36,18 @@ const User = ({
   const { email } = user;
 
   return (
-    <li className="card">
+    <Card>
       <h3>{userName(user)}</h3>
-      <p className="muted">
+      <Muted>
         {[user.name ? email : null, ...user.vehicles, standing(user)]
           .filter(Boolean)
           .join(' · ')}
-      </p>
+      </Muted>
       {user.status === 'approved' ? null : (
-        <Link to="/organizer/requests" role="button">
-          Answer their request
-        </Link>
+        <ButtonLink to="/organizer/requests">Answer their request</ButtonLink>
       )}
       {email ? (
-        <div className="row">
+        <Row>
           {roles.map(({ id }) => {
             const held = user.roles.find(({ role }) => role === id);
             const title = roleName(id).toLowerCase();
@@ -78,10 +86,10 @@ const User = ({
               />
             );
           })}
-        </div>
+        </Row>
       ) : null}
       <Failure message={problem} />
-    </li>
+    </Card>
   );
 };
 
@@ -107,19 +115,17 @@ export const People = () => {
   return (
     <>
       <h2>{`Accounts (${String(found.length)})`}</h2>
-      <label>
-        Search
-        <input
-          type="search"
-          placeholder="Name, email, vehicle or role"
-          value={search}
-          onChange={(event) => {
-            setSearch(event.target.value);
-          }}
-        />
-      </label>
+      <TextField
+        label="Search"
+        type="search"
+        placeholder="Name, email, vehicle or role"
+        value={search}
+        onChange={(event) => {
+          setSearch(event.target.value);
+        }}
+      />
       {found.length === 0 ? <p>No match.</p> : null}
-      <ul className="cards">
+      <Cards>
         {found.slice(0, MOST_SHOWN).map((user) => (
           <User
             key={user.userId}
@@ -129,9 +135,9 @@ export const People = () => {
             onChange={reload}
           />
         ))}
-      </ul>
+      </Cards>
       {found.length > MOST_SHOWN ? (
-        <p className="muted">{`Showing ${String(MOST_SHOWN)}. Type more to narrow it down.`}</p>
+        <Muted>{`Showing ${String(MOST_SHOWN)}. Type more to narrow it down.`}</Muted>
       ) : null}
     </>
   );

@@ -1,25 +1,27 @@
-import { LAND_ROVER_MODELS, type VehicleKind } from '@romp/shared';
+import {
+  LAND_ROVER_MODELS,
+  type Vehicle,
+  type VehicleFields,
+} from '@romp/shared';
 
-/** What the vehicle form holds. Empty where nothing is known. */
-export type VehicleDraft = {
-  kind: VehicleKind;
-  year: string;
-  model: string;
-  color: string;
-};
-
-const EMPTY: VehicleDraft = {
+const EMPTY: VehicleFields = {
   kind: 'land-rover',
   year: '',
   model: '',
   color: '',
 };
 
+/** Starts the form from what is saved. */
+export const draftVehicle = (vehicle: Vehicle): VehicleFields => ({
+  ...vehicle,
+  year: String(vehicle.year),
+});
+
 /**
  * Starts the form from a registration, which holds year, model and color as one line. Only a
  * model on our list can be told apart from the color, so otherwise only the year is taken.
  */
-export const draftFromRegistration = (vehicle: string): VehicleDraft => {
+export const draftFromRegistration = (vehicle: string): VehicleFields => {
   const [, year = '', rest = vehicle] =
     /^\s*((?:19|20)\d\d)\b\s*(.*)$/.exec(vehicle) ?? [];
   // The longest first, so "Range Rover Sport" is not read as a Range Rover in "Sport".

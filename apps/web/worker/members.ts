@@ -1,7 +1,7 @@
 import type { Account } from '../../../packages/shared/src/accounts.ts';
 
 /** Pages and endpoints for signing in, which live on the API. */
-const FOR_API = /^\/(account|privacy|terms|support|v1\/auth)(\/|$)/;
+const FOR_API = /^\/(account|v1\/auth)(\/|$)/;
 /** Set by the API's sign-in library. The prefix is there whenever the site is on HTTPS. */
 const SESSION = /(?:^|;\s*)(?:__Secure-)?better-auth\.session_token=([^;]+)/;
 

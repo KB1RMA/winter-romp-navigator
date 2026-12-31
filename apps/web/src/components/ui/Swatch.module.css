@@ -1,0 +1,9 @@
+@layer shared {
+  .swatch {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    margin-right: 8px;
+    border-radius: 4px;
+  }
+}

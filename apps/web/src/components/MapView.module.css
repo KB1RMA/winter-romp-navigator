@@ -1,0 +1,53 @@
+.frame {
+  height: 100%;
+}
+
+.frame :global(.maplibregl-ctrl-group button) {
+  width: var(--touch);
+  min-width: var(--touch);
+  height: var(--touch);
+  min-height: var(--touch);
+  border-radius: var(--radius-control);
+}
+
+.frame :global(.maplibregl-ctrl-top-right) {
+  /* Below the account button. */
+  top: calc(max(10px, env(safe-area-inset-top)) + 52px);
+  right: env(safe-area-inset-right);
+}
+
+/* Fingers pinch to zoom, so only a mouse needs the buttons. The compass stays. */
+@media (pointer: coarse) {
+  .frame :global(.maplibregl-ctrl-zoom-in),
+  .frame :global(.maplibregl-ctrl-zoom-out) {
+    display: none;
+  }
+}
+
+/* MapLibre's own controls are drawn for a light page. Being inside
+   .frame makes these win over its stylesheet. */
+.frame :global(.maplibregl-ctrl-group),
+.frame :global(.maplibregl-ctrl.maplibregl-ctrl-attrib) {
+  background: var(--card);
+  color: var(--text);
+}
+
+.frame :global(.maplibregl-ctrl-group) button + button {
+  border-top-color: var(--line);
+}
+
+@media (prefers-color-scheme: dark) {
+  .frame :global(.maplibregl-ctrl-icon),
+  .frame :global(.maplibregl-ctrl-attrib-button) {
+    filter: invert(1);
+  }
+
+  /* Its south half is light gray, which inverting alone would hide on a dark card. */
+  .frame :global(.maplibregl-ctrl-compass .maplibregl-ctrl-icon) {
+    filter: invert(1) brightness(1.6);
+  }
+
+  .frame :global(.maplibregl-ctrl-attrib) a {
+    color: var(--accent);
+  }
+}

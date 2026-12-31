@@ -9,7 +9,20 @@ import { call } from '../../api';
 import { useAccount } from '../../useAccount';
 import { useAction, useResource } from '../../useResource';
 import { useWaiting } from '../../waiting';
-import { ConfirmButton, Failure, Problem, Waiting } from '../ui';
+import {
+  Button,
+  Card,
+  CardBox,
+  Cards,
+  ConfirmButton,
+  Failure,
+  Muted,
+  Problem,
+  Row,
+  TextField,
+  Waiting,
+  Warning,
+} from '../ui';
 
 /** The same file and rules as `npm run registrations`: only the listed columns leave the browser. */
 const Import = ({ year, onDone }: { year: number; onDone: () => void }) => {
@@ -27,45 +40,42 @@ const Import = ({ year, onDone }: { year: number; onDone: () => void }) => {
     });
 
   return (
-    <div className="stack card">
-      <h3>{`Import registrations for ${String(year)}`}</h3>
-      <p className="warning">
+    <CardBox>
+      <h2>{`Import registrations for ${String(year)}`}</h2>
+      <Warning>
         Import real entries only once the organizer has agreed to share them.
-      </p>
-      <label>
-        The form&apos;s CSV export
-        <input
-          type="file"
-          accept=".csv,text/csv"
-          disabled={busy}
-          onChange={(event) => {
-            const [chosen] = event.target.files ?? [];
-            setFile(null);
-            setDone(false);
-            if (!chosen) return;
-            run(async () => {
-              const { entries, problems } = readRegistrations(
-                await chosen.text(),
-              );
-              setFile({
-                entries,
-                problems,
-                summary: entries.length ? await send(entries, true) : null,
-              });
+      </Warning>
+      <TextField
+        label={"The form's CSV export"}
+        type="file"
+        accept=".csv,text/csv"
+        disabled={busy}
+        onChange={(event) => {
+          const [chosen] = event.target.files ?? [];
+          setFile(null);
+          setDone(false);
+          if (!chosen) return;
+          run(async () => {
+            const { entries, problems } = readRegistrations(
+              await chosen.text(),
+            );
+            setFile({
+              entries,
+              problems,
+              summary: entries.length ? await send(entries, true) : null,
             });
-          }}
-        />
-      </label>
+          });
+        }}
+      />
       {file ? (
         <>
           {file.problems.map((text) => (
-            <p key={text} className="warning">{`Skipped. ${text}`}</p>
+            <Warning key={text}>{`Skipped. ${text}`}</Warning>
           ))}
           {file.summary ? (
             <>
               <p>{`${String(file.summary.added)} new, ${String(file.summary.updated)} changed, ${String(file.summary.unchanged)} the same. ${String(file.summary.missing)} saved before but not in this file, which stay.`}</p>
-              <button
-                type="button"
+              <Button
                 disabled={busy}
                 onClick={() => {
                   run(async () => {
@@ -77,7 +87,7 @@ const Import = ({ year, onDone }: { year: number; onDone: () => void }) => {
                 }}
               >
                 Import
-              </button>
+              </Button>
             </>
           ) : (
             <p>No entry in this file can be imported.</p>
@@ -86,7 +96,7 @@ const Import = ({ year, onDone }: { year: number; onDone: () => void }) => {
       ) : null}
       {done ? <p role="status">Imported.</p> : null}
       <Failure message={problem} />
-    </div>
+    </CardBox>
   );
 };
 
@@ -100,15 +110,15 @@ const Registration = ({
   const { busy, problem, run } = useAction();
 
   return (
-    <li className="card">
+    <Card>
       <h3>{entry.name}</h3>
-      <p className="muted">
+      <Muted>
         {[entry.email, entry.vehicle, `Party of ${String(entry.partySize)}`]
           .filter(Boolean)
           .join(' · ')}
-      </p>
+      </Muted>
       {entry.users.map((user) => (
-        <div key={user.id} className="row">
+        <Row key={user.id}>
           <span>{`${user.email ?? 'No email address'} (${user.via === 'email' ? 'same address' : 'linked by hand'})`}</span>
           {user.via === 'administrator' ? (
             <ConfirmButton
@@ -124,10 +134,10 @@ const Registration = ({
               }}
             />
           ) : null}
-        </div>
+        </Row>
       ))}
       <Failure message={problem} />
-    </li>
+    </Card>
   );
 };
 
@@ -158,24 +168,22 @@ export const Registrations = () => {
         <Import year={account.data.year} onDone={changed} />
       ) : null}
       <h2>{`Registrations (${String(found.length)})`}</h2>
-      <label>
-        Search
-        <input
-          type="search"
-          value={search}
-          onChange={(event) => {
-            setSearch(event.target.value);
-          }}
-        />
-      </label>
+      <TextField
+        label="Search"
+        type="search"
+        value={search}
+        onChange={(event) => {
+          setSearch(event.target.value);
+        }}
+      />
       {found.length === 0 ? (
         <p>{data.length === 0 ? 'None imported yet.' : 'No match.'}</p>
       ) : null}
-      <ul className="cards">
+      <Cards>
         {found.map((entry) => (
           <Registration key={entry.id} entry={entry} onChange={changed} />
         ))}
-      </ul>
+      </Cards>
     </>
   );
 };

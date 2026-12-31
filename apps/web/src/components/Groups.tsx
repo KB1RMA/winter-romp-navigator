@@ -1,11 +1,14 @@
-import type {
-  Account,
-  GroupState,
-  Member,
-  Membership,
-  PublishedGroup,
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  type Account,
+  type GroupState,
+  type Member,
+  type Membership,
+  type PublishedGroup,
+  WatchForm,
 } from '@romp/shared';
 import { useEffect, useState } from 'react';
+import { useForm } from 'react-hook-form';
 import { formatAge } from '@/model/geo';
 import { describeRadio } from '@/model/radio';
 import { ApiError, call } from '../api';
@@ -13,7 +16,22 @@ import { useAccount } from '../useAccount';
 import { type Joined, joinedGroup, saveJoinedGroup } from '../stored';
 import { useAction, useNow, useResource } from '../useResource';
 import { type Mark, useViewState } from '../viewState';
-import { ConfirmButton, Failure, Panel, Problem, Waiting } from './ui';
+import {
+  Button,
+  ButtonAnchor,
+  Card,
+  CardForm,
+  Cards,
+  ConfirmButton,
+  Failure,
+  Muted,
+  Panel,
+  Problem,
+  SimulatedMark,
+  Stack,
+  TextField,
+  Waiting,
+} from './ui';
 
 /** As the app's maps: a position this old is grayed. */
 const STALE_MS = 5 * 60_000;
@@ -85,12 +103,10 @@ const Mine = ({ joined, onLeft }: { joined: Joined; onLeft: () => void }) => {
 
   if (gone)
     return (
-      <div className="stack">
+      <Stack>
         <p>You are no longer in that group.</p>
-        <button type="button" onClick={forget}>
-          OK
-        </button>
-      </div>
+        <Button onClick={forget}>OK</Button>
+      </Stack>
     );
   if (!data)
     return error ? <Problem error={error} onRetry={reload} /> : <Waiting />;
@@ -102,24 +118,24 @@ const Mine = ({ joined, onLeft }: { joined: Joined; onLeft: () => void }) => {
         <Failure message="Can't update right now. Check each position's age." />
       ) : null}
       {data.radio ? <p>{describeRadio(data.radio)}</p> : null}
-      <ul className="cards">
+      <Cards>
         {members.map((member) => (
-          <li key={member.id} className="card">
-            {member.simulated ? <b className="mark">Simulated</b> : null}
+          <Card key={member.id}>
+            {member.simulated ? <SimulatedMark /> : null}
             <b>{[member.name, member.truck].filter(Boolean).join(' · ')}</b>
-            <span className="muted">
+            <Muted as="span">
               {member.position
                 ? `Position ${formatAge(member.position.at, now)}`
                 : member.watching
                   ? 'Watching in a browser'
                   : 'Not sharing'}
-            </span>
-          </li>
+            </Muted>
+          </Card>
         ))}
-      </ul>
-      <p className="muted">
+      </Cards>
+      <Muted>
         This browser shows the group. It does not share your location.
-      </p>
+      </Muted>
       <ConfirmButton
         label="Leave group"
         disabled={busy}
@@ -144,47 +160,52 @@ const Join = ({
   onJoined: (joined: Joined) => void;
 }) => {
   const { busy, problem, run } = useAction();
+  const { register, handleSubmit, formState } = useForm({
+    resolver: zodResolver(WatchForm),
+    defaultValues: { code: '', name: '' },
+  });
+  const { errors } = formState;
+
+  const join = handleSubmit(({ code, name }) => {
+    run(async () => {
+      const { token } = await call<Membership>(
+        'POST',
+        `/groups/${encodeURIComponent(code)}/members`,
+        { body: { name, watching: true } },
+      );
+      saveJoinedGroup({ code, token, owner });
+      onJoined({ code, token, owner });
+    });
+  });
 
   return (
-    <form
-      className="stack card"
+    <CardForm
       onSubmit={(event) => {
-        event.preventDefault();
-        const fields = new FormData(event.currentTarget);
-        const value = fields.get('code');
-        const code =
-          typeof value === 'string' ? value.trim().toUpperCase() : '';
-        run(async () => {
-          const { token } = await call<Membership>(
-            'POST',
-            `/groups/${encodeURIComponent(code)}/members`,
-            { body: { name: fields.get('name'), watching: true } },
-          );
-          saveJoinedGroup({ code, token, owner });
-          onJoined({ code, token, owner });
-        });
+        void join(event);
       }}
     >
       <h3>Watch your group</h3>
-      <label>
-        Group code
-        <input
-          name="code"
-          maxLength={6}
-          autoCapitalize="characters"
-          autoCorrect="off"
-          required
-        />
-      </label>
-      <label>
-        Your name, as the group sees it
-        <input name="name" maxLength={40} required />
-      </label>
-      <button type="submit" disabled={busy}>
+      <TextField
+        label="Group code"
+        error={errors.code?.message}
+        maxLength={6}
+        autoCapitalize="characters"
+        autoCorrect="off"
+        required
+        {...register('code')}
+      />
+      <TextField
+        label="Your name, as the group sees it"
+        error={errors.name?.message}
+        maxLength={40}
+        required
+        {...register('name')}
+      />
+      <Button type="submit" disabled={busy}>
         Join
-      </button>
+      </Button>
       <Failure message={problem} />
-    </form>
+    </CardForm>
   );
 };
 
@@ -219,12 +240,12 @@ const Published = ({ showOnMap }: { showOnMap: boolean }) => {
         <Failure message="Can't update right now. Check each position's age." />
       ) : null}
       {data.length === 0 ? <p>No group is showing where it is.</p> : null}
-      <ul className="cards">
+      <Cards>
         {data.map((group) => (
-          <li key={group.id} className="card">
-            {group.simulated ? <b className="mark">Simulated</b> : null}
+          <Card key={group.id}>
+            {group.simulated ? <SimulatedMark /> : null}
             <b>{[group.name, group.tag].filter(Boolean).join(' · ')}</b>
-            <span className="muted">{`${String(group.trucks)} ${group.trucks === 1 ? 'truck' : 'trucks'} · ${formatAge(group.at, now)}`}</span>
+            <Muted as="span">{`${String(group.trucks)} ${group.trucks === 1 ? 'truck' : 'trucks'} · ${formatAge(group.at, now)}`}</Muted>
             {group.simulated ? null : (
               <ConfirmButton
                 label="Flag name"
@@ -239,9 +260,9 @@ const Published = ({ showOnMap }: { showOnMap: boolean }) => {
                 }}
               />
             )}
-          </li>
+          </Card>
         ))}
-      </ul>
+      </Cards>
       <Failure message={problem} />
     </>
   );
@@ -288,9 +309,7 @@ export const Groups = () => {
           }}
         />
       ) : owner === null ? (
-        <a href="/account" role="button">
-          Sign in to watch your group
-        </a>
+        <ButtonAnchor href="/account">Sign in to watch your group</ButtonAnchor>
       ) : (
         <Join owner={owner} onJoined={setJoined} />
       )}

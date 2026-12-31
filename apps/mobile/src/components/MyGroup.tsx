@@ -1,8 +1,10 @@
 import { RNHostView } from '@expo/ui';
 import { groupActions } from '@/actions/groupActions';
-import type { GroupState } from '@romp/shared';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { GroupForm, type GroupState } from '@romp/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
 import { Alert, Share, StyleSheet, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { useNow } from '@/hooks/useNow';
@@ -12,9 +14,8 @@ import {
   describeRadio,
   draftRadio,
   EMERGENCY_RADIO,
-  readRadio,
 } from '@/model/radio';
-import { RadioFields } from './RadioFields';
+import { RadioField } from './RadioFields';
 import { SharingSwitch } from './SharingSwitch';
 import { VisibilitySwitch } from './VisibilitySwitch';
 import {
@@ -24,44 +25,47 @@ import {
   PrimaryButton,
   Section,
   SwitchRow,
-  TextRow,
 } from './form';
+import { refuse, TextField } from './formFields';
 import { colors, showError } from './ui';
 
 const LeaderSettings = ({ group }: { group: GroupState }) => {
-  const [name, setName] = useState(group.name);
-  const [tag, setTag] = useState(group.tag);
-  const saved = draftRadio(group.radio);
-  const [radio, setRadio] = useState(saved);
-  const changed =
-    name !== group.name ||
-    tag !== group.tag ||
-    JSON.stringify(radio) !== JSON.stringify(saved);
+  const { control, handleSubmit, getValues, reset, formState } = useForm({
+    resolver: zodResolver(GroupForm),
+    defaultValues: {
+      name: group.name,
+      tag: group.tag,
+      radio: draftRadio(group.radio),
+    },
+  });
+  const name = useWatch({ control, name: 'name' });
 
   return (
     <Section title="Group settings" footer={CHANNEL_NOTE}>
-      <TextRow
+      <TextField
+        control={control}
+        name="name"
         label="Group name"
         autoCorrect={false}
-        defaultValue={group.name}
-        onChangeText={setName}
         maxLength={40}
       />
-      <TextRow
+      <TextField
+        control={control}
+        name="tag"
         label="Tag"
         placeholder="Optional"
         autoCorrect={false}
-        defaultValue={group.tag}
-        onChangeText={setTag}
         maxLength={40}
       />
-      <RadioFields draft={radio} onChange={setRadio} />
+      <RadioField control={control} />
       <ActionRow
         label="Save"
-        disabled={!name.trim() || !changed}
-        onPress={() =>
-          groupActions.updateGroup({ name, tag, radio: readRadio(radio) })
-        }
+        disabled={!name.trim() || !formState.isDirty}
+        onPress={handleSubmit(async (changes) => {
+          await groupActions.updateGroup(changes);
+          // What is typed now counts as saved.
+          reset(getValues());
+        }, refuse)}
       />
     </Section>
   );

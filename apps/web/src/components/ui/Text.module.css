@@ -1,0 +1,23 @@
+@layer shared {
+  .muted {
+    color: var(--muted);
+  }
+
+  .warning {
+    color: var(--warning);
+    font-weight: 700;
+  }
+
+  .simulated {
+    color: var(--simulated);
+  }
+
+  .unseen {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

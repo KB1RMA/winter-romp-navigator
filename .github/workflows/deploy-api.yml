@@ -17,6 +17,7 @@ on:
     paths:
       - apps/api/**
       - packages/shared/**
+      - packages/ui/**
       - package-lock.json
       - .github/workflows/deploy-api.yml
       - .github/workflows/deploy-worker.yml

@@ -1,7 +1,11 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { CodeForm, EmailForm } from '@romp/shared';
 import { useState } from 'react';
+import { useForm } from 'react-hook-form';
 import { Platform } from 'react-native';
 import { useLayout } from '@/hooks/useLayout';
-import { ActionRow, PrimaryButton, Section, TextRow } from './form';
+import { ActionRow, PrimaryButton, Section } from './form';
+import { TextField } from './formFields';
 
 export const EnterEmail = ({
   title,
@@ -14,16 +18,20 @@ export const EnterEmail = ({
   initial?: string;
   onSend: (email: string) => Promise<void>;
 }) => {
-  const [email, setEmail] = useState(initial);
+  const { control, handleSubmit, formState } = useForm({
+    resolver: zodResolver(EmailForm),
+    defaultValues: { email: initial },
+    mode: 'onChange',
+  });
 
   return (
     <>
       <Section {...(title ? { title } : {})} footer={footer}>
-        <TextRow
+        <TextField
+          control={control}
+          name="email"
           label="Email"
           placeholder="you@example.com"
-          defaultValue={initial}
-          onChangeText={setEmail}
           keyboardType="email-address"
           autoComplete="email"
           autoCapitalize="none"
@@ -34,8 +42,8 @@ export const EnterEmail = ({
       <Section>
         <PrimaryButton
           label="Email me a code"
-          disabled={!/^\S+@\S+\.\S+$/.test(email.trim())}
-          onPress={() => onSend(email.trim())}
+          disabled={!formState.isValid}
+          onPress={handleSubmit(({ email }) => onSend(email))}
         />
       </Section>
     </>
@@ -58,7 +66,11 @@ export const EnterCode = ({
   onCode: (code: string) => Promise<void>;
   onBack: () => void;
 }) => {
-  const [code, setCode] = useState('');
+  const { control, handleSubmit, reset, formState } = useForm({
+    resolver: zodResolver(CodeForm),
+    defaultValues: { code: '' },
+    mode: 'onChange',
+  });
   const [sent, setSent] = useState(1);
   const { tablet } = useLayout();
 
@@ -67,11 +79,12 @@ export const EnterCode = ({
       <Section
         footer={`Sent to ${email}. It works for 10 minutes. If it doesn't arrive, check your spam folder.${hint}`}
       >
-        <TextRow
+        <TextField
           key={sent}
+          control={control}
+          name="code"
           label="Code"
           placeholder="6 digits"
-          onChangeText={setCode}
           // An iPad floats its number pad over the text below.
           keyboardType={
             tablet && Platform.OS === 'ios'
@@ -86,8 +99,8 @@ export const EnterCode = ({
       <Section>
         <PrimaryButton
           label={label}
-          disabled={!/^\d{6}$/.test(code)}
-          onPress={() => onCode(code)}
+          disabled={!formState.isValid}
+          onPress={handleSubmit(({ code }) => onCode(code))}
         />
       </Section>
       <Section>
@@ -95,7 +108,7 @@ export const EnterCode = ({
           label="Send another code"
           onPress={async () => {
             await onSend(email);
-            setCode('');
+            reset();
             setSent(sent + 1);
           }}
         />

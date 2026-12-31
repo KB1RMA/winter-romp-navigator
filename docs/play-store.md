@@ -68,7 +68,7 @@ Every app that asks for precise location (`ACCESS_FINE_LOCATION`) has to [declar
 
 ## Data safety
 
-Keep this in step with `apps/site/src/pages.ts` and the [App Privacy answers](app-store.md#app-privacy-answers).
+Keep this in step with `apps/site/src/routes/privacy.tsx` and the [App Privacy answers](app-store.md#app-privacy-answers).
 
 - Collects or shares user data: **yes**
 - Encrypted in transit: **yes**

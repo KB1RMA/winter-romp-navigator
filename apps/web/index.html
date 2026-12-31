@@ -8,6 +8,10 @@
     />
     <meta name="robots" content="noindex" />
     <title>No Whining trail map</title>
+    <!-- Before every stylesheet, because the first mention of a layer sets its place. -->
+    <style>
+      @layer base, shared;
+    </style>
   </head>
   <body>
     <div id="root"></div>

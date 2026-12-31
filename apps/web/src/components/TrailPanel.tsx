@@ -17,6 +17,7 @@ import { useMapData } from '../mapData';
 import { useViewState } from '../viewState';
 import { TrailConditions } from './TrailConditions';
 import styles from './TrailPanel.module.css';
+import { Button, Muted, Panel, Warning } from './ui';
 
 /** As in the app: climbs are warm and descents blue. */
 const CLIMB = ['#8A9A83', '#F08C00', 'var(--climbSteep)'];
@@ -78,7 +79,7 @@ const Profile = ({ id }: { id: string }) => {
     network.profileStep,
     trail.oneWay ?? 'forward',
   );
-  if (!heights) return <p className="muted">No height data for this trail</p>;
+  if (!heights) return <Muted>No height data for this trail</Muted>;
   const { up, down } = climbOf(heights);
   const feet = heights.map((height) => height.feet);
   const steepest = Math.round(Math.max(...gradesOf(heights).map(Math.abs)));
@@ -98,9 +99,9 @@ const Profile = ({ id }: { id: string }) => {
         <b>{start}</b>
         <b>{finish}</b>
       </div>
-      <p className="muted">
+      <Muted>
         {`${climb} · Steepest about ${String(steepest)}% · Between ${tens(Math.min(...feet))} and ${tens(Math.max(...feet))} ft high`}
-      </p>
+      </Muted>
     </>
   );
 };
@@ -123,9 +124,7 @@ const MapHistory = ({ trail }: { trail: TrailProperties }) => {
     <>
       <h3>On the map</h3>
       {facts.map((fact) => (
-        <p key={fact} className="muted">
-          {fact}
-        </p>
+        <Muted key={fact}>{fact}</Muted>
       ))}
     </>
   );
@@ -147,14 +146,8 @@ export const TrailPanel = ({
   const { name, direction, difficulty, notes } = trail.properties;
 
   return (
-    <section className="panel" aria-label={name}>
-      <div className="heading">
-        <h2>{name}</h2>
-        <button type="button" onClick={onClose}>
-          Close
-        </button>
-      </div>
-      <p className="muted">
+    <Panel title={name} onClose={onClose}>
+      <Muted>
         {[
           formatMiles(lengthMiles(trail.geometry.coordinates)),
           directionLabels[direction],
@@ -162,26 +155,23 @@ export const TrailPanel = ({
         ]
           .filter(Boolean)
           .join(' · ')}
-      </p>
+      </Muted>
       {trailWarnings(trail.properties).map((warning) => (
-        <p key={warning} className="warning">
-          {warning}
-        </p>
+        <Warning key={warning}>{warning}</Warning>
       ))}
-      {notes ? <p className="muted">{notes}</p> : null}
+      {notes ? <Muted>{notes}</Muted> : null}
       <Profile id={trailId} />
       {layers.threeD ? null : (
-        <button
-          type="button"
+        <Button
           onClick={() => {
             changeLayers({ threeD: true });
           }}
         >
           See in 3D
-        </button>
+        </Button>
       )}
       <TrailConditions trailId={trailId} />
       <MapHistory trail={trail.properties} />
-    </section>
+    </Panel>
   );
 };

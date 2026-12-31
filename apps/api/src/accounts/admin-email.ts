@@ -2,12 +2,8 @@
  * The emails administrators get about one person: who it is, where to answer, and how to stop
  * getting them. Everything a person typed is escaped: it goes into someone else's mail.
  */
-import { escape } from '../../../../packages/shared/src/page.ts';
-import {
-  PALETTE,
-  RADIUS,
-  TOUCH_TARGET,
-} from '../../../../packages/shared/src/theme.ts';
+import { PALETTE, RADIUS, TOUCH_TARGET } from '@romp/shared/theme';
+import { escape } from './escape';
 
 export type AdminEmail = {
   title: string;

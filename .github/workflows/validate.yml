@@ -67,3 +67,7 @@ jobs:
       - run: npm run check:bundle
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - run: npm run test:e2e -w apps/site
+        working-directory: .
+      - run: npm run test:e2e -w apps/web
+        working-directory: .

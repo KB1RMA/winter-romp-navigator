@@ -6,6 +6,8 @@
   // The sign-in library keeps track of requests with Node's AsyncLocalStorage.
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  // The website's styles, which the pages here carry inside them.
+  "rules": [{ "type": "Text", "globs": ["**/*.css"], "fallthrough": true }],
   "workers_dev": false,
   "preview_urls": false,
   "routes": [{ "pattern": "api.nowhining.me", "custom_domain": true }],

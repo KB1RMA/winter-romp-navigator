@@ -1,6 +1,10 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { AnnouncementForm } from '@romp/shared';
 import { useState } from 'react';
+import { useForm } from 'react-hook-form';
 import { Alert } from 'react-native';
-import { PrimaryButton, Section, TextRow } from '@/components/form';
+import { PrimaryButton, Section } from '@/components/form';
+import { TextField } from '@/components/formFields';
 import { OrganizerGate } from '@/components/OrganizerGate';
 import { showError } from '@/components/ui';
 import { useLive } from '@/hooks/liveContext';
@@ -9,14 +13,16 @@ import { useOrganizer } from '@/hooks/useOrganizer';
 const Announce = ({ token }: { token: string }) => {
   const { refresh } = useLive();
   const { announce } = useOrganizer();
-  const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
+  const { control, handleSubmit, reset, formState } = useForm({
+    resolver: zodResolver(AnnouncementForm),
+    defaultValues: { title: '', body: '' },
+    mode: 'onChange',
+  });
   const [sent, setSent] = useState(0);
 
-  const send = async () => {
-    await announce(token, { title, body });
-    setTitle('');
-    setBody('');
+  const send = async (news: { title: string; body: string }) => {
+    await announce(token, news);
+    reset();
     setSent((count) => count + 1);
     await refresh();
   };
@@ -26,17 +32,19 @@ const Announce = ({ token }: { token: string }) => {
       <Section
         {...(sent > 0 ? { footer: 'Sent. It is on the News tab.' } : {})}
       >
-        <TextRow
+        <TextField
           key={`title-${sent}`}
+          control={control}
+          name="title"
           label="Title"
           placeholder="Required"
-          onChangeText={setTitle}
           maxLength={80}
         />
-        <TextRow
+        <TextField
           key={`body-${sent}`}
+          control={control}
+          name="body"
           label="Message"
-          onChangeText={setBody}
           maxLength={500}
           multiline
         />
@@ -44,18 +52,18 @@ const Announce = ({ token }: { token: string }) => {
       <Section>
         <PrimaryButton
           label="Send to everyone"
-          disabled={!title.trim()}
-          onPress={() => {
-            Alert.alert('Send to everyone?', title, [
+          disabled={!formState.isValid}
+          onPress={handleSubmit((news) => {
+            Alert.alert('Send to everyone?', news.title, [
               { text: 'Cancel', style: 'cancel' },
               {
                 text: 'Send',
                 onPress: () => {
-                  send().catch(showError);
+                  send(news).catch(showError);
                 },
               },
             ]);
-          }}
+          })}
         />
       </Section>
     </>
