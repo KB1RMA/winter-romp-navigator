@@ -22,9 +22,9 @@
     "@romp/shared": "0.0.0",
     "@romp/ui": "0.0.0",
     "better-auth": "^1.7.32",
-    "hono": "^5.0.5",
+    "hono": "^5.0.6",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.13.2",

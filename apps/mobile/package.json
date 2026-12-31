@@ -41,7 +41,7 @@
     "expo-web-browser": "~58.1.0",
     "maplibre-gl": "^6.23.1",
     "react": "19.3.0",
-    "react-dom": "19.3.0",
+    "react-dom": "19.3.1",
     "react-hook-form": "^7.94.0",
     "react-native": "0.88.2",
     "react-native-passkey": "^3.7.1",
