@@ -23,7 +23,7 @@ Once, from `apps/api`:
 1. `npx wrangler d1 create winter-romp`, then put the id it prints in `wrangler.jsonc`.
 2. Turn on R2 in the Cloudflare dashboard (see [Setting up photos](reports.md#setting-up-photos)), run `npx wrangler queues create winter-romp-push`, then `npm run deploy`. It creates the photo bucket if it is missing, applies the migrations and deploys.
 3. Set the secrets `AUTH_SECRET`, a long random value such as from `openssl rand -base64 32`, and `ADMIN_EMAILS`, the addresses of the first [administrators](accounts.md#roles), with `npx wrangler secret put <NAME>`.
-4. In GitHub, add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` to the `production` environment, and the repository variable `DEPLOY_API` set to `true`. `staging` deploys only from `main`, and `production` only from `main` and `services-v*` tags, after a reviewer's approval.
+4. In GitHub, add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` to the `production` environment, and the repository variable `DEPLOY_API` set to `true`. `staging` deploys only from `main`, and `production` only from `main` and `services-v*` tags. Neither has reviewers: merging the [release pull request](releases.md) is the approval.
 
 After that, a [services release](releases.md) deploys the API. The Cloudflare token needs edit access to Workers Scripts, D1, Queues and Workers R2 Storage. Without the last one, the deployment stops before it changes anything and says so. For the custom domains, it also needs Workers Routes edit access on the `nowhining.me` zone.
 

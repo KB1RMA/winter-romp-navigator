@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 10
     # GitHub calls the test copy staging. Wrangler calls it test.
     environment: ${{ inputs.environment == 'test' && 'staging' || inputs.environment }}
-    # Per Worker, so one waiting for approval never holds up the other.
+    # Per Worker, so neither ever holds up the other.
     concurrency:
       group: deploy-api-${{ inputs.environment }}
       # Never stop halfway through a database migration.
