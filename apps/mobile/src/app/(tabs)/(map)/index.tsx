@@ -653,8 +653,9 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     overflow: 'hidden',
   },
-  trailActions: { flexDirection: 'row', gap: 8 },
-  trailAction: { flex: 1 },
+  // A button that cannot fit its label on this row moves to the next, never breaking a word.
+  trailActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  trailAction: { flexGrow: 1 },
   statusText: { fontSize: 15, fontWeight: '600', color: colors.text },
   dot: { width: 10, height: 10, borderRadius: 5 },
 });
