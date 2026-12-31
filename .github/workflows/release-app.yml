@@ -3,9 +3,9 @@ run-name: Release app ${{ github.ref_type == 'tag' && github.ref_name || '(pract
 
 # Merging the app's release pull request pushes a tag such as v1.1.0 and drafts its GitHub
 # release (see release-please.yml). This builds the iPhone and Android apps without any
-# keys, waits for approval, then signs them and sends the iPhone app to TestFlight. Neither
-# app waits for the other. Once both worked, it publishes the APK with the release. See
-# docs/releases.md for the keys it needs.
+# keys, then signs them and sends the iPhone app to TestFlight. Neither app waits for the
+# other. Once both worked, it publishes the APK with the release. Nothing asks for approval:
+# merging the pull request was it. See docs/releases.md for the keys it needs.
 #
 # Running it by hand is practice: it builds both apps and stops there.
 
@@ -114,7 +114,7 @@ jobs:
             apps/mobile/android/app/build/outputs/apk/release/app-release.apk
             apps/mobile/android/app/build/outputs/apk/release/sbom.cdx.json
           if-no-files-found: error
-          # As long as GitHub lets the release job wait for approval.
+          # As long as GitHub lets failed jobs run again.
           retention-days: 30
 
   build-iphone:
@@ -348,7 +348,7 @@ jobs:
     env:
       APK: no-whining-${{ github.ref_name }}.apk
     steps:
-      # Checked here, after the approval: a newer release may have been published by then.
+      # Checked last: this may be an old run's failed jobs, and a newer release may be out by now.
       - name: Check that the version is the newest
         env:
           GH_TOKEN: ${{ github.token }}

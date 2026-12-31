@@ -12,8 +12,8 @@ There are two versions, each with its own release pull request, changelog and ta
 
 1. Merge pull requests as usual. Their titles become the changelogs, so write them for someone reading those. The test server and test web map are updated on every merge. The website has no test copy.
 2. Release-please keeps the release pull requests up to date.
-3. Merge one when you want to release it. That tags the commit and drafts a GitHub release.
-4. The tag starts [Release app](../.github/workflows/release-app.yml) or [Release services](../.github/workflows/release-services.yml). Approve it on GitHub when it asks. It publishes the draft once everything worked.
+3. Merge one when you want to release it. **That is the approval: nothing asks again.** It tags the commit and drafts a GitHub release.
+4. The tag starts [Release app](../.github/workflows/release-app.yml) or [Release services](../.github/workflows/release-services.yml). It runs every check, releases, and publishes the draft once everything worked.
 
 **When both are waiting, release the services first.** The app may need what is new in the API. The API must also keep working with the apps people already have.
 
@@ -26,7 +26,7 @@ There are two versions, each with its own release pull request, changelog and ta
 
 Never push a release tag yourself, or edit a release pull request: release-please writes over it.
 
-An app release builds both apps without any keys, then waits for approval to sign them. Neither app waits for the other, so GitHub may ask twice, once for each. Approving the iPhone app sends it to TestFlight. The APK is published once both apps worked. Submitting to the App Store stays a step you take in App Store Connect.
+An app release builds both apps without any keys, then signs them and sends the iPhone app to TestFlight. Neither app waits for the other. The APK is published once both worked. Submitting to the App Store stays a step you take in App Store Connect.
 
 **To practice,** run **Release app** by hand under **Actions**. It builds both apps from `main`, and signs and publishes nothing.
 
@@ -38,7 +38,7 @@ A change only in `packages/shared` counts for the services, not the app, and its
 
 - **A release failed:** run its failed jobs again. It stays a draft until everything worked. If only Android failed, the iPhone app is already on TestFlight and is not sent again.
 - **Apple refused the iPhone app after it was sent:** run all jobs again, which gives it a new build number.
-- **A fix can't wait for a release:** run **Deploy API**, **Deploy web map** or **Deploy website** by hand under **Actions**. It puts everything on `main` live for that part.
+- **A fix can't wait for a release:** run **Deploy API**, **Deploy web map** or **Deploy website** by hand under **Actions**. It puts everything on `main` live for that part, without asking.
 - **Go back to an earlier version:** open that release's **Release services** run and run all its jobs again, within 30 days. The database is not rolled back.
 
 ## Check a download
@@ -74,7 +74,7 @@ Without a connection to GitHub, add `--bundle` with the matching `.sigstore.json
 4. Let `services-v*` tags use the `production` environment, beside `main`.
 5. Under **Settings > General > Pull Requests**, set the default squash commit message to the pull request's title. Otherwise a pull request with one commit uses that commit's title, which nothing checks.
 6. Under **Settings > General > Releases**, turn on immutable releases, so that nobody can change published files.
-7. Under **Settings > Environments**, create `app-release`. Allow only tags matching `v*`, and add yourself as a required reviewer. You have 30 days to approve each release.
+7. Under **Settings > Environments**, create `app-release`. Allow only tags matching `v*`, and add no reviewers. Only the release-please app can make those tags, so nothing else can use the signing keys.
 8. Set up the [Android signing key and Firebase file](sideload.md#set-up-once), and the [iPhone keys](#iphone-keys).
 9. Turn it on:
 
