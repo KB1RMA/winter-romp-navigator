@@ -20,8 +20,8 @@ type Saved = Pick<CloseUpPack, 'taken' | 'corners'> & {
 export type CloseUpState = {
   saved: Saved | null;
   syncing: boolean;
-  /** Whether the last try at getting it failed. */
-  failed: boolean;
+  /** Why the last try at getting it failed. */
+  problem: string | null;
 };
 
 /** Losing this only means downloading it again. */
@@ -40,7 +40,7 @@ const load = (): Saved | null => {
   }
 };
 
-let state: CloseUpState = { saved: load(), syncing: false, failed: false };
+let state: CloseUpState = { saved: load(), syncing: false, problem: null };
 const listeners = new Set<() => void>();
 
 const setState = (changes: Partial<CloseUpState>) => {
@@ -61,7 +61,7 @@ export const subscribeToCloseUp = (listener: () => void) => {
 };
 
 export const setCloseUpStatus = (
-  status: Partial<Pick<CloseUpState, 'syncing' | 'failed'>>,
+  status: Partial<Pick<CloseUpState, 'syncing' | 'problem'>>,
 ) => {
   setState(status);
 };
@@ -77,11 +77,13 @@ const readSaved = async (fileOf: (id: number) => File) =>
 export const readCloseUpPicture = () => readSaved(pictureFile);
 export const readCloseUpShapes = () => readSaved(shapesFile);
 
-/** Whatever stays behind only takes up space, and goes with the next one. */
-const deleteOthers = (kept: number) => {
-  const names = [indexFile, pictureFile(kept), shapesFile(kept)].map(
-    ({ name }) => name,
-  );
+/** Deletes all but the close-up in use: the last one, or what a full disk cut short. */
+const tidy = () => {
+  const { saved } = state;
+  const names = [
+    indexFile,
+    ...(saved ? [pictureFile(saved.id), shapesFile(saved.id)] : []),
+  ].map(({ name }) => name);
 
   try {
     directory
@@ -91,7 +93,7 @@ const deleteOthers = (kept: number) => {
         file.delete();
       });
   } catch (error) {
-    console.warn('Could not delete the last close-up', error);
+    console.warn('Could not delete what is left of a close-up', error);
   }
 };
 
@@ -99,7 +101,9 @@ const deleteOthers = (kept: number) => {
 export const saveCloseUp = (text: string, etag: string | null) => {
   const pack = CloseUpPack.safeParse(JSON.parse(text));
   if (!pack.success)
-    throw new Error('This version of the app cannot read the close-up.');
+    throw new Error(
+      'This version of the app cannot read the drone close-up. Update the app.',
+    );
   const { picture, ...shapes } = pack.data;
   const saved: Saved = {
     id: Date.now(),
@@ -108,15 +112,19 @@ export const saveCloseUp = (text: string, etag: string | null) => {
     etag,
   };
   directory.create({ intermediates: true, idempotent: true });
-  pictureFile(saved.id).writeSync(picture, { encoding: 'base64' });
-  shapesFile(saved.id).writeSync(JSON.stringify(shapes));
-  // Last, and moved whole, so a close-up that stopped halfway is never shown.
-  const arriving = new File(directory, 'arriving.json');
-  arriving.create({ overwrite: true });
-  arriving.writeSync(JSON.stringify(saved));
-  arriving.moveSync(indexFile, { overwrite: true });
-  setState({ saved });
-  deleteOthers(saved.id);
+
+  try {
+    pictureFile(saved.id).writeSync(picture, { encoding: 'base64' });
+    shapesFile(saved.id).writeSync(JSON.stringify(shapes));
+    // Last, and moved whole, so a close-up that stopped halfway is never shown.
+    const arriving = new File(directory, 'arriving.json');
+    arriving.create({ overwrite: true });
+    arriving.writeSync(JSON.stringify(saved));
+    arriving.moveSync(indexFile, { overwrite: true });
+    setState({ saved });
+  } finally {
+    tidy();
+  }
 };
 
 /** Takes it off this device, because it is no longer published. */

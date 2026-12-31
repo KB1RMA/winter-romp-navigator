@@ -5,6 +5,7 @@ import { syncCloseUp } from '@/actions/closeUpActions';
 import { changeLayers } from '@/actions/mapActions';
 import { Icon, type IconName } from '@/components/Icon';
 import { colors, pressedStyle, ripple, showError } from '@/components/ui';
+import { useAccount } from '@/hooks/useAccount';
 import { useAppState } from '@/hooks/useAppState';
 import { useCloseUp } from '@/hooks/useCloseUp';
 import {
@@ -96,7 +97,8 @@ const PhotoYears = ({ selected }: { selected: PhotoYear }) => (
 
 /** Shows once the close-up is on this device, or could not be downloaded. */
 const CloseUpChoice = ({ on }: { on: boolean }) => {
-  const { closeUp, syncing, failed } = useCloseUp();
+  const { closeUp, syncing, problem } = useCloseUp();
+  const { allowed } = useAccount();
 
   if (closeUp)
     return (
@@ -115,13 +117,17 @@ const CloseUpChoice = ({ on }: { on: boolean }) => {
           <Text style={styles.note}>{closeUpNote(closeUp.taken)}</Text>
         </View>
         {/* Only shows the state. The whole row is the button. */}
-        <View pointerEvents="none">
+        <View
+          pointerEvents="none"
+          importantForAccessibility="no-hide-descendants"
+        >
           <Switch value={on} trackColor={{ true: colors.forest }} />
         </View>
       </Pressable>
     );
 
-  return failed ? (
+  // Only someone who has been let in can try again.
+  return problem && allowed ? (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ busy: syncing }}
@@ -134,7 +140,7 @@ const CloseUpChoice = ({ on }: { on: boolean }) => {
         <Text style={styles.label}>
           {syncing ? 'Getting the drone close-up…' : 'Get the drone close-up'}
         </Text>
-        <Text style={styles.note}>It did not arrive. Check your signal.</Text>
+        <Text style={styles.note}>{problem}</Text>
       </View>
     </Pressable>
   ) : null;

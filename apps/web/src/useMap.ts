@@ -5,7 +5,7 @@ import {
   NavigationControl,
 } from 'maplibre-gl';
 import { type RefObject, useEffect, useRef, useState } from 'react';
-import { addPicture, addShapes } from '@/components/closeUpEngine';
+import { addPicture, addShapes, allowCloser } from '@/components/closeUpEngine';
 import { startRelief } from '@/components/reliefEngine';
 import { type MapLayers, showsCloseUp } from '@/model/mapLayers';
 import { casingColor } from '@/model/mapStyle';
@@ -212,6 +212,13 @@ export const useMap = (
   const closeUpWanted = showsCloseUp(layers);
   const answer = useCloseUp(closeUpWanted);
   const closeUp = closeUpWanted && typeof answer === 'object' ? answer : null;
+
+  const closeUpShown = closeUp !== null;
+
+  useEffect(
+    () => (map && closeUpShown ? allowCloser(map) : undefined),
+    [map, closeUpShown],
+  );
 
   useEffect(
     () => (map && closeUp ? addPicture(map, closeUp, bright) : undefined),

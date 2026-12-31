@@ -28,11 +28,17 @@ export const syncCloseUp = async () => {
 
   try {
     await getNewest();
-    setCloseUpStatus({ syncing: false, failed: false });
+    setCloseUpStatus({ syncing: false, problem: null });
   } catch (error) {
     console.warn('The close-up did not arrive', error);
     // The sign-in or approval ended. Asking about the account notices.
     if (needsAccountCheck(error)) accountActions.refresh().catch(console.log);
-    setCloseUpStatus({ syncing: false, failed: true });
+    setCloseUpStatus({
+      syncing: false,
+      problem:
+        error instanceof Error
+          ? error.message
+          : 'The drone close-up could not be downloaded',
+    });
   }
 };

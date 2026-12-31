@@ -239,6 +239,19 @@ const takeAway = (map: Map, id: string) => {
   if (map.getSource(id)) map.removeSource(id);
 };
 
+/**
+ * Lets the camera go closer. Apart from the picture, which is laid again when its brightness changes: lowering the limit
+ * even for a moment moves the camera back. Returns how to undo it.
+ */
+export const allowCloser = (map: Map) => {
+  const closest = map.getMaxZoom();
+  map.setMaxZoom(CLOSE_UP_ZOOM);
+
+  return () => {
+    map.setMaxZoom(closest);
+  };
+};
+
 /** Lays the picture over the aerial photo and under the trails. Returns how to take it away. */
 export const addPicture = (
   map: Map,
@@ -263,14 +276,11 @@ export const addPicture = (
     );
   };
 
-  const closest = map.getMaxZoom();
-  map.setMaxZoom(CLOSE_UP_ZOOM);
   const remove = whileStyled(map, add);
 
   return () => {
     remove();
     takeAway(map, PICTURE);
-    map.setMaxZoom(closest);
   };
 };
 

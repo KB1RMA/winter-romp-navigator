@@ -51,7 +51,7 @@ The app also downloads the [drone close-up](web.md#the-drone-close-up), about 80
 
 The flat map shows the picture. In 3D its trucks and cabin also stand on the ground, but never in the driving view or while following a truck: they must not be taken for trucks that are there now.
 
-The app asks for a newer one each time it is opened. If it is no longer published, the app deletes its copy. Like the map, it stays on a phone that loses access.
+The app asks for a newer one each time it is opened. If it is no longer published, the app deletes its copy. A phone that is signed out or loses access does not ask, so it keeps its copy, as it does the map.
 
 ### Formats
 

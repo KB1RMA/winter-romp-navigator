@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   addPicture,
   addShapes,
+  allowCloser,
   openShapes,
   type Shapes,
 } from '@/components/closeUpEngine';
@@ -445,6 +446,9 @@ const useCloseUp = (
   const shapes =
     wanted !== null && opened?.id === wanted ? opened.shapes : null;
 
+  const shown = id !== null;
+  useEffect(() => (map && shown ? allowCloser(map) : undefined), [map, shown]);
+
   useEffect(() => {
     if (!map || id === null) return;
 
@@ -459,7 +463,8 @@ const useCloseUp = (
   }, [map, id, corners, bright]);
 
   useEffect(() => {
-    if (!map || wanted === null) return;
+    // Following a truck only puts them away, so they need not be unpacked again.
+    if (!map || wanted === null || opened?.id === wanted) return;
     const stay = { over: false };
 
     readFile('close-up-shapes')
@@ -473,7 +478,8 @@ const useCloseUp = (
         ),
       )
       .then((read) => {
-        if (!stay.over) setOpened({ id: wanted, shapes: read });
+        if (stay.over) read.colors.close();
+        else setOpened({ id: wanted, shapes: read });
       })
       .catch((error: unknown) => {
         // The picture still shows them from above.
@@ -483,9 +489,17 @@ const useCloseUp = (
     return () => {
       stay.over = true;
     };
-    // The callback is a new one on every update from the app, and always does the same.
+    // The callback is a new one on every update from the app, and always does the same. What is open changes only here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, wanted]);
+
+  // Colors take 16 MB until closed. By now the layer that drew the last ones is gone.
+  const lastRef = useRef<Shapes | null>(null);
+  useEffect(() => {
+    const last = lastRef.current;
+    lastRef.current = opened?.shapes ?? null;
+    if (last && last !== opened?.shapes) last.colors.close();
+  }, [opened]);
 
   useEffect(
     () =>

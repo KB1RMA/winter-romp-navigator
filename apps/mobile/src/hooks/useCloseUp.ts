@@ -7,7 +7,7 @@ import {
 
 /** The drone close-up on this device, if any, and how getting it is going. */
 export const useCloseUp = () => {
-  const { saved, syncing, failed } = useSyncExternalStore(
+  const { saved, syncing, problem } = useSyncExternalStore(
     subscribeToCloseUp,
     getCloseUpState,
   );
@@ -15,6 +15,6 @@ export const useCloseUp = () => {
   return {
     closeUp: saved && { ...saved, url: closeUpPictureUrl(saved) },
     syncing,
-    failed,
+    problem,
   };
 };

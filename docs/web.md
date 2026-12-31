@@ -96,7 +96,7 @@ To take it away, delete that file, from `apps/api`. The real one is in `winter-r
 npx wrangler r2 object delete winter-romp-map-pack/close-up.json --remote
 ```
 
-Nobody can download it after that. Each page already open keeps it until it is reloaded, and each phone until the app is next opened with a signal.
+Nobody can download it after that. Each page already open keeps it until it is reloaded, and each phone until the app is next opened with a signal. A phone that is signed out, or no longer let in, never asks again and keeps its copy.
 
 ## Set up a site
 
