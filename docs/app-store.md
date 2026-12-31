@@ -52,7 +52,7 @@ Content rights: the app shows third-party content (the trail map, USDA and USGS 
 > ALSO
 > Announcements from the organizers, and track recording with GPX export.
 >
-> The app is for people registered for the event: sign in, and the organizers let you in. The trail map then downloads, and works with no signal.
+> Only registered Winter Romp attendees are approved for access: register at winterromp.me, then sign in. The trail map then downloads, and works with no signal.
 >
 > The map and reports can be wrong. Obey signs and organizers, and do not operate the screen while driving.
 >

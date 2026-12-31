@@ -11,14 +11,18 @@ import { type Context, Hono } from 'hono';
 import { csrf } from 'hono/csrf';
 import { HTTPException } from 'hono/http-exception';
 import { secureHeaders } from 'hono/secure-headers';
-import { escape, list, page } from '../../../../packages/shared/src/page.ts';
+import {
+  escape,
+  EVENT_LINK,
+  list,
+  SITE_URL,
+} from '../../../../packages/shared/src/page.ts';
 import { accessRequests, accountOf } from './access';
 import { submitRequest } from './ask';
 import { CODE_MINUTES, createAuth, PROBLEM_PATH } from './auth';
 import { CONNECT_PATH, openProvider, startedInApp } from './browser';
 import { sendSignInCode } from './codes';
 import { type AccountsApp, authLimit, signInLimit } from './http';
-import { letsMembersOnMap } from './notices';
 import { passkeysOf } from './passkeys';
 import {
   type ProfileFields,
@@ -28,6 +32,7 @@ import {
   savedFields,
 } from './profile-form';
 import { rememberReturn, safeReturn, takeReturn } from './return-to';
+import { letsMembersOnMap, webPage } from '../web-page';
 import { connectionsOf, deleteUser, PROVEN_EMAIL, sessionOf } from './sessions';
 import { signInOptions } from './sign-in';
 
@@ -80,17 +85,19 @@ const signInPage = (env: Env, problem?: string) => {
       )
     : '';
 
-  return page(
+  return webPage(
+    env,
     'Sign in or create an account',
-    `${alert(problem)}<p>No Whining has the trail map for the Winter Romp. It is only for registered participants, so the organizers approve every account.</p>
-<ol><li>Make an account, or sign in to the one you have</li><li>Say who you are, so the organizers recognize you</li><li>Get approved: they check you against the registrations</li><li>Download the trail map in the app</li></ol>
+    `${alert(problem)}<p>No Whining has the trail map for the Winter Romp. Only registered Winter Romp attendees are approved for access, and the organizers check every account. Register for the event at ${EVENT_LINK}.</p>
+<ol><li>Make an account, or sign in to the one you have</li><li>Say who you are, so the organizers recognize you</li><li>Get approved: they check you against the registrations</li><li>${letsMembersOnMap(env) ? 'Open the web map, or download the trail map in the app' : 'Download the trail map in the app'}</li></ol>
 ${byProvider}${byEmail || (byProvider ? '' : '<p>Signing in is not set up yet.</p>')}
 <p>The same account works in the app and on the web. Sign in to see or delete it.</p>`,
   );
 };
 
-const codePage = (email: string, problem?: string) =>
-  page(
+const codePage = (env: Env, email: string, problem?: string) =>
+  webPage(
+    env,
     'Enter your code',
     `${alert(problem)}<p>We sent a code to ${escape(email)}. It works for ${CODE_MINUTES} minutes.</p>
 ${button(
@@ -115,7 +122,7 @@ const approvalSection = (
 <p>The organizers declined your request. Contact them if you think this is a mistake.</p>`;
   if (!request)
     return `<h2>Ask for access</h2>
-<p>You have an account. Now tell the organizers who you are. They check everyone against the event’s registrations before letting them in. If you have not registered for the Winter Romp, do that first.</p>
+<p>You have an account. Now tell the organizers who you are. They check everyone against the event’s registrations. Only registered Winter Romp attendees are approved, so if you have not registered, do that first at ${EVENT_LINK}.</p>
 ${alert(problem)}${form('Send for approval')}
 <p class="hint">The organizers see this and your email address. Once you are in, your group sees your vehicle.</p>`;
   const { name, attending, registeredAs, message } = request;
@@ -165,7 +172,8 @@ const accountPage = async (
   const passkeys = await passkeysOf(c.env.DB, found.user.id);
 
   return c.html(
-    page(
+    webPage(
+      c.env,
       TITLE,
       `${access.allowed ? await approvedSection(c, account) : approvalSection(account, { ...draft, ...(problem ? { problem } : {}) })}
 <h2>Signed in</h2>
@@ -196,8 +204,9 @@ ${button(
  * For a form that leads to a provider. Not a redirect: browsers would hold the provider's own
  * redirects to `form-action`.
  */
-const leavePage = (provider: Provider, url: string) =>
-  page(
+const leavePage = (env: Env, provider: Provider, url: string) =>
+  webPage(
+    env,
     `Continue to ${PROVIDER_NAMES[provider]}`,
     `<meta http-equiv="refresh" content="0;url=${escape(url)}"><p><a href="${escape(url)}">Continue to ${PROVIDER_NAMES[provider]}</a></p>`,
   );
@@ -229,6 +238,7 @@ accountPages.use(
     contentSecurityPolicy: {
       defaultSrc: ["'none'"],
       styleSrc: ["'unsafe-inline'"],
+      imgSrc: [SITE_URL],
       formAction: ["'self'"],
       frameAncestors: ["'none'"],
       baseUri: ["'none'"],
@@ -282,7 +292,8 @@ accountPages.get(PROBLEM_PATH.replace(HOME, ''), (c) => {
     PROBLEMS[c.req.query('error') ?? ''] ?? 'Something went wrong.';
 
   return c.html(
-    page(
+    webPage(
+      c.env,
       'You are not signed in',
       `<p>${reason}</p>
 <p>In the app, close this page and try again.</p>
@@ -297,7 +308,7 @@ accountPages.post('/code', signInLimit, async (c) => {
     return c.html(signInPage(c.env, 'That is not an email address.'), 400);
   await sendSignInCode(c.env, originOf(c), email.data);
 
-  return c.html(codePage(email.data));
+  return c.html(codePage(c.env, email.data));
 });
 
 accountPages.post('/verify', authLimit, async (c) => {
@@ -311,7 +322,10 @@ accountPages.post('/verify', authLimit, async (c) => {
     asResponse: true,
   });
   if (!response.ok)
-    return c.html(codePage(email.data, 'That code is wrong or too old.'), 400);
+    return c.html(
+      codePage(c.env, email.data, 'That code is wrong or too old.'),
+      400,
+    );
   withCookies(c, response);
 
   return c.redirect(HOME, 303);
@@ -364,7 +378,8 @@ accountPages.get(CONNECT_PATH.replace(HOME, ''), authLimit, async (c) => {
   const name = PROVIDER_NAMES[started.provider];
 
   return c.html(
-    page(
+    webPage(
+      c.env,
       `Connect ${name}`,
       `<p>From now on, your ${name} sign-in will open this No Whining account:</p>
 ${list([
@@ -388,7 +403,7 @@ accountPages.post(CONNECT_PATH.replace(HOME, ''), authLimit, async (c) => {
   if (!url) return expired(c);
   withCookies(c, response);
 
-  return c.html(leavePage(started.provider, url));
+  return c.html(leavePage(c.env, started.provider, url));
 });
 
 accountPages.post('/sign-out', async (c) => {
@@ -406,6 +421,10 @@ accountPages.post('/delete', async (c) => {
   await deleteUser(c.env, found.user);
 
   return c.html(
-    page('Your account is deleted', '<p>You can use the map without one.</p>'),
+    webPage(
+      c.env,
+      'Your account is deleted',
+      '<p>You can use the map without one.</p>',
+    ),
   );
 });

@@ -14,14 +14,44 @@ export const escape = (value: string) =>
 export const list = (items: string[]) =>
   `<ul>${items.map((item) => `<li>${item}</li>`).join('')}</ul>`;
 
+export const SITE_URL = 'https://nowhining.me';
+
+/** Where people register for the event, which is what gets them approved. */
+export const EVENT_LINK = '<a href="https://winterromp.me">winterromp.me</a>';
+
+export type Links = {
+  /** The website, for other hosts. Left out on the website itself. */
+  site?: string;
+  /** The account page is on the API, so other hosts give its full address. */
+  account?: string;
+  /** The map in a browser, where it is open to people who are let in. */
+  map?: string | undefined;
+};
+
+/** The header and footer every page shares: put `CHROME_STYLES` in the page too. */
+export const header = ({ site = '', account = '/account', map }: Links) =>
+  `<header class="bar"><nav class="wrap"><a class="brand" href="${site}/"><img src="${site}/icon.png" alt="" width="32" height="32">No Whining</a>${map ? `<a href="${map}">Web map</a>` : ''}<a href="${site}/support">Support</a><a href="${account}">Account</a></nav></header>`;
+
+export const footer = ({ site = '' }: Links) =>
+  `<footer class="wrap"><nav><a href="${site}/privacy">Privacy</a><a href="${site}/terms">Terms</a><a href="${site}/support">Support</a></nav></footer>`;
+
+export const CHROME_STYLES = `
+  .wrap { max-width: 64rem; margin: 0 auto; padding-inline: 1.25rem; }
+  .bar { background: var(--forest); color: var(--onFill); }
+  nav { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.75rem; padding-block: 0.5rem; }
+  nav a { display: inline-flex; align-items: center; min-height: ${TOUCH_TARGET}px; }
+  .bar a { color: inherit; text-decoration: none; }
+  .bar a.brand { margin-right: auto; gap: 0.6rem; font-weight: 800; }
+  .bar img { border-radius: ${RADIUS.control}px; }
+  footer { padding-block: 0 2.5rem; }
+  /* Phones: keep the header on one line. */
+  @media (max-width: 26rem) { .bar .wrap { padding-inline: 0.75rem; column-gap: 0.6rem; font-size: 0.95rem; } .bar a.brand { gap: 0.4rem; } }
+  @media (max-width: 22.5rem) { .bar .wrap { padding-inline: 0.5rem; column-gap: 0.35rem; font-size: 0.875rem; } .bar img { width: 28px; height: 28px; } }
+`;
+
 const STYLES = `
   body { font: 17px/1.5 var(--font); margin: 0; background: var(--paper); color: var(--text); overflow-wrap: anywhere; }
-  header { background: var(--forest); color: var(--onFill); }
-  header div, main { max-width: 40rem; margin: 0 auto; padding-inline: 1.25rem; }
-  header div { padding-block: 0.5rem; }
-  header b { display: block; padding-top: 0.5rem; font-size: 1.25rem; }
-  nav { display: flex; flex-wrap: wrap; column-gap: 1.25rem; }
-  nav a { display: inline-flex; align-items: center; min-height: ${TOUCH_TARGET}px; color: inherit; }
+  main { max-width: 40rem; margin: 0 auto; padding-inline: 1.25rem; }
   main { padding-block: 1.25rem 3rem; }
   h1 { font-size: 1.6rem; margin-top: 0; }
   h2 { font-size: 1.15rem; margin-top: 1.75rem; }
@@ -49,14 +79,7 @@ const STYLES = `
 `;
 
 /** Plain HTML with no scripts, for anything people open in a browser. */
-export const page = (
-  title: string,
-  body: string,
-  /** The account page is on the API, so other sites give its full address. */
-  account = '/account',
-  /** For a site that serves a picture of its own: the API has none. */
-  icon?: string,
-) => {
+export const page = (title: string, body: string, links: Links = {}) => {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -64,14 +87,16 @@ export const page = (
 <meta name="viewport" content="width=device-width, initial-scale=1">
 ${THEME_COLORS.map(({ media, color }) => `<meta name="theme-color" media="${media}" content="${color}">`).join('')}
 <title>${title} - No Whining</title>
-${icon ? `<link rel="icon" href="${icon}">\n` : ''}<style>${THEME_CSS}${STYLES}</style>
+<link rel="icon" href="${links.site ?? ''}/icon.png">
+<style>${THEME_CSS}${CHROME_STYLES}${STYLES}</style>
 </head>
 <body>
-<header><div><b>No Whining</b><nav><a href="/privacy">Privacy</a> <a href="/terms">Terms</a> <a href="/support">Support</a> <a href="${account}">Account</a></nav></div></header>
+${header(links)}
 <main>
 <h1>${title}</h1>
 ${body}
 </main>
+${footer(links)}
 </body>
 </html>`;
 };

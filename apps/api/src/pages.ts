@@ -1,9 +1,7 @@
 import { Hono } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
-import { page } from '../../../packages/shared/src/page.ts';
-
-/** The public website, where these pages are now: see apps/site. */
-const SITE = 'https://nowhining.me';
+import { SITE_URL } from '../../../packages/shared/src/page.ts';
+import { webPage } from './web-page';
 
 /**
  * Where the approval email leads. The app opens it by itself where it was built to: see
@@ -18,18 +16,20 @@ export const GET_MAP_PATH = '/get-map';
 export const requestPath = (userId: string) => `/organizer/requests/${userId}`;
 export const personPath = (userId: string) => `/organizer/people/${userId}`;
 
-const getMap = page(
-  'Download your trail map',
-  `<p>Your account is approved. One step is left: download the trail map to your device while you have a signal. There may be none on the trails.</p>
+const getMap = (env: Env) =>
+  webPage(
+    env,
+    'Download your trail map',
+    `<p>Your account is approved. One step is left: download the trail map to your device while you have a signal. There may be none on the trails.</p>
 <a class="button" href="romp://get-map">Open the app</a>
 <p>This needs the phone or tablet that has the No Whining app. If the button does nothing, open the app yourself: it asks you to download the map.</p>`,
-);
+  );
 
 /** Where installed apps, emails and earlier links look. Mounted at the site root, outside `/v1`. */
 export const pages = new Hono<{ Bindings: Env }>()
-  .get('/privacy', (c) => c.redirect(`${SITE}/privacy`, 301))
-  .get('/terms', (c) => c.redirect(`${SITE}/terms`, 301))
-  .get('/support', (c) => c.redirect(`${SITE}/support`, 301))
+  .get('/privacy', (c) => c.redirect(`${SITE_URL}/privacy`, 301))
+  .get('/terms', (c) => c.redirect(`${SITE_URL}/terms`, 301))
+  .get('/support', (c) => c.redirect(`${SITE_URL}/support`, 301))
   .get(requestPath(':userId'), (c) =>
     c.redirect(
       `${c.env.MAP_URL}/organizer/requests?who=${encodeURIComponent(c.req.param('userId') ?? '')}`,
@@ -44,9 +44,10 @@ export const pages = new Hono<{ Bindings: Env }>()
       contentSecurityPolicy: {
         defaultSrc: ["'none'"],
         styleSrc: ["'unsafe-inline'"],
+        imgSrc: [SITE_URL],
         frameAncestors: ["'none'"],
         baseUri: ["'none'"],
       },
     }),
-    (c) => c.html(getMap),
+    (c) => c.html(getMap(c.env)),
   );

@@ -6,13 +6,13 @@ The API, the app and the web map are built. A deployed API needs `AUTH_SECRET` a
 
 ## Getting in, step by step
 
-| Step | An attendee                                                                                                                       | An administrator                                                                   |
-| ---- | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| 1    | **Welcome.** Says the app is only for registered participants and that every account is approved, then offers the ways to sign in | The same screen. Their address has a role, so they are let in at once              |
-| 2    | **Ask for access.** Fills in a [profile](#asking-to-join). Skipped by someone whose address matches a registration                | Gets the map, on a screen that also leads to the requests and offers notifications |
-| 3    | **Waiting for approval.** Shows what they sent, and offers notifications                                                          | Is notified, sees the whole profile, and approves it against a registration        |
-| 4    | **Told by push and email.** Both open the map download                                                                            | -                                                                                  |
-| 5    | **Get the map.** The first download waits for a tap. Until then the app opens on this screen, unless they choose **Not now**      | -                                                                                  |
+| Step | An attendee                                                                                                                  | An administrator                                                                   |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| 1    | **Welcome.** Says only registered attendees are approved, and where to register, then offers the ways to sign in             | The same screen. Their address has a role, so they are let in at once              |
+| 2    | **Ask for access.** Fills in a [profile](#asking-to-join). Skipped by someone whose address matches a registration           | Gets the map, on a screen that also leads to the requests and offers notifications |
+| 3    | **Waiting for approval.** Shows what they sent, and offers notifications                                                     | Is notified, sees the whole profile, and approves it against a registration        |
+| 4    | **Told by push and email.** Both open the map download                                                                       | -                                                                                  |
+| 5    | **Get the map.** The first download waits for a tap. Until then the app opens on this screen, unless they choose **Not now** | -                                                                                  |
 
 The email's link is `/get-map` on the API. The app opens it itself on an iPhone built with the Associated Domains entitlement and on Android where `ANDROID_CERT_SHA256` is set, as for [passkeys](#passkeys). Anywhere else it is a page with a button that opens the app. `PUBLIC_URL` in `wrangler.jsonc` is the server's address in that link.
 

@@ -28,8 +28,8 @@ export const LockedScreen = () => {
           <>
             <Section title="Welcome to No Whining">
               <Paragraph>
-                The trail map for the Winter Romp. It is only for registered
-                participants, so the organizers approve every account.
+                The trail map for the Winter Romp. Only registered attendees are
+                approved for access. Register for the event at winterromp.me.
               </Paragraph>
             </Section>
             <Section title="Getting in">
