@@ -16,14 +16,14 @@ If the 14 days do not fit before the event, a closed test can itself be how atte
 
 ## Store listing
 
-| Field                      | Draft                                                                     |
-| -------------------------- | ------------------------------------------------------------------------- |
-| App name                   | No Whining                                                                |
-| Short description (80 max) | Offline trail map, one-way directions and your group, for the Winter Romp |
-| Full description           | The [App Store description](app-store.md#description)                     |
-| Category                   | Maps & Navigation                                                         |
-| Contact email              | An address you read, entered there only                                   |
-| Privacy policy             | `https://nowhining.me/privacy`                                            |
+| Field                      | Draft                                                             |
+| -------------------------- | ----------------------------------------------------------------- |
+| App name                   | No Whining                                                        |
+| Short description (80 max) | Winter Romp companion app: offline trail map and location sharing |
+| Full description           | The [App Store description](app-store.md#description)             |
+| Category                   | Maps & Navigation                                                 |
+| Contact email              | An address you read, entered there only                           |
+| Privacy policy             | `https://nowhining.me/privacy`                                    |
 
 The description names Winter Romp, so it needs the organizer's permission.
 
