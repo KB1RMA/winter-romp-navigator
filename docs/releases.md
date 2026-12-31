@@ -13,7 +13,7 @@ There are two versions, each with its own release pull request, changelog and ta
 1. Merge pull requests as usual. Their titles become the changelogs, so write them for someone reading those. The test server and test web map are updated on every merge. The website has no test copy.
 2. Release-please keeps the release pull requests up to date.
 3. Merge one when you want to release it. **That is the approval: nothing asks again.** It tags the commit and drafts a GitHub release.
-4. The tag starts [Release app](../.github/workflows/release-app.yml) or [Release services](../.github/workflows/release-services.yml). It runs every check, releases, and publishes the draft once everything worked.
+4. The tag starts [Release: iPhone and Android apps](../.github/workflows/release-app.yml) or [Release: API, web map and website](../.github/workflows/release-services.yml). The app's runs every check again; the services' waits for the ones already running on `main`. Then it releases, and publishes the draft once everything worked.
 
 **When both are waiting, release the services first.** The app may need what is new in the API. The API must also keep working with the apps people already have.
 
@@ -28,7 +28,7 @@ Never push a release tag yourself, or edit a release pull request: release-pleas
 
 An app release builds both apps without any keys, then signs them and sends the iPhone app to TestFlight. Neither app waits for the other. The APK is published once both worked. Once Apple lists the iPhone app, its part of the changelog is saved as **What to Test** in TestFlight. Submitting to the App Store stays a step you take in App Store Connect.
 
-**To practice,** run **Release app** by hand under **Actions**. It builds both apps from `main`, and signs and publishes nothing.
+**To practice,** run **Release: iPhone and Android apps** by hand under **Actions**. It builds both apps from `main`, and signs and publishes nothing.
 
 ## Shared code
 
@@ -36,11 +36,11 @@ A change only in `packages/shared` counts for the services, not the app, and its
 
 ## When something goes wrong
 
-- **A release failed:** run its failed jobs again. It stays a draft until both apps worked. If only Android failed, the iPhone app is already on TestFlight and is not sent again.
+- **A release failed:** run its failed jobs again. If a services release stopped because the checks on `main` failed, run those again first. An app release stays a draft until both apps worked. If only Android failed, the iPhone app is already on TestFlight and is not sent again.
 - **TestFlight has no notes:** run the failed job again, or type them in App Store Connect. The app itself is not sent again.
 - **Apple refused the iPhone app after it was sent:** run all jobs again, which gives it a new build number.
-- **A fix can't wait for a release:** run **Deploy API**, **Deploy web map** or **Deploy website** by hand under **Actions**. It puts everything on `main` live for that part, without asking.
-- **Go back to an earlier version:** open that release's **Release services** run and run all its jobs again, within 30 days. The database is not rolled back.
+- **A fix can't wait for a release:** run **Deploy: API**, **Deploy: Web map** or **Deploy: Website** by hand under **Actions**. It puts everything on `main` live for that part, without asking, once the checks on `main` pass. If they failed, run them again first.
+- **Go back to an earlier version:** open that release's **Release: API, web map and website** run and run all its jobs again, within 30 days. The database is not rolled back.
 
 ## Which build is this
 

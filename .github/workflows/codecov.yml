@@ -1,5 +1,4 @@
-name: Codecov
-run-name: Codecov
+name: 'Check: Coverage and bundle sizes'
 
 # Sends test coverage and bundle sizes to Codecov. It reports and never blocks: validate.yml
 # is what a change has to pass.
@@ -63,7 +62,7 @@ jobs:
         with:
           name: coverage
           path: coverage
-      - uses: codecov/codecov-action@v7
+      - uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           use_oidc: true
           files: coverage/${{ matrix.suite }}/lcov.info

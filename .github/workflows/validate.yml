@@ -1,5 +1,5 @@
-name: Validate
-run-name: Validate
+name: 'Check: Lint, types, tests and build'
+# Runs are listed by commit or pull request title: GitHub does that when there is no run-name.
 
 permissions:
   contents: read
@@ -12,8 +12,10 @@ on:
   workflow_call:
 
 concurrency:
-  group: validate-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Deployments wait for the checks of their own commit on main (see wait-for-checks.yml), so
+  # each of those gets a group of its own and always finishes.
+  group: validate-${{ github.workflow }}-${{ github.event_name == 'push' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   validate:
@@ -46,12 +48,9 @@ jobs:
       - run: npm run ${{ matrix.script }}
 
   e2e:
-    name: End-to-end tests
+    name: 'Browser tests: API and website'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: apps/api
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -59,15 +58,35 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-        working-directory: .
-      # The pretend sign-ins these tests use must never be in a Worker that gets deployed.
-      # The web map's Worker is checked too, which takes its files.
-      - run: npm run build
-        working-directory: .
-      - run: npm run check:bundle
+      - parallel:
+          - name: Install the browser
+            run: npx playwright install --with-deps chromium
+          # The pretend sign-ins these tests use must never be in a Worker that gets deployed.
+          # The web map's Worker is checked too, which takes its files.
+          - name: Build, and check that no Worker has anything from tests
+            run: npm run build && npm run check:bundle -w apps/api
+      # Each has its own ports and files.
+      - parallel:
+          - name: Test the API's pages
+            run: npm run test:e2e -w apps/api
+          - name: Test the website
+            run: npm run test:e2e -w apps/site
+
+  # On several runners, not in parallel steps: drawing the map keeps all of a runner busy.
+  e2e-web:
+    name: 'Browser tests: web map (${{ matrix.part }} of 4)'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
-      - run: npm run test:e2e -w apps/site
-        working-directory: .
-      - run: npm run test:e2e -w apps/web
-        working-directory: .
+      - run: npm run test:e2e -w apps/web -- --shard=${{ matrix.part }}/4

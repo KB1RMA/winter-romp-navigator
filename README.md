@@ -8,7 +8,7 @@ A companion app for the Winter Romp off-road event, with its trail map and one-w
 
 [**Website**](https://nowhining.me) · [**Web map**](https://map.nowhining.me) · [**Support**](https://nowhining.me/support) · [**Privacy**](https://nowhining.me/privacy)
 
-[![Validate](https://github.com/KB1RMA/winter-romp-navigator/actions/workflows/validate.yml/badge.svg)](https://github.com/KB1RMA/winter-romp-navigator/actions/workflows/validate.yml)
+[![Lint, types, tests and build](https://github.com/KB1RMA/winter-romp-navigator/actions/workflows/validate.yml/badge.svg)](https://github.com/KB1RMA/winter-romp-navigator/actions/workflows/validate.yml)
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0--only-1F3D2B)](LICENSE)
 
 </div>

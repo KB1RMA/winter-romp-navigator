@@ -1,8 +1,9 @@
-name: Deploy web map
-run-name: Deploy web map
+name: 'Deploy: Web map'
+# Empty for a merge, so GitHub shows the commit's title.
+run-name: ${{ github.event_name == 'workflow_dispatch' && format('Production, by hand from {0}', github.ref_name) || '' }}
 
 # Merging to main updates the test copy. Production is updated by a release: see
-# release-services.yml. Running this by hand also puts main live, for a fix that can't wait.
+# release-services.yml. Running this by hand puts main live instead, for a fix that can't wait.
 #
 # Each site is off until its repository variable is "true": DEPLOY_WEB for the
 # real one, DEPLOY_TEST_WEB for the test copy. See docs/web.md.
@@ -20,6 +21,8 @@ on:
       - apps/mobile/src/**
       - apps/mobile/assets/**
       - packages/shared/**
+      # Reads the organizers' list of registrations in the browser too.
+      - apps/api/scripts/registrations-csv.ts
       - scripts/copy-map-worker.mjs
       # The version and commit in its menu.
       - scripts/commit.cjs
@@ -31,20 +34,29 @@ on:
 
 jobs:
   validate:
-    if: vars.DEPLOY_TEST_WEB == 'true' || (vars.DEPLOY_WEB == 'true' && github.event_name == 'workflow_dispatch')
-    uses: ./.github/workflows/validate.yml
+    name: Checks
+    if: >-
+      github.ref == 'refs/heads/main'
+      && ((vars.DEPLOY_TEST_WEB == 'true' && github.event_name == 'push')
+      || (vars.DEPLOY_WEB == 'true' && github.event_name == 'workflow_dispatch'))
+    permissions:
+      actions: read
+    uses: ./.github/workflows/wait-for-checks.yml
 
   test:
-    name: Test site
+    name: Test copy
     needs: validate
-    if: vars.DEPLOY_TEST_WEB == 'true' && github.ref == 'refs/heads/main'
+    # Not by hand: that could put an older commit over what a newer merge put there.
+    if: >-
+      vars.DEPLOY_TEST_WEB == 'true' && github.ref == 'refs/heads/main'
+      && github.event_name == 'push'
     uses: ./.github/workflows/deploy-web-worker.yml
     with:
       environment: test
     secrets: inherit
 
   production:
-    name: Real site
+    name: Production
     needs: validate
     if: >-
       vars.DEPLOY_WEB == 'true' && github.ref == 'refs/heads/main'

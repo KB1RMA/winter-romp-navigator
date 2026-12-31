@@ -1,8 +1,9 @@
-name: Deploy API
-run-name: Deploy API
+name: 'Deploy: API'
+# Empty for a merge, so GitHub shows the commit's title.
+run-name: ${{ github.event_name == 'workflow_dispatch' && format('Production, by hand from {0}', github.ref_name) || '' }}
 
 # Merging to main updates the test copy. Production is updated by a release: see
-# release-services.yml. Running this by hand also puts main live, for a fix that can't wait.
+# release-services.yml. Running this by hand puts main live instead, for a fix that can't wait.
 #
 # Each Worker is off until its repository variable is "true": DEPLOY_API for the
 # real event, DEPLOY_TEST_API for the test backend. See docs/deploying.md.
@@ -25,20 +26,29 @@ on:
 
 jobs:
   validate:
-    if: vars.DEPLOY_TEST_API == 'true' || (vars.DEPLOY_API == 'true' && github.event_name == 'workflow_dispatch')
-    uses: ./.github/workflows/validate.yml
+    name: Checks
+    if: >-
+      github.ref == 'refs/heads/main'
+      && ((vars.DEPLOY_TEST_API == 'true' && github.event_name == 'push')
+      || (vars.DEPLOY_API == 'true' && github.event_name == 'workflow_dispatch'))
+    permissions:
+      actions: read
+    uses: ./.github/workflows/wait-for-checks.yml
 
   test:
-    name: Test backend
+    name: Test copy
     needs: validate
-    if: vars.DEPLOY_TEST_API == 'true' && github.ref == 'refs/heads/main'
+    # Not by hand: that could put an older commit over what a newer merge put there.
+    if: >-
+      vars.DEPLOY_TEST_API == 'true' && github.ref == 'refs/heads/main'
+      && github.event_name == 'push'
     uses: ./.github/workflows/deploy-worker.yml
     with:
       environment: test
     secrets: inherit
 
   production:
-    name: Real event
+    name: Production
     needs: validate
     if: >-
       vars.DEPLOY_API == 'true' && github.ref == 'refs/heads/main'
