@@ -55,6 +55,8 @@ export const ReliefDrive = ({
           ? { kind: 'follow', northUp, trailId, truck }
           : { kind: 'area' }
       }
+      // A driver must never take a truck from the picture for one that is there.
+      standing={false}
       selectedTrailId={trailId}
       own={following ? null : truck}
     />

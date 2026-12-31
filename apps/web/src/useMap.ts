@@ -5,15 +5,16 @@ import {
   NavigationControl,
 } from 'maplibre-gl';
 import { type RefObject, useEffect, useRef, useState } from 'react';
+import { addPicture, addShapes } from '@/components/closeUpEngine';
 import { startRelief } from '@/components/reliefEngine';
-import type { MapLayers } from '@/model/mapLayers';
+import { type MapLayers, showsCloseUp } from '@/model/mapLayers';
 import { casingColor } from '@/model/mapStyle';
 import {
   groundUrl,
   switchedLayers,
   WIDE_BRIGHTNESS,
 } from '@/model/reliefStyle';
-import { addPicture, addShapes, useCloseUp } from './closeUp';
+import { useCloseUp } from './closeUp';
 import { useMapData } from './mapData';
 import { groundBrightness, resolveTrailStyle } from '@/model/trailStyle';
 import { loadFile } from './mapFiles';
@@ -208,7 +209,7 @@ export const useMap = (
 
   const { background } = resolveTrailStyle(layers.trailStyle);
   const bright = groundBrightness[background];
-  const closeUpWanted = layers.ground === 'photo' && layers.closeUp !== false;
+  const closeUpWanted = showsCloseUp(layers);
   const answer = useCloseUp(closeUpWanted);
   const closeUp = closeUpWanted && typeof answer === 'object' ? answer : null;
 

@@ -1,6 +1,6 @@
 'use dom';
 
-import { PALETTE } from '@romp/shared';
+import { type CloseUpPack, PALETTE } from '@romp/shared';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { DOMProps } from 'expo/dom';
 import {
@@ -12,7 +12,14 @@ import {
   Marker,
 } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
-import { type ReadFile, startRelief } from '@/components/reliefEngine';
+import {
+  addPicture,
+  addShapes,
+  openShapes,
+  type Shapes,
+} from '@/components/closeUpEngine';
+import { startRelief } from '@/components/reliefEngine';
+import { toBytes } from '@/model/base64';
 import { glide, type Pose } from '@/model/glide';
 import type { MapData } from '@/model/mapData';
 import type { MapLayers } from '@/model/mapLayers';
@@ -20,8 +27,10 @@ import type { MapMarks } from '@/model/mapStyle';
 import type { Pace } from '@/model/pace';
 import {
   boundsOf,
+  type CloseUpFile,
   type HillScale,
   type ReliefCamera,
+  type ReliefFile,
   type ReliefHit,
   type ReliefTruck,
   type ReliefView,
@@ -30,10 +39,15 @@ import {
   applyTrailStyle,
   groundUrl,
   HAZE,
+  LOCAL,
   switchedLayers,
   WIDE_BRIGHTNESS,
 } from '@/model/reliefStyle';
-import { resolveTrailStyle, type TrailStyle } from '@/model/trailStyle';
+import {
+  groundBrightness,
+  resolveTrailStyle,
+  type TrailStyle,
+} from '@/model/trailStyle';
 import { TRUCK_Y } from '@/model/driveView';
 
 type Props = {
@@ -41,6 +55,10 @@ type Props = {
   marks: MapMarks;
   layers: MapLayers;
   hillScale: HillScale;
+  /** The drone close-up to lay over the photo, by id, or null for none. */
+  closeUp: (Pick<CloseUpPack, 'corners'> & { id: number }) | null;
+  /** Whether its trucks and cabin stand on the land. */
+  standing: boolean;
   tablet: boolean;
   /** Pixels covered by buttons and panels. */
   covered: { top: number; right: number; bottom: number; left: number };
@@ -48,7 +66,7 @@ type Props = {
   restarts: number;
   /** Whether to report speed. */
   measuring: boolean;
-  readFile: ReadFile;
+  readFile: (file: ReliefFile | CloseUpFile) => Promise<string>;
   onReady: () => void;
   onProblem: (message: string) => void;
   onPace: (pace: Pace) => void;
@@ -83,6 +101,9 @@ const TILT = { area: 55, trail: 62, follow: 68 };
 const FOLLOW_ZOOM = { phone: 18, tablet: 18.4 };
 /** How far from a tap a trail or report still counts, in points. */
 const TOUCH = 16;
+
+/** A side of the shapes' colors, in dots. All 4096 would take 64 MB, as much as the ground, on a device short of it. */
+const COLOR_SIZE = 2048;
 
 const puckShape = ({ course, current }: ReliefTruck) => {
   const color = current ? PALETTE.orange.light : '#868E96';
@@ -401,6 +422,78 @@ const useFollow = (
   ]);
 };
 
+/** Lays the drone close-up over the photo, and stands its trucks and cabin on the hills. */
+const useCloseUp = (
+  map: Map | null,
+  {
+    closeUp,
+    standing,
+    hillScale,
+    layers,
+    readFile,
+  }: Pick<Props, 'closeUp' | 'standing' | 'hillScale' | 'layers' | 'readFile'>,
+) => {
+  const bright =
+    groundBrightness[resolveTrailStyle(layers.trailStyle).background];
+  const id = closeUp?.id ?? null;
+  // Every update from the app is a new object, so compare what is in it.
+  const corners = JSON.stringify(closeUp?.corners ?? null);
+  const [opened, setOpened] = useState<{ id: number; shapes: Shapes } | null>(
+    null,
+  );
+  const wanted = standing ? id : null;
+  const shapes =
+    wanted !== null && opened?.id === wanted ? opened.shapes : null;
+
+  useEffect(() => {
+    if (!map || id === null) return;
+
+    return addPicture(
+      map,
+      {
+        corners: JSON.parse(corners) as CloseUpPack['corners'],
+        picture: `${LOCAL}://image/close-up-picture`,
+      },
+      bright,
+    );
+  }, [map, id, corners, bright]);
+
+  useEffect(() => {
+    if (!map || wanted === null) return;
+    const stay = { over: false };
+
+    readFile('close-up-shapes')
+      .then((base64) =>
+        openShapes(
+          JSON.parse(new TextDecoder().decode(toBytes(base64))) as Omit<
+            CloseUpPack,
+            'picture'
+          >,
+          COLOR_SIZE,
+        ),
+      )
+      .then((read) => {
+        if (!stay.over) setOpened({ id: wanted, shapes: read });
+      })
+      .catch((error: unknown) => {
+        // The picture still shows them from above.
+        console.warn('Could not read the shapes in the close-up', error);
+      });
+
+    return () => {
+      stay.over = true;
+    };
+    // The callback is a new one on every update from the app, and always does the same.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, wanted]);
+
+  useEffect(
+    () =>
+      map && shapes ? addShapes(map, shapes, { hillScale, bright }) : undefined,
+    [map, shapes, hillScale, bright],
+  );
+};
+
 /** The land in 3D. Runs in a web view of its own, and only ever shows what the app hands it. */
 export default function ReliefScene(props: Props) {
   const { view, layers, hillScale, tablet, covered, restarts } = props;
@@ -411,6 +504,7 @@ export default function ReliefScene(props: Props) {
   const trailId = view.kind === 'area' ? null : view.trailId;
   const { selectedTrailId, own, marks, start, target, onSight } = props;
   const stops = props.onStopFollowing;
+  useCloseUp(map, props);
   usePace(map, props.measuring, props.onPace);
   const size = useSize(map);
   useFollow(

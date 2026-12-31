@@ -6,6 +6,7 @@ import {
   setWorkerUrl,
 } from 'maplibre-gl';
 import heights from '@/data/heights.json';
+import { toBytes } from '@/model/base64';
 import {
   heightReader,
   heightTile,
@@ -24,9 +25,6 @@ export type ReadFile = (file: ReliefFile) => Promise<string>;
 const TILE_SIZE = 512;
 /** Steeper than this and the ground right ahead hides everything behind it. */
 const MAX_PITCH = 78;
-
-const toBytes = (base64: string) =>
-  Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
 
 const inflate = async (bytes: Uint8Array<ArrayBuffer>) =>
   new Uint8Array(

@@ -124,6 +124,11 @@ it('hands an attendee the drone close-up until it is taken away', async () => {
   expect(found.headers.get('Cache-Control')).toBe('no-store');
   expect(await found.json()).toEqual({ taken: '2023-02-17' });
 
+  const etag = found.headers.get('ETag') ?? '';
+  expect((await closeUp({ 'If-None-Match': etag })).status).toBe(304);
+  await env.MAP.put(CLOSE_UP_KEY, '{"taken":"2024-02-17"}');
+  expect((await closeUp({ 'If-None-Match': etag })).status).toBe(200);
+
   await env.MAP.delete(CLOSE_UP_KEY);
   expect((await closeUp()).status).toBe(404);
 });

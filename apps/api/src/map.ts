@@ -15,7 +15,7 @@ const strong = (etag: string) => etag.replace(/^W\//, '');
 /** The trail map, for attendees only. See docs/map-pack.md. */
 export const map = new Hono<{ Bindings: Env }>();
 
-/** Answers with one map, or only that nothing changed. */
+/** Answers with one file, or only that nothing changed. */
 const serve = async (
   { MAP }: Env,
   request: Request,
@@ -66,12 +66,6 @@ map.get('/maps/:id', attendee, (c) =>
 );
 
 /** The drone close-up, which shows attendees' trucks, so it is for attendees only too. */
-map.get('/map/close-up', attendee, async (c) => {
-  const found = await c.env.MAP.get(CLOSE_UP_KEY);
-  if (!found) throw fail(404, 'There is no close-up');
-
-  return c.body(found.body, 200, {
-    'Cache-Control': 'no-store',
-    'Content-Type': 'application/json',
-  });
-});
+map.get('/map/close-up', attendee, (c) =>
+  serve(c.env, c.req.raw, CLOSE_UP_KEY, 'There is no close-up'),
+);
