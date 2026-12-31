@@ -102,7 +102,7 @@ export const saveCloseUp = (text: string, etag: string | null) => {
   const pack = CloseUpPack.safeParse(JSON.parse(text));
   if (!pack.success)
     throw new Error(
-      'This version of the app cannot read the drone close-up. Update the app.',
+      'This version of the app cannot read the extra 3D details. Update the app.',
     );
   const { picture, ...shapes } = pack.data;
   const saved: Saved = {

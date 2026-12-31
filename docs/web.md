@@ -72,9 +72,11 @@ npm run preview -w apps/web  # the built site through the Worker, without Access
 
 `dev` has no API behind it and shows the map in `data/romp-pack.json`, which `npm run trails` writes. `preview` gets the map from the API, so run `npm run dev -w apps/api` beside it and sign in at `/account`.
 
-### The drone close-up
+### Extra 3D details
 
-With the photo ground, the map lays a drone picture of the clearing, taken February 17, 2023, over the aerial photo. In 3D its trucks and cabin stand on the surveyed ground at their real height, whatever the hill scale. **Drone close-up** in the layer panel turns it off. The phone apps [show it too](map-pack.md#the-drone-close-up).
+Places shown more closely than the aerial photo and terrain can. The code calls this the close-up. So far it holds one place, made from drone pictures.
+
+With the photo ground, the map lays a drone picture of the clearing, taken February 17, 2023, over the aerial photo. In 3D its trucks and cabin stand on the surveyed ground at their real height, whatever the hill scale. **Extra 3D details** in the layer panel turns it off. The phone apps [show it too](map-pack.md#extra-3d-details).
 
 It shows attendees' trucks, so it is as private as the [trail map](map-pack.md): git and phone app builds leave out `data/drone`, no build holds it, and the API hands it from the same private bucket only to people who have been let in. Where none is published, the button does not show. If the download fails, the layer panel says so and can try again.
 

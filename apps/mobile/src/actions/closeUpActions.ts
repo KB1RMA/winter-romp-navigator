@@ -20,7 +20,7 @@ const getNewest = async () => {
   }
 };
 
-/** Gets the drone close-up, or a newer one, if this person may have it. If that fails, the one on the device stays. */
+/** Gets the close-up, or a newer one, if this person may have it. If that fails, the one on the device stays. */
 export const syncCloseUp = async () => {
   const { token, account } = getAccountState();
   if (getCloseUpState().syncing || !token || !account?.access.allowed) return;
@@ -38,7 +38,7 @@ export const syncCloseUp = async () => {
       problem:
         error instanceof Error
           ? error.message
-          : 'The drone close-up could not be downloaded',
+          : 'The extra 3D details could not be downloaded',
     });
   }
 };

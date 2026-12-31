@@ -33,7 +33,7 @@ The web view won because it needs no new graphics library, and the same style ru
 | `components/reliefEngine.ts`  | Starts MapLibre GL JS and answers all its requests from bundled files               |
 | `model/mapStyle.ts`           | What the flat and 3D maps draw, and in which colors                                 |
 | `model/reliefStyle.ts`        | The 3D style: ground, hills and sky under those layers                              |
-| `components/closeUpEngine.ts` | Draws the [drone close-up](map-pack.md#the-drone-close-up), here and on the web map |
+| `components/closeUpEngine.ts` | Draws the [extra 3D details](map-pack.md#extra-3d-details), here and on the web map |
 | `components/mapMarks.ts`      | Trucks, groups, reports and tracks, the same for both maps                          |
 | `model/heightGrid.ts`         | Unpacks the heights and cuts them into tiles                                        |
 | `components/ReliefMap.tsx`    | The app's side: loading, errors, the hill scale and the speed readout               |

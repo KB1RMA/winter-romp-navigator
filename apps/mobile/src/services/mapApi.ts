@@ -56,7 +56,7 @@ export const downloadMap = async (id: number) => {
   return found.text;
 };
 
-/** The drone close-up, or null when the version named is still the one. */
+/** The close-up, or null when the version named is still the one. */
 export const downloadCloseUp = (etag: string | null) =>
   get('map/close-up', etag);
 

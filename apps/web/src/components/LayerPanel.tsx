@@ -45,7 +45,7 @@ const CloseUpChoice = ({
     return (
       <>
         <p className="muted" role="status">
-          The drone close-up did not arrive. Check your signal.
+          The extra 3D details did not arrive. Check your signal.
         </p>
         <div className="row">
           <button type="button" onClick={askForCloseUp}>
@@ -62,15 +62,15 @@ const CloseUpChoice = ({
       role="switch"
       className={styles.switch}
       aria-checked={layers.closeUp !== false}
-      aria-labelledby="drone-name"
-      aria-describedby="drone-note"
+      aria-labelledby="close-up-name"
+      aria-describedby="close-up-note"
       onClick={() => {
         onLayers({ closeUp: layers.closeUp === false });
       }}
     >
       <span>
-        <span id="drone-name">Drone close-up</span>
-        <small id="drone-note" className="muted">
+        <span id="close-up-name">Extra 3D details</span>
+        <small id="close-up-note" className="muted">
           {closeUpNote(closeUp.taken)}
         </small>
       </span>

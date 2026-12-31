@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { closeUpNote, showsCloseUp } from './mapLayers.ts';
 
-test('shows the drone close-up over the photo until someone turns it off', () => {
+test('shows the close-up over the photo until someone turns it off', () => {
   assert.equal(showsCloseUp({ ground: 'photo' }), true);
   assert.equal(showsCloseUp({ ground: 'photo', closeUp: true }), true);
   assert.equal(showsCloseUp({ ground: 'photo', closeUp: false }), false);

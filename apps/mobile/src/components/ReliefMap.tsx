@@ -27,7 +27,7 @@ import type { Trails } from '@/model/trailMap';
 type Props = {
   view: ReliefView;
   marks: MapMarks;
-  /** Whether the trucks and cabin of the drone close-up stand on the land. They look like trucks that are there now. */
+  /** Whether the trucks and cabin of the close-up stand on the land. They look like trucks that are there now. */
   standing?: boolean;
   /** Shows frames per second, memory and heat. */
   measuring?: boolean;

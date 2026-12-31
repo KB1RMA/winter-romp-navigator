@@ -45,11 +45,11 @@ The bucket holds each revision under its id, a list of them, and a copy of the l
 
 A new revision is announced once, though not in the driving view or while sharing or recording.
 
-### The drone close-up
+### Extra 3D details
 
-The app also downloads the [drone close-up](web.md#the-drone-close-up), about 800 KB, after the map, so that the trails never wait for it. It is kept in the app's documents folder and works without a signal. **Drone close-up** in the layer picker, under Photo, turns it off. If it did not arrive, the same place offers to get it.
+The app also downloads the [extra 3D details](web.md#extra-3d-details), about 800 KB, after the map, so that the trails never wait for them. They are kept in the app's documents folder and work without a signal. **Extra 3D details** in the layer picker, under Photo, turns them off. If they did not arrive, the same place offers to get them.
 
-The flat map shows the picture. In 3D its trucks and cabin also stand on the ground, but never in the driving view or while following a truck: they must not be taken for trucks that are there now.
+The flat map shows a drone picture of the clearing. In 3D its trucks and cabin also stand on the ground, but never in the driving view or while following a truck: they must not be taken for trucks that are there now.
 
 The app asks for a newer one each time it is opened. If it is no longer published, the app deletes its copy. A phone that is signed out or loses access does not ask, so it keeps its copy, as it does the map.
 

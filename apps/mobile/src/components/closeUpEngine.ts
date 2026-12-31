@@ -7,7 +7,7 @@ import {
 import { toBytes } from '@/model/base64';
 import { CLOSE_UP_ZOOM } from '@/model/mapLayers';
 
-/** The drone close-up as the 3D engine draws it, on the web map and in the app. See docs/web.md. */
+/** The close-up as the 3D engine draws it, on the web map and in the app. See docs/web.md. */
 
 /** The picture of the clearing from above. */
 export type Picture = Pick<CloseUpPack, 'corners'> & {

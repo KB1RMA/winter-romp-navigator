@@ -105,7 +105,7 @@ const CloseUpChoice = ({ on }: { on: boolean }) => {
       <Pressable
         accessible
         accessibilityRole="switch"
-        accessibilityLabel="Drone close-up"
+        accessibilityLabel="Extra 3D details"
         accessibilityHint={closeUpNote(closeUp.taken)}
         accessibilityState={{ checked: on }}
         onPress={change({ closeUp: !on })}
@@ -113,7 +113,7 @@ const CloseUpChoice = ({ on }: { on: boolean }) => {
         style={({ pressed }) => [styles.closeUp, pressed && pressedStyle]}
       >
         <View style={styles.words}>
-          <Text style={styles.label}>Drone close-up</Text>
+          <Text style={styles.label}>Extra 3D details</Text>
           <Text style={styles.note}>{closeUpNote(closeUp.taken)}</Text>
         </View>
         {/* Only shows the state. The whole row is the button. */}
@@ -138,7 +138,9 @@ const CloseUpChoice = ({ on }: { on: boolean }) => {
     >
       <View style={styles.words}>
         <Text style={styles.label}>
-          {syncing ? 'Getting the drone close-up…' : 'Get the drone close-up'}
+          {syncing
+            ? 'Getting the extra 3D details…'
+            : 'Get the extra 3D details'}
         </Text>
         <Text style={styles.note}>{problem}</Text>
       </View>

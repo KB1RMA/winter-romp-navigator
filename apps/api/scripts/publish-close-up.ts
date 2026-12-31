@@ -1,4 +1,4 @@
-// Puts the drone close-up where signed-in attendees' web map gets it from. See docs/web.md > The drone close-up.
+// Puts the close-up where signed-in attendees' web map gets it from. See docs/web.md > Extra 3D details.
 // Usage, from apps/api: node scripts/publish-close-up.ts local|test|production
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -22,7 +22,7 @@ const local = target === 'local';
 if (!existsSync(PACK)) {
   // Most computers do not have it, and the map works without.
   if (!local) throw new Error('data/drone/close-up.json is missing');
-  console.log('No drone close-up on this computer: the map goes without.');
+  console.log('No close-up on this computer: the map goes without.');
   exit(0);
 }
 

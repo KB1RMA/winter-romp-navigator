@@ -114,7 +114,7 @@ const closeUp = (headers: Record<string, string> = {}) =>
     }),
   );
 
-it('hands an attendee the drone close-up until it is taken away', async () => {
+it('hands an attendee the close-up until it is taken away', async () => {
   expect((await closeUp()).status).toBe(404);
   await env.MAP.put(CLOSE_UP_KEY, '{"taken":"2023-02-17"}');
 

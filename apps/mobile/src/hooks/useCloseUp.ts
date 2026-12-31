@@ -5,7 +5,7 @@ import {
   subscribeToCloseUp,
 } from '@/storage/closeUpStore';
 
-/** The drone close-up on this device, if any, and how getting it is going. */
+/** The close-up on this device, if any, and how getting it is going. */
 export const useCloseUp = () => {
   const { saved, syncing, problem } = useSyncExternalStore(
     subscribeToCloseUp,

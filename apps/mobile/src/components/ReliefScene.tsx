@@ -56,7 +56,7 @@ type Props = {
   marks: MapMarks;
   layers: MapLayers;
   hillScale: HillScale;
-  /** The drone close-up to lay over the photo, by id, or null for none. */
+  /** The close-up to lay over the photo, by id, or null for none. */
   closeUp: (Pick<CloseUpPack, 'corners'> & { id: number }) | null;
   /** Whether its trucks and cabin stand on the land. */
   standing: boolean;
@@ -423,7 +423,7 @@ const useFollow = (
   ]);
 };
 
-/** Lays the drone close-up over the photo, and stands its trucks and cabin on the hills. */
+/** Lays the close-up over the photo, and stands its trucks and cabin on the hills. */
 const useCloseUp = (
   map: Map | null,
   {

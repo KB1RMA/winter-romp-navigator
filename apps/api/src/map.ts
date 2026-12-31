@@ -65,7 +65,7 @@ map.get('/maps/:id', attendee, (c) =>
   ),
 );
 
-/** The drone close-up, which shows attendees' trucks, so it is for attendees only too. */
+/** The close-up, which shows attendees' trucks, so it is for attendees only too. */
 map.get('/map/close-up', attendee, (c) =>
   serve(c.env, c.req.raw, CLOSE_UP_KEY, 'There is no close-up'),
 );
