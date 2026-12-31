@@ -23,7 +23,6 @@ import { CODE_MINUTES, createAuth, PROBLEM_PATH } from './auth';
 import { CONNECT_PATH, openProvider, startedInApp } from './browser';
 import { sendSignInCode } from './codes';
 import { type AccountsApp, authLimit, signInLimit } from './http';
-import { letsMembersOnMap } from './notices';
 import { passkeysOf } from './passkeys';
 import {
   type ProfileFields,
@@ -33,7 +32,7 @@ import {
   savedFields,
 } from './profile-form';
 import { rememberReturn, safeReturn, takeReturn } from './return-to';
-import { webPage } from '../web-page';
+import { letsMembersOnMap, webPage } from '../web-page';
 import { connectionsOf, deleteUser, PROVEN_EMAIL, sessionOf } from './sessions';
 import { signInOptions } from './sign-in';
 

@@ -5,6 +5,7 @@
 import { REGISTERED_AS_LABELS, type PendingUser } from '@romp/shared';
 import { GET_MAP_PATH, personPath, requestPath } from '../pages';
 import { queueForAdministrators, queueForUsers } from '../push';
+import { letsMembersOnMap } from '../web-page';
 import { accessRequests } from './access';
 import { adminEmail } from './admin-email';
 import { emailProblem, emailSender, type Email } from './email';
@@ -183,10 +184,6 @@ export const notifyOfSignUp = async (
 
 /** An import can let in many people at once, and sign-in codes need the rest of the day's emails. */
 export const APPROVAL_EMAILS_AT_ONCE = 20;
-
-/** Whether people sign in to the map's website with their account: see wrangler.jsonc. */
-export const letsMembersOnMap = ({ MAP_MEMBERS }: { MAP_MEMBERS: string }) =>
-  MAP_MEMBERS === 'on';
 
 const approval = (env: Env) => ({
   title: "You're in. Download your trail map",

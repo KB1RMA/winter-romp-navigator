@@ -27,7 +27,6 @@ import { purge } from '../src/accounts';
 import { waitingCount } from '../src/accounts/access';
 import { eventYear } from '../src/accounts/event-year';
 import {
-  letsMembersOnMap,
   notifyOfJoinRequest,
   notifyOfSignUp,
   SIGN_UP_EMAILS_PER_DAY,
@@ -35,6 +34,7 @@ import {
 import { addRole, ADMIN } from '../src/accounts/roles';
 import type { PushJob } from '../src/push';
 import { approve, migrate } from './session';
+import { letsMembersOnMap } from '../src/web-page';
 
 const YEAR = eventYear();
 const DAY_MS = 24 * 60 * 60_000;
