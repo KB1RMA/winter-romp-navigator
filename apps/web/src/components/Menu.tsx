@@ -1,11 +1,45 @@
 import { Link } from '@tanstack/react-router';
 import { useRef } from 'react';
+import {
+  commitLabel,
+  commitUrl,
+  versionLabel,
+  type Commit,
+} from '@/model/build';
 import { waitingLabel } from '@/model/people';
 import { ORGANIZER_TOOLS } from '../organizerTools';
 import { useAccount } from '../useAccount';
 import { useWaiting } from '../waiting';
 import { Icon } from './Icon';
 import styles from './Menu.module.css';
+
+// Set by vite.config.ts.
+declare const __VERSION__: string;
+declare const __COMMIT__: Commit | null;
+
+/** Says which build this is, and links to the code it came from. */
+const Version = () => {
+  const commit = __COMMIT__;
+  const label = (
+    <span>
+      {versionLabel(__VERSION__)}
+      <small className="muted">{commitLabel(commit)}</small>
+    </span>
+  );
+
+  return commit ? (
+    <a
+      className={styles.version}
+      href={commitUrl(commit)}
+      target="_blank"
+      rel="noreferrer"
+    >
+      {label}
+    </a>
+  ) : (
+    <p className={styles.version}>{label}</p>
+  );
+};
 
 const useTools = () => {
   const permissions = useAccount().data?.permissions ?? [];
@@ -85,6 +119,7 @@ export const Menu = () => {
         <a href="/privacy">Privacy policy</a>
         <a href="/terms">Terms of use</a>
         <a href="/support">Contact support</a>
+        <Version />
       </nav>
     </>
   );

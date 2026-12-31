@@ -26,7 +26,7 @@ There are two versions, each with its own release pull request, changelog and ta
 
 Never push a release tag yourself, or edit a release pull request: release-please writes over it.
 
-An app release builds both apps without any keys, then signs them and sends the iPhone app to TestFlight. Neither app waits for the other. The APK is published once both worked. Submitting to the App Store stays a step you take in App Store Connect.
+An app release builds both apps without any keys, then signs them and sends the iPhone app to TestFlight. Neither app waits for the other. The APK is published once both worked. Once Apple lists the iPhone app, its part of the changelog is saved as **What to Test** in TestFlight. Submitting to the App Store stays a step you take in App Store Connect.
 
 **To practice,** run **Release app** by hand under **Actions**. It builds both apps from `main`, and signs and publishes nothing.
 
@@ -37,9 +37,19 @@ A change only in `packages/shared` counts for the services, not the app, and its
 ## When something goes wrong
 
 - **A release failed:** run its failed jobs again. It stays a draft until everything worked. If only Android failed, the iPhone app is already on TestFlight and is not sent again.
+- **TestFlight has no notes:** run the failed job again, or type them in App Store Connect. The app itself is not sent again.
 - **Apple refused the iPhone app after it was sent:** run all jobs again, which gives it a new build number.
 - **A fix can't wait for a release:** run **Deploy API**, **Deploy web map** or **Deploy website** by hand under **Actions**. It puts everything on `main` live for that part, without asking.
 - **Go back to an earlier version:** open that release's **Release services** run and run all its jobs again, within 30 days. The database is not rolled back.
+
+## Which build is this
+
+Every build says its version and commit under **About**, and opens that commit on GitHub:
+
+- **Phone apps:** in **Map settings** and on the **Group** tab. The number after the version is the store's build number.
+- **Web map:** at the end of the menu at the top left. The version is that of the services.
+
+The test web map is built from every merge, so it can be ahead of the version it shows. Go by the commit. A build made on someone's own computer says "with changes" if its files were not all committed.
 
 ## Check a download
 

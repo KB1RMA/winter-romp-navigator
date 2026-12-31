@@ -4,12 +4,26 @@ import { fileURLToPath } from 'node:url';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { readCommit } from '../../scripts/commit.cjs';
 import { THEME_COLORS, THEME_CSS } from '../../packages/shared/src/theme.ts';
 
 // Set by .github/workflows/coverage.yml, so deploys and builds here send nothing.
 const bundleReport = process.env['CODECOV_BUNDLE'];
 
+// The services' version, which release-please keeps here.
+const { '.': version } = JSON.parse(
+  await readFile(
+    new URL('../../.release-please-manifest.json', import.meta.url),
+    'utf8',
+  ),
+) as { '.': string };
+
 export default defineConfig({
+  // Which build this is, for the menu.
+  define: {
+    __VERSION__: JSON.stringify(version),
+    __COMMIT__: JSON.stringify(readCommit()),
+  },
   // The router plugin goes first. It writes src/routeTree.gen.ts and gives each view its own chunk.
   plugins: [
     tanstackRouter({

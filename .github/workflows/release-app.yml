@@ -122,6 +122,8 @@ jobs:
     needs: [version, validate]
     runs-on: xcode-27
     timeout-minutes: 60
+    outputs:
+      number: ${{ steps.number.outputs.number }}
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
       # CocoaPods stops without it.
@@ -150,6 +152,9 @@ jobs:
         working-directory: apps/mobile
       - run: pod install
         working-directory: apps/mobile/ios
+      # For the notes: this job may not run again when a later one does.
+      - id: number
+        run: echo "number=$ROMP_BUILD_NUMBER" >> "$GITHUB_OUTPUT"
       - name: Build without signing
         working-directory: apps/mobile/ios
         run: |
@@ -335,6 +340,27 @@ jobs:
           printf '%s\n' "$KEY" > "$key"
           xcrun altool --upload-package signed/NoWhining.ipa \
             --api-key "$KEY_ID" --api-issuer "$ISSUER_ID" --p8-file-path "$key"
+
+  # Apart from the upload, so that it can run again without sending the app twice. Nothing
+  # waits for it: a release without these notes is still a good one.
+  testflight-notes:
+    name: Tell testers what changed
+    needs: [version, build-iphone, sign-iphone]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: app-release
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: node scripts/testflight-notes.mjs "$VERSION" "$NUMBER"
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          NUMBER: ${{ needs.build-iphone.outputs.number }}
+          KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
 
   # Last, so that a published release is one that both phones can get.
   publish:

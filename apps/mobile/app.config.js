@@ -1,5 +1,6 @@
 const { existsSync } = require('node:fs');
 const { join } = require('node:path');
+const { readCommit } = require('../../scripts/commit.cjs');
 
 const FIREBASE_FILE = 'google-services.json';
 
@@ -54,12 +55,18 @@ const withBuildNumbers = (written) => {
   };
 };
 
+/** So that About can say which code a build came from. */
+const withCommit = (written) => ({
+  ...written,
+  extra: { ...written.extra, commit: readCommit() },
+});
+
 /**
  * Adds to app.json what depends on this computer. The Firebase file that Android notifications
  * need is private, so it is named only where it exists.
  */
 module.exports = ({ config: written }) => {
-  const config = withBuildNumbers(withDomain(written));
+  const config = withCommit(withBuildNumbers(withDomain(written)));
   if (existsSync(join(__dirname, FIREBASE_FILE)))
     return {
       ...config,

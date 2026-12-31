@@ -66,6 +66,18 @@
   margin-left: auto;
 }
 
+/* Which build this is. */
+.version small {
+  display: block;
+  font-weight: 400;
+}
+
+p.version {
+  margin: 0;
+  padding: 8px 12px;
+  font-weight: 600;
+}
+
 /* The same links as a page of their own. */
 .page {
   padding: 8px;
