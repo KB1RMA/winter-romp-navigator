@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.3.0](https://github.com/KB1RMA/winter-romp-navigator/compare/services-v1.2.0...services-v1.3.0) (2026-12-31)
+
+
+### Features
+
+* add a drop shadow so the home page video stands out from the photo ([82f45ec](https://github.com/KB1RMA/winter-romp-navigator/commit/82f45ecf845f8fab177c50044101729ce8b4b19bbf851f9c4dc62cc307c46fb1))
+* add a footer to the website and account pages with the year, version and a GitHub link ([82f45ec](https://github.com/KB1RMA/winter-romp-navigator/commit/82f45ecf845f8fab177c50044101729ce8b4b19bbf851f9c4dc62cc307c46fb1))
+* describe No Whining as a companion app for the Winter Romp ([82f45ec](https://github.com/KB1RMA/winter-romp-navigator/commit/82f45ecf845f8fab177c50044101729ce8b4b19bbf851f9c4dc62cc307c46fb1))
+* describe No Whining as a companion app for the Winter Romp ([#80](https://github.com/KB1RMA/winter-romp-navigator/issues/80)) ([4caa6f8](https://github.com/KB1RMA/winter-romp-navigator/commit/4caa6f8dda77afb27bd29a269efb9b6ba805c6a15dcca628dc466c26e01edd33))
+* rebuild the website with server-rendered React ([#81](https://github.com/KB1RMA/winter-romp-navigator/issues/81)) ([3f81ccf](https://github.com/KB1RMA/winter-romp-navigator/commit/3f81ccfbd5847ed5bebfab055aa6b5b166b6ce1f0a35ba0e94c6163581cce8f4))
+* show aerial photos in site videos and start new installs on them ([#82](https://github.com/KB1RMA/winter-romp-navigator/issues/82)) ([fb13ea2](https://github.com/KB1RMA/winter-romp-navigator/commit/fb13ea23c1bfb44b800b6fb94372e61496ddec80ff5d39093b740861fdb00ff3))
+* unify site headers and clarify who gets access ([#76](https://github.com/KB1RMA/winter-romp-navigator/issues/76)) ([f950a36](https://github.com/KB1RMA/winter-romp-navigator/commit/f950a364301075f3d10df6b2d5ccd4f70e671783b20f528b33343e6a46af87cf))
+
+
+### Bug Fixes
+
+* **mobile:** keep trail panel button labels whole ([#83](https://github.com/KB1RMA/winter-romp-navigator/issues/83)) ([340a2df](https://github.com/KB1RMA/winter-romp-navigator/commit/340a2dfc0d179c2f1bf524ba6e02a9e7901aa81c472a61c482c173d9abf71750))
+
 ## [1.2.0](https://github.com/KB1RMA/winter-romp-navigator/compare/services-v1.1.0...services-v1.2.0) (2026-12-31)
 
 
