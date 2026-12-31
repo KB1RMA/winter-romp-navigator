@@ -16,9 +16,12 @@
     "lint:fix": "eslint . --fix --max-warnings 0",
     "type:check": "npm run type:check --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
-    "test": "node --test scripts/*.test.mjs && npm test --workspaces --if-present"
+    "test": "node --test scripts/*.test.mjs && npm test --workspaces --if-present",
+    "test:coverage": "node scripts/coverage.mjs",
+    "bundle:report": "node scripts/bundle-report.mjs"
   },
   "devDependencies": {
+    "@codecov/bundle-analyzer": "^2.0.1",
     "@cyclonedx/cyclonedx-npm": "^7.0.1",
     "@eslint-react/eslint-plugin": "^5.30.9",
     "@vitest/eslint-plugin": "^1.6.28",
@@ -39,6 +42,9 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native-reanimated": "4.7.1",
-    "react-native-worklets": "0.13.3"
+    "react-native-worklets": "0.13.3",
+    "@codecov/vite-plugin": {
+      "vite": "^8.4.5"
+    }
   }
 }

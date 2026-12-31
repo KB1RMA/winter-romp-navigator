@@ -1,0 +1,91 @@
+name: Codecov
+run-name: Codecov
+
+# Sends test coverage and bundle sizes to Codecov. It reports and never blocks: validate.yml
+# is what a change has to pass.
+#
+# No secret is needed. Jobs sign in with GitHub's OIDC token, and a pull request from a fork,
+# which cannot have one, uploads without. That is also why this is not part of validate.yml:
+# every workflow that calls that one would have to grant the token too.
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: codecov-${{ github.ref }}
+  # Every commit on main keeps its report, to compare pull requests against.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  coverage:
+    name: Test with coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run test:coverage
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: coverage/
+          if-no-files-found: error
+          retention-days: 7
+
+  # Apart from the tests, so the job that may ask for a token runs none of the project's code.
+  upload-coverage:
+    name: Upload ${{ matrix.suite }} coverage
+    needs: coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        # The suites in scripts/coverage.mjs.
+        suite: [api, mobile, web, site, scripts]
+    steps:
+      # Codecov matches the report to the repository's files.
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: coverage
+          path: coverage
+      - uses: codecov/codecov-action@v7
+        with:
+          use_oidc: true
+          files: coverage/${{ matrix.suite }}/lcov.info
+          disable_search: true
+          flags: ${{ matrix.suite }}
+
+  bundles:
+    name: Report bundle sizes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # The web map's files are reported as they are built.
+      - run: npm run build -w apps/web
+        env:
+          CODECOV_BUNDLE: upload
+      - run: npm run bundle:report

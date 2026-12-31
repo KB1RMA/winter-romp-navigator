@@ -1,0 +1,45 @@
+# How Codecov reports what .github/workflows/codecov.yml sends. Nothing here blocks a merge.
+
+coverage:
+  status:
+    project:
+      default:
+        informational: true
+    patch:
+      default:
+        informational: true
+
+# One per workspace. Flags, by contrast, say which tests did the covering.
+component_management:
+  individual_components:
+    - component_id: api
+      name: API
+      paths:
+        - apps/api/**
+    - component_id: mobile
+      name: Phone app
+      paths:
+        - apps/mobile/**
+    - component_id: web
+      name: Web map
+      paths:
+        - apps/web/**
+    - component_id: site
+      name: Website
+      paths:
+        - apps/site/**
+    - component_id: shared
+      name: Shared
+      paths:
+        - packages/shared/**
+    - component_id: scripts
+      name: Scripts
+      paths:
+        - scripts/**
+
+bundle_analysis:
+  status: informational
+  warning_threshold: '5%'
+
+comment:
+  layout: 'condensed_header, diff, flags, components, condensed_files'
