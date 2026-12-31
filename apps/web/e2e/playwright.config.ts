@@ -10,6 +10,8 @@ export default defineConfig({
   fullyParallel: true,
   // Drawing the map without a graphics card is slow.
   timeout: 90_000,
+  // So is a page that waits for the map, on a busy runner: longer than the usual 5 seconds.
+  expect: { timeout: 30_000 },
   forbidOnly: Boolean(process.env['CI']),
   reporter: 'list',
   use: { baseURL: `http://localhost:${PORT}`, trace: 'retain-on-failure' },
