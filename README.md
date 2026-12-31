@@ -78,7 +78,7 @@ Use `npm run android -w apps/mobile` for Android. To see other groups on the map
 
 Before opening a pull request, run `npm run lint`, `npm run type:check` and `npm test`.
 
-The official trail map is not in this repository, so a fresh clone builds a made-up sample. See [the trail map](docs/trail-map.md).
+The official trail map is not public and never will be: the organizers allow it only for registered attendees. It lives in a [private repository](https://github.com/KB1RMA/no-whining-map), and a fresh clone builds a made-up sample.
 
 ## Documentation
 
@@ -86,7 +86,6 @@ The official trail map is not in this repository, so a fresh clone builds a made
 | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | [Architecture](docs/architecture.md)                                                              | How the pieces fit: API, moderation, radio, joining nearby and push |
 | [Accounts](docs/accounts.md)                                                                      | Sign-in, approval and roles                                         |
-| [Trail map](docs/trail-map.md)                                                                    | Updating the map and settling trail directions                      |
 | [Map download](docs/map-pack.md)                                                                  | The map pack and how to publish it                                  |
 | [Trail reports](docs/reports.md)                                                                  | Reports, photos and flagging                                        |
 | [Web map](docs/web.md)                                                                            | The browser version and organizer tools                             |

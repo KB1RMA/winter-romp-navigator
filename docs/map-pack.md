@@ -19,7 +19,7 @@ The downloaded file, the **map pack**, is about 350 KB of JSON. It holds everyth
 Separating the map is not the only way to license it differently: one repository or app can hold files under different terms. It is the cleanest way, because the store apps and the public source then contain no map at all, and whoever downloads it can be asked to sign in first.
 
 - The repository's code license does not cover the map pack. Its terms travel inside it: put them in `data/romp-license.txt` (git ignores it) and the app shows them under Map settings.
-- **A license can only be granted by whoever owns the map.** Get the organizer's permission, and their terms, before publishing it.
+- **The map is never public.** The organizers allow it to be distributed only to registered event attendees, so it goes only to the private bucket, never into this repository, a build, a screenshot or a video.
 - This is not legal advice.
 
 ## Who can download it
@@ -51,7 +51,7 @@ The pack says which format it has, and is stored as `map-v1.json`. A change that
 
 ## Publishing a map
 
-On a computer that has the private files:
+On a computer that has the files from the [private map repository](https://github.com/KB1RMA/no-whining-map):
 
 ```bash
 npm run map:publish -- test
@@ -63,7 +63,7 @@ npm run map:publish -- production
 
 For production, this only says what would go out and how many trails it has. If that is right, run it again with `--confirm` and that number. The made-up sample is always refused.
 
-It stops if any of the [source files](trail-map.md) is missing. A map built without one would be wrong without looking wrong: the corrections from the aerial photo, or the drives that show an arrow is disputed, would be left out.
+It stops if any of the [source files](https://github.com/KB1RMA/no-whining-map) is missing. A map built without one would be wrong without looking wrong: the corrections from the aerial photo, or the drives that show an arrow is disputed, would be left out.
 
 It is called after its year, such as "2027 map". Give a correction a name that says what it is:
 
@@ -89,7 +89,7 @@ For local development, `npm run dev -w apps/api` puts the pack in the local buck
 
 ## Before release
 
-1. Get the organizer's permission, and the terms for `data/romp-license.txt`.
+1. If the organizers give terms for the map, put them in `data/romp-license.txt`.
 2. Deploy the API, which creates the bucket, then publish the map to it. Until then the app says no map has been published.
 3. Give app reviewers the review sign-in, with its address already approved, or they see no trails.
 4. Tell attendees to open the app at home and get the map. There may be no signal at the event.
