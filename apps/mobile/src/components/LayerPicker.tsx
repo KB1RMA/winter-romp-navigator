@@ -1,15 +1,20 @@
 import { RADIUS, TOUCH_TARGET } from '@romp/shared';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { syncCloseUp } from '@/actions/closeUpActions';
 import { changeLayers } from '@/actions/mapActions';
 import { Icon, type IconName } from '@/components/Icon';
 import { colors, pressedStyle, ripple, showError } from '@/components/ui';
+import { useAccount } from '@/hooks/useAccount';
 import { useAppState } from '@/hooks/useAppState';
+import { useCloseUp } from '@/hooks/useCloseUp';
 import {
+  closeUpNote,
   type MapLayers,
   type PhotoYear,
   photoYearOf,
   photoYears,
+  showsCloseUp,
 } from '@/model/mapLayers';
 
 const Choice = ({
@@ -90,6 +95,59 @@ const PhotoYears = ({ selected }: { selected: PhotoYear }) => (
   </View>
 );
 
+/** Shows once the close-up is on this device, or could not be downloaded. */
+const CloseUpChoice = ({ on }: { on: boolean }) => {
+  const { closeUp, syncing, problem } = useCloseUp();
+  const { allowed } = useAccount();
+
+  if (closeUp)
+    return (
+      <Pressable
+        accessible
+        accessibilityRole="switch"
+        accessibilityLabel="Extra 3D details"
+        accessibilityHint={closeUpNote(closeUp.taken)}
+        accessibilityState={{ checked: on }}
+        onPress={change({ closeUp: !on })}
+        android_ripple={ripple}
+        style={({ pressed }) => [styles.closeUp, pressed && pressedStyle]}
+      >
+        <View style={styles.words}>
+          <Text style={styles.label}>Extra 3D details</Text>
+          <Text style={styles.note}>{closeUpNote(closeUp.taken)}</Text>
+        </View>
+        {/* Only shows the state. The whole row is the button. */}
+        <View
+          pointerEvents="none"
+          importantForAccessibility="no-hide-descendants"
+        >
+          <Switch value={on} trackColor={{ true: colors.forest }} />
+        </View>
+      </Pressable>
+    );
+
+  // Only someone who has been let in can try again.
+  return problem && allowed ? (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ busy: syncing }}
+      disabled={syncing}
+      onPress={syncCloseUp}
+      android_ripple={ripple}
+      style={({ pressed }) => [styles.closeUp, pressed && pressedStyle]}
+    >
+      <View style={styles.words}>
+        <Text style={styles.label}>
+          {syncing
+            ? 'Getting the extra 3D details…'
+            : 'Get the extra 3D details'}
+        </Text>
+        <Text style={styles.note}>{problem}</Text>
+      </View>
+    </Pressable>
+  ) : null;
+};
+
 type Props = {
   /** Offers to switch between the flat map and the 3D view, where a screen has both. */
   view?: {
@@ -144,7 +202,10 @@ export const LayerPicker = ({ view }: Props) => {
         />
       </View>
       {ground === 'photo' ? (
-        <PhotoYears selected={photoYearOf(layers)} />
+        <>
+          <PhotoYears selected={photoYearOf(layers)} />
+          <CloseUpChoice on={showsCloseUp(layers)} />
+        </>
       ) : null}
       <View style={styles.row}>
         <Choice
@@ -214,6 +275,20 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
+  closeUp: {
+    minHeight: 60,
+    borderRadius: RADIUS.control,
+    borderWidth: 1.5,
+    borderColor: colors.line,
+    overflow: 'hidden',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  words: { flex: 1 },
+  note: { fontSize: 13, color: colors.muted },
   label: { fontSize: 15, fontWeight: '700', color: colors.text },
   years: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   pill: {

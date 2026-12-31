@@ -1,4 +1,9 @@
-import { type MapLayers, photoYearOf, photoYears } from '@/model/mapLayers';
+import {
+  closeUpNote,
+  type MapLayers,
+  photoYearOf,
+  photoYears,
+} from '@/model/mapLayers';
 import { type HillScale, stepHillScale } from '@/model/reliefScene';
 import { askForCloseUp, useCloseUp } from '../closeUp';
 import { Icon, type IconName } from './Icon';
@@ -40,7 +45,7 @@ const CloseUpChoice = ({
     return (
       <>
         <p className="muted" role="status">
-          The drone close-up did not arrive. Check your signal.
+          The extra 3D details did not arrive. Check your signal.
         </p>
         <div className="row">
           <button type="button" onClick={askForCloseUp}>
@@ -57,16 +62,16 @@ const CloseUpChoice = ({
       role="switch"
       className={styles.switch}
       aria-checked={layers.closeUp !== false}
-      aria-labelledby="drone-name"
-      aria-describedby="drone-note"
+      aria-labelledby="close-up-name"
+      aria-describedby="close-up-note"
       onClick={() => {
         onLayers({ closeUp: layers.closeUp === false });
       }}
     >
       <span>
-        <span id="drone-name">Drone close-up</span>
-        <small id="drone-note" className="muted">
-          {`${new Date(`${closeUp.taken}T12:00`).toLocaleDateString('en-US', { dateStyle: 'medium' })}. The trucks have left.`}
+        <span id="close-up-name">Extra 3D details</span>
+        <small id="close-up-note" className="muted">
+          {closeUpNote(closeUp.taken)}
         </small>
       </span>
       <span className={styles.track} />

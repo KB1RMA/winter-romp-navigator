@@ -27,20 +27,21 @@ The web view won because it needs no new graphics library, and the same style ru
 
 ## Files
 
-| File                          | Job                                                                     |
-| ----------------------------- | ----------------------------------------------------------------------- |
-| `components/ReliefScene.tsx`  | The page in the web view (`'use dom'`): camera, truck, gestures         |
-| `components/reliefEngine.ts`  | Starts MapLibre GL JS and answers all its requests from bundled files   |
-| `model/mapStyle.ts`           | What the flat and 3D maps draw, and in which colors                     |
-| `model/reliefStyle.ts`        | The 3D style: ground, hills and sky under those layers                  |
-| `components/mapMarks.ts`      | Trucks, groups, reports and tracks, the same for both maps              |
-| `model/heightGrid.ts`         | Unpacks the heights and cuts them into tiles                            |
-| `components/ReliefMap.tsx`    | The app's side: loading, errors, the hill scale and the speed readout   |
-| `components/ReliefDrive.tsx`  | Follows a truck. Takes what `useDrive` returns, as `DriveMap` does      |
-| `modules/device-load`         | Reads memory and heat                                                   |
-| `scripts/copy-map-worker.mjs` | Runs on install. Copies the engine's worker to where the app bundles it |
+| File                          | Job                                                                                 |
+| ----------------------------- | ----------------------------------------------------------------------------------- |
+| `components/ReliefScene.tsx`  | The page in the web view (`'use dom'`): camera, truck, gestures                     |
+| `components/reliefEngine.ts`  | Starts MapLibre GL JS and answers all its requests from bundled files               |
+| `model/mapStyle.ts`           | What the flat and 3D maps draw, and in which colors                                 |
+| `model/reliefStyle.ts`        | The 3D style: ground, hills and sky under those layers                              |
+| `components/closeUpEngine.ts` | Draws the [extra 3D details](map-pack.md#extra-3d-details), here and on the web map |
+| `components/mapMarks.ts`      | Trucks, groups, reports and tracks, the same for both maps                          |
+| `model/heightGrid.ts`         | Unpacks the heights and cuts them into tiles                                        |
+| `components/ReliefMap.tsx`    | The app's side: loading, errors, the hill scale and the speed readout               |
+| `components/ReliefDrive.tsx`  | Follows a truck. Takes what `useDrive` returns, as `DriveMap` does                  |
+| `modules/device-load`         | Reads memory and heat                                                               |
+| `scripts/copy-map-worker.mjs` | Runs on install. Copies the engine's worker to where the app bundles it             |
 
-- Every address starts with `romp://` and is answered by `readBundled`, which knows a fixed list of files. Nothing is requested from a network.
+- Every address starts with `romp://` and is answered by `readBundled`, which knows a fixed list of files, bundled or downloaded. Nothing is requested from a network.
 - Trails, contours and streams are imported by the page, so a release build holds them twice.
 - `react-dom` must be the same version as `react`, or the page stays blank. `overrides` in the root `package.json` pins it.
 

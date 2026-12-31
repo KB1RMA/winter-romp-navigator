@@ -9,8 +9,15 @@ import {
   reliefHeights,
   reliefWorker,
 } from '@/model/assets';
-import type { ReliefFile } from '@/model/reliefScene';
+import type { CloseUpFile, ReliefFile } from '@/model/reliefScene';
+import { readCloseUpPicture, readCloseUpShapes } from '@/storage/closeUpStore';
 import { readSavedMap } from '@/storage/mapStore';
+
+const downloaded: Record<'map' | CloseUpFile, () => Promise<string>> = {
+  map: readSavedMap,
+  'close-up-picture': readCloseUpPicture,
+  'close-up-shapes': readCloseUpShapes,
+};
 
 const files: Record<Exclude<ReliefFile, 'map'>, number> = {
   heights: reliefHeights,
@@ -28,11 +35,12 @@ const files: Record<Exclude<ReliefFile, 'map'>, number> = {
 };
 
 /**
- * A bundled file, or the downloaded map, as base64 text. Unknown names give nothing, so the
+ * A bundled file, or a downloaded one, as base64 text. Unknown names give nothing, so the
  * web view can only read what is listed here.
  */
 export const readBundled = async (name: string) => {
-  if (name === 'map') return readSavedMap();
+  if (Object.hasOwn(downloaded, name))
+    return downloaded[name as keyof typeof downloaded]();
   if (!Object.hasOwn(files, name)) return '';
   const asset = Asset.fromModule(files[name as keyof typeof files]);
   const { localUri, uri } = await asset.downloadAsync();

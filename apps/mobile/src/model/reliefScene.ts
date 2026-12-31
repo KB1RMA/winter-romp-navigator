@@ -63,6 +63,9 @@ export type ReliefFile =
   | 'glyphs/0-255'
   | 'glyphs/8192-8447';
 
+/** What the app's 3D view asks for once there is a close-up. The web map gets it from the API itself. */
+export type CloseUpFile = 'close-up-picture' | 'close-up-shapes';
+
 /** How many times taller than real the hills are drawn. The land is gentle, so real height looks flat. */
 export const HILL_SCALES = [1, 2, 3, 4, 5] as const;
 export type HillScale = (typeof HILL_SCALES)[number];

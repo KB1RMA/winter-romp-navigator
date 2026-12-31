@@ -56,6 +56,10 @@ export const downloadMap = async (id: number) => {
   return found.text;
 };
 
+/** The close-up, or null when the version named is still the one. */
+export const downloadCloseUp = (etag: string | null) =>
+  get('map/close-up', etag);
+
 /** Which maps can be downloaded. */
 export const downloadMapList = async () => {
   const found = await get('maps', null);

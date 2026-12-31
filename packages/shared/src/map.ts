@@ -130,7 +130,7 @@ export const withoutRevision = (list: MapList, id: number): MapList => ({
   revisions: list.revisions.filter((revision) => revision.id !== id),
 });
 
-/** What the drone close-up is called in the trail map's bucket. One file, so replacing or deleting it is one step. */
+/** What the close-up is called in the trail map's bucket. One file, so replacing or deleting it is one step. */
 export const CLOSE_UP_KEY = 'close-up.json';
 
 /** A drone picture of the clearing, and what stands in it. Files are in base64. */

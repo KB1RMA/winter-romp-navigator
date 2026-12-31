@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
+import { syncCloseUp } from '@/actions/closeUpActions';
 import { syncMap } from '@/actions/mapActions';
 import {
   allMaps,
@@ -59,12 +60,12 @@ export const useMapLater = () => ({
   },
 });
 
-/** Looks for a newer map when the app is opened. The first one is theirs to ask for: see GetMap. */
+/** Looks for a newer map when the app is opened, and then for the close-up, so that the trails never wait. The first one is theirs to ask for: see GetMap. */
 export const useMapSync = () => {
   const { allowed } = useAccount();
   const hasMap = useHasMap();
   const foreground = useForeground();
   useEffect(() => {
-    if (allowed && hasMap && foreground) void syncMap();
+    if (allowed && hasMap && foreground) void syncMap().then(syncCloseUp);
   }, [allowed, hasMap, foreground]);
 };

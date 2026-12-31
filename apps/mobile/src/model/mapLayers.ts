@@ -26,7 +26,7 @@ export type MapLayers = {
   trails: boolean;
   contours: boolean;
   water: boolean;
-  /** The drone picture of the clearing, on the web map only. Missing until someone changes it. */
+  /** The drone picture of the clearing. Missing until someone changes it. Read it through `showsCloseUp`. */
   closeUp?: boolean;
   /** The land as a surface instead of flat. Missing in settings saved before the two shared a screen. */
   threeD?: boolean;
@@ -38,6 +38,24 @@ export type MapLayers = {
 
 export const photoYearOf = ({ photoYear }: MapLayers): PhotoYear =>
   photoYear ?? SHARP_YEAR;
+
+/** It belongs to the photo, so shaded relief never shows it. */
+export const showsCloseUp = ({
+  ground,
+  closeUp,
+}: Pick<MapLayers, 'ground' | 'closeUp'>) =>
+  ground === 'photo' && closeUp !== false;
+
+/** The close-up shows 5 cm, far more than the aerial photo, so there is reason to go closer. */
+export const CLOSE_UP_ZOOM = 21;
+
+/** Says how old the close-up is, so that nobody looks for the trucks in it. `taken` is YYYY-MM-DD. */
+export const closeUpNote = (taken: string) =>
+  `${new Date(`${taken}T12:00`).toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  })}. The trucks have left.`;
 
 export const defaultLayers: MapLayers = {
   ground: 'terrain',

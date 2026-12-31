@@ -7,10 +7,12 @@ import { LoadingTruck } from '@/components/LoadingTruck';
 import ReliefScene from '@/components/ReliefScene';
 import { colors } from '@/components/ui';
 import { useAppState } from '@/hooks/useAppState';
+import { useCloseUp } from '@/hooks/useCloseUp';
 import { useDeviceLoad } from '@/hooks/useDeviceLoad';
 import { useLayout } from '@/hooks/useLayout';
 import heights from '@/data/heights.json';
 import { isSurveyed } from '@/model/heightGrid';
+import { showsCloseUp } from '@/model/mapLayers';
 import type { MapMarks } from '@/model/mapStyle';
 import { addPace, describePace, emptyPaceLog } from '@/model/pace';
 import {
@@ -25,6 +27,8 @@ import type { Trails } from '@/model/trailMap';
 type Props = {
   view: ReliefView;
   marks: MapMarks;
+  /** Whether the trucks and cabin of the close-up stand on the land. They look like trucks that are there now. */
+  standing?: boolean;
   /** Shows frames per second, memory and heat. */
   measuring?: boolean;
   /** Pixels covered by buttons and panels. */
@@ -68,6 +72,7 @@ const leavesSurvey = (view: ReliefView, trails: Trails) => {
 export const ReliefMap = ({
   view,
   marks,
+  standing = true,
   measuring = false,
   covered = NOTHING_COVERED,
   restarts = 0,
@@ -87,6 +92,7 @@ export const ReliefMap = ({
 }: Props) => {
   const { layers } = useAppState();
   const { builtAt, trails } = useMapData();
+  const { closeUp } = useCloseUp();
   const unsurveyed = leavesSurvey(view, trails);
   const { tablet } = useLayout();
   const [starts, setStarts] = useState(0);
@@ -126,6 +132,12 @@ export const ReliefMap = ({
           view={view}
           layers={layers}
           hillScale={layers.hillScale ?? DEFAULT_HILL_SCALE}
+          closeUp={
+            closeUp && showsCloseUp(layers)
+              ? { id: closeUp.id, corners: closeUp.corners }
+              : null
+          }
+          standing={standing && view.kind !== 'follow'}
           tablet={tablet}
           covered={covered}
           restarts={restarts}

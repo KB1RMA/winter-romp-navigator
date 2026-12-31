@@ -17,6 +17,7 @@ import { type ReactNode, type Ref, useMemo } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MapLayerList } from '@/components/MapLayerList';
 import { MapTilt } from '@/components/MapTilt';
+import { useCloseUp } from '@/hooks/useCloseUp';
 import { useGlyphs } from '@/hooks/useGlyphs';
 import { usePhotoTiles } from '@/hooks/usePhotoTiles';
 import { useTopEdge } from '@/hooks/useTopEdge';
@@ -28,7 +29,12 @@ import {
   relief,
 } from '@/model/assets';
 import { MAX_ZOOM, MIN_ZOOM } from '@/model/driveView';
-import { photoYearOf, SHARP_YEAR } from '@/model/mapLayers';
+import {
+  CLOSE_UP_ZOOM,
+  photoYearOf,
+  SHARP_YEAR,
+  showsCloseUp,
+} from '@/model/mapLayers';
 import { switchedLayers, terrainLayers } from '@/model/mapStyle';
 import { contours, streams } from '@/model/terrain';
 import { groundBrightness, resolveTrailStyle } from '@/model/trailStyle';
@@ -91,6 +97,8 @@ export const BaseMap = ({
   const photoTiles = usePhotoTiles();
   const { layers } = useAppState();
   const { trailBounds } = useMapData();
+  const { closeUp } = useCloseUp();
+  const closeUpShown = closeUp !== null && showsCloseUp(layers);
   const terrain = layers.ground === 'terrain';
   const photoYear = photoYearOf(layers);
   // Only the ground pictures dim, never anything drawn over them.
@@ -138,7 +146,7 @@ export const BaseMap = ({
             padding,
           }}
           minZoom={MIN_ZOOM}
-          maxZoom={MAX_ZOOM}
+          maxZoom={closeUpShown ? CLOSE_UP_ZOOM : MAX_ZOOM}
         />
         <Images images={{ 'one-way': oneWayArrow }} />
         <ImageSource
@@ -185,6 +193,25 @@ export const BaseMap = ({
               }}
             />
           </RasterSource>
+        ) : null}
+        {closeUp ? (
+          <ImageSource
+            id="close-up"
+            url={closeUp.url}
+            coordinates={closeUp.corners}
+          >
+            <Layer
+              id="close-up"
+              type="raster"
+              // It can arrive after the trails, and must not cover them.
+              beforeId="contours"
+              layout={visible(closeUpShown)}
+              paint={{
+                'raster-fade-duration': 0,
+                'raster-brightness-max': brightness,
+              }}
+            />
+          </ImageSource>
         ) : null}
         <GeoJSONSource id="contours" data={contours}>
           <MapLayerList
