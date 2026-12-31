@@ -49,11 +49,11 @@ const useTools = () => {
 };
 
 /** The organizer's pages that this account's role permits. */
-const OrganizerLinks = () => {
+const OrganizerLinks = ({ onFollow }: { onFollow?: () => void }) => {
   const { count } = useWaiting();
 
   return useTools().map(({ to, label, icon }) => (
-    <Link key={to} to={to}>
+    <Link key={to} to={to} onClick={onFollow}>
       <Icon name={icon} />
       {label}
       {to === '/organizer/requests' && count > 0 ? (
@@ -82,6 +82,11 @@ export const Menu = () => {
   const organizes = useTools().length > 0;
   const menuRef = useRef<HTMLElement>(null);
 
+  // Following a link to a view leaves the page in place, and the menu with it.
+  const close = () => {
+    menuRef.current?.hidePopover();
+  };
+
   return (
     <>
       <button
@@ -99,20 +104,15 @@ export const Menu = () => {
         popover="auto"
         className={`${styles.menu} ${styles.links}`}
         aria-label="Menu"
-        onClick={(event) => {
-          // Following a link leaves the page in place, and the menu with it.
-          if (event.target instanceof Element && event.target.closest('a'))
-            menuRef.current?.hidePopover();
-        }}
       >
-        <Link to="/reports">
+        <Link to="/reports" onClick={close}>
           <Icon name="report" />
           Trail conditions
         </Link>
         {organizes ? (
           <>
             <h2>Organizers</h2>
-            <OrganizerLinks />
+            <OrganizerLinks onFollow={close} />
           </>
         ) : null}
         <h2>About</h2>

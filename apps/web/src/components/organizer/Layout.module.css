@@ -16,6 +16,12 @@
   flex-shrink: 0;
 }
 
+.page > main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .page h1 {
   flex: 1;
   font-size: 24px;
@@ -26,7 +32,7 @@
 }
 
 /* There is no map for it to sit beside. */
-.page > :global(.panel) {
+.page > main > :global(.panel) {
   position: static;
   width: auto;
   max-height: none;

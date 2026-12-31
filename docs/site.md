@@ -24,8 +24,8 @@ Nothing on these pages needs JavaScript, so they load none: `src/render.tsx` sen
 
 Two checks, both in CI:
 
-- **Lint:** the strict rules of `eslint-plugin-jsx-a11y-x` cover the website, `packages/ui` and the API's pages. It is the ESLint community's fork of `eslint-plugin-jsx-a11y`, which does not support ESLint 10.
-- **axe, in a browser:** `npm run test:e2e -w apps/site` checks every page in the sitemap and the page for a wrong address. `npm run test:e2e -w apps/api` checks the account pages at each step. Both use `packages/ui/testing/accessibility.ts`, which looks in light and dark, on a phone and a desktop.
+- **Lint:** the strict rules of `eslint-plugin-jsx-a11y-x` cover the website, the [web map](web.md#accessibility), `packages/ui` and the API's pages. It is the ESLint community's fork of `eslint-plugin-jsx-a11y`, which does not support ESLint 10.
+- **axe, in a browser:** `npm run test:e2e -w apps/site` checks every page in the sitemap and the page for a wrong address. `npm run test:e2e -w apps/api` checks the account pages at each step. `npm run test:e2e -w apps/web` checks the web map. All use `packages/ui/testing/accessibility.ts`, which looks in light and dark, on a phone and a desktop.
 
 axe cannot judge text over a picture. After changing the landing page's photo or its text, look at the contrast yourself. A video with sound needs captions.
 

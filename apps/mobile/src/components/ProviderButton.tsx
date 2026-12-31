@@ -1,6 +1,11 @@
 import { RNHostView } from '@expo/ui';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { PROVIDER_NAMES, RADIUS, type Provider } from '@romp/shared';
+import {
+  type Provider,
+  PROVIDER_COLORS,
+  PROVIDER_NAMES,
+  RADIUS,
+} from '@romp/shared';
 import { type ReactNode, useState } from 'react';
 import {
   Platform,
@@ -38,38 +43,29 @@ const GoogleLogo = () => (
 );
 
 type Look = {
-  background: string;
-  border: string;
-  text: string;
+  colors: { fill: string; edge: string; text: string };
   logo: ReactNode;
 };
 
-const apple = (background: string, text: string): Look => ({
-  background,
-  border: background,
-  text,
-  logo: <Ionicons name="logo-apple" size={LOGO} color={text} />,
+const look = (
+  colors: Look['colors'],
+  icon: 'logo-apple' | 'logo-facebook',
+): Look => ({
+  colors,
+  logo: <Ionicons name={icon} size={LOGO} color={colors.text} />,
 });
 
-/** Each company's own colors, as its rules for these buttons ask. */
 const LOOKS: Record<Provider, Look> = {
-  apple: apple('#000000', '#FFFFFF'),
-  google: {
-    background: '#FFFFFF',
-    border: '#747775',
-    text: '#1F1F1F',
-    logo: <GoogleLogo />,
-  },
-  facebook: {
-    background: '#1877F2',
-    border: '#1877F2',
-    text: '#FFFFFF',
-    logo: <Ionicons name="logo-facebook" size={LOGO} color="#FFFFFF" />,
-  },
+  apple: look(PROVIDER_COLORS.apple, 'logo-apple'),
+  google: { colors: PROVIDER_COLORS.google, logo: <GoogleLogo /> },
+  facebook: look(PROVIDER_COLORS.facebook, 'logo-facebook'),
 };
 
 /** Apple asks for its white button on a dark background. */
-const APPLE_ON_DARK = apple('#FFFFFF', '#000000');
+const APPLE_ON_DARK = look(
+  { fill: '#FFFFFF', edge: '#FFFFFF', text: '#000000' },
+  'logo-apple',
+);
 
 /** "Continue with Google" and so on, as a row in a `Form`. */
 export const ProviderButton = ({
@@ -81,7 +77,7 @@ export const ProviderButton = ({
 }) => {
   const [busy, setBusy] = useState(false);
   const dark = useColorScheme() === 'dark';
-  const { background, border, text, logo } =
+  const { colors, logo } =
     provider === 'apple' && dark ? APPLE_ON_DARK : LOOKS[provider];
   const label = `Continue with ${PROVIDER_NAMES[provider]}`;
 
@@ -105,12 +101,12 @@ export const ProviderButton = ({
           onPress={run}
           style={({ pressed }) => [
             styles.button,
-            { backgroundColor: background, borderColor: border },
+            { backgroundColor: colors.fill, borderColor: colors.edge },
             (busy || pressed) && styles.dimmed,
           ]}
         >
           {logo}
-          <Text style={[styles.label, { color: text }]}>{label}</Text>
+          <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
         </Pressable>
       </View>
     </RNHostView>

@@ -8,7 +8,7 @@
 html,
 body,
 #root,
-main,
+.shell,
 .frame,
 .map {
   height: 100%;
@@ -20,9 +20,19 @@ body {
   background: var(--mapBackground);
 }
 
-main {
+.shell {
   display: flex;
   flex-direction: column;
+}
+
+/* For screen readers only. */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* The map and what lies over it, above the tabs. */
@@ -378,6 +388,10 @@ a[role='button'][aria-current='page'] {
 h1,
 h3 {
   margin: 0;
+}
+
+.card h2 {
+  font-size: 1.17em;
 }
 
 .panel > * {

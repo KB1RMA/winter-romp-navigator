@@ -63,6 +63,12 @@ The Worker also lets in anyone with a token from [Cloudflare Access](https://dev
 
 The site passes `/account` and `/v1/auth` on to the API, for members and for anyone Access let in.
 
+## Accessibility
+
+`npm run test:e2e -w apps/web` builds the site, opens every view and organizer page in a browser, and checks each with axe in light and dark, on a phone and a desktop. `e2e/api.ts` answers in place of the API, with made-up people, groups and reports. Add a line to `VIEWS` in `e2e/accessibility.e2e.ts` for a new view. ESLint checks the components too: see [site.md](site.md#accessibility).
+
+axe cannot judge what is drawn on the map itself.
+
 ## Run it
 
 ```bash

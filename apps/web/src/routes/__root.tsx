@@ -59,7 +59,8 @@ const Shell = () => {
 
   return (
     <ViewStateProvider>
-      <main>
+      <main className="shell">
+        <h1 className="unseen">Trail map</h1>
         <div className="stage">
           <CatchBoundary getResetKey={() => 'map'} errorComponent={MapFailed}>
             <Suspense fallback={<MapSkeleton />}>

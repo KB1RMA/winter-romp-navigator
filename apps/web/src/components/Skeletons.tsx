@@ -9,7 +9,7 @@ const Bar = ({ size }: { size: 'title' | 'line' | 'short' | 'block' }) => (
 export const MapSkeleton = () => (
   <div className={`${styles.mapSkeleton} ${styles.bone}`} role="status">
     <LoadingTruck />
-    <span className={styles.hidden}>Loading the map</span>
+    <span className="unseen">Loading the map</span>
   </div>
 );
 

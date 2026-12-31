@@ -51,7 +51,7 @@ const Send = ({ onSent }: { onSent: () => void }) => {
         setDraft(null);
       }}
     >
-      <h3>Send an announcement</h3>
+      <h2>Send an announcement</h2>
       <Fields />
       {draft ? (
         <button

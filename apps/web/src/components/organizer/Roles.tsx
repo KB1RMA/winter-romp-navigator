@@ -70,7 +70,7 @@ export const Roles = () => {
           });
         }}
       >
-        <h3>Give someone a role</h3>
+        <h2>Give someone a role</h2>
         <label>
           Their email address
           <input name="email" type="email" maxLength={254} required />

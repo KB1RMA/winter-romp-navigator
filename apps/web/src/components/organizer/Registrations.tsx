@@ -28,7 +28,7 @@ const Import = ({ year, onDone }: { year: number; onDone: () => void }) => {
 
   return (
     <div className="stack card">
-      <h3>{`Import registrations for ${String(year)}`}</h3>
+      <h2>{`Import registrations for ${String(year)}`}</h2>
       <p className="warning">
         Import real entries only once the organizer has agreed to share them.
       </p>

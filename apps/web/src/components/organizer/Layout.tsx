@@ -25,26 +25,28 @@ export const Layout = () => {
         </Link>
         <AccountButton />
       </header>
-      {account === undefined ? (
-        error ? (
-          <Problem error={error} onRetry={reload} />
+      <main>
+        {account === undefined ? (
+          error ? (
+            <Problem error={error} onRetry={reload} />
+          ) : (
+            <Waiting />
+          )
+        ) : permitted ? (
+          <Outlet />
         ) : (
-          <Waiting />
-        )
-      ) : permitted ? (
-        <Outlet />
-      ) : (
-        <div className="stack">
-          <p>
-            {account
-              ? 'Your account has no role for this. Ask an administrator.'
-              : 'Sign in with an administrator or moderator account.'}
-          </p>
-          <a href="/account" role="button">
-            {account ? 'Your account' : 'Sign in'}
-          </a>
-        </div>
-      )}
+          <div className="stack">
+            <p>
+              {account
+                ? 'Your account has no role for this. Ask an administrator.'
+                : 'Sign in with an administrator or moderator account.'}
+            </p>
+            <a href="/account" role="button">
+              {account ? 'Your account' : 'Sign in'}
+            </a>
+          </div>
+        )}
+      </main>
     </div>
   );
 };

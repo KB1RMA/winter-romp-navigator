@@ -95,23 +95,23 @@ button.quiet {
 /* Each provider's own colors. */
 .button.apple,
 button.apple {
-  border-color: #000;
-  background: #000;
-  color: #fff;
+  border-color: var(--apple-edge);
+  background: var(--apple-fill);
+  color: var(--apple-text);
 }
 
 .button.google,
 button.google {
-  border-color: #747775;
-  background: #fff;
-  color: #1f1f1f;
+  border-color: var(--google-edge);
+  background: var(--google-fill);
+  color: var(--google-text);
 }
 
 .button.facebook,
 button.facebook {
-  border-color: #0866ff;
-  background: #0866ff;
-  color: #fff;
+  border-color: var(--facebook-edge);
+  background: var(--facebook-fill);
+  color: var(--facebook-text);
 }
 
 button.danger {

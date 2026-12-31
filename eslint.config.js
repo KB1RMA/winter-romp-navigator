@@ -163,10 +163,10 @@ export default [
     },
   },
   {
-    // The pages with a header and footer from packages/ui. axe checks them again
-    // in a browser: see docs/site.md > Accessibility.
+    // Everything drawn as HTML. axe checks it again in a browser: see
+    // docs/site.md > Accessibility.
     files: [
-      'apps/{site,api}/src/**/*.tsx',
+      'apps/{site,api,web}/src/**/*.tsx',
       'apps/api/e2e/*.tsx',
       'packages/ui/src/**/*.tsx',
     ],

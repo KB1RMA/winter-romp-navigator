@@ -75,7 +75,7 @@
   min-height: var(--touch);
   padding: 0 1.75rem;
   border-radius: var(--radius-button);
-  background: color-mix(in srgb, var(--orange) 92%, #000);
+  background: var(--orange);
   color: #fff;
   font-weight: 700;
   text-decoration: none;

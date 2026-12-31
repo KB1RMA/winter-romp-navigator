@@ -129,6 +129,7 @@ export const Trucks = () => {
       <p className="muted">
         Members, positions and group codes stay with the group.
       </p>
+      <h2>Groups</h2>
       {groups.length === 0 ? <p>No groups right now.</p> : null}
       <Groups groups={groups} onChange={reload} />
     </>
