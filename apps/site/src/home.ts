@@ -124,6 +124,7 @@ const STYLES = `
   nav img { border-radius: ${RADIUS.control}px; }
   .hero { display: grid; gap: 2rem; padding-block: 1.5rem 3rem; justify-items: center; text-align: center; }
   h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); line-height: 1.08; margin: 0 0 1rem; text-wrap: balance; }
+  .hero .event { margin-bottom: 0.5rem; text-wrap: balance; font-size: clamp(1.15rem, 2.5vw, 1.4rem); font-weight: 800; }
   .hero p { max-width: 30rem; margin: 0 auto 1.25rem; }
   a.button { display: inline-flex; align-items: center; justify-content: center; min-height: ${TOUCH_TARGET}px; padding: 0 1.75rem; border-radius: ${RADIUS.button}px; background: color-mix(in srgb, var(--orange) 92%, #000); color: #fff; font-weight: 700; text-decoration: none; }
   .soon { margin-top: 1.25rem; }
@@ -163,9 +164,9 @@ export const home = (links: Links) => `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="A trail map app for the Winter Romp off-road event.">
+<meta name="description" content="A companion app for the Winter Romp off-road event.">
 ${THEME_COLORS.map(({ media, color }) => `<meta name="theme-color" media="${media}" content="${color}">`).join('')}
-<title>No Whining</title>
+<title>No Whining: a companion app for the Winter Romp</title>
 <link rel="icon" href="/icon.png">
 <style>${THEME_CSS}${CHROME_STYLES}${STYLES}</style>
 </head>
@@ -175,8 +176,9 @@ ${header(links)}
 <div class="band photo">
 <div class="wrap hero">
 <div>
+<p class="event">A companion app for the Winter Romp</p>
 <h1>Know the trail. Find your group.</h1>
-<p>A trail map app for the Winter Romp off-road event, with one-way directions, your group and news from the organizers.</p>
+<p>Made for the Winter Romp off-road event: its trail map with one-way directions, your group and news from the organizers.</p>
 <div class="actions"><a class="button" href="${links.account}">Sign in or create an account</a><a class="button second" href="${links.map}">Open the web map</a></div>
 <div class="soon">
 <p>${CLOCK}Coming soon</p>

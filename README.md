@@ -4,7 +4,7 @@
 
 ### Know the trail. Find your group.
 
-A trail map app for the Winter Romp off-road event, with one-way directions,<br>your group and news from the organizers.
+A companion app for the Winter Romp off-road event, with its trail map and one-way directions,<br>your group and news from the organizers.
 
 [**Website**](https://nowhining.me) · [**Web map**](https://map.nowhining.me) · [**Support**](https://nowhining.me/support) · [**Privacy**](https://nowhining.me/privacy)
 
