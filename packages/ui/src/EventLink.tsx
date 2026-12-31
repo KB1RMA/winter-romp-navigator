@@ -1,4 +1,4 @@
-import { EVENT_URL } from '../../shared/src/site.ts';
+import { EVENT_URL } from '@romp/shared/site';
 
 /** Where people register for the event. */
 export const EventLink = () => (

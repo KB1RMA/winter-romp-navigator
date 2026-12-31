@@ -4,8 +4,8 @@ import chrome from '@romp/ui/chrome.css';
 import forms from '@romp/ui/forms.css';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { SITE_URL } from '../../../packages/shared/src/site.ts';
-import { THEME_COLORS, THEME_CSS } from '../../../packages/shared/src/theme.ts';
+import { SITE_URL } from '@romp/shared/site';
+import { THEME_COLORS, THEME_CSS } from '@romp/shared/theme';
 
 /** Whether people sign in to the map's website with their account: see wrangler.jsonc. */
 export const letsMembersOnMap = ({ MAP_MEMBERS }: { MAP_MEMBERS: string }) =>

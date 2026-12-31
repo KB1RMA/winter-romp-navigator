@@ -13,7 +13,7 @@ import { HTTPException } from 'hono/http-exception';
 import { secureHeaders } from 'hono/secure-headers';
 import { EventLink } from '@romp/ui';
 import type { ReactNode } from 'react';
-import { SITE_URL } from '../../../../packages/shared/src/site.ts';
+import { SITE_URL } from '@romp/shared/site';
 import { accessRequests, accountOf } from './access';
 import { submitRequest } from './ask';
 import { CODE_MINUTES, createAuth, PROBLEM_PATH } from './auth';
@@ -339,8 +339,8 @@ const accountPage = async (
           Your group and your trail reports are kept apart from your account. To
           remove them, leave the group and delete the reports first, where you
           made them (the app or the website), or let them expire: see{' '}
-          <a href="/privacy">Privacy</a>. What you gave the organizers to
-          register for the event is theirs, and stays.
+          <a href={`${SITE_URL}/privacy`}>Privacy</a>. What you gave the
+          organizers to register for the event is theirs, and stays.
         </p>
         <Action action="delete" label="Delete my account" look="danger">
           <label className="check">

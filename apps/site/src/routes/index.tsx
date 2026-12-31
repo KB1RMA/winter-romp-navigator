@@ -1,6 +1,6 @@
 import { EventLink } from '@romp/ui';
 import { createFileRoute, getRouteApi } from '@tanstack/react-router';
-import { SITE_URL } from '../../../../packages/shared/src/site.ts';
+import { SITE_URL } from '@romp/shared/site';
 import { Clock } from '../components/Clock';
 import { Video, type Recording } from '../components/Video';
 import styles from '../home.module.css';

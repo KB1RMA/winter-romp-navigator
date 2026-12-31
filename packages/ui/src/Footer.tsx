@@ -1,4 +1,4 @@
-import { REPOSITORY_URL, SERVICES_VERSION } from '../../shared/src/site.ts';
+import { REPOSITORY_URL, SERVICES_VERSION } from '@romp/shared/site';
 import type { Links } from './links.ts';
 
 const COMMIT = /^[0-9a-f]{7,40}$/;

@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { SITE_URL } from '../../../../packages/shared/src/site.ts';
+import { SITE_URL } from '@romp/shared/site';
 import { PAGES } from '../seo';
 
 const sitemap = () =>

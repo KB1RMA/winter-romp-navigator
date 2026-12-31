@@ -2,10 +2,7 @@ import '@romp/ui/chrome.css';
 import '@romp/ui/article.css';
 import { Article, Footer, Header } from '@romp/ui';
 import { createRootRoute, HeadContent, Outlet } from '@tanstack/react-router';
-import {
-  THEME_COLORS,
-  THEME_CSS,
-} from '../../../../packages/shared/src/theme.ts';
+import { THEME_COLORS, THEME_CSS } from '@romp/shared/theme';
 import { SITE_NAME } from '../seo';
 import { readSettings } from '../settings';
 

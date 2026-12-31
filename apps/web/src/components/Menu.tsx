@@ -7,7 +7,7 @@ import {
   type Commit,
 } from '@/model/build';
 import { waitingLabel } from '@/model/people';
-import { SITE_URL } from '../../../../packages/shared/src/site.ts';
+import { SITE_URL } from '@romp/shared/site';
 import { ORGANIZER_TOOLS } from '../organizerTools';
 import { useAccount } from '../useAccount';
 import { useWaiting } from '../waiting';

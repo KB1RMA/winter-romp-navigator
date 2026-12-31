@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
-import { SITE_URL } from '../../../packages/shared/src/site.ts';
+import { SITE_URL } from '@romp/shared/site';
 import { webPage } from './web-page';
 
 /**

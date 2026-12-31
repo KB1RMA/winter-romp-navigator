@@ -1,6 +1,6 @@
 # Website
 
-The map in a browser, what attendees share, and the organizer tools. It looks like the app: the map with round buttons for the layers and for showing all trails, tabs for **Map**, **Trails**, **Group** and **News**, and on every view a menu at the top left and your account at the top right. The menu has trail conditions, the organizer tools a role permits, and the privacy, terms and support pages. The map starts in 3D over the aerial photo; the layer picker changes that, and the browser remembers.
+The map in a browser, what attendees share, and the organizer tools. It looks like the app: the map with round buttons for the layers and for showing all trails, tabs for **Map**, **Trails**, **Group** and **News**, and on every view a menu at the top left and your account at the top right. The menu has trail conditions, the organizer tools a role permits, and links to the [public website](site.md) with its privacy, terms and support pages. The map starts in 3D over the aerial photo; the layer picker changes that, and the browser remembers.
 
 The phone app still does everything that needs a phone on the trails: the driving view, sharing or recording a location, offline use and notifications. A browser can watch a group, but never shares a position. It shows in the group as watching, never leads it, and is left behind when signed out of the site or another account signs in. A group ends when only browsers are left.
 
@@ -61,7 +61,7 @@ The official map is private, and its organizer allows it only for registered mem
 
 The Worker also lets in anyone with a token from [Cloudflare Access](https://developers.cloudflare.com/workers/configuration/cloudflare-access/), if it is [set up](#set-up-a-site) for that site. With `MEMBERS` off, that is the only way in, and a site without it answers with an error instead of the map. Access opens the site but not the trail map, which the API gives only to people signed in with an account that has been let in. With both on, the Access application must not cover the whole site, or it asks first.
 
-The site passes `/account`, `/v1/auth` and the policy pages on to the API, for members and for anyone Access let in.
+The site passes `/account` and `/v1/auth` on to the API, for members and for anyone Access let in.
 
 ## Run it
 

@@ -1,4 +1,4 @@
-import { SITE_URL } from '../../../packages/shared/src/site.ts';
+import { SITE_URL } from '@romp/shared/site';
 import cover from './media/hero-1200.jpg';
 
 export const SITE_NAME = 'No Whining';
