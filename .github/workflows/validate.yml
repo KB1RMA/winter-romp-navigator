@@ -32,35 +32,31 @@ jobs:
             script: type:check
           - name: Tests
             script: test
-          - name: Web build
-            script: build
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      # Builds the sample map: the real one is not in the repository.
-      - run: npm ci
+      - uses: ./.github/actions/setup
       # Lint and the type check both need the Worker's generated types.
       - run: npx wrangler types
         working-directory: apps/api
       - run: npm run ${{ matrix.script }}
 
   e2e:
-    name: 'Browser tests: API and website'
+    name: 'Build, and browser tests: API and website'
+    # A release pull request only changes versions and changelogs, and is made again after most
+    # merges. Its commit on main runs these before anything is released.
+    if: >-
+      !(startsWith(github.head_ref, 'release-please--')
+      && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup
       - parallel:
+          # Without --with-deps: the runner has all it needs but some fonts, and Ubuntu's server for
+          # those can take minutes.
           - name: Install the browser
-            run: npx playwright install --with-deps chromium
+            run: npx playwright install --only-shell chromium
           # The pretend sign-ins these tests use must never be in a Worker that gets deployed.
           # The web map's Worker is checked too, which takes its files.
           - name: Build, and check that no Worker has anything from tests
@@ -74,19 +70,23 @@ jobs:
 
   # On several runners, not in parallel steps: drawing the map keeps all of a runner busy.
   e2e-web:
-    name: 'Browser tests: web map (${{ matrix.part }} of 4)'
+    name: 'Browser tests: web map (${{ matrix.part }} of 3)'
+    # As above.
+    if: >-
+      !(startsWith(github.head_ref, 'release-please--')
+      && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e -w apps/web -- --shard=${{ matrix.part }}/4
+      - uses: ./.github/actions/setup
+      - run: npx playwright install --only-shell chromium
+      - run: npm run test:e2e -w apps/web -- --shard=${{ matrix.part }}/3
+        env:
+          # How many tests each part gets, of 27, so that all take about as long: the first ones
+          # draw the map. More tests are shared out in proportion, so none is ever left out.
+          PWTEST_SHARD_WEIGHTS: '6:5:16'

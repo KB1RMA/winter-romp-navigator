@@ -22,6 +22,7 @@ on:
       - package-lock.json
       - .github/workflows/deploy-api.yml
       - .github/workflows/deploy-worker.yml
+      - .github/actions/setup/**
   workflow_dispatch:
 
 jobs:

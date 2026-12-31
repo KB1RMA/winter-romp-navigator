@@ -36,13 +36,7 @@ jobs:
       WORKER_ENV: ${{ inputs.environment != 'production' && inputs.environment || '' }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      # From the root: installing from apps/api leaves out what the root's postinstall needs.
-      - run: npm ci
-        working-directory: .
+      - uses: ./.github/actions/setup
       # Creates the bucket for report photos only if it is missing, or says what to do.
       - run: node scripts/ensure-bucket.ts --env="$WORKER_ENV"
       # Before the migrations: they must not run for a version that cannot go live.
