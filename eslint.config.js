@@ -66,6 +66,7 @@ export default [
     ignores: [
       '**/node_modules/**',
       '**/dist/**',
+      '**/coverage/**',
       '**/.expo/**',
       '**/.wrangler/**',
       'apps/mobile/ios/**',

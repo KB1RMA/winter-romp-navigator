@@ -1,9 +1,13 @@
 import { readFile } from 'node:fs/promises';
+import { codecovVitePlugin } from '@codecov/vite-plugin';
 import { fileURLToPath } from 'node:url';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { THEME_COLORS, THEME_CSS } from '../../packages/shared/src/theme.ts';
+
+// Set by .github/workflows/coverage.yml, so deploys and builds here send nothing.
+const bundleReport = process.env['CODECOV_BUNDLE'];
 
 export default defineConfig({
   // The router plugin goes first. It writes src/routeTree.gen.ts and gives each view its own chunk.
@@ -59,6 +63,20 @@ export default defineConfig({
         });
       },
     },
+    // Tells Codecov what the build weighs. Last, so it measures what the others made.
+    bundleReport
+      ? codecovVitePlugin({
+          enableBundleAnalysis: true,
+          bundleName: 'web-map',
+          dryRun: bundleReport === 'dry-run',
+          gitService: 'github',
+          // Only a job allowed to ask GitHub for a token has this. A fork's uploads without one.
+          ...(process.env['ACTIONS_ID_TOKEN_REQUEST_URL']
+            ? { oidc: { useGitHubOIDC: true } }
+            : {}),
+          telemetry: false,
+        })
+      : null,
   ],
   // The models, map style and 3D engine are the phone app's own, so both draw the same map.
   resolve: {

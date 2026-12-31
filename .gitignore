@@ -4,6 +4,7 @@ node_modules/
 .dev.vars*
 !.dev.vars.example
 *.log
+/coverage/
 
 # The official Romp map is never public: the organizers allow it only for registered attendees.
 # It is kept in the private repository KB1RMA/no-whining-map.
