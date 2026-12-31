@@ -135,6 +135,16 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # Expo gives a tool that the build runs 5 seconds, and macOS can take longer than that to
+      # check it on a busy runner: https://github.com/expo/expo/issues/54576
+      - name: Give Expo's module scan more time
+        run: |
+          scanner=node_modules/expo-modules-autolinking/build/platforms/apple/moduleScanner.js
+          if grep -q 'timeout: 5000' "$scanner"; then
+            sed -i '' 's/timeout: 5000/timeout: 60000/' "$scanner"
+          else
+            echo "::warning::Expo's module scan has changed, so this step may no longer be needed"
+          fi
       - run: npx expo prebuild --platform ios --no-install
         working-directory: apps/mobile
       - run: pod install
