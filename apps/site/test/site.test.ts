@@ -55,6 +55,12 @@ test('serves the landing page and the pages the store listings link to', async (
   );
 });
 
+test('gives the page to those who do not ask for HTML', async () => {
+  const response = await get('/privacy', { Accept: 'application/json' });
+  assert.equal(response.status, 200);
+  assert.ok(response.text.includes('<h1>Privacy policy</h1>'));
+});
+
 test('answers an address that leads nowhere with a page that says so', async () => {
   const response = await get('/nothing');
   const body = response.text;
@@ -97,7 +103,7 @@ test('colors the browser in light and in dark', async () => {
 test('loads no scripts', async () => {
   (await pages()).forEach((body) => {
     assert.deepEqual(
-      all(body, /<script([^>]*)>/g).filter(
+      all(body, /<script([^>]*)>/gi).filter(
         (attributes) => !attributes.includes('application/ld+json'),
       ),
       [],
