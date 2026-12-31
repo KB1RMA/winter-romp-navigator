@@ -80,15 +80,11 @@ jobs:
       ROMP_PUSH_REQUIRED: ${{ github.ref_type == 'tag' && '1' || '' }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
+      - uses: ./.github/actions/setup
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
-      - run: npm ci
       - name: Add the Firebase file
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
@@ -134,11 +130,7 @@ jobs:
       ROMP_BUILD_NUMBER: ${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup
       # Expo gives a tool that the build runs 5 seconds, and macOS can take longer than that to
       # check it on a busy runner: https://github.com/expo/expo/issues/54576
       - name: Give Expo's module scan more time

@@ -28,11 +28,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup
       - run: npm run test:coverage
       - uses: actions/upload-artifact@v7
         with:
@@ -43,18 +39,13 @@ jobs:
 
   # Apart from the tests, so the job that may ask for a token runs none of the project's code.
   upload-coverage:
-    name: Upload ${{ matrix.suite }} coverage
+    name: Upload coverage
     needs: coverage
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
       id-token: write
-    strategy:
-      fail-fast: false
-      matrix:
-        # The suites in scripts/coverage.mjs.
-        suite: [api, mobile, web, site, shared, scripts]
     steps:
       # Codecov matches the report to the repository's files.
       - uses: actions/checkout@v7
@@ -62,12 +53,56 @@ jobs:
         with:
           name: coverage
           path: coverage
-      - uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
+      # One for each suite in scripts/coverage.mjs. Not in parallel: the action downloads its
+      # program to the same file each time.
+      - name: Upload api
+        if: ${{ !cancelled() }}
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           use_oidc: true
-          files: coverage/${{ matrix.suite }}/lcov.info
+          files: coverage/api/lcov.info
           disable_search: true
-          flags: ${{ matrix.suite }}
+          flags: api
+      - name: Upload mobile
+        if: ${{ !cancelled() }}
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
+        with:
+          use_oidc: true
+          files: coverage/mobile/lcov.info
+          disable_search: true
+          flags: mobile
+      - name: Upload web
+        if: ${{ !cancelled() }}
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
+        with:
+          use_oidc: true
+          files: coverage/web/lcov.info
+          disable_search: true
+          flags: web
+      - name: Upload site
+        if: ${{ !cancelled() }}
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
+        with:
+          use_oidc: true
+          files: coverage/site/lcov.info
+          disable_search: true
+          flags: site
+      - name: Upload shared
+        if: ${{ !cancelled() }}
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
+        with:
+          use_oidc: true
+          files: coverage/shared/lcov.info
+          disable_search: true
+          flags: shared
+      - name: Upload scripts
+        if: ${{ !cancelled() }}
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
+        with:
+          use_oidc: true
+          files: coverage/scripts/lcov.info
+          disable_search: true
+          flags: scripts
 
   bundles:
     name: Report bundle sizes
@@ -78,11 +113,7 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup
       # The web map's files are reported as they are built.
       - run: npm run build -w apps/web
         env:

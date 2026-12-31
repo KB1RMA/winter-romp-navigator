@@ -1,0 +1,32 @@
+name: Set up Node and install packages
+description: Installs Node and the npm packages, with npm's downloads cached. Check out first.
+
+# setup-node can cache too, but it saves a copy of over 300 MB for every pull request and tag
+# that nothing else can use, and GitHub keeps 10 GB in all. Here only main saves, and everything
+# else restores what main saved.
+#
+# The downloads are cached, not node_modules, which `npm ci` deletes first.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: .nvmrc
+        package-manager-cache: false
+    - if: github.ref == 'refs/heads/main'
+      uses: actions/cache@v6
+      with:
+        path: ~/.npm
+        # No restore-keys: old packages would pile up in what is saved.
+        key: npm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+    - if: github.ref != 'refs/heads/main'
+      uses: actions/cache/restore@v6
+      with:
+        path: ~/.npm
+        key: npm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+        # With other packages than main's, most are still the same.
+        restore-keys: npm-${{ runner.os }}-${{ runner.arch }}-
+    # Also builds the sample map: the real one is not in the repository.
+    - run: npm ci
+      shell: bash

@@ -30,6 +30,7 @@ on:
       - package-lock.json
       - .github/workflows/deploy-web.yml
       - .github/workflows/deploy-web-worker.yml
+      - .github/actions/setup/**
   workflow_dispatch:
 
 jobs:
