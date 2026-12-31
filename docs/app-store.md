@@ -31,7 +31,7 @@ Content rights: the app shows third-party content (the trail map, USDA and USGS 
 
 ### Promotional text
 
-> Your Winter Romp companion: trail map, one-way directions and your group, even with no signal.
+> Your Winter Romp companion: trail map, one-way directions, and see each other on the trails.
 
 ### Description
 
@@ -40,8 +40,8 @@ Content rights: the app shows third-party content (the trail map, USDA and USGS 
 > THE MAP
 > Trails, places, terrain and aerial photos, stored on your device so they work with no signal. One-way directions are shown only where they are settled.
 >
-> YOUR GROUP
-> Join with a QR code, a link or a code, and see each other on the map. Sharing is off until you turn it on, and turns itself off. Every position shows how old it is.
+> SHARE YOUR LOCATION
+> Share where you are on the trails and see others who share with you: join them with a QR code, a link or a code. Sharing is off until you turn it on, and turns itself off. Every position shows how old it is.
 >
 > DRIVING VIEW
 > For a mounted phone or tablet: the trail you are on, the next junction and one-way warnings. To try it from home, turn on Demo mode in Map settings.
