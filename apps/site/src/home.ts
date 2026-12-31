@@ -54,7 +54,7 @@ const video = ({ file, poster, width, height, label, autoplay }: Video) =>
   `<video controls ${autoplay ? 'autoplay preload="metadata"' : 'preload="none"'} muted loop playsinline poster="/media/${poster}" width="${width}" height="${height}" aria-label="${label}"><source src="/media/${file}" type="video/mp4"></video>`;
 
 const PHONE: Video = {
-  file: 'walkthrough.0fe98f5e.mp4',
+  file: 'walkthrough.1790b77a.mp4',
   poster: 'walkthrough.4c1c5499.jpg',
   autoplay: true,
   width: 600,
@@ -66,7 +66,7 @@ const PHONE: Video = {
 /** Sideways first: that is how a tablet usually sits on a windshield. */
 const TABLETS: (Video & { caption: string })[] = [
   {
-    file: 'tablet-landscape.172e49bb.mp4',
+    file: 'tablet-landscape.480c2b4c.mp4',
     poster: 'tablet-landscape.f97b2e52.jpg',
     width: 960,
     height: 810,
@@ -75,7 +75,7 @@ const TABLETS: (Video & { caption: string })[] = [
       'The app on a tablet held sideways, with a sample map on aerial photos: controls beside the map, a 3D fly-around of the clearing and the driving view.',
   },
   {
-    file: 'tablet-portrait.9f392c1a.mp4',
+    file: 'tablet-portrait.75d48859.mp4',
     poster: 'tablet-portrait.bb423d9c.jpg',
     width: 720,
     height: 1050,
