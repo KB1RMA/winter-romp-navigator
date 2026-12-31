@@ -23,7 +23,7 @@ It is served at `map.nowhining.me`, and the test copy at `map-test.nowhining.me`
 | `/me`              | Your account                        |
 | `/organizer/…`     | [Organizer tools](#organizer-tools) |
 
-Styles that one component uses are in a [CSS Module](https://vite.dev/guide/features#css-modules) beside it, such as `Menu.module.css`. `styles.css` holds what views share: plain elements, buttons, cards, forms, and how panels and buttons are laid out over the map. A misspelled `styles.name` is not an error, so check the page.
+Views are built from the components in `src/components/ui`: buttons, cards, fields, panels, notices and text. Add to those rather than writing a plain `<button>` or `<input>` in a view. Every component's styles are in a [CSS Module](https://vite.dev/guide/features#css-modules) beside it, such as `Menu.module.css`, and `styles.css` holds only the page itself. The shared components' styles are in the `shared` [cascade layer](https://developer.mozilla.org/docs/Web/CSS/@layer), so a view's own module wins over them without a stronger selector. A misspelled `styles.name` is not an error, so check the page.
 
 Each view, the map engine, and React are separate chunks. Loading uses React Suspense: views get a skeleton and the map gets a bouncing truck.
 

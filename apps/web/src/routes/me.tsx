@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { Panel, Problem, Waiting } from '../components/ui';
 import { useAccount } from '../useAccount';
+import { ButtonAnchor, Muted, Panel, Problem, Waiting } from '../components/ui';
 
 const Me = () => {
   const { data: account, error, reload } = useAccount();
@@ -14,16 +14,14 @@ const Me = () => {
           <Waiting />
         )
       ) : account === null ? (
-        <a href="/account" role="button">
-          Sign in
-        </a>
+        <ButtonAnchor href="/account">Sign in</ButtonAnchor>
       ) : (
         <>
           <p>{account.email ?? 'No email address'}</p>
           {account.registrations.map((registration) => (
-            <p key={registration.id} className="muted">
+            <Muted key={registration.id}>
               {`${String(registration.year)}: ${registration.name}, ${registration.vehicle}, party of ${String(registration.partySize)}`}
-            </p>
+            </Muted>
           ))}
           {account.access.allowed ? null : (
             <>
@@ -32,14 +30,14 @@ const Me = () => {
                   ? "Your account is waiting for the organizers' approval."
                   : 'Tell the organizers who you are. They approve every account.'}
               </p>
-              <a href="/account" role="button">
+              <ButtonAnchor href="/account">
                 {account.request ? 'See your request' : 'Ask for access'}
-              </a>
+              </ButtonAnchor>
             </>
           )}
-          <a href="/account" role="button">
+          <ButtonAnchor href="/account">
             Sign out or delete account
-          </a>
+          </ButtonAnchor>
         </>
       )}
     </Panel>

@@ -33,8 +33,8 @@ const LEAST_SHOWN = 120;
 /** Padding that keeps the trails clear of an open panel, beside them or below. */
 const paddingAround = (map: Map) => {
   const frame = map.getContainer().getBoundingClientRect();
-  const stage = map.getContainer().closest('.stage');
-  const panel = stage?.querySelector('.panel')?.getBoundingClientRect();
+  const stage = map.getContainer().closest('[data-stage]');
+  const panel = stage?.querySelector('[data-panel]')?.getBoundingClientRect();
   const even = {
     top: FIT_PADDING,
     right: FIT_PADDING,
@@ -49,7 +49,7 @@ const paddingAround = (map: Map) => {
       left: Math.min(panel.right - frame.left + FIT_PADDING, room(frame.width)),
     };
   // On an upright phone the buttons sit in a row above the panel.
-  const tools = stage?.querySelector('.tools')?.getBoundingClientRect();
+  const tools = stage?.querySelector('[data-tools]')?.getBoundingClientRect();
 
   return {
     ...even,
@@ -81,7 +81,7 @@ const useStarted = (
     if (!containerRef.current) return;
     // Its own element, so a map still starting for an earlier mount cannot draw into this one.
     const element = document.createElement('div');
-    element.className = 'map';
+    element.className = styles.map ?? '';
     containerRef.current.append(element);
     const stay = { over: false };
     const starting = startRelief(element, loadFile, { layers, hillScale });

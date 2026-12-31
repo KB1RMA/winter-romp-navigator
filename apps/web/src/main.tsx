@@ -1,4 +1,3 @@
-// First, so that a component's own styles come later and win a tie.
 import './styles.css';
 import { RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';

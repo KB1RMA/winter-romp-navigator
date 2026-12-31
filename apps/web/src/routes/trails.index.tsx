@@ -5,10 +5,17 @@ import { formatMiles, lengthMiles } from '@/model/geo';
 import { directionLabels, trailColor, trailWarnings } from '@/model/trailFacts';
 import { type ListSort, listTrails } from '@/model/trailList';
 import { resolveTrailStyle } from '@/model/trailStyle';
-import { Panel } from '../components/ui';
 import { useMapData } from '../mapData';
 import { usePlaces } from '../places';
 import { useViewState } from '../viewState';
+import {
+  LinkList,
+  Muted,
+  Panel,
+  SelectField,
+  Swatch,
+  TextField,
+} from '../components/ui';
 
 const SORTS: { value: ListSort; label: string }[] = [
   { value: 'name', label: 'Name' },
@@ -32,18 +39,16 @@ const Trails = () => {
 
   return (
     <Panel title="Trails">
-      <label>
-        Search
-        <input
-          type="search"
-          value={search}
-          onChange={(event) => {
-            setSearch(event.target.value);
-          }}
-        />
-      </label>
+      <TextField
+        label="Search"
+        type="search"
+        value={search}
+        onChange={(event) => {
+          setSearch(event.target.value);
+        }}
+      />
       <h3>Points of interest</h3>
-      <ul className="list">
+      <LinkList>
         {points
           .filter(({ name }) => name.toLowerCase().includes(wanted))
           .map((place) => (
@@ -54,42 +59,37 @@ const Trails = () => {
               >
                 <b>{place.name}</b>
                 {place.unconfirmed ? (
-                  <span className="muted">may not be there</span>
+                  <Muted as="span">may not be there</Muted>
                 ) : null}
               </Link>
             </li>
           ))}
-      </ul>
+      </LinkList>
       <h3>Trails</h3>
-      <label>
-        Sort by
-        <select
-          value={sort}
-          onChange={(event) => {
-            setSort(event.target.value as ListSort);
-          }}
-        >
-          {SORTS.map(({ value, label }) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <ul className="list">
+      <SelectField
+        label="Sort by"
+        value={sort}
+        onChange={(event) => {
+          setSort(event.target.value as ListSort);
+        }}
+      >
+        {SORTS.map(({ value, label }) => (
+          <option key={value} value={value}>
+            {label}
+          </option>
+        ))}
+      </SelectField>
+      <LinkList>
         {listed
           .filter(({ name }) => name.toLowerCase().includes(wanted))
           .map((trail) => (
             <li key={trail.id}>
               <Link to="/trails/$trailId" params={{ trailId: trail.id }}>
                 <b>
-                  <i
-                    className="swatch"
-                    style={{ background: trailColor(trail, palette) }}
-                  />
+                  <Swatch color={trailColor(trail, palette)} />
                   {trail.name}
                 </b>
-                <span className="muted">
+                <Muted as="span">
                   {[
                     ...trailWarnings(trail),
                     formatMiles(trail.miles),
@@ -98,11 +98,11 @@ const Trails = () => {
                   ]
                     .filter(Boolean)
                     .join(' · ')}
-                </span>
+                </Muted>
               </Link>
             </li>
           ))}
-      </ul>
+      </LinkList>
     </Panel>
   );
 };

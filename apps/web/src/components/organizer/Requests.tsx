@@ -8,7 +8,18 @@ import { attendance } from '@/model/people';
 import { call } from '../../api';
 import { useAction, useResource } from '../../useResource';
 import { useWaiting } from '../../waiting';
-import { ConfirmButton, Failure, Problem, Waiting } from '../ui';
+import {
+  Button,
+  Card,
+  Cards,
+  ConfirmButton,
+  Failure,
+  Muted,
+  Problem,
+  Row,
+  SelectField,
+  Waiting,
+} from '../ui';
 
 const Request = ({
   request,
@@ -24,11 +35,11 @@ const Request = ({
   const path = `/admin/access-requests/${encodeURIComponent(request.userId)}`;
 
   return (
-    <li className="card">
+    <Card>
       <h3>{request.name || (request.email ?? 'No email address')}</h3>
-      <p className="muted">
+      <Muted>
         {[request.email ?? 'No email address', request.status].join(' · ')}
-      </p>
+      </Muted>
       {[attendance(request), request.vehicle]
         .filter((line) => line)
         .map((line) => (
@@ -36,27 +47,24 @@ const Request = ({
         ))}
       {request.message ? <p>{request.message}</p> : null}
       {request.status === 'approved' ? null : (
-        <label>
-          Link to a registration
-          <select
-            value={registration}
-            onChange={(event) => {
-              setRegistration(event.target.value);
-            }}
-          >
-            <option value="">None: I vouch for them</option>
-            {registrations.map((entry) => (
-              <option key={entry.id} value={entry.id}>
-                {`${entry.name} · ${entry.vehicle}`}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SelectField
+          label="Link to a registration"
+          value={registration}
+          onChange={(event) => {
+            setRegistration(event.target.value);
+          }}
+        >
+          <option value="">None: I vouch for them</option>
+          {registrations.map((entry) => (
+            <option key={entry.id} value={entry.id}>
+              {`${entry.name} · ${entry.vehicle}`}
+            </option>
+          ))}
+        </SelectField>
       )}
-      <div className="row">
+      <Row>
         {request.status === 'approved' ? null : (
-          <button
-            type="button"
+          <Button
             disabled={busy}
             onClick={() => {
               const body = registration
@@ -68,7 +76,7 @@ const Request = ({
             }}
           >
             Approve
-          </button>
+          </Button>
         )}
         {request.status === 'declined' ? null : (
           <ConfirmButton
@@ -79,9 +87,9 @@ const Request = ({
             }}
           />
         )}
-      </div>
+      </Row>
       <Failure message={problem} />
-    </li>
+    </Card>
   );
 };
 
@@ -92,14 +100,13 @@ const AllowNotices = () => {
   );
 
   return permission === 'default' ? (
-    <button
-      type="button"
+    <Button
       onClick={() => {
         void Notification.requestPermission().then(setPermission);
       }}
     >
       Notify me while this site is open
-    </button>
+    </Button>
   ) : null;
 };
 
@@ -153,7 +160,7 @@ export const Requests = () => {
       {asked ? (
         <>
           <h2>From your email</h2>
-          <ul className="cards">{card(asked)}</ul>
+          <Cards>{card(asked)}</Cards>
         </>
       ) : null}
       <h2>{`${asked ? 'Others waiting' : 'Waiting for approval'} (${String(pending.length)})`}</h2>
@@ -161,17 +168,17 @@ export const Requests = () => {
       {pending.length === 0 ? (
         <p>{asked ? 'Nobody else is waiting.' : 'Nobody is waiting.'}</p>
       ) : null}
-      <ul className="cards">{listed(pending)}</ul>
+      <Cards>{listed(pending)}</Cards>
       {unfinished.length > 0 ? (
         <details>
           <summary>{`Have an account, but have not asked to join (${String(unfinished.length)})`}</summary>
-          <ul className="cards">{listed(unfinished)}</ul>
+          <Cards>{listed(unfinished)}</Cards>
         </details>
       ) : null}
       {answered.length > 0 ? (
         <>
           <h2>Answered</h2>
-          <ul className="cards">{listed(answered)}</ul>
+          <Cards>{listed(answered)}</Cards>
         </>
       ) : null}
     </>

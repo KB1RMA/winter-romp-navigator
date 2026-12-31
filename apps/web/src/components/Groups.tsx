@@ -16,8 +16,22 @@ import { useAccount } from '../useAccount';
 import { type Joined, joinedGroup, saveJoinedGroup } from '../stored';
 import { useAction, useNow, useResource } from '../useResource';
 import { type Mark, useViewState } from '../viewState';
-import { TextField } from './fields';
-import { ConfirmButton, Failure, Panel, Problem, Waiting } from './ui';
+import {
+  Button,
+  ButtonAnchor,
+  Card,
+  CardForm,
+  Cards,
+  ConfirmButton,
+  Failure,
+  Muted,
+  Panel,
+  Problem,
+  SimulatedMark,
+  Stack,
+  TextField,
+  Waiting,
+} from './ui';
 
 /** As the app's maps: a position this old is grayed. */
 const STALE_MS = 5 * 60_000;
@@ -89,12 +103,10 @@ const Mine = ({ joined, onLeft }: { joined: Joined; onLeft: () => void }) => {
 
   if (gone)
     return (
-      <div className="stack">
+      <Stack>
         <p>You are no longer in that group.</p>
-        <button type="button" onClick={forget}>
-          OK
-        </button>
-      </div>
+        <Button onClick={forget}>OK</Button>
+      </Stack>
     );
   if (!data)
     return error ? <Problem error={error} onRetry={reload} /> : <Waiting />;
@@ -106,24 +118,24 @@ const Mine = ({ joined, onLeft }: { joined: Joined; onLeft: () => void }) => {
         <Failure message="Can't update right now. Check each position's age." />
       ) : null}
       {data.radio ? <p>{describeRadio(data.radio)}</p> : null}
-      <ul className="cards">
+      <Cards>
         {members.map((member) => (
-          <li key={member.id} className="card">
-            {member.simulated ? <b className="mark">Simulated</b> : null}
+          <Card key={member.id}>
+            {member.simulated ? <SimulatedMark /> : null}
             <b>{[member.name, member.truck].filter(Boolean).join(' · ')}</b>
-            <span className="muted">
+            <Muted as="span">
               {member.position
                 ? `Position ${formatAge(member.position.at, now)}`
                 : member.watching
                   ? 'Watching in a browser'
                   : 'Not sharing'}
-            </span>
-          </li>
+            </Muted>
+          </Card>
         ))}
-      </ul>
-      <p className="muted">
+      </Cards>
+      <Muted>
         This browser shows the group. It does not share your location.
-      </p>
+      </Muted>
       <ConfirmButton
         label="Leave group"
         disabled={busy}
@@ -167,9 +179,7 @@ const Join = ({
   });
 
   return (
-    <form
-      className="stack card"
-      noValidate
+    <CardForm
       onSubmit={(event) => {
         void join(event);
       }}
@@ -191,11 +201,11 @@ const Join = ({
         required
         {...register('name')}
       />
-      <button type="submit" disabled={busy}>
+      <Button type="submit" disabled={busy}>
         Join
-      </button>
+      </Button>
       <Failure message={problem} />
-    </form>
+    </CardForm>
   );
 };
 
@@ -230,12 +240,12 @@ const Published = ({ showOnMap }: { showOnMap: boolean }) => {
         <Failure message="Can't update right now. Check each position's age." />
       ) : null}
       {data.length === 0 ? <p>No group is showing where it is.</p> : null}
-      <ul className="cards">
+      <Cards>
         {data.map((group) => (
-          <li key={group.id} className="card">
-            {group.simulated ? <b className="mark">Simulated</b> : null}
+          <Card key={group.id}>
+            {group.simulated ? <SimulatedMark /> : null}
             <b>{[group.name, group.tag].filter(Boolean).join(' · ')}</b>
-            <span className="muted">{`${String(group.trucks)} ${group.trucks === 1 ? 'truck' : 'trucks'} · ${formatAge(group.at, now)}`}</span>
+            <Muted as="span">{`${String(group.trucks)} ${group.trucks === 1 ? 'truck' : 'trucks'} · ${formatAge(group.at, now)}`}</Muted>
             {group.simulated ? null : (
               <ConfirmButton
                 label="Flag name"
@@ -250,9 +260,9 @@ const Published = ({ showOnMap }: { showOnMap: boolean }) => {
                 }}
               />
             )}
-          </li>
+          </Card>
         ))}
-      </ul>
+      </Cards>
       <Failure message={problem} />
     </>
   );
@@ -299,9 +309,7 @@ export const Groups = () => {
           }}
         />
       ) : owner === null ? (
-        <a href="/account" role="button">
-          Sign in to watch your group
-        </a>
+        <ButtonAnchor href="/account">Sign in to watch your group</ButtonAnchor>
       ) : (
         <Join owner={owner} onJoined={setJoined} />
       )}

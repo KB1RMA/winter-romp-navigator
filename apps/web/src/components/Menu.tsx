@@ -13,6 +13,7 @@ import { useAccount } from '../useAccount';
 import { useWaiting } from '../waiting';
 import { Icon } from './Icon';
 import styles from './Menu.module.css';
+import { Badge, Button, ButtonLink, Muted } from './ui';
 
 // Set by vite.config.ts.
 declare const __VERSION__: string;
@@ -24,7 +25,7 @@ const Version = () => {
   const label = (
     <span>
       {versionLabel(__VERSION__)}
-      <small className="muted">{commitLabel(commit)}</small>
+      <Muted as="small">{commitLabel(commit)}</Muted>
     </span>
   );
 
@@ -57,7 +58,7 @@ const OrganizerLinks = ({ onFollow }: { onFollow?: () => void }) => {
       <Icon name={icon} />
       {label}
       {to === '/organizer/requests' && count > 0 ? (
-        <span className="badge">{count}</span>
+        <Badge count={count} className={styles.count} />
       ) : null}
     </Link>
   ));
@@ -89,15 +90,15 @@ export const Menu = () => {
 
   return (
     <>
-      <button
-        type="button"
-        className={`round ${styles.button}`}
+      <Button
+        look="round"
+        className={styles.button}
         popoverTarget="menu"
         aria-label={count > 0 ? `Menu, ${waitingLabel(count)}` : 'Menu'}
       >
         <Icon name="menu" />
-        {count > 0 ? <span className="badge">{count}</span> : null}
-      </button>
+        {count > 0 ? <Badge count={count} className={styles.count} /> : null}
+      </Button>
       <nav
         ref={menuRef}
         id="menu"
@@ -128,7 +129,7 @@ export const Menu = () => {
 
 /** At the top right of every view. */
 export const AccountButton = () => (
-  <Link to="/me" className="round" aria-label="Account">
+  <ButtonLink to="/me" look="round" aria-label="Account">
     <Icon name="person" />
-  </Link>
+  </ButtonLink>
 );

@@ -1,12 +1,24 @@
 import type { FlaggedReport } from '@romp/shared';
-import { Link } from '@tanstack/react-router';
 import { Suspense } from 'react';
 import { conditionLabel, reportAge } from '@/model/reports';
 import { call } from '../../api';
 import { usePlaceName } from '../../places';
 import { useAction, useNow, useResource } from '../../useResource';
 import { Photo } from '../Photo';
-import { ConfirmButton, Failure, Problem, Waiting } from '../ui';
+import styles from './Reports.module.css';
+import {
+  Button,
+  ButtonLink,
+  Card,
+  Cards,
+  ConfirmButton,
+  Failure,
+  Muted,
+  Problem,
+  Row,
+  Waiting,
+  Warning,
+} from '../ui';
 
 const Title = ({ obstacleId, known }: { obstacleId: string; known: string }) =>
   usePlaceName(obstacleId) ?? known;
@@ -25,30 +37,29 @@ const Item = ({
   const known = report.obstacleName || 'Unnamed spot';
 
   return (
-    <li className="card">
+    <Card>
       <h3>
         {/* Reports can be reviewed before the map arrives, or without it. */}
         <Suspense fallback={known}>
           <Title obstacleId={report.obstacleId} known={known} />
         </Suspense>
       </h3>
-      <p className="muted">{`${conditionLabel(report.condition)} · ${reportAge(report.at, now)}`}</p>
+      <Muted>{`${conditionLabel(report.condition)} · ${reportAge(report.at, now)}`}</Muted>
       {report.note ? <p>{report.note}</p> : null}
       {report.photo ? <Photo path={`${path}/photo`} /> : null}
       {report.flags > 0 ? (
-        <p className="warning">{`Flagged ${String(report.flags)} times${report.flagged ? '. Its note and photo are hidden.' : ''}`}</p>
+        <Warning>{`Flagged ${String(report.flags)} times${report.flagged ? '. Its note and photo are hidden.' : ''}`}</Warning>
       ) : null}
-      <div className="row">
+      <Row>
         {report.flags > 0 ? (
-          <button
-            type="button"
+          <Button
             disabled={busy}
             onClick={() => {
               run(() => call('POST', `${path}/keep`).then(onChange));
             }}
           >
             Keep
-          </button>
+          </Button>
         ) : null}
         <ConfirmButton
           label="Remove"
@@ -57,9 +68,9 @@ const Item = ({
             run(() => call('DELETE', path).then(onChange));
           }}
         />
-      </div>
+      </Row>
       <Failure message={problem} />
-    </li>
+    </Card>
   );
 };
 
@@ -82,29 +93,26 @@ export const Reports = ({ flaggedOnly }: { flaggedOnly: boolean }) => {
     <>
       {error ? <Failure message="Can't update right now." /> : null}
       {data.length >= 500 ? (
-        <p className="warning">
-          Only 500 reports are listed. Flagged ones come first.
-        </p>
+        <Warning>Only 500 reports are listed. Flagged ones come first.</Warning>
       ) : null}
-      <nav className="tabs" aria-label="Which reports">
-        <Link to="/organizer/flagged" activeOptions={EXACT} role="button">
+      <nav className={styles.choices} aria-label="Which reports">
+        <ButtonLink to="/organizer/flagged" activeOptions={EXACT}>
           {`Flagged (${String(data.filter(({ flags }) => flags > 0).length)})`}
-        </Link>
-        <Link
+        </ButtonLink>
+        <ButtonLink
           to="/organizer/flagged"
           search={{ show: 'all' }}
           activeOptions={EXACT}
-          role="button"
         >
           {`All (${String(data.length)})`}
-        </Link>
+        </ButtonLink>
       </nav>
       {shown.length === 0 ? <p>Nothing to review.</p> : null}
-      <ul className="cards">
+      <Cards>
         {shown.map((report) => (
           <Item key={report.id} report={report} now={now} onChange={reload} />
         ))}
-      </ul>
+      </Cards>
     </>
   );
 };

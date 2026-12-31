@@ -2,8 +2,8 @@ import type { Announcement } from '@romp/shared';
 import { createFileRoute } from '@tanstack/react-router';
 import { reportAge } from '@/model/reports';
 import { call } from '../api';
-import { Panel, Problem, Waiting } from '../components/ui';
 import { useNow, useResource } from '../useResource';
+import { Card, Cards, Muted, Panel, Problem, Waiting } from '../components/ui';
 
 const News = () => {
   const now = useNow();
@@ -24,15 +24,15 @@ const News = () => {
       ) : (
         <>
           {data.length === 0 ? <p>No news yet.</p> : null}
-          <ul className="cards">
+          <Cards>
             {data.map((news) => (
-              <li key={news.id} className="card">
+              <Card key={news.id}>
                 <h3>{news.title}</h3>
                 <p>{news.body}</p>
-                <p className="muted">{reportAge(news.createdAt, now)}</p>
-              </li>
+                <Muted>{reportAge(news.createdAt, now)}</Muted>
+              </Card>
             ))}
-          </ul>
+          </Cards>
         </>
       )}
     </Panel>

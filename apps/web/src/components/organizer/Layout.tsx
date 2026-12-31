@@ -1,9 +1,9 @@
-import { Link, Outlet, useMatchRoute } from '@tanstack/react-router';
+import { Outlet, useMatchRoute } from '@tanstack/react-router';
 import { ORGANIZER_TOOLS } from '../../organizerTools';
 import { useAccount } from '../../useAccount';
 import { AccountButton, Menu } from '../Menu';
-import { Problem, Waiting } from '../ui';
 import styles from './Layout.module.css';
+import { ButtonAnchor, ButtonLink, Problem, Stack, Waiting } from '../ui';
 
 /** The organizer's pages, without the map. The server checks every request again. */
 export const Layout = () => {
@@ -17,12 +17,10 @@ export const Layout = () => {
 
   return (
     <div className={styles.page}>
-      <header className="heading">
+      <header className={styles.header}>
         <Menu />
         <h1>{tool?.label ?? 'Organizers'}</h1>
-        <Link to="/" role="button">
-          Map
-        </Link>
+        <ButtonLink to="/">Map</ButtonLink>
         <AccountButton />
       </header>
       <main>
@@ -35,16 +33,16 @@ export const Layout = () => {
         ) : permitted ? (
           <Outlet />
         ) : (
-          <div className="stack">
+          <Stack>
             <p>
               {account
                 ? 'Your account has no role for this. Ask an administrator.'
                 : 'Sign in with an administrator or moderator account.'}
             </p>
-            <a href="/account" role="button">
+            <ButtonAnchor href="/account">
               {account ? 'Your account' : 'Sign in'}
-            </a>
-          </div>
+            </ButtonAnchor>
+          </Stack>
         )}
       </main>
     </div>

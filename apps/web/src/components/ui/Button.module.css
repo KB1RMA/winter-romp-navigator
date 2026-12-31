@@ -1,0 +1,40 @@
+@layer shared {
+  /* Large targets: people use this with gloves on. */
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: 56px;
+    min-height: var(--touch);
+    padding: 0 14px;
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius-control);
+    background: var(--card);
+    color: inherit;
+    font: 700 16px var(--font);
+    text-decoration: none;
+  }
+
+  .danger {
+    border-color: var(--danger);
+    background: var(--danger);
+    color: var(--onFill);
+  }
+
+  .round {
+    width: 52px;
+    min-width: 52px;
+    height: 52px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    color: var(--accent);
+    box-shadow: 0 1px 8px rgb(0 0 0 / 30%);
+  }
+
+  .button:is([aria-pressed='true'], [aria-current='page']) {
+    background: var(--forest);
+    color: var(--onFill);
+  }
+}

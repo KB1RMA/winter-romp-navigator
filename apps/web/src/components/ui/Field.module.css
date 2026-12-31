@@ -1,0 +1,20 @@
+@layer shared {
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-weight: 600;
+  }
+
+  .control {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: var(--touch);
+    padding: 8px 12px;
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius-control);
+    background: var(--card);
+    color: inherit;
+    font: 400 16px var(--font);
+  }
+}

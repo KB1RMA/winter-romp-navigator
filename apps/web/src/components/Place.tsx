@@ -23,8 +23,24 @@ import { shrinkPhoto } from '../photos';
 import { useReports } from '../useReports';
 import { useAction, useNow } from '../useResource';
 import { Photo } from './Photo';
-import { SelectField, TextAreaField, TextField } from './fields';
-import { ConfirmButton, Failure, Panel, Problem, Waiting } from './ui';
+import {
+  Button,
+  Card,
+  CardBox,
+  CardForm,
+  Cards,
+  ConfirmButton,
+  Failure,
+  Muted,
+  Panel,
+  Problem,
+  Row,
+  SelectField,
+  TextAreaField,
+  TextField,
+  Waiting,
+  Warning,
+} from './ui';
 
 const Entry = ({
   report,
@@ -52,18 +68,18 @@ const Entry = ({
   const confirmations = describeConfirmations(report, now);
 
   return (
-    <li className={freshness(report, now) === 'old' ? 'card stale' : 'card'}>
+    <Card tone={freshness(report, now) === 'old' ? 'stale' : undefined}>
       <b>{describeReport(report, now)}</b>
-      {confirmations ? <p className="muted">{confirmations}</p> : null}
+      {confirmations ? <Muted>{confirmations}</Muted> : null}
       {hidden ? (
-        <p className="muted">Its note and photo are hidden until reviewed.</p>
+        <Muted>Its note and photo are hidden until reviewed.</Muted>
       ) : (
         <>
           {report.note ? <p>{report.note}</p> : null}
           {report.photo ? <Photo path={`${path}/photo`} /> : null}
         </>
       )}
-      <div className="row">
+      <Row>
         {mine ? (
           <ConfirmButton
             label="Delete"
@@ -74,8 +90,7 @@ const Entry = ({
           />
         ) : (
           <>
-            <button
-              type="button"
+            <Button
               disabled={busy}
               onClick={() => {
                 run(async () => {
@@ -87,7 +102,7 @@ const Entry = ({
               }}
             >
               Still like this
-            </button>
+            </Button>
             <ConfirmButton
               label="Flag"
               disabled={busy || hidden}
@@ -104,9 +119,9 @@ const Entry = ({
             />
           </>
         )}
-      </div>
+      </Row>
       <Failure message={problem} />
-    </li>
+    </Card>
   );
 };
 
@@ -165,22 +180,21 @@ const Add = ({
 
   if (unsent)
     return (
-      <div className="stack card">
+      <CardBox>
         <p>Your report was sent, but its photo was not.</p>
-        <button
-          type="button"
+        <Button
           disabled={busy}
           onClick={() => {
             run(() => sendPhoto(unsent));
           }}
         >
           Try the photo again
-        </button>
-        <button type="button" disabled={busy} onClick={finish}>
+        </Button>
+        <Button disabled={busy} onClick={finish}>
           Leave the photo off
-        </button>
+        </Button>
         <Failure message={problem} />
-      </div>
+      </CardBox>
     );
 
   const send = handleSubmit(({ condition, minutesAgo, note, photo }) => {
@@ -210,9 +224,7 @@ const Add = ({
   });
 
   return (
-    <form
-      className="stack card"
-      noValidate
+    <CardForm
       onSubmit={(event) => {
         void send(event);
       }}
@@ -259,15 +271,15 @@ const Add = ({
           {...register('photo')}
         />
       ) : null}
-      <p className="muted">
+      <Muted>
         Attendees see this, with no name. It shows that someone was here at that
         time.
-      </p>
-      <button type="submit" disabled={busy}>
+      </Muted>
+      <Button type="submit" disabled={busy}>
         Send
-      </button>
+      </Button>
       <Failure message={problem} />
-    </form>
+    </CardForm>
   );
 };
 
@@ -295,15 +307,13 @@ export const Place = ({ id }: { id: string }) => {
       ) : (
         <>
           {mapWarnings(network, obstacle.point).map((warning) => (
-            <p key={warning} className="warning">
-              {warning}
-            </p>
+            <Warning key={warning}>{warning}</Warning>
           ))}
-          <p className="muted">
+          <Muted>
             Each report is one person&apos;s opinion. It never means a trail is
             open or safe.
-          </p>
-          <ul className="cards">
+          </Muted>
+          <Cards>
             {obstacle.reports.map((report) => (
               <Entry
                 key={report.id}
@@ -312,7 +322,7 @@ export const Place = ({ id }: { id: string }) => {
                 onChange={reload}
               />
             ))}
-          </ul>
+          </Cards>
           <Add obstacle={obstacle} photos={photos} onSent={reload} />
         </>
       )}

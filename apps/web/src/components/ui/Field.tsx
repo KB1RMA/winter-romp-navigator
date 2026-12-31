@@ -1,8 +1,10 @@
 /**
- * Form fields that say what is wrong with them. Spread react-hook-form's `register` into one, and
- * give it the message from the shared schema: see packages/shared/src/forms.ts.
+ * Fields that say what is wrong with them. In a form, spread react-hook-form's `register` into one,
+ * and give it the message from the shared schema: see packages/shared/src/forms.ts.
  */
 import { type ComponentProps, type ReactNode, useId } from 'react';
+import styles from './Field.module.css';
+import { Warning } from './Text';
 
 type Labeled = { label: string; error?: string | undefined };
 
@@ -18,7 +20,7 @@ const Field = ({ label, error, children }: FieldProps) => {
 
   return (
     <>
-      <label>
+      <label className={styles.field}>
         {label}
         {children({
           'aria-invalid': Boolean(error),
@@ -26,9 +28,9 @@ const Field = ({ label, error, children }: FieldProps) => {
         })}
       </label>
       {error ? (
-        <p id={id} className="warning" role="alert">
+        <Warning id={id} role="alert">
           {error}
-        </p>
+        </Warning>
       ) : null}
     </>
   );
@@ -38,9 +40,11 @@ export const TextField = ({
   label,
   error,
   ...props
-}: Labeled & ComponentProps<'input'>) => (
+}: Labeled & Omit<ComponentProps<'input'>, 'className'>) => (
   <Field label={label} error={error}>
-    {(described) => <input {...props} {...described} />}
+    {(described) => (
+      <input {...props} {...described} className={styles.control} />
+    )}
   </Field>
 );
 
@@ -48,9 +52,11 @@ export const TextAreaField = ({
   label,
   error,
   ...props
-}: Labeled & ComponentProps<'textarea'>) => (
+}: Labeled & Omit<ComponentProps<'textarea'>, 'className'>) => (
   <Field label={label} error={error}>
-    {(described) => <textarea rows={3} {...props} {...described} />}
+    {(described) => (
+      <textarea rows={3} {...props} {...described} className={styles.control} />
+    )}
   </Field>
 );
 
@@ -58,8 +64,10 @@ export const SelectField = ({
   label,
   error,
   ...props
-}: Labeled & ComponentProps<'select'>) => (
+}: Labeled & Omit<ComponentProps<'select'>, 'className'>) => (
   <Field label={label} error={error}>
-    {(described) => <select {...props} {...described} />}
+    {(described) => (
+      <select {...props} {...described} className={styles.control} />
+    )}
   </Field>
 );

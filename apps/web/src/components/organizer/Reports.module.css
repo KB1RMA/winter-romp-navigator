@@ -1,0 +1,6 @@
+/* Which reports are listed. */
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

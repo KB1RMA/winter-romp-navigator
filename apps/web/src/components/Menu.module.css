@@ -3,7 +3,7 @@
   anchor-name: --menu-button;
 }
 
-.button :global(.badge) {
+.button .count {
   position: absolute;
   top: -4px;
   right: -4px;
@@ -62,7 +62,7 @@
   background: var(--paper);
 }
 
-.links :global(.badge) {
+.links .count {
   margin-left: auto;
 }
 

@@ -8,8 +8,20 @@ import {
 import { useForm } from 'react-hook-form';
 import { call } from '../../api';
 import { useAction, useResource } from '../../useResource';
-import { SelectField, TextField } from '../fields';
-import { ConfirmButton, Failure, Problem, Waiting } from '../ui';
+import {
+  Button,
+  Card,
+  CardForm,
+  Cards,
+  ConfirmButton,
+  Failure,
+  Muted,
+  Problem,
+  Row,
+  SelectField,
+  TextField,
+  Waiting,
+} from '../ui';
 
 const Member = ({
   member,
@@ -23,13 +35,13 @@ const Member = ({
   const { busy, problem, run } = useAction();
 
   return (
-    <li className="card">
+    <Card>
       <h3>{member.email}</h3>
-      <p className="muted">{roleName}</p>
+      <Muted>{roleName}</Muted>
       {member.id === null ? (
-        <p className="muted">Named in the server&apos;s settings</p>
+        <Muted>Named in the server&apos;s settings</Muted>
       ) : (
-        <div className="row">
+        <Row>
           <ConfirmButton
             label="Remove role"
             disabled={busy}
@@ -42,10 +54,10 @@ const Member = ({
               );
             }}
           />
-        </div>
+        </Row>
       )}
       <Failure message={problem} />
-    </li>
+    </Card>
   );
 };
 
@@ -66,9 +78,7 @@ const Give = ({ roles, onGiven }: { roles: Role[]; onGiven: () => void }) => {
   });
 
   return (
-    <form
-      className="stack card"
-      noValidate
+    <CardForm
       onSubmit={(event) => {
         void give(event);
       }}
@@ -93,16 +103,16 @@ const Give = ({ roles, onGiven }: { roles: Role[]; onGiven: () => void }) => {
           </option>
         ))}
       </SelectField>
-      <button type="submit" disabled={busy}>
+      <Button type="submit" disabled={busy}>
         Add
-      </button>
-      <p className="muted">
+      </Button>
+      <Muted>
         It applies once they sign in with that address. Moderators handle
         groups, reports and news. Administrators also handle people and roles.
         Either role can open the map once members are let in.
-      </p>
+      </Muted>
       <Failure message={problem} />
-    </form>
+    </CardForm>
   );
 };
 
@@ -118,7 +128,7 @@ export const Roles = () => {
   return (
     <>
       <Give roles={data.roles} onGiven={reload} />
-      <ul className="cards">
+      <Cards>
         {data.members.map((member) => (
           <Member
             key={`${member.email}:${member.role}`}
@@ -127,7 +137,7 @@ export const Roles = () => {
             onChange={reload}
           />
         ))}
-      </ul>
+      </Cards>
     </>
   );
 };

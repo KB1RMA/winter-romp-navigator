@@ -2,7 +2,19 @@ import type { AdminGroup, OrganizerStats } from '@romp/shared';
 import { reportAge } from '@/model/reports';
 import { call } from '../../api';
 import { useAction, useNow, useResource } from '../../useResource';
-import { ConfirmButton, Failure, Problem, Waiting } from '../ui';
+import {
+  Button,
+  Card,
+  Cards,
+  ConfirmButton,
+  Failure,
+  Muted,
+  Problem,
+  Row,
+  SimulatedMark,
+  Waiting,
+  Warning,
+} from '../ui';
 
 const REFRESH_MS = 30_000;
 
@@ -21,10 +33,10 @@ const Group = ({
   const path = `/organizer/groups/${encodeURIComponent(group.id)}`;
 
   return (
-    <li className={group.simulated ? 'card simulated' : 'card'}>
-      {group.simulated ? <b className="mark">Simulated</b> : null}
+    <Card tone={group.simulated ? 'simulated' : undefined}>
+      {group.simulated ? <SimulatedMark /> : null}
       <h3>{group.name}</h3>
-      <p className="muted">
+      <Muted>
         {[
           group.tag,
           group.published ? 'Published' : 'Not published',
@@ -35,24 +47,23 @@ const Group = ({
         ]
           .filter(Boolean)
           .join(' · ')}
-      </p>
+      </Muted>
       {group.removed ? (
-        <p className="warning">Hidden from people outside it</p>
+        <Warning>Hidden from people outside it</Warning>
       ) : group.flags > 0 ? (
-        <p className="warning">{`Flagged ${String(group.flags)} times`}</p>
+        <Warning>{`Flagged ${String(group.flags)} times`}</Warning>
       ) : null}
       {group.simulated || group.removed ? null : (
-        <div className="row">
+        <Row>
           {group.flags > 0 ? (
-            <button
-              type="button"
+            <Button
               disabled={busy}
               onClick={() => {
                 run(() => call('POST', `${path}/keep`).then(onChange));
               }}
             >
               Keep it visible
-            </button>
+            </Button>
           ) : null}
           <ConfirmButton
             label="Hide for good"
@@ -61,10 +72,10 @@ const Group = ({
               run(() => call('DELETE', path).then(onChange));
             }}
           />
-        </div>
+        </Row>
       )}
       <Failure message={problem} />
-    </li>
+    </Card>
   );
 };
 
@@ -72,11 +83,11 @@ const Groups = ({ groups, onChange }: Listed) => {
   const now = useNow();
 
   return (
-    <ul className="cards">
+    <Cards>
       {groups.map((group) => (
         <Group key={group.id} group={group} now={now} onChange={onChange} />
       ))}
-    </ul>
+    </Cards>
   );
 };
 
@@ -126,9 +137,7 @@ export const Trucks = () => {
         <b>{`Trucks on the trails: ${String(stats.trucksOnTrails)}`}</b>
         {` · ${String(stats.trucksSharing)} sharing in the last 15 minutes. The real number may be higher.`}
       </p>
-      <p className="muted">
-        Members, positions and group codes stay with the group.
-      </p>
+      <Muted>Members, positions and group codes stay with the group.</Muted>
       <h2>Groups</h2>
       {groups.length === 0 ? <p>No groups right now.</p> : null}
       <Groups groups={groups} onChange={reload} />
