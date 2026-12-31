@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.2.0](https://github.com/KB1RMA/winter-romp-navigator/compare/services-v1.1.0...services-v1.2.0) (2026-12-31)
+
+
+### Features
+
+* show an event photo behind the website hero ([#73](https://github.com/KB1RMA/winter-romp-navigator/issues/73)) ([6b1168a](https://github.com/KB1RMA/winter-romp-navigator/commit/6b1168a72d76164f96c211c577006b1418a55d9e320d37f40322d9766e7f9c8d))
+
+
+### Bug Fixes
+
+* show the version and commit of each build ([#72](https://github.com/KB1RMA/winter-romp-navigator/issues/72)) ([082f234](https://github.com/KB1RMA/winter-romp-navigator/commit/082f2341358df69d9c643693646fd513f362531392906f1028b8c752b37470e9))
+
 ## [1.1.0](https://github.com/KB1RMA/winter-romp-navigator/compare/services-v1.0.0...services-v1.1.0) (2026-12-31)
 
 
