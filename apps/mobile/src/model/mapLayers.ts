@@ -58,7 +58,7 @@ export const closeUpNote = (taken: string) =>
   })}. The trucks have left.`;
 
 export const defaultLayers: MapLayers = {
-  ground: 'terrain',
+  ground: 'photo',
   trails: true,
   contours: false,
   water: true,

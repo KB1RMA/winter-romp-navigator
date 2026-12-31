@@ -54,34 +54,34 @@ const video = ({ file, poster, width, height, label, autoplay }: Video) =>
   `<video controls ${autoplay ? 'autoplay preload="metadata"' : 'preload="none"'} muted loop playsinline poster="/media/${poster}" width="${width}" height="${height}" aria-label="${label}"><source src="/media/${file}" type="video/mp4"></video>`;
 
 const PHONE: Video = {
-  file: 'walkthrough.5a09eb4d.mp4',
-  poster: 'walkthrough.c1df13b3.jpg',
+  file: 'walkthrough.0fe98f5e.mp4',
+  poster: 'walkthrough.4c1c5499.jpg',
   autoplay: true,
   width: 600,
   height: 1392,
   label:
-    "A walkthrough of the app on a phone with a sample map: the trail map with simulated groups, the 3D view, a trail's details and the driving view.",
+    "A walkthrough of the app on a phone with a sample map on aerial photos: the trail map with simulated groups, a 3D fly-around of the clearing, a trail's details and the driving view.",
 };
 
 /** Sideways first: that is how a tablet usually sits on a windshield. */
 const TABLETS: (Video & { caption: string })[] = [
   {
-    file: 'tablet-landscape.9f7abd42.mp4',
-    poster: 'tablet-landscape.ae50c0b7.jpg',
+    file: 'tablet-landscape.172e49bb.mp4',
+    poster: 'tablet-landscape.f97b2e52.jpg',
     width: 960,
     height: 810,
     caption: 'Sideways',
     label:
-      'The app on a tablet held sideways, with a sample map: controls beside the map, the 3D view and the driving view.',
+      'The app on a tablet held sideways, with a sample map on aerial photos: controls beside the map, a 3D fly-around of the clearing and the driving view.',
   },
   {
-    file: 'tablet-portrait.90888804.mp4',
-    poster: 'tablet-portrait.76b4eeca.jpg',
+    file: 'tablet-portrait.9f392c1a.mp4',
+    poster: 'tablet-portrait.bb423d9c.jpg',
     width: 720,
     height: 1050,
     caption: 'Upright',
     label:
-      'The app on a tablet held upright, with a sample map: the whole map, the 3D view and the driving view.',
+      'The app on a tablet held upright, with a sample map on aerial photos: the whole map, a 3D fly-around of the clearing and the driving view.',
   },
 ];
 
