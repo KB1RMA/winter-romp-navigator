@@ -18,8 +18,8 @@ const FEATURES: [title: string, text: string][] = [
     'Trails, terrain and aerial photos come with the app, and open once you are approved.',
   ],
   [
-    'Find your group',
-    'Share where you are when you choose to. Every position shows how old it is.',
+    'Share your location',
+    'Show where you are on the trails when you choose to, and see others who share with you. Every position shows how old it is.',
   ],
   [
     'Driving view',
@@ -177,8 +177,8 @@ ${header(links)}
 <div class="wrap hero">
 <div>
 <p class="event">A companion app for the Winter Romp</p>
-<h1>Know the trail. Find your group.</h1>
-<p>Made for the Winter Romp off-road event: its trail map with one-way directions, your group and news from the organizers.</p>
+<h1>Know the trail. See each other.</h1>
+<p>Made for the Winter Romp off-road event: its trail map with one-way directions, location sharing so you can see each other on the trails, and news from the organizers.</p>
 <div class="actions"><a class="button" href="${links.account}">Sign in or create an account</a><a class="button second" href="${links.map}">Open the web map</a></div>
 <div class="soon">
 <p>${CLOCK}Coming soon</p>
