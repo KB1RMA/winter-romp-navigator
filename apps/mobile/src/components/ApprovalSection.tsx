@@ -123,7 +123,8 @@ export const ApprovalSection = () => {
       <Section title="Ask for access">
         <Paragraph>
           You have an account. Now tell the organizers who you are. They check
-          everyone against the event's registrations before letting them in.
+          everyone against the event's registrations, and approve only
+          registered attendees. Register for the event at winterromp.me.
         </Paragraph>
       </Section>
       <ProfileForm account={account} />

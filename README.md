@@ -13,7 +13,7 @@ A trail map app for the Winter Romp off-road event, with one-way directions,<br>
 
 </div>
 
-The app is for people the organizers have let in. [Sign in or create an account](https://api.nowhining.me/account) to ask. It works next to onX and Gaia rather than replacing them.
+Only registered Winter Romp attendees are approved for access. [Register for the event](https://winterromp.me), then [sign in or create an account](https://api.nowhining.me/account). It works next to onX and Gaia rather than replacing them.
 
 <p align="center">
   <img src="docs/media/phone.jpg" alt="Driving view on a phone: the next junction, a one-way warning and the current trail" width="25.5%">

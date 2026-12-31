@@ -12,7 +12,11 @@ const ASSETS = {
   fetch: () =>
     Promise.resolve(new Response(file, { headers: { ETag: '"v1"' } })),
 } as unknown as Fetcher;
-const env = { API_URL: 'https://api.test', ASSETS };
+const env = {
+  API_URL: 'https://api.test',
+  MAP_URL: 'https://map.test',
+  ASSETS,
+};
 const get = async (url: string, headers: Record<string, string> = {}) =>
   site.fetch(new Request(url, { headers }), env);
 
@@ -35,6 +39,19 @@ test('links to the account page on the API', () => {
     const body = render(path, env) ?? '';
     assert.ok(body.includes('href="https://api.test/account"'), path);
     assert.ok(!body.includes('href="/account"'), path);
+  });
+});
+
+test('gives every page the same header and footer', () => {
+  const [first, ...others] = ['/', '/privacy', '/terms', '/support'].map(
+    (path) => (render(path, env) ?? '').match(/<(header|footer)[ >].*<\/\1>/g),
+  );
+  const [top = '', bottom = ''] = first ?? [];
+  assert.ok(top.includes('href="/"'));
+  assert.ok(top.includes('href="https://map.test"'));
+  assert.ok(bottom.includes('href="/terms"'));
+  others.forEach((chrome) => {
+    assert.deepEqual(chrome, first);
   });
 });
 

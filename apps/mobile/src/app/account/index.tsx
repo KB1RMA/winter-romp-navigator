@@ -303,7 +303,7 @@ const AccountContent = () => {
   if (!account)
     return (
       <Form>
-        <Section footer="The app opens once you've signed in and the organizers have let you in.">
+        <Section footer="Only registered Winter Romp attendees are approved for access. Register at winterromp.me.">
           <Paragraph>
             Sign in to match this device with your Winter Romp registration.
           </Paragraph>
