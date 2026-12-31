@@ -16,16 +16,16 @@ A trail map app for the Winter Romp off-road event, with one-way directions,<br>
 The app is for people the organizers have let in. [Sign in or create an account](https://api.nowhining.me/account) to ask. It works next to onX and Gaia rather than replacing them.
 
 <p align="center">
-  <img src="docs/media/phone.jpg" alt="Driving view on a phone: the next junction, a one-way warning and the current trail" width="27.6%">
+  <img src="docs/media/phone.jpg" alt="Driving view on a phone: the next junction, a one-way warning and the current trail" width="25.5%">
   &nbsp;
-  <img src="docs/media/tablet-landscape.jpg" alt="Driving view on a tablet held sideways, with the panels beside the map" width="68%">
+  <img src="docs/media/tablet-landscape.jpg" alt="Driving view on a tablet held sideways, with the panels beside the map" width="70.1%">
 </p>
 
 <p align="center"><sub>Screens show a sample map with made-up trails.</sub></p>
 
 ## What it does
 
-|                     |                                                                                                                                                                                                      |
+| Feature             | What you get                                                                                                                                                                                         |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 🗺️ **Map**          | Trails, places, lidar terrain, contours, water and aerial photos from five years, all stored on the device, so it works with no signal                                                               |
 | 🚙 **Driving view** | For a phone or tablet on the windshield: the trail you are on, the next junction and one-way warnings                                                                                                |
@@ -36,9 +36,9 @@ The app is for people the organizers have let in. [Sign in or create an account]
 | 🌲 **Trails**       | Every trail in a list, with its facts, reports, the years you drove it and the first map that had it                                                                                                 |
 | 📍 **Scout**        | Record a trail, mark its direction and difficulty, and export it as GPX                                                                                                                              |
 
-It runs on phones and tablets, upright and sideways. On a tablet the controls sit beside or below the map, and the screen stays on. To try the driving view from home, turn on demo mode in Map settings, which adds practice drives.
+It runs on phones and tablets, upright and sideways. On a tablet the controls sit beside or below the map, and the screen stays on. To try the driving view from home, turn on demo mode in Map settings (in the menu at the top left), which adds practice drives.
 
-The [web map](docs/web.md) has the map, news, reports and groups in a browser. The driving view, sharing your location, offline use and notifications need the app.
+The [web map](docs/web.md) has the map in 2D and 3D, trails, news, reports and groups. The driving view, sharing or recording a location, offline use and notifications need the app.
 
 ## Ground rules
 
@@ -52,7 +52,7 @@ The [privacy policy](https://nowhining.me/privacy) has the details.
 
 ## Development
 
-An [Expo](https://expo.dev) app for iOS and Android, with an API, web map and website on Cloudflare Workers, all in TypeScript.
+An [Expo](https://expo.dev) app for iOS and Android, with an API, web map and website on Cloudflare Workers, written in TypeScript. The map build scripts are JavaScript and Python.
 
 ```
 apps/mobile      Expo app for iOS and Android
