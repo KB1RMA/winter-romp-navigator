@@ -22,7 +22,7 @@ import { sendSignInCode } from './codes';
 import { type AccountsApp, authLimit, signInLimit } from './http';
 import { passkeysOf } from './passkeys';
 import {
-  type ProfileFields,
+  type FormFields,
   profileFields,
   ProfileInputs,
   readProfile,
@@ -165,7 +165,7 @@ const Approval = ({
   problem,
 }: {
   account: Account;
-  fields?: ProfileFields | undefined;
+  fields?: FormFields | undefined;
   problem?: string | undefined;
 }) => {
   const { request, email, vehicle } = account;
@@ -297,7 +297,7 @@ const Identity = ({
 
 const accountPage = async (
   c: Page,
-  { problem, ...draft }: { problem?: string; fields?: ProfileFields } = {},
+  { problem, ...draft }: { problem?: string; fields?: FormFields } = {},
 ) => {
   const found = await visitor(c);
   if (!found) return c.html(signInPage(c.env, problem));

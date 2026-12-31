@@ -55,7 +55,7 @@ jobs:
       fail-fast: false
       matrix:
         # The suites in scripts/coverage.mjs.
-        suite: [api, mobile, web, site, scripts]
+        suite: [api, mobile, web, site, shared, scripts]
     steps:
       # Codecov matches the report to the repository's files.
       - uses: actions/checkout@v7

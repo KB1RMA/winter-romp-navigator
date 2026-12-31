@@ -1,58 +1,66 @@
-import type { Announcement } from '@romp/shared';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { type Announcement, AnnouncementForm } from '@romp/shared';
 import { useState } from 'react';
+import { useForm } from 'react-hook-form';
 import { reportAge } from '@/model/reports';
 import { call } from '../../api';
 import { useAction, useNow, useResource } from '../../useResource';
+import { TextAreaField, TextField } from '../fields';
 import { ConfirmButton, Failure, Problem, Waiting } from '../ui';
 
 const PATH = '/organizer/announcements';
 
-const fieldsOf = (form: HTMLFormElement) => {
-  const data = new FormData(form);
+const useAnnouncement = (defaultValues: { title: string; body: string }) =>
+  useForm({ resolver: zodResolver(AnnouncementForm), defaultValues });
 
-  const text = (name: string) => {
-    const value = data.get(name);
+const Fields = ({
+  form: { register, formState },
+}: {
+  form: ReturnType<typeof useAnnouncement>;
+}) => {
+  const { errors } = formState;
 
-    return typeof value === 'string' ? value : '';
-  };
-
-  return { title: text('title'), body: text('body') };
+  return (
+    <>
+      <TextField
+        label="Title"
+        error={errors.title?.message}
+        maxLength={80}
+        required
+        {...register('title')}
+      />
+      <TextAreaField
+        label="Message"
+        error={errors.body?.message}
+        maxLength={500}
+        {...register('body')}
+      />
+    </>
+  );
 };
-
-const Fields = ({ title, body }: { title?: string; body?: string }) => (
-  <>
-    <label>
-      Title
-      <input name="title" defaultValue={title} maxLength={80} required />
-    </label>
-    <label>
-      Message
-      <textarea name="body" defaultValue={body} maxLength={500} rows={3} />
-    </label>
-  </>
-);
 
 const Send = ({ onSent }: { onSent: () => void }) => {
   const { busy, problem, run } = useAction();
+  const form = useAnnouncement({ title: '', body: '' });
+  /** What was checked, and waits for a second press. */
   const [draft, setDraft] = useState<{ title: string; body: string } | null>(
     null,
   );
-  const [sent, setSent] = useState(0);
+  const ask = form.handleSubmit(setDraft);
 
   return (
     <form
-      key={sent}
       className="stack card"
+      noValidate
       onSubmit={(event) => {
-        event.preventDefault();
-        setDraft(fieldsOf(event.currentTarget));
+        void ask(event);
       }}
       onChange={() => {
         setDraft(null);
       }}
     >
       <h2>Send an announcement</h2>
-      <Fields />
+      <Fields form={form} />
       {draft ? (
         <button
           type="button"
@@ -62,7 +70,7 @@ const Send = ({ onSent }: { onSent: () => void }) => {
             run(async () => {
               await call('POST', PATH, { body: draft });
               setDraft(null);
-              setSent((count) => count + 1);
+              form.reset();
               onSent();
             });
           }}
@@ -70,6 +78,48 @@ const Send = ({ onSent }: { onSent: () => void }) => {
       ) : (
         <button type="submit">Send to everyone</button>
       )}
+      <Failure message={problem} />
+    </form>
+  );
+};
+
+const Edit = ({
+  news: { title, body },
+  path,
+  onDone,
+  onChange,
+}: {
+  news: Announcement;
+  path: string;
+  onDone: () => void;
+  onChange: () => void;
+}) => {
+  const { busy, problem, run } = useAction();
+  const form = useAnnouncement({ title, body });
+
+  const save = form.handleSubmit((changed) => {
+    run(async () => {
+      await call('PUT', path, { body: changed });
+      onDone();
+      onChange();
+    });
+  });
+
+  return (
+    <form
+      className="stack"
+      noValidate
+      onSubmit={(event) => {
+        void save(event);
+      }}
+    >
+      <Fields form={form} />
+      <button type="submit" disabled={busy}>
+        Save
+      </button>
+      <button type="button" onClick={onDone}>
+        Cancel
+      </button>
       <Failure message={problem} />
     </form>
   );
@@ -91,31 +141,14 @@ const Item = ({
   return (
     <li className="card">
       {editing ? (
-        <form
-          className="stack"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const body = fieldsOf(event.currentTarget);
-            run(async () => {
-              await call('PUT', path, { body });
-              setEditing(false);
-              onChange();
-            });
+        <Edit
+          news={news}
+          path={path}
+          onDone={() => {
+            setEditing(false);
           }}
-        >
-          <Fields title={news.title} body={news.body} />
-          <button type="submit" disabled={busy}>
-            Save
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setEditing(false);
-            }}
-          >
-            Cancel
-          </button>
-        </form>
+          onChange={onChange}
+        />
       ) : (
         <>
           <h3>{news.title}</h3>

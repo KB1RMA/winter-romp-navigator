@@ -12,7 +12,8 @@
     "./theme": "./src/theme.ts"
   },
   "scripts": {
-    "type:check": "tsc --noEmit"
+    "type:check": "tsc --noEmit",
+    "test": "node --test src/*.test.ts"
   },
   "dependencies": {
     "zod": "^4.0.0"

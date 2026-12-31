@@ -219,6 +219,7 @@ export default [
       'apps/mobile/src/**/*.test.ts',
       'apps/web/worker/*.test.ts',
       'apps/site/{src,test}/*.test.ts',
+      'packages/shared/src/*.test.ts',
     ],
     rules: { '@typescript-eslint/no-floating-promises': 'off' },
   },

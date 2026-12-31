@@ -1,9 +1,11 @@
 /** The account page's version of the app's profile form. It has no scripts, so the server checks it. */
 import {
   type Account,
-  AskForAccess,
+  type AskForAccess,
+  Attending,
   ATTENDING_LABELS,
   LAND_ROVER_MODELS,
+  ProfileForm,
   type VehicleKind,
 } from '@romp/shared';
 import type { ComponentProps } from 'react';
@@ -20,8 +22,8 @@ const FIELDS = [
 ] as const;
 type Field = (typeof FIELDS)[number];
 
-/** What was typed, so a mistake does not lose the rest. */
-export type ProfileFields = Record<Field, string>;
+/** What was typed, all of it text, so a mistake does not lose the rest. */
+export type FormFields = Record<Field, string>;
 
 export const profileFields = (body: Record<string, unknown>) =>
   Object.fromEntries(
@@ -30,13 +32,13 @@ export const profileFields = (body: Record<string, unknown>) =>
 
       return [field, typeof value === 'string' ? value.trim() : ''];
     }),
-  ) as ProfileFields;
+  ) as FormFields;
 
 export const savedFields = ({
   name,
   request,
   vehicle,
-}: Account): ProfileFields => ({
+}: Account): FormFields => ({
   name: request?.name || name || '',
   attending: request?.attending ?? '',
   registeredAs: request?.registeredAs ?? '',
@@ -47,40 +49,27 @@ export const savedFields = ({
   message: request?.message ?? '',
 });
 
-const WANTED: Record<Field, string> = {
-  name: 'your name',
-  attending: 'how you are coming',
-  registeredAs: 'the name on the registration',
-  kind: 'what you drive',
-  model: 'your vehicle’s model',
-  year: 'your vehicle’s year (four digits)',
-  color: 'your vehicle’s color',
-  message: 'how the organizers would know you',
-};
-
-/** The request to save, or what to ask for again. */
+/** The request to save, or what to ask for again. The app's form checks the same way. */
 export const readProfile = ({
-  kind,
-  model,
-  year,
-  color,
-  ...about
-}: ProfileFields): { profile: AskForAccess } | { problem: string } => {
-  const result = AskForAccess.safeParse({
-    ...about,
-    vehicle:
-      about.attending === 'passenger'
-        ? null
-        : { kind, model, year: Number(year), color },
+  name,
+  attending,
+  registeredAs,
+  message,
+  ...vehicle
+}: FormFields): { profile: AskForAccess } | { problem: string } => {
+  const { data, error } = ProfileForm.safeParse({
+    name,
+    attending: Attending.safeParse(attending).data ?? '',
+    registeredAs,
+    message,
+    vehicle,
   });
-  if (result.success) return { profile: result.data };
-  const wrong = new Set(result.error.issues.map(({ path }) => path.at(-1)));
 
-  return {
-    problem: `Check ${FIELDS.filter((field) => wrong.has(field))
-      .map((field) => WANTED[field])
-      .join(', ')}.`,
-  };
+  return data
+    ? { profile: data }
+    : {
+        problem: `Check ${error.issues.map((issue) => issue.message).join(', ')}.`,
+      };
 };
 
 const VEHICLE_KINDS: Record<VehicleKind, string> = {
@@ -126,7 +115,7 @@ const Input = ({ name, label, value, ...attributes }: InputProps) => (
  * The inside of the form. forms.css hides the vehicle from a passenger. A hidden field cannot be
  * `required`, or a passenger could not send this, so the server checks those.
  */
-export const ProfileInputs = ({ fields }: { fields: ProfileFields }) => (
+export const ProfileInputs = ({ fields }: { fields: FormFields }) => (
   <>
     <Input
       name="name"

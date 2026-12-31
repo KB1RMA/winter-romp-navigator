@@ -1,36 +1,57 @@
-import { Picker, Row, Spacer, Text } from '@expo/ui';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { type TrackDetails, TrackForm } from '@romp/shared';
 import { shareTracks } from '@/actions/gpxActions';
 import { deleteTrack, saveTrack } from '@/actions/trackActions';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { type Control, useController, useForm } from 'react-hook-form';
 import { Alert } from 'react-native';
 import {
   ActionRow,
   Form,
   Paragraph,
+  PickerRow,
   PrimaryButton,
   Section,
-  SwitchRow,
-  TextRow,
-  rowPadding,
 } from '@/components/form';
+import { SwitchField, TextField } from '@/components/formFields';
 import { showError } from '@/components/ui';
 import { useTracks } from '@/hooks/useTracks';
-import type { SavedTrack, ScoutTrack } from '@/model/scoutTrack';
+import type { SavedTrack } from '@/model/scoutTrack';
 
 const UNRATED = 'unrated';
 const DIFFICULTIES = [
+  { value: UNRATED, label: 'Not rated' },
   { value: 'easy', label: 'Easy' },
   { value: 'moderate', label: 'Moderate' },
   { value: 'hard', label: 'Hard' },
 ] as const;
 
-const Editor = ({ track }: { track: SavedTrack }) => {
-  const [draft, setDraft] = useState<ScoutTrack>(track);
+const Difficulty = ({
+  control,
+}: {
+  control: Control<TrackDetails, unknown, TrackDetails>;
+}) => {
+  const { field } = useController({ control, name: 'difficulty' });
 
-  const change = (changes: Partial<ScoutTrack>) => {
-    setDraft((current) => ({ ...current, ...changes }));
-  };
+  return (
+    <PickerRow
+      label="Difficulty"
+      value={field.value ?? UNRATED}
+      options={DIFFICULTIES}
+      onChange={(picked) => {
+        field.onChange(picked === UNRATED ? null : picked);
+      }}
+    />
+  );
+};
+
+const Editor = ({ track }: { track: SavedTrack }) => {
+  const { name, difficulty, oneWay, notes } = track;
+  const { control, handleSubmit, formState } = useForm({
+    resolver: zodResolver(TrackForm),
+    defaultValues: { name, difficulty, oneWay, notes },
+    mode: 'onChange',
+  });
 
   const remove = async () => {
     await deleteTrack(track.id);
@@ -40,64 +61,35 @@ const Editor = ({ track }: { track: SavedTrack }) => {
   return (
     <Form>
       <Section>
-        <TextRow
+        <TextField
+          control={control}
+          name="name"
           label="Trail name"
           autoCorrect={false}
-          defaultValue={track.name}
-          onChangeText={(name) => {
-            change({ name });
-          }}
           maxLength={60}
         />
-        <Row alignment="center" modifiers={rowPadding}>
-          <Text textStyle={{ fontSize: 17 }}>Difficulty</Text>
-          <Spacer flexible />
-          <Picker
-            accessibilityLabel="Difficulty"
-            selectedValue={draft.difficulty ?? UNRATED}
-            onValueChange={(picked) => {
-              change({
-                difficulty:
-                  DIFFICULTIES.find(({ value }) => value === picked)?.value ??
-                  null,
-              });
-            }}
-          >
-            <Picker.Item label="Not rated" value={UNRATED} />
-            {DIFFICULTIES.map(({ value, label }) => (
-              <Picker.Item key={value} label={label} value={value} />
-            ))}
-          </Picker>
-        </Row>
+        <Difficulty control={control} />
       </Section>
       <Section footer="In the direction you drove it.">
-        <SwitchRow
-          label="One-way"
-          value={draft.oneWay}
-          onChange={(oneWay) => {
-            change({ oneWay });
-          }}
-        />
+        <SwitchField control={control} name="oneWay" label="One-way" />
       </Section>
       <Section title="Notes">
-        <TextRow
+        <TextField
+          control={control}
+          name="notes"
           label="Notes"
           placeholder="Obstacles, bypasses, where it gets wet"
-          defaultValue={track.notes}
-          onChangeText={(notes) => {
-            change({ notes });
-          }}
           multiline
         />
       </Section>
       <Section>
         <PrimaryButton
           label="Save"
-          disabled={!draft.name.trim()}
-          onPress={async () => {
-            await saveTrack(draft);
+          disabled={!formState.isValid}
+          onPress={handleSubmit(async (changes) => {
+            await saveTrack({ ...track, ...changes });
             router.back();
-          }}
+          })}
         />
       </Section>
       <Section>

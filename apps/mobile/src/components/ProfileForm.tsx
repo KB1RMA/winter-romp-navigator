@@ -1,22 +1,21 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   type Account,
   ATTENDING_LABELS,
   type Attending,
-  REGISTERED_AS_LABELS,
-} from '@romp/shared';
-import { useState } from 'react';
-import { accountActions } from '@/actions/accountActions';
-import { useAppState } from '@/hooks/useAppState';
-import {
   type AttendingChoice,
-  draftProfile,
   missingFrom,
   needsVehicle,
-  requestFrom,
-  vehicleFrom,
-} from '@/model/profile';
-import { draftFromRegistration } from '@/model/vehicle';
-import { Paragraph, PickerRow, PrimaryButton, Section, TextRow } from './form';
+  type ProfileFields,
+  ProfileForm as ProfileSchema,
+  REGISTERED_AS_LABELS,
+} from '@romp/shared';
+import { useForm, useWatch } from 'react-hook-form';
+import { accountActions } from '@/actions/accountActions';
+import { useAppState } from '@/hooks/useAppState';
+import { draftProfile } from '@/model/profile';
+import { Paragraph, PrimaryButton, Section } from './form';
+import { PickerField, refuse, TextField } from './formFields';
 import { VehicleFields } from './VehicleFields';
 
 const OPTIONS: { value: AttendingChoice; label: string }[] = [
@@ -39,60 +38,44 @@ export const ProfileForm = ({
   onSent?: () => void;
 }) => {
   const { profile } = useAppState();
-  const [draft, setDraft] = useState(() =>
-    draftProfile(account, account.name || profile.name),
-  );
-  const [vehicleDraft, setVehicleDraft] = useState(() =>
-    account.vehicle
-      ? { ...account.vehicle, year: String(account.vehicle.year) }
-      : draftFromRegistration(''),
-  );
-  const vehicle = vehicleFrom(vehicleDraft);
-  const { attending } = draft;
-  const missing = missingFrom(draft, vehicle);
-  const request = requestFrom(draft, vehicle);
-
-  const change = (changes: Partial<typeof draft>) => {
-    // On the latest, not on what was drawn: several fields can report in between.
-    setDraft((latest) => ({ ...latest, ...changes }));
-  };
+  const { control, handleSubmit, getValues, setValue } = useForm({
+    resolver: zodResolver(ProfileSchema),
+    defaultValues: draftProfile(account, account.name || profile.name),
+  });
+  const fields = useWatch({ control }) as ProfileFields;
+  const { attending, vehicle } = fields;
+  const missing = missingFrom(fields);
 
   return (
     <>
       <Section title="About you">
-        <TextRow
+        <TextField
+          control={control}
+          name="name"
           label="Your name"
           placeholder="First and last"
-          defaultValue={draft.name}
-          onChangeText={(name) => {
-            change({ name });
-          }}
           autoComplete="name"
           autoCapitalize="words"
           autoCorrect={false}
           maxLength={80}
         />
-        <PickerRow
+        <PickerField
+          control={control}
+          name="attending"
           label="At the Romp"
-          value={attending}
           options={OPTIONS}
-          onChange={(next) => {
-            change({ attending: next });
-          }}
         />
         {attending === '' || attending === 'not-yet' ? null : (
-          <TextRow
+          <TextField
             key={attending}
+            control={control}
+            name="registeredAs"
             label={REGISTERED_AS_LABELS[attending]}
             placeholder={
               attending === 'registered'
                 ? 'Name on the registration'
                 : 'Their first and last name'
             }
-            defaultValue={draft.registeredAs}
-            onChangeText={(registeredAs) => {
-              change({ registeredAs });
-            }}
             autoCapitalize="words"
             autoCorrect={false}
             maxLength={80}
@@ -110,9 +93,10 @@ export const ProfileForm = ({
         <>
           {needsVehicle(attending) ? (
             <VehicleFields
-              draft={vehicleDraft}
+              draft={vehicle}
               onChange={(changes) => {
-                setVehicleDraft((latest) => ({ ...latest, ...changes }));
+                // On the latest, not on what was drawn: several fields can report in between.
+                setValue('vehicle', { ...getValues('vehicle'), ...changes });
               }}
             />
           ) : null}
@@ -120,12 +104,10 @@ export const ProfileForm = ({
             title="How would they know you?"
             footer="Where you're from, past Romps, your club, or the name you go by online."
           >
-            <TextRow
+            <TextField
+              control={control}
+              name="message"
               label="Tell the organizers about yourself"
-              defaultValue={draft.message}
-              onChangeText={(message) => {
-                change({ message });
-              }}
               maxLength={300}
               multiline
             />
@@ -140,12 +122,11 @@ export const ProfileForm = ({
             <PrimaryButton
               label={account.request ? 'Send the changes' : 'Send for approval'}
               busyLabel="Sending…"
-              disabled={!request}
-              onPress={async () => {
-                if (!request) return;
+              disabled={missing.length > 0}
+              onPress={handleSubmit(async (request) => {
                 await accountActions.askForAccess(request);
                 onSent?.();
-              }}
+              }, refuse)}
             />
           </Section>
         </>

@@ -1,5 +1,7 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { OwnVehicleForm, type VehicleFields as Fields } from '@romp/shared';
 import { router, Stack, useNavigation } from 'expo-router';
-import { useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
 import { accountActions } from '@/actions/accountActions';
 import {
   ActionRow,
@@ -11,19 +13,22 @@ import {
 import { CloseToWhereTheyWereButton } from '@/components/HeaderButtons';
 import { VehicleFields } from '@/components/VehicleFields';
 import { useAccount } from '@/hooks/useAccount';
-import { vehicleFrom } from '@/model/profile';
-import { draftFromRegistration, type VehicleDraft } from '@/model/vehicle';
+import { draftFromRegistration, draftVehicle } from '@/model/vehicle';
 
 const VehicleForm = ({
   initial,
   registered,
 }: {
-  initial: VehicleDraft;
+  initial: Fields;
   /** The registration it was filled in from, if any. */
   registered: string | undefined;
 }) => {
-  const [draft, setDraft] = useState(initial);
-  const vehicle = vehicleFrom(draft);
+  const { control, handleSubmit, getValues, setValue, formState } = useForm({
+    resolver: zodResolver(OwnVehicleForm),
+    defaultValues: { vehicle: initial },
+    mode: 'onChange',
+  });
+  const draft = useWatch({ control, name: 'vehicle' });
 
   return (
     <>
@@ -31,18 +36,21 @@ const VehicleForm = ({
         draft={draft}
         registered={registered}
         onChange={(changes) => {
-          setDraft((latest) => ({ ...latest, ...changes }));
+          setValue(
+            'vehicle',
+            { ...getValues('vehicle'), ...changes },
+            { shouldValidate: true },
+          );
         }}
       />
       <Section footer="Your group sees this, and so does a group you ask to join. Administrators can look it up.">
         <PrimaryButton
           label="Save"
-          disabled={!vehicle}
-          onPress={async () => {
-            if (!vehicle) return;
+          disabled={!formState.isValid}
+          onPress={handleSubmit(async ({ vehicle }) => {
             await accountActions.saveVehicle(vehicle);
             router.back();
-          }}
+          })}
         />
       </Section>
     </>
@@ -80,7 +88,7 @@ export default function VehicleScreen() {
         <VehicleForm
           initial={
             vehicle
-              ? { ...vehicle, year: String(vehicle.year) }
+              ? draftVehicle(vehicle)
               : draftFromRegistration(registered ?? '')
           }
           registered={registered}

@@ -1,5 +1,4 @@
-import { LAND_ROVER_MODELS } from '@romp/shared';
-import type { VehicleDraft } from '@/model/vehicle';
+import { LAND_ROVER_MODELS, type VehicleFields as Fields } from '@romp/shared';
 import { Paragraph, PickerRow, Section, TextRow } from './form';
 
 /** The two choices that are typed instead of picked. Their values are the vehicle's kind. */
@@ -32,10 +31,10 @@ export const VehicleFields = ({
   registered,
   onChange,
 }: {
-  draft: VehicleDraft;
+  draft: Fields;
   /** The registration it was filled in from, if any. */
   registered?: string | undefined;
-  onChange: (changes: Partial<VehicleDraft>) => void;
+  onChange: (changes: Partial<Fields>) => void;
 }) => {
   const choice: string = isTyped(draft.kind) ? draft.kind : draft.model;
 

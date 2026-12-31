@@ -1,6 +1,8 @@
 import { useMapData } from '@/hooks/useMapData';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { ReportDetailsForm } from '@romp/shared';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useForm } from 'react-hook-form';
 import { Alert } from 'react-native';
 import { reportActions } from '@/actions/reportActions';
 import {
@@ -10,8 +12,8 @@ import {
   Paragraph,
   PrimaryButton,
   Section,
-  TextRow,
 } from '@/components/form';
+import { refuse, TextField } from '@/components/formFields';
 import { ReportPhoto } from '@/components/ReportPhoto';
 import { agreeToTerms } from '@/components/terms';
 import { useNow } from '@/hooks/useNow';
@@ -26,8 +28,10 @@ const Editor = ({ own }: { own: OwnReport }) => {
   const { network } = useMapData();
   const obstacle = find(own.obstacleId ?? reportedId(report.obstacle));
   const savedName = 'placeId' in report.obstacle ? null : report.obstacle.name;
-  const [note, setNote] = useState(report.note);
-  const [name, setName] = useState(savedName ?? '');
+  const { control, handleSubmit } = useForm({
+    resolver: zodResolver(ReportDetailsForm),
+    defaultValues: { note: report.note, name: savedName ?? '' },
+  });
   const uri = photoUri(id);
   // Someone else may have named it first, and then it keeps that name.
   const canName = savedName !== null && (!obstacle?.name || savedName !== '');
@@ -78,18 +82,18 @@ const Editor = ({ own }: { own: OwnReport }) => {
       ) : null}
       <Section title="Details, if you like">
         {canName ? (
-          <TextRow
+          <TextField
+            control={control}
+            name="name"
             label="Name"
             placeholder="What people call this spot"
-            defaultValue={name}
-            onChangeText={setName}
             maxLength={60}
           />
         ) : null}
-        <TextRow
+        <TextField
+          control={control}
+          name="note"
           label="What is it like?"
-          defaultValue={note}
-          onChangeText={setNote}
           maxLength={300}
           multiline
         />
@@ -97,17 +101,14 @@ const Editor = ({ own }: { own: OwnReport }) => {
       <Section>
         <PrimaryButton
           label="Done"
-          onPress={async () => {
-            if (
-              note.trim() !== report.note ||
-              name.trim() !== (savedName ?? '')
-            ) {
+          onPress={handleSubmit(async ({ note, name }) => {
+            if (note !== report.note || name !== (savedName ?? '')) {
               if (!(await agreeToTerms())) return;
               await reportActions.edit(id, { note, name });
             }
 
             router.back();
-          }}
+          }, refuse)}
         />
       </Section>
       <Section>

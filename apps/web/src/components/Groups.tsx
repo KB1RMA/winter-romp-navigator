@@ -1,11 +1,14 @@
-import type {
-  Account,
-  GroupState,
-  Member,
-  Membership,
-  PublishedGroup,
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  type Account,
+  type GroupState,
+  type Member,
+  type Membership,
+  type PublishedGroup,
+  WatchForm,
 } from '@romp/shared';
 import { useEffect, useState } from 'react';
+import { useForm } from 'react-hook-form';
 import { formatAge } from '@/model/geo';
 import { describeRadio } from '@/model/radio';
 import { ApiError, call } from '../api';
@@ -13,6 +16,7 @@ import { useAccount } from '../useAccount';
 import { type Joined, joinedGroup, saveJoinedGroup } from '../stored';
 import { useAction, useNow, useResource } from '../useResource';
 import { type Mark, useViewState } from '../viewState';
+import { TextField } from './fields';
 import { ConfirmButton, Failure, Panel, Problem, Waiting } from './ui';
 
 /** As the app's maps: a position this old is grayed. */
@@ -144,42 +148,49 @@ const Join = ({
   onJoined: (joined: Joined) => void;
 }) => {
   const { busy, problem, run } = useAction();
+  const { register, handleSubmit, formState } = useForm({
+    resolver: zodResolver(WatchForm),
+    defaultValues: { code: '', name: '' },
+  });
+  const { errors } = formState;
+
+  const join = handleSubmit(({ code, name }) => {
+    run(async () => {
+      const { token } = await call<Membership>(
+        'POST',
+        `/groups/${encodeURIComponent(code)}/members`,
+        { body: { name, watching: true } },
+      );
+      saveJoinedGroup({ code, token, owner });
+      onJoined({ code, token, owner });
+    });
+  });
 
   return (
     <form
       className="stack card"
+      noValidate
       onSubmit={(event) => {
-        event.preventDefault();
-        const fields = new FormData(event.currentTarget);
-        const value = fields.get('code');
-        const code =
-          typeof value === 'string' ? value.trim().toUpperCase() : '';
-        run(async () => {
-          const { token } = await call<Membership>(
-            'POST',
-            `/groups/${encodeURIComponent(code)}/members`,
-            { body: { name: fields.get('name'), watching: true } },
-          );
-          saveJoinedGroup({ code, token, owner });
-          onJoined({ code, token, owner });
-        });
+        void join(event);
       }}
     >
       <h3>Watch your group</h3>
-      <label>
-        Group code
-        <input
-          name="code"
-          maxLength={6}
-          autoCapitalize="characters"
-          autoCorrect="off"
-          required
-        />
-      </label>
-      <label>
-        Your name, as the group sees it
-        <input name="name" maxLength={40} required />
-      </label>
+      <TextField
+        label="Group code"
+        error={errors.code?.message}
+        maxLength={6}
+        autoCapitalize="characters"
+        autoCorrect="off"
+        required
+        {...register('code')}
+      />
+      <TextField
+        label="Your name, as the group sees it"
+        error={errors.name?.message}
+        maxLength={40}
+        required
+        {...register('name')}
+      />
       <button type="submit" disabled={busy}>
         Join
       </button>

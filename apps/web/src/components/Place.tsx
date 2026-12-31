@@ -1,5 +1,8 @@
-import type { NewReport } from '@romp/shared';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { type NewReport, ReportForm } from '@romp/shared';
 import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
 import {
   mapWarnings,
   type Obstacle,
@@ -20,6 +23,7 @@ import { shrinkPhoto } from '../photos';
 import { useReports } from '../useReports';
 import { useAction, useNow } from '../useResource';
 import { Photo } from './Photo';
+import { SelectField, TextAreaField, TextField } from './fields';
 import { ConfirmButton, Failure, Panel, Problem, Waiting } from './ui';
 
 const Entry = ({
@@ -114,6 +118,15 @@ const WHEN = [
   { minutes: 360, label: 'About 6 hours ago' },
 ];
 
+/** The photo is this browser's own: it is shrunk, then sent after the report. */
+const Fields = ReportForm.extend({
+  photo: z.custom<FileList | undefined>(
+    (value) => value === undefined || value instanceof FileList,
+  ),
+});
+// Nothing is chosen for them, so that nobody reports a condition by accident.
+const NOTHING = { condition: '', minutesAgo: 0, note: '' } as const;
+
 const Add = ({
   obstacle,
   photos,
@@ -124,6 +137,15 @@ const Add = ({
   onSent: () => void;
 }) => {
   const { busy, problem, run } = useAction();
+  const { register, handleSubmit, reset, formState } = useForm<
+    z.input<typeof Fields>,
+    unknown,
+    z.output<typeof Fields>
+  >({
+    resolver: zodResolver(Fields),
+    defaultValues: NOTHING,
+  });
+  const { errors } = formState;
   // One id per report being written, so sending again after a lost answer changes nothing.
   const [draft, setDraft] = useState(() => crypto.randomUUID());
   /** The photo of a report already sent, still to go. */
@@ -132,6 +154,7 @@ const Add = ({
   const finish = () => {
     setUnsent(null);
     setDraft(crypto.randomUUID());
+    reset();
     onSent();
   };
 
@@ -160,75 +183,81 @@ const Add = ({
       </div>
     );
 
+  const send = handleSubmit(({ condition, minutesAgo, note, photo }) => {
+    run(async () => {
+      const [chosen] = photo ?? [];
+      // Checked first, so a bad picture does not leave a report behind without it.
+      const picture = chosen ? await shrinkPhoto(chosen) : null;
+      const body: NewReport = {
+        obstacle: toReported(obstacle),
+        condition,
+        note,
+        at: Date.now() - minutesAgo * 60_000,
+      };
+      await call('PUT', `/reports/${draft}`, { body });
+      addTo('romp.myReports', draft);
+
+      if (!picture) {
+        finish();
+
+        return;
+      }
+
+      setUnsent(picture);
+      onSent();
+      await sendPhoto(picture);
+    });
+  });
+
   return (
     <form
-      key={draft}
       className="stack card"
+      noValidate
       onSubmit={(event) => {
-        event.preventDefault();
-        const fields = new FormData(event.currentTarget);
-        const note = fields.get('note');
-        const photo = fields.get('photo');
-        run(async () => {
-          // Checked first, so a bad picture does not leave a report behind without it.
-          const picture =
-            photo instanceof File && photo.size > 0
-              ? await shrinkPhoto(photo)
-              : null;
-          const body = {
-            obstacle: toReported(obstacle),
-            condition: fields.get('condition') as NewReport['condition'],
-            note: typeof note === 'string' ? note : '',
-            at: Date.now() - Number(fields.get('when')) * 60_000,
-          };
-          await call('PUT', `/reports/${draft}`, { body });
-          addTo('romp.myReports', draft);
-
-          if (!picture) {
-            finish();
-
-            return;
-          }
-
-          setUnsent(picture);
-          onSent();
-          await sendPhoto(picture);
-        });
+        void send(event);
       }}
     >
       <h3>Report what you saw</h3>
-      <label>
-        What it was like
-        <select name="condition" required defaultValue="">
-          <option value="" disabled>
-            Choose one
+      <SelectField
+        label="What it was like"
+        error={errors.condition?.message}
+        required
+        {...register('condition')}
+      >
+        <option value="" disabled>
+          Choose one
+        </option>
+        {conditions.map(({ value, label }) => (
+          <option key={value} value={value}>
+            {label}
           </option>
-          {conditions.map(({ value, label }) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        When you saw it
-        <select name="when">
-          {WHEN.map(({ minutes, label }) => (
-            <option key={minutes} value={minutes}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Note (optional)
-        <textarea name="note" maxLength={300} rows={3} />
-      </label>
+        ))}
+      </SelectField>
+      <SelectField
+        label="When you saw it"
+        error={errors.minutesAgo?.message}
+        {...register('minutesAgo', { valueAsNumber: true })}
+      >
+        {WHEN.map(({ minutes, label }) => (
+          <option key={minutes} value={minutes}>
+            {label}
+          </option>
+        ))}
+      </SelectField>
+      <TextAreaField
+        label="Note (optional)"
+        error={errors.note?.message}
+        maxLength={300}
+        {...register('note')}
+      />
       {photos ? (
-        <label>
-          Photo (optional)
-          <input name="photo" type="file" accept="image/*" />
-        </label>
+        <TextField
+          label="Photo (optional)"
+          error={errors.photo?.message}
+          type="file"
+          accept="image/*"
+          {...register('photo')}
+        />
       ) : null}
       <p className="muted">
         Attendees see this, with no name. It shows that someone was here at that
