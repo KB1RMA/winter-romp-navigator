@@ -78,11 +78,23 @@ const TABLETS: (Video & { caption: string })[] = [
   },
 ];
 
+/** A drone photo of the event, behind the top of the page, shaded so the text stays readable. */
+const PHOTO = {
+  small: 'hero-1200.40597fa5.jpg',
+  large: 'hero-2400.18736a0d.jpg',
+};
+
+const photo = (file: string, shade: string) =>
+  `linear-gradient(${shade}), url("/media/${file}")`;
+
 const STYLES = `
   body { font: 17px/1.5 var(--font); margin: 0; background: var(--paper); color: var(--text); }
   a { color: var(--accent); }
   .wrap { max-width: 64rem; margin: 0 auto; padding-inline: 1.25rem; }
   .band { background: var(--forest); color: var(--onFill); }
+  /* Upright phones: the photo sits behind the words and fades out, so it is not blown up to fill a tall band. */
+  .photo { background-image: ${photo(PHOTO.small, 'rgb(0 0 0 / 0.6), rgb(0 0 0 / 0.45) 70%, var(--forest)')}; background-size: 100% 36rem, auto 36rem; background-position: top; background-repeat: no-repeat; }
+  .photo h1, .photo p, .photo small { text-shadow: 0 1px 0.5rem rgb(0 0 0 / 0.6); }
   nav { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.75rem; padding-block: 0.5rem; }
   nav a { display: inline-flex; align-items: center; min-height: ${TOUCH_TARGET}px; color: inherit; text-decoration: none; }
   nav a.brand { margin-right: auto; gap: 0.6rem; font-weight: 800; }
@@ -106,6 +118,7 @@ const STYLES = `
   .tablets { margin-top: 2.5rem; }
   footer { padding-block: 0 2.5rem; }
   @media (min-width: 48rem) {
+    .photo { background-image: ${photo(PHOTO.large, '90deg, rgb(0 0 0 / 0.7), rgb(0 0 0 / 0.5) 45%, rgb(0 0 0 / 0.1)')}; background-size: cover; background-position: center; }
     .hero { grid-template-columns: minmax(0, 1fr) 19rem; align-items: center; justify-items: start; text-align: left; gap: 3rem; }
     figure { justify-self: center; }
     .tablets div { grid-template-columns: 1.185fr 0.686fr; }
@@ -133,7 +146,7 @@ ${THEME_COLORS.map(({ media, color }) => `<meta name="theme-color" media="${medi
 <header class="wrap"><nav><a class="brand" href="/"><img src="/icon.png" alt="" width="32" height="32">No Whining</a><a href="/support">Support</a><a href="${account}">Account</a></nav></header>
 </div>
 <main>
-<div class="band">
+<div class="band photo">
 <div class="wrap hero">
 <div>
 <h1>Know the trail. Find your group.</h1>
