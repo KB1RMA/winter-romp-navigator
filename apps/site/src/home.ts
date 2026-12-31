@@ -136,7 +136,7 @@ const STYLES = `
   .hero small a { color: inherit; }
   figure { margin: 0; width: min(100%, 19rem, max(14rem, (100svh - 7rem) * 600 / 1392)); }
   video { display: block; width: 100%; height: auto; border-radius: ${RADIUS.control}px; border: 1px solid var(--line); box-shadow: 0 1.5rem 3rem rgb(0 0 0 / 0.25); background: #000; }
-  .hero video { aspect-ratio: 600 / 1392; border-radius: 28px; border-color: rgb(255 255 255 / 0.25); }
+  .hero video { aspect-ratio: 600 / 1392; border-radius: 28px; border-color: rgb(255 255 255 / 0.25); box-shadow: 0 0.5rem 1rem rgb(0 0 0 / 0.45), 0 1.5rem 4rem 0.5rem rgb(0 0 0 / 0.6); }
   .tablets h2 { font-size: 1.6rem; text-align: center; margin-bottom: 1.25rem; }
   .tablets div { display: grid; gap: 1.5rem; align-items: start; }
   .tablets figure { width: auto; }
