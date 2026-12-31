@@ -38,14 +38,19 @@ const withDomain = (written) => {
   };
 };
 
-/** Android compares this number, not the version. EAS counts its own: see docs/releases.md. */
-const withVersionCode = (written) => {
-  const code = process.env.ROMP_VERSION_CODE;
-  if (!code) return written;
+/**
+ * The stores tell builds apart by these numbers, not by the version. EAS counts its own: see
+ * docs/releases.md.
+ */
+const withBuildNumbers = (written) => {
+  const { ROMP_VERSION_CODE: code, ROMP_BUILD_NUMBER: build } = process.env;
 
   return {
     ...written,
-    android: { ...written.android, versionCode: Number(code) },
+    ...(code && {
+      android: { ...written.android, versionCode: Number(code) },
+    }),
+    ...(build && { ios: { ...written.ios, buildNumber: build } }),
   };
 };
 
@@ -54,7 +59,7 @@ const withVersionCode = (written) => {
  * need is private, so it is named only where it exists.
  */
 module.exports = ({ config: written }) => {
-  const config = withVersionCode(withDomain(written));
+  const config = withBuildNumbers(withDomain(written));
   if (existsSync(join(__dirname, FIREBASE_FILE)))
     return {
       ...config,

@@ -191,23 +191,7 @@ From `apps/api`, following [Deploying](../README.md#deploying):
 4. `npm run deploy`. It applies the database migrations.
 5. Check `https://nowhining.me/privacy`, `/terms` and `/support`, with the contact address showing.
 
-[Publish the map](map-pack.md#publishing-a-map), then build the app, from `apps/mobile`:
-
-```bash
-npx eas-cli@latest init
-```
-
-```bash
-npx eas-cli@latest env:create --environment production --name EXPO_PUBLIC_API_URL --value https://api.nowhining.me --visibility plaintext
-```
-
-```bash
-npx eas-cli@latest build --platform ios --profile production
-```
-
-```bash
-npx eas-cli@latest submit --platform ios --profile production
-```
+[Publish the map](map-pack.md#publishing-a-map), then [release the app](releases.md), which sends it to TestFlight.
 
 Do not import real registrations before the organizer agrees.
 
