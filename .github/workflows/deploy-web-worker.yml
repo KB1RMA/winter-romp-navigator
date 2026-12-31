@@ -1,6 +1,7 @@
-name: Deploy web Worker
+name: 'Reusable: Deploy web map'
 
-# The steps deploy-web.yml runs for each site.
+# The steps deploy-web.yml and release-services.yml run for each site. It never runs alone,
+# so its page under Actions stays empty.
 
 permissions:
   contents: read

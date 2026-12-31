@@ -1,5 +1,5 @@
-name: Validate
-run-name: Validate
+name: 'Check: Lint, types, tests and build'
+# Runs are listed by commit or pull request title: GitHub does that when there is no run-name.
 
 permissions:
   contents: read
@@ -12,8 +12,10 @@ on:
   workflow_call:
 
 concurrency:
-  group: validate-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Deployments wait for the checks of their own commit on main (see wait-for-checks.yml), so
+  # each of those gets a group of its own and always finishes.
+  group: validate-${{ github.workflow }}-${{ github.event_name == 'push' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   validate:

@@ -1,0 +1,47 @@
+name: "Reusable: Wait for main's checks"
+
+# Waits for the checks validate.yml already runs on every commit on main, so that a deployment
+# need not run them all again. Fails if they failed. It never runs alone, so its page under
+# Actions stays empty.
+
+permissions: {}
+
+on:
+  workflow_call:
+
+concurrency:
+  # The event is part of it so that a merge never cancels a deployment started by hand.
+  group: wait-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  # A newer merge takes over, so an older one can never go live after it.
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
+jobs:
+  wait:
+    name: Wait for this commit's checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read
+    steps:
+      - name: Wait
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/validate.yml/runs"
+          for ((tries = 1; ; tries++)); do
+            # A failed request counts as no answer yet, and is tried again.
+            state=$(gh api "$runs?head_sha=$GITHUB_SHA&event=push&branch=main" \
+              --jq '.workflow_runs[0] | select(.) | "\(.status) \(.conclusion) \(.html_url)"') || state=
+            read -r status conclusion url <<< "$state" || true
+            if [[ "$status" == completed ]]; then
+              if [[ "$conclusion" == success ]]; then echo "Passed: $url"; exit 0; fi
+              echo "::error::The checks for this commit ended as $conclusion. Run them again first, then this: $url"
+              exit 1
+            fi
+            # GitHub starts them together with this, so they should appear at once.
+            if [[ -z "$status" && $tries -ge 20 ]]; then
+              echo "::error::Found no checks on main for $GITHUB_SHA"
+              exit 1
+            fi
+            sleep 15
+          done

@@ -1,5 +1,5 @@
-name: Deploy website
-run-name: Deploy website
+name: 'Deploy: Website'
+run-name: Production, by hand from ${{ github.ref_name }}
 
 # Puts main's website live by hand, without a release: see docs/releases.md. There is no
 # test copy. Off until the repository variable DEPLOY_SITE is "true".
@@ -12,11 +12,14 @@ on:
 
 jobs:
   validate:
+    name: Checks
     if: vars.DEPLOY_SITE == 'true' && github.ref == 'refs/heads/main'
-    uses: ./.github/workflows/validate.yml
+    permissions:
+      actions: read
+    uses: ./.github/workflows/wait-for-checks.yml
 
   production:
-    name: Real site
+    name: Production
     needs: validate
     uses: ./.github/workflows/deploy-site-worker.yml
     secrets: inherit

@@ -1,9 +1,10 @@
-name: Release services
+name: 'Release: API, web map and website'
 run-name: Release ${{ github.ref_name }}
 
 # Merging the services release pull request pushes a tag such as services-v1.2.0 and drafts
-# its GitHub release (see release-please.yml). This checks the tagged commit, deploys the
-# API, web map and website to production, then publishes the draft. See docs/releases.md.
+# its GitHub release (see release-please.yml). This waits for the tagged commit's
+# checks on main, deploys the API, web map and website to production, then publishes the
+# draft. See docs/releases.md.
 #
 # Each one is off until its repository variable is "true": DEPLOY_API, DEPLOY_WEB and
 # DEPLOY_SITE.
@@ -36,8 +37,11 @@ jobs:
           fi
 
   validate:
+    name: Checks
     needs: check
-    uses: ./.github/workflows/validate.yml
+    permissions:
+      actions: read
+    uses: ./.github/workflows/wait-for-checks.yml
 
   # First, because the sites and the apps may need what is new in it.
   api:

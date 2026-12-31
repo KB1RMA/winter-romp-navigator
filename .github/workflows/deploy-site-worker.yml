@@ -1,6 +1,7 @@
-name: Deploy website Worker
+name: 'Reusable: Deploy website'
 
-# The steps that put the website live, for a release or by hand.
+# The steps that put the website live, for a release or by hand. It never runs alone, so its
+# page under Actions stays empty.
 
 permissions:
   contents: read

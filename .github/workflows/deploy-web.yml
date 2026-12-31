@@ -1,5 +1,6 @@
-name: Deploy web map
-run-name: Deploy web map
+name: 'Deploy: Web map'
+# Empty for a merge, so GitHub shows the commit's title.
+run-name: ${{ github.event_name == 'workflow_dispatch' && format('Production, by hand from {0}', github.ref_name) || '' }}
 
 # Merging to main updates the test copy. Production is updated by a release: see
 # release-services.yml. Running this by hand also puts main live, for a fix that can't wait.
@@ -20,6 +21,8 @@ on:
       - apps/mobile/src/**
       - apps/mobile/assets/**
       - packages/shared/**
+      # Reads the organizers' list of registrations in the browser too.
+      - apps/api/scripts/registrations-csv.ts
       - scripts/copy-map-worker.mjs
       # The version and commit in its menu.
       - scripts/commit.cjs
@@ -31,11 +34,16 @@ on:
 
 jobs:
   validate:
-    if: vars.DEPLOY_TEST_WEB == 'true' || (vars.DEPLOY_WEB == 'true' && github.event_name == 'workflow_dispatch')
-    uses: ./.github/workflows/validate.yml
+    name: Checks
+    if: >-
+      github.ref == 'refs/heads/main' && (vars.DEPLOY_TEST_WEB == 'true'
+      || (vars.DEPLOY_WEB == 'true' && github.event_name == 'workflow_dispatch'))
+    permissions:
+      actions: read
+    uses: ./.github/workflows/wait-for-checks.yml
 
   test:
-    name: Test site
+    name: Test copy
     needs: validate
     if: vars.DEPLOY_TEST_WEB == 'true' && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/deploy-web-worker.yml
@@ -44,7 +52,7 @@ jobs:
     secrets: inherit
 
   production:
-    name: Real site
+    name: Production
     needs: validate
     if: >-
       vars.DEPLOY_WEB == 'true' && github.ref == 'refs/heads/main'

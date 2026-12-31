@@ -1,9 +1,13 @@
-name: PR title
-run-name: PR title
+name: 'Check: Pull request title'
 
 # PRs are squash-merged, so the title becomes the commit message on main.
 
 permissions: {}
+
+# Opening a pull request and editing it at once would check it twice.
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 on:
   pull_request:
