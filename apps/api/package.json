@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler d1 migrations apply DB --local && node scripts/publish-map.ts local && node scripts/publish-close-up.ts local && wrangler dev --var LOG_EMAILS:true --var SIMULATION:on --var PUBLIC_URL:http://localhost:8787",
-    "deploy": "npm run check:bundle && node scripts/check-secrets.ts && node scripts/ensure-bucket.ts && wrangler d1 migrations apply DB --env=\"\" --remote && wrangler deploy --env=\"\"",
-    "deploy:test": "npm run check:bundle && node scripts/ensure-bucket.ts --env test && wrangler d1 migrations apply DB --env test --remote && wrangler deploy --env test --secrets-file .dev.vars.test",
+    "deploy": "npm run check:bundle && node scripts/check-secrets.ts && node scripts/ensure-bucket.ts && wrangler d1 migrations apply DB --env=\"\" --remote && wrangler deploy --env=\"\" --var COMMIT:$(git rev-parse HEAD)",
+    "deploy:test": "npm run check:bundle && node scripts/ensure-bucket.ts --env test && wrangler d1 migrations apply DB --env test --remote && wrangler deploy --env test --secrets-file .dev.vars.test --var COMMIT:$(git rev-parse HEAD)",
     "map:publish": "node scripts/publish-map.ts",
     "close-up:publish": "node scripts/publish-close-up.ts",
     "registrations": "node scripts/import-registrations.ts",

@@ -48,6 +48,7 @@ Every build says its version and commit under **About**, and opens that commit o
 
 - **Phone apps:** in **Map settings** and on the **Group** tab. The number after the version is the store's build number.
 - **Web map:** at the end of the menu at the top left. The version is that of the services.
+- **Website and account pages:** at the bottom of each page. The version is that of the services.
 
 **Go by the commit.** The web map can be ahead of the version it shows: the test copy is updated by merges that change it, and the real one can be deployed by hand. A build made on someone's own computer says "with changes" if the app's files were not all committed, and one made by EAS says "maybe", because it cannot tell.
 

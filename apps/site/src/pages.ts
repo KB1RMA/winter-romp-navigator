@@ -6,6 +6,8 @@ export type Settings = {
   API_URL: string;
   /** Where the map in a browser is. */
   MAP_URL: string;
+  /** Given by the deploy command, to say which build is running. */
+  COMMIT?: string;
   /**
    * Optional, so the pages work before an address is set. Kept out of the repository:
    * `wrangler secret put SUPPORT_EMAIL`, or .dev.vars locally.
@@ -134,7 +136,7 @@ const PAGES: Record<string, [title: string, body: (env: Settings) => string]> =
 
 export const render = (path: string, env: Settings) => {
   const account = `${env.API_URL}/account`;
-  const links = { account, map: env.MAP_URL };
+  const links = { account, map: env.MAP_URL, commit: env.COMMIT };
   if (path === '/') return home(links);
   const found = Object.hasOwn(PAGES, path) ? PAGES[path] : undefined;
   if (!found) return null;
