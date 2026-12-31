@@ -2,9 +2,9 @@
 
 <a href="https://nowhining.me"><img src="docs/store/play-feature-graphic.png" alt="No Whining: trail map and group finder" width="100%"></a>
 
-### Know the trail. Find your group.
+### Know the trail. See each other.
 
-A trail map app for the Winter Romp off-road event, with one-way directions,<br>your group and news from the organizers.
+A companion app for the Winter Romp off-road event, with its trail map and one-way directions,<br>location sharing so you can see each other on the trails, and news from the organizers.
 
 [**Website**](https://nowhining.me) · [**Web map**](https://map.nowhining.me) · [**Support**](https://nowhining.me/support) · [**Privacy**](https://nowhining.me/privacy)
 

@@ -9,4 +9,5 @@ export const webPage = (env: Env, title: string, body: string) =>
   page(title, body, {
     site: SITE_URL,
     map: letsMembersOnMap(env) ? env.MAP_URL : undefined,
+    commit: env.COMMIT,
   });

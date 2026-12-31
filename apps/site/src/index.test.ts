@@ -55,6 +55,17 @@ test('gives every page the same header and footer', () => {
   });
 });
 
+test('says the year, and which build is running', () => {
+  const commit = '0123456789abcdef0123456789abcdef01234567';
+  const body = render('/', { ...env, COMMIT: commit }) ?? '';
+  assert.ok(
+    body.includes(`© ${String(new Date().getUTCFullYear())} No Whining`),
+  );
+  assert.ok(body.includes(`/commit/${commit}">Version `));
+  assert.ok(body.includes('(0123456)'));
+  assert.ok(!render('/', env)?.includes('/commit/'));
+});
+
 test('shows the support address, escaped', () => {
   const body = render('/support', {
     ...env,

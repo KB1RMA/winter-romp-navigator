@@ -6,6 +6,8 @@ export type Settings = {
   API_URL: string;
   /** Where the map in a browser is. */
   MAP_URL: string;
+  /** Given by the deploy command, to say which build is running. */
+  COMMIT?: string;
   /**
    * Optional, so the pages work before an address is set. Kept out of the repository:
    * `wrangler secret put SUPPORT_EMAIL`, or .dev.vars locally.
@@ -24,7 +26,7 @@ const contact = ({ SUPPORT_EMAIL }: Settings) => {
 };
 
 const privacy = (env: Settings) =>
-  `<p>Updated ${PRIVACY_UPDATED}. No Whining is a trail map app for the Winter Romp off-road event. It has no ads or tracking, we add no analytics of our own, and we do not sell your data. The app is only for registered Winter Romp attendees, so it asks you to sign in and be approved. The trail map is downloaded once you are approved.</p>
+  `<p>Updated ${PRIVACY_UPDATED}. No Whining is a companion app for the Winter Romp off-road event, with its trail map. It has no ads or tracking, we add no analytics of our own, and we do not sell your data. The app is only for registered Winter Romp attendees, so it asks you to sign in and be approved. The trail map is downloaded once you are approved.</p>
 
 <h2>What stays on your device</h2>
 <p>Once downloaded, the map is stored on your device and works with no signal. The tracks you record and any record of where you have driven stay on your device and are not sent to our server. A track leaves your device only if you export or share it yourself. Deleting the app deletes them. Your own device backups may include app data.</p>
@@ -134,7 +136,7 @@ const PAGES: Record<string, [title: string, body: (env: Settings) => string]> =
 
 export const render = (path: string, env: Settings) => {
   const account = `${env.API_URL}/account`;
-  const links = { account, map: env.MAP_URL };
+  const links = { account, map: env.MAP_URL, commit: env.COMMIT };
   if (path === '/') return home(links);
   const found = Object.hasOwn(PAGES, path) ? PAGES[path] : undefined;
   if (!found) return null;

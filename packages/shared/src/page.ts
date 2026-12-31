@@ -1,3 +1,4 @@
+import release from '../../../.release-please-manifest.json' with { type: 'json' };
 import { RADIUS, THEME_COLORS, THEME_CSS, TOUCH_TARGET } from './theme.ts';
 
 const ENTITIES: Record<string, string> = {
@@ -16,6 +17,8 @@ export const list = (items: string[]) =>
 
 export const SITE_URL = 'https://nowhining.me';
 
+const REPOSITORY = 'https://github.com/KB1RMA/winter-romp-navigator';
+
 /** Where people register for the event, which is what gets them approved. */
 export const EVENT_LINK = '<a href="https://winterromp.me">winterromp.me</a>';
 
@@ -26,14 +29,26 @@ export type Links = {
   account?: string;
   /** The map in a browser, where it is open to people who are let in. */
   map?: string | undefined;
+  /** The commit this Worker was deployed from, where the deploy said. */
+  commit?: string | undefined;
 };
 
 /** The header and footer every page shares: put `CHROME_STYLES` in the page too. */
 export const header = ({ site = '', account = '/account', map }: Links) =>
   `<header class="bar"><nav class="wrap"><a class="brand" href="${site}/"><img src="${site}/icon.png" alt="" width="32" height="32">No Whining</a>${map ? `<a href="${map}">Web map</a>` : ''}<a href="${site}/support">Support</a><a href="${account}">Account</a></nav></header>`;
 
-export const footer = ({ site = '' }: Links) =>
-  `<footer class="wrap"><nav><a href="${site}/privacy">Privacy</a><a href="${site}/terms">Terms</a><a href="${site}/support">Support</a></nav></footer>`;
+/** Which build is running: the services' version, and its commit where known. */
+const buildLabel = (commit = '') => {
+  const version = `Version ${release['.']}`;
+
+  return /^[0-9a-f]{7,40}$/.test(commit)
+    ? `<a href="${REPOSITORY}/commit/${commit}">${version} (${commit.slice(0, 7)})</a>`
+    : version;
+};
+
+/** Built for each request, so the year is always the current one. */
+export const footer = ({ site = '', commit }: Links) =>
+  `<footer class="foot"><div class="wrap"><nav><a href="${site}/privacy">Privacy</a><a href="${site}/terms">Terms</a><a href="${site}/support">Support</a><a href="${REPOSITORY}">GitHub</a></nav><p>© ${String(new Date().getUTCFullYear())} No Whining · ${buildLabel(commit)}</p></div></footer>`;
 
 export const CHROME_STYLES = `
   .wrap { max-width: 64rem; margin: 0 auto; padding-inline: 1.25rem; }
@@ -43,7 +58,13 @@ export const CHROME_STYLES = `
   .bar a { color: inherit; text-decoration: none; }
   .bar a.brand { margin-right: auto; gap: 0.6rem; font-weight: 800; }
   .bar img { border-radius: ${RADIUS.control}px; }
-  footer { padding-block: 0 2.5rem; }
+  /* A band across the bottom, also on pages shorter than the window. */
+  body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
+  main { box-sizing: border-box; width: 100%; }
+  .foot { margin-top: auto; padding-block: 0.75rem 1.5rem; background: var(--forest); color: var(--onFill); }
+  .foot a { color: inherit; }
+  .foot p { margin: 0; font-size: 0.9rem; }
+  .foot p a { display: inline-flex; align-items: center; min-height: ${TOUCH_TARGET}px; }
   /* Phones: keep the header on one line. */
   @media (max-width: 26rem) { .bar .wrap { padding-inline: 0.75rem; column-gap: 0.6rem; font-size: 0.95rem; } .bar a.brand { gap: 0.4rem; } }
   @media (max-width: 22.5rem) { .bar .wrap { padding-inline: 0.5rem; column-gap: 0.35rem; font-size: 0.875rem; } .bar img { width: 28px; height: 28px; } }
