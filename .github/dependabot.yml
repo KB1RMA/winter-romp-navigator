@@ -11,13 +11,17 @@ updates:
       runtime:
         dependency-type: production
         update-types: [minor, patch]
-      development:
+      # Short, because the title check allows under 72 characters and Dependabot puts
+      # the group's name in the title.
+      dev:
         dependency-type: development
         update-types: [minor, patch]
     ignore:
       # Expo picks the versions it supports: update these with `npx expo install --fix`.
       - dependency-name: 'expo*'
       - dependency-name: 'react'
+      # Must be the same version as react.
+      - dependency-name: 'react-dom'
       - dependency-name: 'react-native*'
       - dependency-name: '@react-native*'
   - package-ecosystem: github-actions

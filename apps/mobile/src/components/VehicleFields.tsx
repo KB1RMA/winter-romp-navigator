@@ -36,7 +36,7 @@ export const VehicleFields = ({
   registered?: string | undefined;
   onChange: (changes: Partial<Fields>) => void;
 }) => {
-  const choice: string = isTyped(draft.kind) ? draft.kind : draft.model;
+  const choice = isTyped(draft.kind) ? draft.kind : draft.model;
 
   return (
     <>
