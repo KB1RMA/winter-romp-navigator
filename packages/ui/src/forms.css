@@ -1,0 +1,142 @@
+/* Forms that work without scripts: the API's account pages. */
+form {
+  margin: 0.75rem 0;
+}
+
+label {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+input,
+select,
+textarea,
+button,
+a.button {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 22rem;
+  min-height: var(--touch);
+  padding: 0 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+}
+
+input + label,
+select + label {
+  margin-top: 0.75rem;
+}
+
+textarea {
+  padding-block: 0.75rem;
+}
+
+fieldset {
+  margin: 1rem 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0;
+  font-weight: 700;
+}
+
+summary {
+  min-height: var(--touch);
+  align-content: center;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.hint {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 0.9rem;
+}
+
+input[type='checkbox'] {
+  width: 24px;
+  min-height: 24px;
+  vertical-align: middle;
+  accent-color: var(--forest);
+}
+
+label.check {
+  padding: 0.75rem 0;
+}
+
+button,
+a.button {
+  margin-top: 0.5rem;
+  border-color: var(--forest);
+  border-radius: var(--radius-button);
+  background: var(--forest);
+  color: var(--onFill);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+a.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+button.quiet {
+  border-color: var(--line);
+  background: var(--card);
+  color: var(--accent);
+}
+
+/* Each provider's own colors. */
+.button.apple,
+button.apple {
+  border-color: #000;
+  background: #000;
+  color: #fff;
+}
+
+.button.google,
+button.google {
+  border-color: #747775;
+  background: #fff;
+  color: #1f1f1f;
+}
+
+.button.facebook,
+button.facebook {
+  border-color: #1877f2;
+  background: #1877f2;
+  color: #fff;
+}
+
+button.danger {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--onFill);
+}
+
+[role='alert'] {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-control);
+  color: var(--dangerText);
+}
+
+/* A passenger brings no vehicle. */
+form:has(option[value='passenger']:checked) fieldset {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  .button.apple,
+  button.apple {
+    border-color: #fff;
+    background: #fff;
+    color: #000;
+  }
+}

@@ -4,7 +4,9 @@
 // docs/accounts.md > Testing.
 import { Provider, PROVIDER_NAMES } from '@romp/shared';
 import worker from '../src';
-import { escape, page } from '../../../packages/shared/src/page.ts';
+import type { ReactNode } from 'react';
+import { escape } from '../src/accounts/escape';
+import { webPage } from '../src/web-page';
 import {
   AUTHORIZE_URLS,
   type Claims,
@@ -82,8 +84,8 @@ globalThis.fetch = async (input, init) => {
   return answer;
 };
 
-const html = (title: string, body: string) =>
-  new Response(page(title, body), {
+const html = (title: string, body: ReactNode) =>
+  new Response(webPage({ MAP_MEMBERS: 'off', MAP_URL: '' }, title, body), {
     headers: { 'content-type': 'text/html; charset=utf-8' },
   });
 
@@ -94,21 +96,19 @@ const authorizePage = (provider: Provider, authorizeUrl: string) => {
   // Apple posts its answer. The others send people back with it in the address.
   const method = provider === 'apple' ? 'post' : 'get';
 
-  const choice = (label: string, answer: Record<string, string>) =>
-    `<form method="${method}" action="${escape(back)}">${Object.entries({
-      ...answer,
-      state,
-    })
-      .map(
-        ([name, value]) =>
-          `<input type="hidden" name="${name}" value="${escape(value)}">`,
-      )
-      .join('')}<button>${escape(label)}</button></form>`;
+  const choice = (label: string, answer: Record<string, string>) => (
+    <form key={label} method={method} action={back}>
+      {Object.entries({ ...answer, state }).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
+      <button type="submit">{label}</button>
+    </form>
+  );
 
   return html(
     `Pretend ${PROVIDER_NAMES[provider]}`,
-    [
-      ...Object.entries(PEOPLE[provider]).map(([name, claims]) =>
+    <>
+      {Object.entries(PEOPLE[provider]).map(([name, claims]) =>
         choice(name, {
           code: codeFor(authorizeUrl, claims),
           // Apple adds this the first time.
@@ -116,12 +116,12 @@ const authorizePage = (provider: Provider, authorizeUrl: string) => {
             ? { user: JSON.stringify({ email: claims.email }) }
             : {}),
         }),
-      ),
-      choice('Cancel', {
+      )}
+      {choice('Cancel', {
         error:
           provider === 'apple' ? 'user_cancelled_authorize' : 'access_denied',
-      }),
-    ].join('\n'),
+      })}
+    </>,
   );
 };
 

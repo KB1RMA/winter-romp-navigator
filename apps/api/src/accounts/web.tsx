@@ -11,12 +11,9 @@ import { type Context, Hono } from 'hono';
 import { csrf } from 'hono/csrf';
 import { HTTPException } from 'hono/http-exception';
 import { secureHeaders } from 'hono/secure-headers';
-import {
-  escape,
-  EVENT_LINK,
-  list,
-  SITE_URL,
-} from '../../../../packages/shared/src/page.ts';
+import { EventLink } from '@romp/ui';
+import type { ReactNode } from 'react';
+import { SITE_URL } from '../../../../packages/shared/src/site.ts';
 import { accessRequests, accountOf } from './access';
 import { submitRequest } from './ask';
 import { CODE_MINUTES, createAuth, PROBLEM_PATH } from './auth';
@@ -27,7 +24,7 @@ import { passkeysOf } from './passkeys';
 import {
   type ProfileFields,
   profileFields,
-  profileInputs,
+  ProfileInputs,
   readProfile,
   savedFields,
 } from './profile-form';
@@ -57,41 +54,81 @@ const field = async (c: Page, name: string) => {
   return typeof value === 'string' ? value.trim() : '';
 };
 
-const alert = (message?: string) =>
-  message ? `<p role="alert">${escape(message)}</p>` : '';
+const Alert = ({ children }: { children: string | undefined }) =>
+  children ? <p role="alert">{children}</p> : null;
 
-const button = (action: string, label: string, style = '', inside = '') =>
-  `<form method="post" action="${HOME}/${action}">${inside}<button${style && ` class="${style}"`}>${label}</button></form>`;
+type ActionProps = {
+  /** Where the form goes, under this page. */
+  action: string;
+  label: string;
+  look?: 'quiet' | 'danger' | Provider;
+  children?: ReactNode;
+};
 
-const hidden = (name: string, value: string) =>
-  `<input type="hidden" name="${name}" value="${escape(value)}">`;
+/** A button that does something, in a form of its own with whatever it sends. */
+const Action = ({ action, label, look, children }: ActionProps) => (
+  <form method="post" action={`${HOME}/${action}`}>
+    {children}
+    <button type="submit" className={look}>
+      {label}
+    </button>
+  </form>
+);
 
 const signInPage = (env: Env, problem?: string) => {
   const { email, providers } = signInOptions(env);
-  // Links, not forms: browsers hold a form's redirects to `form-action`, so it could not go
-  // straight on to the provider.
-  const byProvider = providers
-    .map(
-      (provider) =>
-        `<p><a class="button ${provider}" href="${HOME}/provider/${provider}">Continue with ${PROVIDER_NAMES[provider]}</a></p>`,
-    )
-    .join('');
-  const byEmail = email
-    ? button(
-        'code',
-        'Email me a code',
-        '',
-        '<label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" required>',
-      )
-    : '';
 
   return webPage(
     env,
     'Sign in or create an account',
-    `${alert(problem)}<p>No Whining has the trail map for the Winter Romp. Only registered Winter Romp attendees are approved for access, and the organizers check every account. Register for the event at ${EVENT_LINK}.</p>
-<ol><li>Make an account, or sign in to the one you have</li><li>Say who you are, so the organizers recognize you</li><li>Get approved: they check you against the registrations</li><li>${letsMembersOnMap(env) ? 'Open the web map, or download the trail map in the app' : 'Download the trail map in the app'}</li></ol>
-${byProvider}${byEmail || (byProvider ? '' : '<p>Signing in is not set up yet.</p>')}
-<p>The same account works in the app and on the web. Sign in to see or delete it.</p>`,
+    <>
+      <Alert>{problem}</Alert>
+      <p>
+        No Whining has the trail map for the Winter Romp. Only registered Winter
+        Romp attendees are approved for access, and the organizers check every
+        account. Register for the event at <EventLink />.
+      </p>
+      <ol>
+        <li>Make an account, or sign in to the one you have</li>
+        <li>Say who you are, so the organizers recognize you</li>
+        <li>Get approved: they check you against the registrations</li>
+        <li>
+          {letsMembersOnMap(env)
+            ? 'Open the web map, or download the trail map in the app'
+            : 'Download the trail map in the app'}
+        </li>
+      </ol>
+      {/* Links, not forms: browsers hold a form's redirects to `form-action`, so it could not go
+          straight on to the provider. */}
+      {providers.map((provider) => (
+        <p key={provider}>
+          <a
+            className={`button ${provider}`}
+            href={`${HOME}/provider/${provider}`}
+          >{`Continue with ${PROVIDER_NAMES[provider]}`}</a>
+        </p>
+      ))}
+      {email ? (
+        <Action action="code" label="Email me a code">
+          <label htmlFor="email">Email address</label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            maxLength={254}
+            required
+          />
+        </Action>
+      ) : null}
+      {email || providers.length > 0 ? null : (
+        <p>Signing in is not set up yet.</p>
+      )}
+      <p>
+        The same account works in the app and on the web. Sign in to see or
+        delete it.
+      </p>
+    </>,
   );
 };
 
@@ -99,48 +136,103 @@ const codePage = (env: Env, email: string, problem?: string) =>
   webPage(
     env,
     'Enter your code',
-    `${alert(problem)}<p>We sent a code to ${escape(email)}. It works for ${CODE_MINUTES} minutes.</p>
-${button(
-  'verify',
-  'Sign in',
-  '',
-  `${hidden('email', email)}<label for="code">Code</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>`,
-)}
-<p><a href="${HOME}">Use a different address</a></p>`,
+    <>
+      <Alert>{problem}</Alert>
+      <p>{`We sent a code to ${email}. It works for ${String(CODE_MINUTES)} minutes.`}</p>
+      <Action action="verify" label="Sign in">
+        <input type="hidden" name="email" value={email} />
+        <label htmlFor="code">Code</label>
+        <input
+          id="code"
+          name="code"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          pattern="[0-9]{6}"
+          maxLength={6}
+          required
+        />
+      </Action>
+      <p>
+        <a href={HOME}>Use a different address</a>
+      </p>
+    </>,
   );
 
 /** What the organizers said, or the form that asks them. */
-const approvalSection = (
-  account: Account,
-  { fields, problem }: { fields?: ProfileFields; problem?: string },
-) => {
+const Approval = ({
+  account,
+  fields,
+  problem,
+}: {
+  account: Account;
+  fields?: ProfileFields | undefined;
+  problem?: string | undefined;
+}) => {
   const { request, email, vehicle } = account;
-  const form = (label: string) =>
-    button('request', label, '', profileInputs(fields ?? savedFields(account)));
+  const inputs = <ProfileInputs fields={fields ?? savedFields(account)} />;
   if (request?.status === 'declined')
-    return `<h2>Not approved</h2>
-<p>The organizers declined your request. Contact them if you think this is a mistake.</p>`;
+    return (
+      <>
+        <h2>Not approved</h2>
+        <p>
+          The organizers declined your request. Contact them if you think this
+          is a mistake.
+        </p>
+      </>
+    );
   if (!request)
-    return `<h2>Ask for access</h2>
-<p>You have an account. Now tell the organizers who you are. They check everyone against the event’s registrations. Only registered Winter Romp attendees are approved, so if you have not registered, do that first at ${EVENT_LINK}.</p>
-${alert(problem)}${form('Send for approval')}
-<p class="hint">The organizers see this and your email address. Once you are in, your group sees your vehicle.</p>`;
+    return (
+      <>
+        <h2>Ask for access</h2>
+        <p>
+          You have an account. Now tell the organizers who you are. They check
+          everyone against the event’s registrations. Only registered Winter
+          Romp attendees are approved, so if you have not registered, do that
+          first at <EventLink />.
+        </p>
+        <Alert>{problem}</Alert>
+        <Action action="request" label="Send for approval">
+          {inputs}
+        </Action>
+        <p className="hint">
+          The organizers see this and your email address. Once you are in, your
+          group sees your vehicle.
+        </p>
+      </>
+    );
   const { name, attending, registeredAs, message } = request;
-
-  return `<h2>Waiting for approval</h2>
-<p>The organizers have your request. They check it against the event’s registrations, and let in the people who are coming. ${email ? `We email ${escape(email)} as soon as you are approved.` : 'Your account has no email address, so look here again later.'}</p>
-<h2>What you sent</h2>
-${list(
-  [
+  const sent = [
     name,
     attending ? `${REGISTERED_AS_LABELS[attending]} ${registeredAs ?? ''}` : '',
     vehicle ? describeVehicle(vehicle) : '',
     message,
-  ]
-    .filter(Boolean)
-    .map(escape),
-)}
-<details${problem ? ' open' : ''}><summary>Change it</summary>${alert(problem)}${form('Send the changes')}</details>`;
+  ].filter(Boolean);
+
+  return (
+    <>
+      <h2>Waiting for approval</h2>
+      <p>
+        The organizers have your request. They check it against the event’s
+        registrations, and let in the people who are coming.{' '}
+        {email
+          ? `We email ${email} as soon as you are approved.`
+          : 'Your account has no email address, so look here again later.'}
+      </p>
+      <h2>What you sent</h2>
+      <ul>
+        {sent.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
+      <details open={Boolean(problem)}>
+        <summary>Change it</summary>
+        <Alert>{problem}</Alert>
+        <Action action="request" label="Send the changes">
+          {inputs}
+        </Action>
+      </details>
+    </>
+  );
 };
 
 /** Where to go once let in. The map's website is only linked for people it lets in. */
@@ -152,11 +244,56 @@ const approvedSection = async (c: Page, { permissions = [] }: Account) => {
     ? (await accessRequests(c.env)).filter(isWaiting).length
     : 0;
 
-  return `<h2>You’re in</h2>
-<p>In the app, download the trail map while you have a signal. There may be none on the trails.</p>
-${onMap || moderates || letsMembersOnMap(c.env) ? `<p><a class="button" href="${map}/">Open the map</a></p>` : ''}
-${moderates ? `<p><a class="button" href="${map}/admin${waiting > 0 ? '/people' : ''}">${waiting > 0 ? `Moderation: ${String(waiting)} waiting` : 'Moderation'}</a></p>` : ''}`;
+  return (
+    <>
+      <h2>You’re in</h2>
+      <p>
+        In the app, download the trail map while you have a signal. There may be
+        none on the trails.
+      </p>
+      {onMap || moderates || letsMembersOnMap(c.env) ? (
+        <p>
+          <a className="button" href={`${map}/`}>
+            Open the map
+          </a>
+        </p>
+      ) : null}
+      {moderates ? (
+        <p>
+          <a
+            className="button"
+            href={`${map}/admin${waiting > 0 ? '/people' : ''}`}
+          >
+            {waiting > 0
+              ? `Moderation: ${String(waiting)} waiting`
+              : 'Moderation'}
+          </a>
+        </p>
+      ) : null}
+    </>
+  );
 };
+
+type Connections = Pick<Account, 'connections'>['connections'];
+
+/** What an account is known by. */
+const Identity = ({
+  email,
+  connections,
+  passkeys = 0,
+}: {
+  email: string | null;
+  connections: Connections;
+  passkeys?: number;
+}) => (
+  <ul>
+    <li>{email ?? 'No email address'}</li>
+    {connections.map(({ provider }) => (
+      <li key={provider}>{`Connected to ${PROVIDER_NAMES[provider]}`}</li>
+    ))}
+    {passkeys > 0 ? <li>{`Passkeys: ${String(passkeys)}`}</li> : null}
+  </ul>
+);
 
 const accountPage = async (
   c: Page,
@@ -175,26 +312,43 @@ const accountPage = async (
     webPage(
       c.env,
       TITLE,
-      `${access.allowed ? await approvedSection(c, account) : approvalSection(account, { ...draft, ...(problem ? { problem } : {}) })}
-<h2>Signed in</h2>
-${list([
-  email ? `Email: ${escape(email)}` : 'No email address',
-  ...connections.map(
-    ({ provider }) => `Connected to ${PROVIDER_NAMES[provider]}`,
-  ),
-  ...(passkeys.length > 0 ? [`Passkeys: ${String(passkeys.length)}`] : []),
-])}
-<p>To change your address or what you are connected to, use the app: the person at the top right of any tab.</p>
-${button('sign-out', 'Sign out', 'quiet')}
-<h2>Delete your account</h2>
-<p>This deletes your address, your connections, your passkeys, your requests to join and all of your sessions right away. Phones signed in to it get no more notifications. It cannot be undone.</p>
-<p>Your group and your trail reports are kept apart from your account. To remove them, leave the group and delete the reports first, where you made them (the app or the website), or let them expire: see <a href="/privacy">Privacy</a>. What you gave the organizers to register for the event is theirs, and stays.</p>
-${button(
-  'delete',
-  'Delete my account',
-  'danger',
-  '<label class="check"><input type="checkbox" required> I want to delete my account for good</label>',
-)}`,
+      <>
+        {access.allowed ? (
+          await approvedSection(c, account)
+        ) : (
+          <Approval account={account} fields={draft.fields} problem={problem} />
+        )}
+        <h2>Signed in</h2>
+        <Identity
+          email={email && `Email: ${email}`}
+          connections={connections}
+          passkeys={passkeys.length}
+        />
+        <p>
+          To change your address or what you are connected to, use the app: the
+          person at the top right of any tab.
+        </p>
+        <Action action="sign-out" label="Sign out" look="quiet" />
+        <h2>Delete your account</h2>
+        <p>
+          This deletes your address, your connections, your passkeys, your
+          requests to join and all of your sessions right away. Phones signed in
+          to it get no more notifications. It cannot be undone.
+        </p>
+        <p>
+          Your group and your trail reports are kept apart from your account. To
+          remove them, leave the group and delete the reports first, where you
+          made them (the app or the website), or let them expire: see{' '}
+          <a href="/privacy">Privacy</a>. What you gave the organizers to
+          register for the event is theirs, and stays.
+        </p>
+        <Action action="delete" label="Delete my account" look="danger">
+          <label className="check">
+            <input type="checkbox" required /> I want to delete my account for
+            good
+          </label>
+        </Action>
+      </>,
     ),
     problem ? 400 : 200,
   );
@@ -208,7 +362,12 @@ const leavePage = (env: Env, provider: Provider, url: string) =>
   webPage(
     env,
     `Continue to ${PROVIDER_NAMES[provider]}`,
-    `<meta http-equiv="refresh" content="0;url=${escape(url)}"><p><a href="${escape(url)}">Continue to ${PROVIDER_NAMES[provider]}</a></p>`,
+    <>
+      <meta httpEquiv="refresh" content={`0;url=${url}`} />
+      <p>
+        <a href={url}>{`Continue to ${PROVIDER_NAMES[provider]}`}</a>
+      </p>
+    </>,
   );
 
 /** Never repeats what the address says, which anyone could have made up. */
@@ -295,9 +454,13 @@ accountPages.get(PROBLEM_PATH.replace(HOME, ''), (c) => {
     webPage(
       c.env,
       'You are not signed in',
-      `<p>${reason}</p>
-<p>In the app, close this page and try again.</p>
-<p>On the web, <a href="${HOME}">go back to your account</a>.</p>`,
+      <>
+        <p>{reason}</p>
+        <p>In the app, close this page and try again.</p>
+        <p>
+          On the web, <a href={HOME}>go back to your account</a>.
+        </p>
+      </>,
     ),
   );
 });
@@ -381,15 +544,19 @@ accountPages.get(CONNECT_PATH.replace(HOME, ''), authLimit, async (c) => {
     webPage(
       c.env,
       `Connect ${name}`,
-      `<p>From now on, your ${name} sign-in will open this No Whining account:</p>
-${list([
-  owner.email ? escape(owner.email) : 'No email address',
-  ...connections.map(
-    ({ provider }) => `Connected to ${PROVIDER_NAMES[provider]}`,
-  ),
-])}
-<p><strong>Continue only if this account is yours</strong> and you just chose “Connect ${name}” in the app. If someone sent you this link, close the page.</p>
-${button(`connect?${new URLSearchParams({ to }).toString()}`, `Connect ${name}`, started.provider)}`,
+      <>
+        <p>{`From now on, your ${name} sign-in will open this No Whining account:`}</p>
+        <Identity email={owner.email} connections={connections} />
+        <p>
+          <strong>Continue only if this account is yours</strong>
+          {` and you just chose “Connect ${name}” in the app. If someone sent you this link, close the page.`}
+        </p>
+        <Action
+          action={`connect?${new URLSearchParams({ to }).toString()}`}
+          label={`Connect ${name}`}
+          look={started.provider}
+        />
+      </>,
     ),
   );
 });
@@ -424,7 +591,7 @@ accountPages.post('/delete', async (c) => {
     webPage(
       c.env,
       'Your account is deleted',
-      '<p>You can use the map without one.</p>',
+      <p>You can use the map without one.</p>,
     ),
   );
 });

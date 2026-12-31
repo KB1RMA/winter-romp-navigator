@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
-import { SITE_URL } from '../../../packages/shared/src/page.ts';
+import { SITE_URL } from '../../../packages/shared/src/site.ts';
 import { webPage } from './web-page';
 
 /**
@@ -20,9 +20,20 @@ const getMap = (env: Env) =>
   webPage(
     env,
     'Download your trail map',
-    `<p>Your account is approved. One step is left: download the trail map to your device while you have a signal. There may be none on the trails.</p>
-<a class="button" href="romp://get-map">Open the app</a>
-<p>This needs the phone or tablet that has the No Whining app. If the button does nothing, open the app yourself: it asks you to download the map.</p>`,
+    <>
+      <p>
+        Your account is approved. One step is left: download the trail map to
+        your device while you have a signal. There may be none on the trails.
+      </p>
+      <a className="button" href="romp://get-map">
+        Open the app
+      </a>
+      <p>
+        This needs the phone or tablet that has the No Whining app. If the
+        button does nothing, open the app yourself: it asks you to download the
+        map.
+      </p>
+    </>,
   );
 
 /** Where installed apps, emails and earlier links look. Mounted at the site root, outside `/v1`. */

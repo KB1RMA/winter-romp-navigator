@@ -5,8 +5,9 @@
     "lib": ["es2023"],
     "module": "esnext",
     "moduleResolution": "bundler",
+    "jsx": "react-jsx",
     "allowImportingTsExtensions": true,
-    "types": ["@cloudflare/workers-types", "node"]
+    "types": ["@cloudflare/workers-types", "node", "vite/client"]
   },
-  "include": ["src"]
+  "include": ["src", "test", "vite.config.ts"]
 }

@@ -1,0 +1,17 @@
+/* Pages of words: see Article.tsx. */
+.article {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1.25rem 1.25rem 3rem;
+  overflow-wrap: anywhere;
+}
+
+.article h1 {
+  margin-top: 0;
+  font-size: 1.6rem;
+}
+
+.article h2 {
+  margin-top: 1.75rem;
+  font-size: 1.15rem;
+}

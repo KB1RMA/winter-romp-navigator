@@ -2,14 +2,16 @@
   "$schema": "../../node_modules/wrangler/config-schema.json",
   // The public website: the landing page, and the pages the store listings link to.
   "name": "winter-romp-site",
-  "main": "src/index.ts",
+  "main": "src/server.ts",
   "compatibility_date": "2026-12-01",
+  // The framework keeps track of requests with Node's AsyncLocalStorage.
+  "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
-  // The landing page's videos and pictures. The Worker goes first for video, to answer ranges.
+  // Pictures, videos and styles: the build adds the directory. The Worker goes first for video, to
+  // answer ranges.
   "assets": {
-    "directory": "public",
     "binding": "ASSETS",
-    "run_worker_first": ["/media/*.mp4"],
+    "run_worker_first": ["/assets/*.mp4"],
   },
   "workers_dev": false,
   "preview_urls": false,

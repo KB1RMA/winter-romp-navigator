@@ -88,4 +88,5 @@ jobs:
       - run: npm run build -w apps/web
         env:
           CODECOV_BUNDLE: upload
+      - run: npm run build -w apps/site
       - run: npm run bundle:report

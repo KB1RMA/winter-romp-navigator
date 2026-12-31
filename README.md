@@ -60,6 +60,7 @@ apps/api         Cloudflare Worker
 apps/web         The map in a browser
 apps/site        The public website
 packages/shared  Schemas, types and theme used by all of them
+packages/ui      Components the website and the API pages share
 scripts          Turns GPX and older maps into the map pack
 ```
 

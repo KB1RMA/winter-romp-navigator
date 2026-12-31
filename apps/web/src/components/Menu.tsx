@@ -7,6 +7,7 @@ import {
   type Commit,
 } from '@/model/build';
 import { waitingLabel } from '@/model/people';
+import { SITE_URL } from '../../../../packages/shared/src/site.ts';
 import { ORGANIZER_TOOLS } from '../organizerTools';
 import { useAccount } from '../useAccount';
 import { useWaiting } from '../waiting';
@@ -115,10 +116,10 @@ export const Menu = () => {
           </>
         ) : null}
         <h2>About</h2>
-        {/* Pages of the server's, not views of this site. */}
-        <a href="/privacy">Privacy policy</a>
-        <a href="/terms">Terms of use</a>
-        <a href="/support">Contact support</a>
+        <a href={SITE_URL}>No Whining website</a>
+        <a href={`${SITE_URL}/privacy`}>Privacy policy</a>
+        <a href={`${SITE_URL}/terms`}>Terms of use</a>
+        <a href={`${SITE_URL}/support`}>Contact support</a>
         <Version />
       </nav>
     </>

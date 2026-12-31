@@ -32,6 +32,10 @@ component_management:
       name: Shared
       paths:
         - packages/shared/**
+    - component_id: ui
+      name: Shared web components
+      paths:
+        - packages/ui/**
     - component_id: scripts
       name: Scripts
       paths:
