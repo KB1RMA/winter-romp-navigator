@@ -14,7 +14,7 @@ export type Settings = {
 };
 
 const UPDATED = 'December 28, 2026';
-const PRIVACY_UPDATED = 'December 30, 2026';
+const PRIVACY_UPDATED = 'December 31, 2026';
 
 const contact = ({ SUPPORT_EMAIL }: Settings) => {
   if (!SUPPORT_EMAIL) return '<p>Ask the event organizers for help.</p>';
