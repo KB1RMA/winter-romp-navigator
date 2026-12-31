@@ -1,7 +1,10 @@
 import { z } from 'zod';
 
 /** What a place on a trail is like, in the words people use on the radio. */
-export const Condition = z.enum(['easy', 'hard', 'winch', 'blocked', 'clear']);
+export const Condition = z.enum(
+  ['easy', 'hard', 'winch', 'blocked', 'clear'],
+  'Choose what it was like',
+);
 export type Condition = z.infer<typeof Condition>;
 
 /** Two obstacles closer than this are taken to be the same one. */

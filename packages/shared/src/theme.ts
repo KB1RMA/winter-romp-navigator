@@ -1,3 +1,5 @@
+import type { Provider } from './accounts.ts';
+
 /**
  * How No Whining looks everywhere: the app, the web map, the website and the account pages.
  * Change a value here and all of them follow. Map trail styles are data, and live with the map.
@@ -5,8 +7,8 @@
 export const PALETTE = {
   forest: { light: '#1F3D2B', dark: '#3F7A56' },
   accent: { light: '#1F3D2B', dark: '#9FD3AE' },
-  orange: { light: '#D9480F', dark: '#D9480F' },
-  warning: { light: '#D9480F', dark: '#FF8A50' },
+  orange: { light: '#C2410C', dark: '#C2410C' },
+  warning: { light: '#C2410C', dark: '#FF8A50' },
   danger: { light: '#C92A2A', dark: '#C92A2A' },
   dangerText: { light: '#C92A2A', dark: '#FF8787' },
   paper: { light: '#F5F3EC', dark: '#12150F' },
@@ -41,6 +43,19 @@ export const PALETTE = {
 
 export type ColorName = keyof typeof PALETTE;
 
+/**
+ * Each company's own colors for its sign-in button, as its rules ask. Facebook's older blue is
+ * too light for white text.
+ */
+export const PROVIDER_COLORS = {
+  apple: { fill: '#000000', edge: '#000000', text: '#FFFFFF' },
+  google: { fill: '#FFFFFF', edge: '#747775', text: '#1F1F1F' },
+  facebook: { fill: '#0866FF', edge: '#0866FF', text: '#FFFFFF' },
+} as const satisfies Record<
+  Provider,
+  { fill: string; edge: string; text: string }
+>;
+
 /** Corner sizes, in points or CSS pixels. */
 export const RADIUS = { control: 10, button: 12, card: 14 } as const;
 
@@ -54,7 +69,12 @@ const declarations = (mode: 'light' | 'dark') =>
     .map(([name, color]) => `--${name}:${color[mode]};`)
     .join('');
 
-const sizes = [
+const fixed = [
+  ...Object.entries(PROVIDER_COLORS).flatMap(([provider, parts]) =>
+    Object.entries(parts).map(
+      ([part, color]) => `--${provider}-${part}:${color};`,
+    ),
+  ),
   ...Object.entries(RADIUS).map(
     ([name, size]) => `--radius-${name}:${size}px;`,
   ),
@@ -63,7 +83,7 @@ const sizes = [
 ].join('');
 
 /** The theme as CSS variables, such as var(--paper), following the system's light or dark. */
-export const THEME_CSS = `:root{color-scheme:light dark;${declarations('light')}${sizes}}@media (prefers-color-scheme:dark){:root{${declarations('dark')}}}`;
+export const THEME_CSS = `:root{color-scheme:light dark;${declarations('light')}${fixed}}@media (prefers-color-scheme:dark){:root{${declarations('dark')}}}`;
 
 /** Colors the browser's own bar like the header, in light and dark. */
 export const THEME_COLORS = (['light', 'dark'] as const).map((mode) => ({

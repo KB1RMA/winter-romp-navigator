@@ -1,4 +1,10 @@
-import { CHANNELS, type RadioDraft } from '@/model/radio';
+import type {
+  GroupDetails,
+  GroupFields,
+  RadioFields as Fields,
+} from '@romp/shared';
+import { type Control, useController } from 'react-hook-form';
+import { CHANNELS } from '@/model/radio';
 import { PickerRow, TextRow } from './form';
 
 const KINDS = [
@@ -12,16 +18,15 @@ const CHANNEL_OPTIONS = CHANNELS.map((channel) => ({
   label: String(channel),
 }));
 
-/** Picks what a group talks on. Goes in a `Section`. */
-export const RadioFields = ({
+const RadioRows = ({
   draft,
   onChange,
 }: {
-  draft: RadioDraft;
-  onChange: (draft: RadioDraft) => void;
+  draft: Fields;
+  onChange: (draft: Fields) => void;
 }) => (
   <>
-    <PickerRow<RadioDraft['kind']>
+    <PickerRow<Fields['kind']>
       label="Radio"
       value={draft.kind}
       options={KINDS}
@@ -55,3 +60,14 @@ export const RadioFields = ({
     ) : null}
   </>
 );
+
+/** Picks what a group talks on. Goes in a `Section` of a form made with `GroupForm`. */
+export const RadioField = ({
+  control,
+}: {
+  control: Control<GroupFields, unknown, GroupDetails>;
+}) => {
+  const { field } = useController({ control, name: 'radio' });
+
+  return <RadioRows draft={field.value} onChange={field.onChange} />;
+};

@@ -1,0 +1,14 @@
+@layer shared {
+  .badge {
+    box-sizing: border-box;
+    min-width: 22px;
+    margin-left: 6px;
+    padding: 0 6px;
+    border-radius: var(--radius-card);
+    background: var(--orange);
+    color: var(--onFill);
+    font-size: 13px;
+    line-height: 22px;
+    text-align: center;
+  }
+}

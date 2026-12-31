@@ -1,11 +1,11 @@
 /**
- * Tells Codecov what the two websites' Workers and the landing page's media weigh. The web
+ * Tells Codecov what the two websites' Workers and the website's own files weigh. The web
  * map's own files are reported by its Vite build: see apps/web/vite.config.ts.
  *
  * Codecov has no plugin for Wrangler, so this builds each Worker without deploying it and
  * reports the sizes of the files. That gives totals and each file, not each module.
  *
- * Build the web map first: its Worker is deployed with those files. Uploads only from
+ * Build both websites first: their Workers are deployed with those files. Uploads only from
  * GitHub Actions; anywhere else, or with --dry-run, it prints the sizes.
  */
 import { execFileSync } from 'node:child_process';
@@ -61,7 +61,7 @@ const report = async (bundleName, directory) => {
 
 try {
   await report('site-worker', buildWorker('site'));
-  await report('site-media', join(root, 'apps/site/public'));
+  await report('site-files', join(root, 'apps/site/dist/client'));
   await report('web-map-worker', buildWorker('web'));
 } finally {
   rmSync(output, { recursive: true, force: true });

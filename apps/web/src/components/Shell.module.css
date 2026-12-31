@@ -1,0 +1,68 @@
+.shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* The map and what lies over it, above the tabs. */
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  /* The map's canvas is not to spill under the tabs while it finds its size. */
+  overflow: hidden;
+}
+
+/* Buttons and panel sit at the bottom of the map and never pass its top. */
+.overlay {
+  position: absolute;
+  inset: max(10px, env(safe-area-inset-top))
+    max(10px, env(safe-area-inset-right)) 10px
+    max(10px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.overlay > * {
+  pointer-events: auto;
+}
+
+/* The menu and the account, at the top corners of every view. */
+.corners {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: auto;
+}
+
+/* The map between them can still be pressed. */
+.overlay > .corners {
+  pointer-events: none;
+}
+
+.corners > * {
+  pointer-events: auto;
+}
+
+.tools {
+  display: flex;
+  flex-direction: column;
+  align-self: flex-end;
+  gap: 10px;
+}
+
+/* An open panel on an upright phone moves the buttons into a row, leaving it the height. */
+@media (orientation: portrait) and (max-width: 599px) {
+  .overlay:has([data-panel]) .tools {
+    flex-direction: row;
+  }
+}
+
+/* A phone sideways has little height, so what is stacked elsewhere goes side by side. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .tools {
+    flex-direction: row;
+  }
+}

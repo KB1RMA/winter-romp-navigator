@@ -7,11 +7,13 @@ import {
   type Commit,
 } from '@/model/build';
 import { waitingLabel } from '@/model/people';
+import { SITE_URL } from '@romp/shared/site';
 import { ORGANIZER_TOOLS } from '../organizerTools';
 import { useAccount } from '../useAccount';
 import { useWaiting } from '../waiting';
 import { Icon } from './Icon';
 import styles from './Menu.module.css';
+import { Badge, Button, ButtonLink, Muted } from './ui';
 
 // Set by vite.config.ts.
 declare const __VERSION__: string;
@@ -23,7 +25,7 @@ const Version = () => {
   const label = (
     <span>
       {versionLabel(__VERSION__)}
-      <small className="muted">{commitLabel(commit)}</small>
+      <Muted as="small">{commitLabel(commit)}</Muted>
     </span>
   );
 
@@ -48,15 +50,15 @@ const useTools = () => {
 };
 
 /** The organizer's pages that this account's role permits. */
-const OrganizerLinks = () => {
+const OrganizerLinks = ({ onFollow }: { onFollow?: () => void }) => {
   const { count } = useWaiting();
 
   return useTools().map(({ to, label, icon }) => (
-    <Link key={to} to={to}>
+    <Link key={to} to={to} onClick={onFollow}>
       <Icon name={icon} />
       {label}
       {to === '/organizer/requests' && count > 0 ? (
-        <span className="badge">{count}</span>
+        <Badge count={count} className={styles.count} />
       ) : null}
     </Link>
   ));
@@ -81,44 +83,44 @@ export const Menu = () => {
   const organizes = useTools().length > 0;
   const menuRef = useRef<HTMLElement>(null);
 
+  // Following a link to a view leaves the page in place, and the menu with it.
+  const close = () => {
+    menuRef.current?.hidePopover();
+  };
+
   return (
     <>
-      <button
-        type="button"
-        className={`round ${styles.button}`}
+      <Button
+        look="round"
+        className={styles.button}
         popoverTarget="menu"
         aria-label={count > 0 ? `Menu, ${waitingLabel(count)}` : 'Menu'}
       >
         <Icon name="menu" />
-        {count > 0 ? <span className="badge">{count}</span> : null}
-      </button>
+        {count > 0 ? <Badge count={count} className={styles.count} /> : null}
+      </Button>
       <nav
         ref={menuRef}
         id="menu"
         popover="auto"
         className={`${styles.menu} ${styles.links}`}
         aria-label="Menu"
-        onClick={(event) => {
-          // Following a link leaves the page in place, and the menu with it.
-          if (event.target instanceof Element && event.target.closest('a'))
-            menuRef.current?.hidePopover();
-        }}
       >
-        <Link to="/reports">
+        <Link to="/reports" onClick={close}>
           <Icon name="report" />
           Trail conditions
         </Link>
         {organizes ? (
           <>
             <h2>Organizers</h2>
-            <OrganizerLinks />
+            <OrganizerLinks onFollow={close} />
           </>
         ) : null}
         <h2>About</h2>
-        {/* Pages of the server's, not views of this site. */}
-        <a href="/privacy">Privacy policy</a>
-        <a href="/terms">Terms of use</a>
-        <a href="/support">Contact support</a>
+        <a href={SITE_URL}>No Whining website</a>
+        <a href={`${SITE_URL}/privacy`}>Privacy policy</a>
+        <a href={`${SITE_URL}/terms`}>Terms of use</a>
+        <a href={`${SITE_URL}/support`}>Contact support</a>
         <Version />
       </nav>
     </>
@@ -127,7 +129,7 @@ export const Menu = () => {
 
 /** At the top right of every view. */
 export const AccountButton = () => (
-  <Link to="/me" className="round" aria-label="Account">
+  <ButtonLink to="/me" look="round" aria-label="Account">
     <Icon name="person" />
-  </Link>
+  </ButtonLink>
 );

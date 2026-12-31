@@ -6,16 +6,17 @@ export const EmailAddress = z
   .trim()
   .toLowerCase()
   .max(254)
-  .pipe(z.email());
+  .pipe(z.email('Enter an email address, such as pat@example.com'));
 
 /** From Apple's "Hide My Email". It gets our emails only if Apple was told which domain sends them. */
 export const isRelay = (email: string) =>
   email.toLowerCase().endsWith('@privaterelay.appleid.com');
 
-const Code = z
+/** From an email. */
+export const SignInCode = z
   .string()
   .trim()
-  .regex(/^\d{6}$/);
+  .regex(/^\d{6}$/, 'Enter the 6 digits from the email');
 
 /** Companies people can sign in with. The ids are the sign-in library's. */
 export const Provider = z.enum(['apple', 'google', 'facebook']);
@@ -65,7 +66,7 @@ export const StartSignIn = z.object({
   email: EmailAddress,
   type: z.literal('sign-in'),
 });
-export const FinishSignIn = z.object({ email: EmailAddress, otp: Code });
+export const FinishSignIn = z.object({ email: EmailAddress, otp: SignInCode });
 /** The library checks that these lead back to the app or this server. */
 export const StartWithProvider = z.object({
   provider: Provider,
@@ -76,7 +77,7 @@ export const DisconnectProvider = z.object({ accountId: z.string().max(100) });
 export const StartEmailChange = z.object({ newEmail: EmailAddress });
 export const FinishEmailChange = z.object({
   newEmail: EmailAddress,
-  otp: Code,
+  otp: SignInCode,
 });
 
 /**

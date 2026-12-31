@@ -1,5 +1,5 @@
 import { ApiError } from '../api';
-import { Problem } from './ui';
+import { Button, Notice, PanelFrame, Problem, Stack } from './ui';
 
 const reload = () => {
   location.reload();
@@ -11,24 +11,22 @@ const Why = ({ error }: { error: unknown }) =>
   error instanceof ApiError ? (
     <Problem error={error} onRetry={reload} />
   ) : (
-    <div className="stack" role="alert">
+    <Stack role="alert">
       <p>Something didn&apos;t load.</p>
-      <button type="button" onClick={reload}>
-        Reload
-      </button>
-    </div>
+      <Button onClick={reload}>Reload</Button>
+    </Stack>
   );
 
 /** In place of the map. */
 export const MapFailed = ({ error }: { error: unknown }) => (
-  <div className="notice">
+  <Notice as="div">
     <Why error={error} />
-  </div>
+  </Notice>
 );
 
 /** In place of a view over the map, or of an organizer page. */
 export const ViewFailed = ({ error }: { error: unknown }) => (
-  <section className="panel">
+  <PanelFrame>
     <Why error={error} />
-  </section>
+  </PanelFrame>
 );

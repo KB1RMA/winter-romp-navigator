@@ -1,5 +1,8 @@
-import type { NewReport } from '@romp/shared';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { type NewReport, ReportForm } from '@romp/shared';
 import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
 import {
   mapWarnings,
   type Obstacle,
@@ -20,7 +23,24 @@ import { shrinkPhoto } from '../photos';
 import { useReports } from '../useReports';
 import { useAction, useNow } from '../useResource';
 import { Photo } from './Photo';
-import { ConfirmButton, Failure, Panel, Problem, Waiting } from './ui';
+import {
+  Button,
+  Card,
+  CardBox,
+  CardForm,
+  Cards,
+  ConfirmButton,
+  Failure,
+  Muted,
+  Panel,
+  Problem,
+  Row,
+  SelectField,
+  TextAreaField,
+  TextField,
+  Waiting,
+  Warning,
+} from './ui';
 
 const Entry = ({
   report,
@@ -48,18 +68,18 @@ const Entry = ({
   const confirmations = describeConfirmations(report, now);
 
   return (
-    <li className={freshness(report, now) === 'old' ? 'card stale' : 'card'}>
+    <Card tone={freshness(report, now) === 'old' ? 'stale' : undefined}>
       <b>{describeReport(report, now)}</b>
-      {confirmations ? <p className="muted">{confirmations}</p> : null}
+      {confirmations ? <Muted>{confirmations}</Muted> : null}
       {hidden ? (
-        <p className="muted">Its note and photo are hidden until reviewed.</p>
+        <Muted>Its note and photo are hidden until reviewed.</Muted>
       ) : (
         <>
           {report.note ? <p>{report.note}</p> : null}
           {report.photo ? <Photo path={`${path}/photo`} /> : null}
         </>
       )}
-      <div className="row">
+      <Row>
         {mine ? (
           <ConfirmButton
             label="Delete"
@@ -70,8 +90,7 @@ const Entry = ({
           />
         ) : (
           <>
-            <button
-              type="button"
+            <Button
               disabled={busy}
               onClick={() => {
                 run(async () => {
@@ -83,7 +102,7 @@ const Entry = ({
               }}
             >
               Still like this
-            </button>
+            </Button>
             <ConfirmButton
               label="Flag"
               disabled={busy || hidden}
@@ -100,9 +119,9 @@ const Entry = ({
             />
           </>
         )}
-      </div>
+      </Row>
       <Failure message={problem} />
-    </li>
+    </Card>
   );
 };
 
@@ -114,6 +133,15 @@ const WHEN = [
   { minutes: 360, label: 'About 6 hours ago' },
 ];
 
+/** The photo is this browser's own: it is shrunk, then sent after the report. */
+const Fields = ReportForm.extend({
+  photo: z.custom<FileList | undefined>(
+    (value) => value === undefined || value instanceof FileList,
+  ),
+});
+// Nothing is chosen for them, so that nobody reports a condition by accident.
+const NOTHING = { condition: '', minutesAgo: 0, note: '' } as const;
+
 const Add = ({
   obstacle,
   photos,
@@ -124,6 +152,15 @@ const Add = ({
   onSent: () => void;
 }) => {
   const { busy, problem, run } = useAction();
+  const { register, handleSubmit, reset, formState } = useForm<
+    z.input<typeof Fields>,
+    unknown,
+    z.output<typeof Fields>
+  >({
+    resolver: zodResolver(Fields),
+    defaultValues: NOTHING,
+  });
+  const { errors } = formState;
   // One id per report being written, so sending again after a lost answer changes nothing.
   const [draft, setDraft] = useState(() => crypto.randomUUID());
   /** The photo of a report already sent, still to go. */
@@ -132,6 +169,7 @@ const Add = ({
   const finish = () => {
     setUnsent(null);
     setDraft(crypto.randomUUID());
+    reset();
     onSent();
   };
 
@@ -142,103 +180,106 @@ const Add = ({
 
   if (unsent)
     return (
-      <div className="stack card">
+      <CardBox>
         <p>Your report was sent, but its photo was not.</p>
-        <button
-          type="button"
+        <Button
           disabled={busy}
           onClick={() => {
             run(() => sendPhoto(unsent));
           }}
         >
           Try the photo again
-        </button>
-        <button type="button" disabled={busy} onClick={finish}>
+        </Button>
+        <Button disabled={busy} onClick={finish}>
           Leave the photo off
-        </button>
+        </Button>
         <Failure message={problem} />
-      </div>
+      </CardBox>
     );
 
+  const send = handleSubmit(({ condition, minutesAgo, note, photo }) => {
+    run(async () => {
+      const [chosen] = photo ?? [];
+      // Checked first, so a bad picture does not leave a report behind without it.
+      const picture = chosen ? await shrinkPhoto(chosen) : null;
+      const body: NewReport = {
+        obstacle: toReported(obstacle),
+        condition,
+        note,
+        at: Date.now() - minutesAgo * 60_000,
+      };
+      await call('PUT', `/reports/${draft}`, { body });
+      addTo('romp.myReports', draft);
+
+      if (!picture) {
+        finish();
+
+        return;
+      }
+
+      setUnsent(picture);
+      onSent();
+      await sendPhoto(picture);
+    });
+  });
+
   return (
-    <form
-      key={draft}
-      className="stack card"
+    <CardForm
       onSubmit={(event) => {
-        event.preventDefault();
-        const fields = new FormData(event.currentTarget);
-        const note = fields.get('note');
-        const photo = fields.get('photo');
-        run(async () => {
-          // Checked first, so a bad picture does not leave a report behind without it.
-          const picture =
-            photo instanceof File && photo.size > 0
-              ? await shrinkPhoto(photo)
-              : null;
-          const body = {
-            obstacle: toReported(obstacle),
-            condition: fields.get('condition') as NewReport['condition'],
-            note: typeof note === 'string' ? note : '',
-            at: Date.now() - Number(fields.get('when')) * 60_000,
-          };
-          await call('PUT', `/reports/${draft}`, { body });
-          addTo('romp.myReports', draft);
-
-          if (!picture) {
-            finish();
-
-            return;
-          }
-
-          setUnsent(picture);
-          onSent();
-          await sendPhoto(picture);
-        });
+        void send(event);
       }}
     >
       <h3>Report what you saw</h3>
-      <label>
-        What it was like
-        <select name="condition" required defaultValue="">
-          <option value="" disabled>
-            Choose one
+      <SelectField
+        label="What it was like"
+        error={errors.condition?.message}
+        required
+        {...register('condition')}
+      >
+        <option value="" disabled>
+          Choose one
+        </option>
+        {conditions.map(({ value, label }) => (
+          <option key={value} value={value}>
+            {label}
           </option>
-          {conditions.map(({ value, label }) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        When you saw it
-        <select name="when">
-          {WHEN.map(({ minutes, label }) => (
-            <option key={minutes} value={minutes}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Note (optional)
-        <textarea name="note" maxLength={300} rows={3} />
-      </label>
+        ))}
+      </SelectField>
+      <SelectField
+        label="When you saw it"
+        error={errors.minutesAgo?.message}
+        {...register('minutesAgo', { valueAsNumber: true })}
+      >
+        {WHEN.map(({ minutes, label }) => (
+          <option key={minutes} value={minutes}>
+            {label}
+          </option>
+        ))}
+      </SelectField>
+      <TextAreaField
+        label="Note (optional)"
+        error={errors.note?.message}
+        maxLength={300}
+        {...register('note')}
+      />
       {photos ? (
-        <label>
-          Photo (optional)
-          <input name="photo" type="file" accept="image/*" />
-        </label>
+        <TextField
+          label="Photo (optional)"
+          error={errors.photo?.message}
+          type="file"
+          accept="image/*"
+          {...register('photo')}
+        />
       ) : null}
-      <p className="muted">
+      <Muted>
         Attendees see this, with no name. It shows that someone was here at that
         time.
-      </p>
-      <button type="submit" disabled={busy}>
+      </Muted>
+      <Button type="submit" disabled={busy}>
         Send
-      </button>
+      </Button>
       <Failure message={problem} />
-    </form>
+    </CardForm>
   );
 };
 
@@ -266,15 +307,13 @@ export const Place = ({ id }: { id: string }) => {
       ) : (
         <>
           {mapWarnings(network, obstacle.point).map((warning) => (
-            <p key={warning} className="warning">
-              {warning}
-            </p>
+            <Warning key={warning}>{warning}</Warning>
           ))}
-          <p className="muted">
+          <Muted>
             Each report is one person&apos;s opinion. It never means a trail is
             open or safe.
-          </p>
-          <ul className="cards">
+          </Muted>
+          <Cards>
             {obstacle.reports.map((report) => (
               <Entry
                 key={report.id}
@@ -283,7 +322,7 @@ export const Place = ({ id }: { id: string }) => {
                 onChange={reload}
               />
             ))}
-          </ul>
+          </Cards>
           <Add obstacle={obstacle} photos={photos} onSent={reload} />
         </>
       )}

@@ -1,6 +1,7 @@
 import eslintReact from '@eslint-react/eslint-plugin';
 import vitestPlugin from '@vitest/eslint-plugin';
 import prettierConfig from 'eslint-config-prettier';
+import accessibility from 'eslint-plugin-jsx-a11y-x';
 import prettierPlugin from 'eslint-plugin-prettier';
 import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
@@ -148,7 +149,11 @@ export default [
   {
     // Every React rule is an error, including exhaustive-deps. Disable one
     // inline only with a comment saying why.
-    files: ['apps/mobile/src/**/*.{ts,tsx}', 'apps/web/src/**/*.{ts,tsx}'],
+    files: [
+      'apps/{mobile,web,site,api}/src/**/*.{ts,tsx}',
+      'apps/api/e2e/*.tsx',
+      'packages/ui/src/**/*.{ts,tsx}',
+    ],
     plugins: { ...reactStrict.plugins, 'react-hooks': reactHooks },
     settings: reactStrict.settings,
     rules: {
@@ -156,6 +161,17 @@ export default [
       ...duplicatedHookRules,
       ...asErrors(reactHooks.configs['recommended-latest'].rules),
     },
+  },
+  {
+    // Everything drawn as HTML. axe checks it again in a browser: see
+    // docs/site.md > Accessibility.
+    files: [
+      'apps/{site,api,web}/src/**/*.tsx',
+      'apps/api/e2e/*.tsx',
+      'packages/ui/src/**/*.tsx',
+    ],
+    plugins: accessibility.configs.strict.plugins,
+    rules: accessibility.configs.strict.rules,
   },
   layer(
     'model',
@@ -202,7 +218,8 @@ export default [
     files: [
       'apps/mobile/src/**/*.test.ts',
       'apps/web/worker/*.test.ts',
-      'apps/site/src/*.test.ts',
+      'apps/site/{src,test}/*.test.ts',
+      'packages/shared/src/*.test.ts',
     ],
     rules: { '@typescript-eslint/no-floating-promises': 'off' },
   },

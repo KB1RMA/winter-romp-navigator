@@ -43,15 +43,11 @@ export const signInWith = async (
 
 const appHeaders = { 'expo-origin': 'romp://' };
 
-/**
- * What the app does, step by step: it asks the API where to go, opens that in a browser, and
- * waits to be sent back to romp://signed-in with the session.
- */
-export const appSignIn = async (
+/** What the app does first: it asks the API where to go, and opens that in a browser. */
+export const openInApp = async (
   page: Page,
   request: APIRequestContext,
   provider: Provider,
-  person: string,
   token?: string,
 ) => {
   const started = await request.post(
@@ -69,6 +65,17 @@ export const appSignIn = async (
   await page.goto(
     `${API}/v1/auth/expo-authorization-proxy?${new URLSearchParams({ authorizationURL: url }).toString()}`,
   );
+};
+
+/** The whole of it: the app then waits to be sent back to romp://signed-in with the session. */
+export const appSignIn = async (
+  page: Page,
+  request: APIRequestContext,
+  provider: Provider,
+  person: string,
+  token?: string,
+) => {
+  await openInApp(page, request, provider, token);
 
   // Connecting names the account first, because anyone could have sent the link.
   if (token) {

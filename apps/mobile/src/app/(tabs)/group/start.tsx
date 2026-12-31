@@ -1,27 +1,27 @@
 import { groupActions } from '@/actions/groupActions';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { GroupForm } from '@romp/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
 import { EventGate } from '@/components/EventGate';
-import {
-  Form,
-  PrimaryButton,
-  Section,
-  SwitchRow,
-  TextRow,
-} from '@/components/form';
+import { Form, PrimaryButton, Section, SwitchRow } from '@/components/form';
+import { refuse, TextField } from '@/components/formFields';
 import { ProfileSection } from '@/components/ProfileSection';
-import { RadioFields } from '@/components/RadioFields';
+import { RadioField } from '@/components/RadioFields';
 import { SharingChoice } from '@/components/SharingSwitch';
 import { agreeToTerms } from '@/components/terms';
 import { VisibilitySwitch } from '@/components/VisibilitySwitch';
 import { useAppState } from '@/hooks/useAppState';
-import { CHANNEL_NOTE, draftRadio, readRadio } from '@/model/radio';
+import { CHANNEL_NOTE, draftRadio } from '@/model/radio';
 
 const StartGroup = () => {
   const { profile } = useAppState();
-  const [name, setName] = useState('');
-  const [tag, setTag] = useState('');
-  const [radio, setRadio] = useState(() => draftRadio(null));
+  const { control, handleSubmit } = useForm({
+    resolver: zodResolver(GroupForm),
+    defaultValues: { name: '', tag: '', radio: draftRadio(null) },
+  });
+  const name = useWatch({ control, name: 'name' });
   const [share, setShare] = useState(false);
   const [published, setPublished] = useState(true);
   const [nearby, setNearby] = useState(true);
@@ -29,24 +29,26 @@ const StartGroup = () => {
   return (
     <Form>
       <Section title="Group">
-        <TextRow
+        <TextField
+          control={control}
+          name="name"
           label="Group name"
           placeholder="Required"
           autoCorrect={false}
           autoCapitalize="words"
-          onChangeText={setName}
           maxLength={40}
         />
-        <TextRow
+        <TextField
+          control={control}
+          name="tag"
           label="Tag"
           placeholder="Series trucks, beginners"
           autoCorrect={false}
-          onChangeText={setTag}
           maxLength={40}
         />
       </Section>
       <Section footer={CHANNEL_NOTE}>
-        <RadioFields draft={radio} onChange={setRadio} />
+        <RadioField control={control} />
       </Section>
       <ProfileSection />
       <SharingChoice value={share} onChange={setShare} />
@@ -64,16 +66,12 @@ const StartGroup = () => {
         <PrimaryButton
           label="Start group"
           disabled={!profile.name.trim() || !name.trim()}
-          onPress={async () => {
+          onPress={handleSubmit(async (group) => {
             if (!(await agreeToTerms())) return;
-            await groupActions.createGroup({
-              name,
-              tag,
-              radio: readRadio(radio),
-            });
+            await groupActions.createGroup(group);
             router.dismissTo('/group');
             await groupActions.openUp({ published, share, nearby });
-          }}
+          }, refuse)}
         />
       </Section>
     </Form>

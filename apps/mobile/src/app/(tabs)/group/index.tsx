@@ -1,6 +1,8 @@
 import { groupActions } from '@/actions/groupActions';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { GroupCodeForm } from '@romp/shared';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
 import { AboutSection } from '@/components/AboutSection';
 import {
   ActionRow,
@@ -8,13 +10,12 @@ import {
   Paragraph,
   PrimaryButton,
   Section,
-  TextRow,
 } from '@/components/form';
+import { refuse, TextField } from '@/components/formFields';
 import { MyGroup } from '@/components/MyGroup';
 import { TabHeader } from '@/components/TabHeader';
 import { useLive } from '@/hooks/liveContext';
 import { useAppState } from '@/hooks/useAppState';
-import { parseGroupCode } from '@/model/invite';
 
 const JoinRequest = () => {
   const { joinRequest } = useAppState();
@@ -54,7 +55,11 @@ const JoinRequest = () => {
 };
 
 const WaysToJoin = () => {
-  const [code, setCode] = useState('');
+  const { control, handleSubmit } = useForm({
+    resolver: zodResolver(GroupCodeForm),
+    defaultValues: { code: '' },
+  });
+  const typed = useWatch({ control, name: 'code' });
 
   return (
     <>
@@ -67,23 +72,21 @@ const WaysToJoin = () => {
         />
       </Section>
       <Section title="Or enter a group code">
-        <TextRow
+        <TextField
+          control={control}
+          name="code"
           label="Group code"
           placeholder="6 characters"
           autoCorrect={false}
           autoCapitalize="characters"
-          onChangeText={setCode}
           maxLength={6}
         />
         <ActionRow
           label="Continue"
-          disabled={code.trim().length !== 6}
-          onPress={() => {
-            router.push({
-              pathname: '/join/[code]',
-              params: { code: parseGroupCode(code) },
-            });
-          }}
+          disabled={typed.trim().length !== 6}
+          onPress={handleSubmit(({ code }) => {
+            router.push({ pathname: '/join/[code]', params: { code } });
+          }, refuse)}
         />
       </Section>
       <Section>

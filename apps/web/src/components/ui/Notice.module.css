@@ -1,0 +1,42 @@
+@layer shared {
+  /* Near the top, where no panel reaches. */
+  .notice {
+    position: absolute;
+    top: 72px;
+    left: 50%;
+    translate: -50%;
+    width: max-content;
+    max-width: 80%;
+    padding: 10px 16px;
+    border-radius: 20px;
+    background: rgb(16 22 15 / 80%);
+    color: #fff;
+    font-weight: 600;
+  }
+
+  /* On the theme's own background, not the dark one around it. */
+  .notice :is(button, a) {
+    color: var(--text);
+  }
+
+  /* What would otherwise be under the panel moves beside it. */
+  @media (orientation: landscape), (min-width: 600px) {
+    :global([data-stage]:has([data-panel])) .notice {
+      left: calc(50% + min(360px, 60%) / 2);
+      max-width: calc(100% - min(360px, 60%) - 40px);
+    }
+  }
+
+  /* In what is left beside the menu and the panel. */
+  @media (orientation: landscape) and (max-height: 480px) {
+    :global([data-stage]:has([data-panel])) .notice {
+      --taken: calc(
+        62px + max(10px, env(safe-area-inset-left)) + min(360px, 60%)
+      );
+
+      box-sizing: border-box;
+      left: calc(50% + var(--taken) / 2);
+      max-width: calc(100% - var(--taken) - 40px);
+    }
+  }
+}

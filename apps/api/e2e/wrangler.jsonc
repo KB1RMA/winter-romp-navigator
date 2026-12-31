@@ -1,11 +1,13 @@
 {
-  // The API for end-to-end tests, with pretend providers. Never deployed: worker.ts answers only
+  // The API for end-to-end tests, with pretend providers. Never deployed: worker.tsx answers only
   // on this computer, and nothing here is a secret. See docs/accounts.md > Testing.
   "$schema": "../../../node_modules/wrangler/config-schema.json",
   "name": "winter-romp-api-e2e",
-  "main": "worker.ts",
+  "main": "worker.tsx",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
+  // The website's styles, which the pages here carry inside them.
+  "rules": [{ "type": "Text", "globs": ["**/*.css"], "fallthrough": true }],
   "workers_dev": false,
   "preview_urls": false,
   "vars": {
@@ -28,7 +30,7 @@
     "APPLE_SERVICE_ID": "pretend-apple",
     "APPLE_TEAM_ID": "PRETENDTEA",
     "APPLE_KEY_ID": "PRETENDKEY",
-    // worker.ts makes one up.
+    // worker.tsx makes one up.
     "APPLE_KEY": "",
   },
   "durable_objects": {

@@ -40,8 +40,11 @@ In `apps/mobile/src`, each layer imports only from the ones above it. ESLint enf
 - TypeScript is strict, and lint warnings fail the build. If a rule must be disabled, do it for one line and say why.
 - The React Compiler is on. Add `useMemo` only where a native view needs a stable value, such as map sources.
 - Prefer `map`, `filter` and `reduce`, `const`, and new values over mutation.
+- Describe every form in `packages/shared/src/forms.ts` with Zod, messages included. The app and web map use it through react-hook-form (`components/formFields.tsx` and `components/ui/Field.tsx`); the account pages, which have no scripts, check with it on the server.
 - Build forms and lists from `components/form.tsx`, which draws SwiftUI and Material controls. Use `components/ui.tsx` only for panels over the map.
-- Colors, corner sizes, touch size and the web font are in `packages/shared/src/theme.ts`, for the app, web map, website and account pages. Change the look there, not in each one. In the app, colors reach styles through `colors`; on the web, through CSS variables such as `var(--paper)`. iOS follows the system's theme live; Android keeps the one it started with. Draw symbols with `components/Icon.tsx`.
+- Build the web map's views from `apps/web/src/components/ui`, and put styles in a CSS Module beside the component: see `docs/web.md`.
+- Colors (each sign-in provider's too), corner sizes, touch size and the web font are in `packages/shared/src/theme.ts`, for the app, web map, website and account pages. Change the look there, not in each one. In the app, colors reach styles through `colors`; on the web, through CSS variables such as `var(--paper)`. iOS follows the system's theme live; Android keeps the one it started with. Draw symbols with `components/Icon.tsx`.
+- The website (`apps/site`) and the API's pages share their header, footer and styles through `packages/ui`. Pages there load no scripts: see `docs/site.md`.
 - Check layouts on a phone and a tablet, upright and sideways. Use `useLayout`. Touch targets are at least 48 points: people wear gloves.
 - D1 migrations run before the new Worker is live, so each must also work with the previous version.
 

@@ -16,6 +16,7 @@ const nodeSuites = {
   mobile: 'apps/mobile/src/**/*.test.ts',
   web: 'apps/web/worker/*.test.ts',
   site: 'apps/site/src/*.test.ts',
+  shared: 'packages/shared/src/*.test.ts',
 };
 
 const run = (command, args) =>

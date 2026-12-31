@@ -1,7 +1,27 @@
-import type { RoleMember, Roles as Data } from '@romp/shared';
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  GiveRole,
+  type Role,
+  type RoleMember,
+  type Roles as Data,
+} from '@romp/shared';
+import { useForm } from 'react-hook-form';
 import { call } from '../../api';
 import { useAction, useResource } from '../../useResource';
-import { ConfirmButton, Failure, Problem, Waiting } from '../ui';
+import {
+  Button,
+  Card,
+  CardForm,
+  Cards,
+  ConfirmButton,
+  Failure,
+  Muted,
+  Problem,
+  Row,
+  SelectField,
+  TextField,
+  Waiting,
+} from '../ui';
 
 const Member = ({
   member,
@@ -15,13 +35,13 @@ const Member = ({
   const { busy, problem, run } = useAction();
 
   return (
-    <li className="card">
+    <Card>
       <h3>{member.email}</h3>
-      <p className="muted">{roleName}</p>
+      <Muted>{roleName}</Muted>
       {member.id === null ? (
-        <p className="muted">Named in the server&apos;s settings</p>
+        <Muted>Named in the server&apos;s settings</Muted>
       ) : (
-        <div className="row">
+        <Row>
           <ConfirmButton
             label="Remove role"
             disabled={busy}
@@ -34,15 +54,69 @@ const Member = ({
               );
             }}
           />
-        </div>
+        </Row>
       )}
       <Failure message={problem} />
-    </li>
+    </Card>
+  );
+};
+
+const Give = ({ roles, onGiven }: { roles: Role[]; onGiven: () => void }) => {
+  const { busy, problem, run } = useAction();
+  const { register, handleSubmit, reset, formState } = useForm({
+    resolver: zodResolver(GiveRole),
+    defaultValues: { email: '', role: 'moderator' },
+  });
+  const { errors } = formState;
+
+  const give = handleSubmit((body) => {
+    run(async () => {
+      await call('POST', '/admin/roles/members', { body });
+      reset();
+      onGiven();
+    });
+  });
+
+  return (
+    <CardForm
+      onSubmit={(event) => {
+        void give(event);
+      }}
+    >
+      <h2>Give someone a role</h2>
+      <TextField
+        label="Their email address"
+        error={errors.email?.message}
+        type="email"
+        maxLength={254}
+        required
+        {...register('email')}
+      />
+      <SelectField
+        label="Role"
+        error={errors.role?.message}
+        {...register('role')}
+      >
+        {roles.map((role) => (
+          <option key={role.id} value={role.id}>
+            {role.name}
+          </option>
+        ))}
+      </SelectField>
+      <Button type="submit" disabled={busy}>
+        Add
+      </Button>
+      <Muted>
+        It applies once they sign in with that address. Moderators handle
+        groups, reports and news. Administrators also handle people and roles.
+        Either role can open the map once members are let in.
+      </Muted>
+      <Failure message={problem} />
+    </CardForm>
   );
 };
 
 export const Roles = () => {
-  const { busy, problem, run } = useAction();
   const { data, error, reload } = useResource('admin-roles', () =>
     call<Data>('GET', '/admin/roles'),
   );
@@ -53,49 +127,8 @@ export const Roles = () => {
 
   return (
     <>
-      <form
-        className="stack card"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const form = event.currentTarget;
-          const fields = new FormData(form);
-          const body = {
-            email: fields.get('email'),
-            role: fields.get('role'),
-          };
-          run(async () => {
-            await call('POST', '/admin/roles/members', { body });
-            form.reset();
-            reload();
-          });
-        }}
-      >
-        <h3>Give someone a role</h3>
-        <label>
-          Their email address
-          <input name="email" type="email" maxLength={254} required />
-        </label>
-        <label>
-          Role
-          <select name="role" defaultValue="moderator">
-            {data.roles.map((role) => (
-              <option key={role.id} value={role.id}>
-                {role.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button type="submit" disabled={busy}>
-          Add
-        </button>
-        <p className="muted">
-          It applies once they sign in with that address. Moderators handle
-          groups, reports and news. Administrators also handle people and roles.
-          Either role can open the map once members are let in.
-        </p>
-        <Failure message={problem} />
-      </form>
-      <ul className="cards">
+      <Give roles={data.roles} onGiven={reload} />
+      <Cards>
         {data.members.map((member) => (
           <Member
             key={`${member.email}:${member.role}`}
@@ -104,7 +137,7 @@ export const Roles = () => {
             onChange={reload}
           />
         ))}
-      </ul>
+      </Cards>
     </>
   );
 };

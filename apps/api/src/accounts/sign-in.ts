@@ -126,7 +126,7 @@ signIn.get('/expo-authorization-proxy', async (c) => {
   const started = await startedInApp(c.env, to);
   if (!started) return c.redirect(`${PROBLEM_PATH}?error=state_mismatch`);
 
-  // Anyone can pass on this link, so connecting to an account is confirmed first: see ./web.ts.
+  // Anyone can pass on this link, so connecting to an account is confirmed first: see ./web.tsx.
   return started.connectTo
     ? c.redirect(`${CONNECT_PATH}?${new URLSearchParams({ to }).toString()}`)
     : openProvider(c.env, originOf(c), to);

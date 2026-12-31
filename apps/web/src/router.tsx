@@ -2,11 +2,10 @@ import { createRouter } from '@tanstack/react-router';
 import { ViewFailed } from './components/Failed';
 import { ButtonsSkeleton } from './components/Skeletons';
 import { routeTree } from './routeTree.gen';
+import { Notice } from './components/ui';
 
 const Missing = () => (
-  <p className="notice" role="alert">
-    There is nothing at this address.
-  </p>
+  <Notice role="alert">There is nothing at this address.</Notice>
 );
 
 export const router = createRouter({
