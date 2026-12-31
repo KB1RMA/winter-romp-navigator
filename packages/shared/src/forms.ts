@@ -75,6 +75,7 @@ export const RadioForm = z
       message: `Enter a ${kind} frequency from ${String(from)} to ${String(to)} MHz, such as ${kind === '2m' ? '146.520' : '446.000'}.`,
     });
 
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-never -- how Zod says a transform failed
     return z.NEVER;
   })
   // The API's own rules, such as which channels a group may use.
@@ -171,6 +172,7 @@ export const ProfileForm = z
         context.addIssue({ code: 'custom', path: path.split('.'), message });
       });
 
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-never -- how Zod says a transform failed
     return z.NEVER;
   });
 
