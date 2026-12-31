@@ -4,7 +4,8 @@ name: 'Check: Pull request title'
 
 permissions: {}
 
-# Opening a pull request and editing it at once would check it twice.
+# Opening a pull request and editing it at once would check it twice. GitHub may keep either
+# run, so both jobs ask for the title as it is now.
 concurrency:
   group: pr-title-${{ github.event.pull_request.number }}
   cancel-in-progress: true
@@ -18,12 +19,17 @@ jobs:
     name: Conventional commit title
     runs-on: ubuntu-latest
     timeout-minutes: 2
+    permissions:
+      pull-requests: read
     steps:
       - name: Check the title
-        # Passed through the environment, so a crafted title cannot inject shell commands.
         env:
-          TITLE: ${{ github.event.pull_request.title }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
         run: |
+          # Only ever a quoted variable, so a crafted title cannot inject shell commands.
+          TITLE=$(gh api "repos/$GH_REPO/pulls/$NUMBER" --jq .title)
           types='feat|fix|perf|revert|docs|style|chore|refactor|test|build|ci'
           pattern="^(${types})(\([a-z0-9._/-]+\))?!?: [^[:space:]].*[^.[:space:]]$"
           if [[ "$TITLE" =~ $pattern && ${#TITLE} -lt 72 ]]; then exit 0; fi
@@ -43,8 +49,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           NUMBER: ${{ github.event.pull_request.number }}
-          TITLE: ${{ github.event.pull_request.title }}
         run: |
+          TITLE=$(gh api "repos/$GH_REPO/pulls/$NUMBER" --jq .title)
           if [[ ! "$TITLE" =~ ^((feat|fix|perf|revert)(\([^\)]*\))?!?|[a-z]+(\([^\)]*\))?!): ]]; then exit 0; fi
           files=$(gh api --paginate "repos/$GH_REPO/pulls/$NUMBER/files" --jq '.[].filename')
           if grep -q '^packages/shared/' <<< "$files" && ! grep -q '^apps/mobile/' <<< "$files"; then

@@ -36,7 +36,7 @@ A change only in `packages/shared` counts for the services, not the app, and its
 
 ## When something goes wrong
 
-- **A release failed:** run its failed jobs again. It stays a draft until both apps worked. If only Android failed, the iPhone app is already on TestFlight and is not sent again.
+- **A release failed:** run its failed jobs again. If a services release stopped because the checks on `main` failed, run those again first. An app release stays a draft until both apps worked. If only Android failed, the iPhone app is already on TestFlight and is not sent again.
 - **TestFlight has no notes:** run the failed job again, or type them in App Store Connect. The app itself is not sent again.
 - **Apple refused the iPhone app after it was sent:** run all jobs again, which gives it a new build number.
 - **A fix can't wait for a release:** run **Deploy: API**, **Deploy: Web map** or **Deploy: Website** by hand under **Actions**. It puts everything on `main` live for that part, without asking, once the checks on `main` pass. If they failed, run them again first.

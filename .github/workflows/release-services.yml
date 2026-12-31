@@ -80,8 +80,10 @@ jobs:
   publish:
     name: Publish the release
     needs: [validate, api, web, site]
+    # A canceled deployment counts as neither canceled nor failed here, so it is checked apart.
     if: >-
-      ${{ !cancelled() && !failure() && needs.validate.result == 'success' }}
+      ${{ !cancelled() && !failure() && needs.validate.result == 'success'
+      && !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

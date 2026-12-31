@@ -12,7 +12,7 @@ on:
 concurrency:
   # The event is part of it so that a merge never cancels a deployment started by hand.
   group: wait-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
-  # A newer merge takes over, so an older one can never go live after it.
+  # A newer merge takes over from one that is still waiting.
   cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
@@ -28,7 +28,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           runs="repos/$GITHUB_REPOSITORY/actions/workflows/validate.yml/runs"
-          for ((tries = 1; ; tries++)); do
+          missing=0
+          while true; do
             # A failed request counts as no answer yet, and is tried again.
             state=$(gh api "$runs?head_sha=$GITHUB_SHA&event=push&branch=main" \
               --jq '.workflow_runs[0] | select(.) | "\(.status) \(.conclusion) \(.html_url)"') || state=
@@ -39,8 +40,14 @@ jobs:
               exit 1
             fi
             # GitHub starts them together with this, so they should appear at once.
-            if [[ -z "$status" && $tries -ge 20 ]]; then
-              echo "::error::Found no checks on main for $GITHUB_SHA"
+            if [[ -n "$status" ]]; then missing=0; else missing=$((missing + 1)); fi
+            if ((missing >= 20)); then
+              echo "::error::Found no checks on main for $GITHUB_SHA, or GitHub did not answer"
+              exit 1
+            fi
+            # Before the job's own limit, which would not say why.
+            if ((SECONDS > 28 * 60)); then
+              echo "::error::The checks for this commit are still not done. Once they are, run this again: $url"
               exit 1
             fi
             sleep 15
