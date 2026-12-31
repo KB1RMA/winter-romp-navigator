@@ -2,12 +2,13 @@
 
 /*
  * A drone photo of the event, shaded so the text stays readable. Upright phones: it sits behind
- * the words and fades out, so it is not blown up to fill a tall band.
+ * the words and fades out, so it is not blown up to fill a tall band. Behind text the shade is at
+ * least 0.55, which keeps white text readable (4.5:1) even over snow.
  */
 .photo {
   background-color: var(--forest);
   background-image:
-    linear-gradient(rgb(0 0 0 / 0.6), rgb(0 0 0 / 0.45) 70%, var(--forest)),
+    linear-gradient(rgb(0 0 0 / 0.6), rgb(0 0 0 / 0.55) 70%, var(--forest)),
     url('./media/hero-1200.jpg');
   background-position: top;
   background-repeat: no-repeat;
@@ -192,7 +193,7 @@
       linear-gradient(
         90deg,
         rgb(0 0 0 / 0.7),
-        rgb(0 0 0 / 0.5) 45%,
+        rgb(0 0 0 / 0.55) 55%,
         rgb(0 0 0 / 0.1)
       ),
       url('./media/hero-2400.jpg');

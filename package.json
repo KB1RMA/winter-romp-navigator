@@ -27,6 +27,7 @@
     "@vitest/eslint-plugin": "^1.6.28",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-jsx-a11y-x": "^0.2.1",
     "eslint-plugin-prettier": "^5.5.7",
     "eslint-plugin-react-hooks": "^7.1.1",
     "fast-xml-parser": "^5.12.1",

@@ -371,7 +371,7 @@ Email addresses and names stay out of URLs, which end up in logs.
 Signing in is tested for real, against pretend providers, without a switch in the server that could let someone in.
 
 - **Unit and API tests** (`npm test`) run the Worker with stand-ins for the providers' servers.
-- **End-to-end tests** (`npm run test:e2e -w apps/api`) sign in through a browser as the app, the account page and the web map do.
+- **End-to-end tests** (`npm run test:e2e -w apps/api`) sign in through a browser as the app, the account page and the web map do. They also check that the account pages are [accessible](site.md#accessibility).
 
 `apps/api/e2e/worker.tsx` is **a Worker of its own** that wraps the real one unchanged. It replaces what is outside: the three providers and the email service. The pretend providers check the one-time code, the return address and PKCE, and sign their tokens, so the real code has to get those right. It answers only on `localhost`, reaches nothing on the internet, and has no deploy command. `npm run check:bundle -w apps/api` builds both Workers as a deploy does, and fails if one contains a file from `e2e/` or `test/`, or a setting such as `LOG_EMAILS`. CI runs all of these, and every deployment runs the last.
 

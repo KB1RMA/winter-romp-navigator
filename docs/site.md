@@ -20,6 +20,15 @@ The API's own pages, such as `/account`, are React too. `apps/api/src/web-page.t
 
 Nothing on these pages needs JavaScript, so they load none: `src/render.tsx` sends plain HTML with its styles inside. That is quick on a weak signal. A test checks it. The build still makes script files, which no page asks for. If a page ever needs scripts, that file says what to change.
 
+## Accessibility
+
+Two checks, both in CI:
+
+- **Lint:** the strict rules of `eslint-plugin-jsx-a11y-x` cover the website, `packages/ui` and the API's pages. It is the ESLint community's fork of `eslint-plugin-jsx-a11y`, which does not support ESLint 10.
+- **axe, in a browser:** `npm run test:e2e -w apps/site` checks every page in the sitemap and the page for a wrong address. `npm run test:e2e -w apps/api` checks the account pages at each step. Both use `packages/ui/testing/accessibility.ts`, which looks in light and dark, on a phone and a desktop.
+
+axe cannot judge text over a picture. After changing the landing page's photo or its text, look at the contrast yourself. A video with sound needs captions.
+
 ## Add a page
 
 1. Add `src/routes/<name>.tsx`, with `head: () => seo({ … })` for its title and description.
@@ -31,6 +40,7 @@ Nothing on these pages needs JavaScript, so they load none: `src/render.tsx` sen
 npm run dev -w apps/site      # while editing, on port 5174
 npm run preview -w apps/site  # the built site, as Cloudflare runs it
 npm test -w apps/site         # builds it, then checks the built Worker
+npm run test:e2e -w apps/site # builds it, then checks accessibility in a browser
 ```
 
 To deploy it, see [deploying.md](deploying.md#website-cloudflare).

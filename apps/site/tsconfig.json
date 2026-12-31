@@ -9,5 +9,5 @@
     "allowImportingTsExtensions": true,
     "types": ["@cloudflare/workers-types", "node", "vite/client"]
   },
-  "include": ["src", "test", "vite.config.ts"]
+  "include": ["src", "test", "e2e", "vite.config.ts"]
 }

@@ -1,6 +1,7 @@
 import eslintReact from '@eslint-react/eslint-plugin';
 import vitestPlugin from '@vitest/eslint-plugin';
 import prettierConfig from 'eslint-config-prettier';
+import accessibility from 'eslint-plugin-jsx-a11y-x';
 import prettierPlugin from 'eslint-plugin-prettier';
 import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
@@ -160,6 +161,17 @@ export default [
       ...duplicatedHookRules,
       ...asErrors(reactHooks.configs['recommended-latest'].rules),
     },
+  },
+  {
+    // The pages with a header and footer from packages/ui. axe checks them again
+    // in a browser: see docs/site.md > Accessibility.
+    files: [
+      'apps/{site,api}/src/**/*.tsx',
+      'apps/api/e2e/*.tsx',
+      'packages/ui/src/**/*.tsx',
+    ],
+    plugins: accessibility.configs.strict.plugins,
+    rules: accessibility.configs.strict.rules,
   },
   layer(
     'model',
