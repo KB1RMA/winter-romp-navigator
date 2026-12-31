@@ -169,7 +169,7 @@ The app uses only standard encryption (HTTPS and the system's hashing and random
 
 ## Production
 
-From `apps/api`, following [Deploying](../README.md#deploying):
+From `apps/api`, following [Deploying](deploying.md):
 
 1. `npx wrangler d1 create winter-romp`, and put the id it prints in `database_id` in `wrangler.jsonc` (it is all zeros now).
 2. Turn on R2, `npx wrangler queues create winter-romp-push`.

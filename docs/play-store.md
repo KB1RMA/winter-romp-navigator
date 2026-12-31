@@ -110,7 +110,7 @@ Google's policy asks for terms accepted before posting, in-app reporting and blo
 
 ## Build and upload
 
-1. Set up [Android notifications](../README.md#push-notifications): put `google-services.json` in `apps/mobile`, and set `FCM_SERVICE_ACCOUNT` on the production server.
+1. Set up [Android notifications](deploying.md#push-notifications): put `google-services.json` in `apps/mobile`, and set `FCM_SERVICE_ACCOUNT` on the production server.
 2. Deploy the server and set the app's address, as in [Production](app-store.md#production).
 3. [Publish the map](map-pack.md#publishing-a-map), then from `apps/mobile`:
 

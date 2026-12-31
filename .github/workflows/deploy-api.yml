@@ -5,7 +5,7 @@ run-name: Deploy API
 # release-services.yml. Running this by hand also puts main live, for a fix that can't wait.
 #
 # Each Worker is off until its repository variable is "true": DEPLOY_API for the
-# real event, DEPLOY_TEST_API for the test backend. See README.md > Deploying.
+# real event, DEPLOY_TEST_API for the test backend. See docs/deploying.md.
 
 permissions:
   contents: read

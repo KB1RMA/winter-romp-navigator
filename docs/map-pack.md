@@ -63,7 +63,7 @@ npm run map:publish -- production
 
 For production, this only says what would go out and how many trails it has. If that is right, run it again with `--confirm` and that number. The made-up sample is always refused.
 
-It stops if any of the [source files](../README.md#update-the-trail-map) is missing. A map built without one would be wrong without looking wrong: the corrections from the aerial photo, or the drives that show an arrow is disputed, would be left out.
+It stops if any of the [source files](trail-map.md) is missing. A map built without one would be wrong without looking wrong: the corrections from the aerial photo, or the drives that show an arrow is disputed, would be left out.
 
 It is called after its year, such as "2027 map". Give a correction a name that says what it is:
 
