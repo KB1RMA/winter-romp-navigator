@@ -44,8 +44,9 @@ export const CHROME_STYLES = `
   .bar a.brand { margin-right: auto; gap: 0.6rem; font-weight: 800; }
   .bar img { border-radius: ${RADIUS.control}px; }
   footer { padding-block: 0 2.5rem; }
-  /* The narrowest phones: keep the header on one line. */
-  @media (max-width: 24rem) { .bar .wrap { padding-inline: 0.75rem; column-gap: 0.6rem; font-size: 0.95rem; } .bar a.brand { gap: 0.4rem; } }
+  /* Phones: keep the header on one line. */
+  @media (max-width: 26rem) { .bar .wrap { padding-inline: 0.75rem; column-gap: 0.6rem; font-size: 0.95rem; } .bar a.brand { gap: 0.4rem; } }
+  @media (max-width: 22.5rem) { .bar .wrap { padding-inline: 0.5rem; column-gap: 0.35rem; font-size: 0.875rem; } .bar img { width: 28px; height: 28px; } }
 `;
 
 const STYLES = `
