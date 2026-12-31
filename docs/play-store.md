@@ -6,7 +6,7 @@ The [App Store guide](app-store.md) has what both stores share: asking the organ
 
 ## Start early
 
-1. **Ask the organizer** as in [Before you submit](app-store.md#before-you-submit). Anyone who is let in can download the published map, so until permission is granted, give it only to people who may see it.
+1. **Ask the organizer** as in [Before you submit](app-store.md#before-you-submit). Anyone who is let in can download the published map, so let in only registered attendees and app reviewers.
 2. **Open a developer account** (a one-time fee) and finish identity verification.
 3. **Plan for the testing period.** A personal account created after November 13, 2023 cannot publish to everyone until a closed test has had at least **12 testers opted in for 14 days in a row**, and then Google approves a production access request (usually within 7 days). A tester who leaves and rejoins starts their 14 days again, so invite more than 12. Organization accounts are not covered by this rule.
 4. **Verify an Android phone** (new personal accounts): sign in to the Play Console app on a real, unrooted phone with Android 10 or later.
@@ -29,7 +29,7 @@ The description names Winter Romp, so it needs the organizer's permission.
 
 ## Graphics
 
-Use made-up names, trucks and group codes, and no real map until permission is granted.
+Use made-up names, trucks and group codes, and never the real map.
 
 | Asset              | Requirement                                                               |
 | ------------------ | ------------------------------------------------------------------------- |
@@ -110,7 +110,7 @@ Google's policy asks for terms accepted before posting, in-app reporting and blo
 
 ## Build and upload
 
-1. Set up [Android notifications](../README.md#push-notifications): put `google-services.json` in `apps/mobile`, and set `FCM_SERVICE_ACCOUNT` on the production server.
+1. Set up [Android notifications](deploying.md#push-notifications): put `google-services.json` in `apps/mobile`, and set `FCM_SERVICE_ACCOUNT` on the production server.
 2. Deploy the server and set the app's address, as in [Production](app-store.md#production).
 3. [Publish the map](map-pack.md#publishing-a-map), then from `apps/mobile`:
 

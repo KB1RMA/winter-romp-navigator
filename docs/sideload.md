@@ -38,7 +38,7 @@ gh secret set ANDROID_KEYSTORE_PASSWORD --env app-release
 
 ### Notifications
 
-Get `google-services.json` as in [Push notifications](../README.md#push-notifications), then add it as a repository secret. The build fails without it, because announcements would never arrive.
+Get `google-services.json` as in [Push notifications](deploying.md#push-notifications), then add it as a repository secret. The build fails without it, because announcements would never arrive.
 
 ```bash
 gh secret set GOOGLE_SERVICES_JSON < apps/mobile/google-services.json

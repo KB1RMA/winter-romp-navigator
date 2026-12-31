@@ -6,7 +6,7 @@ What to enter in App Store Connect for the first review of No Whining, and what 
 
 ## Before you submit
 
-1. **Ask the organizer, in writing**, to allow the trail map and the name "Winter Romp" in the app and its listing. The build holds no map: attendees [download it](map-pack.md) after sign-in. Until permission is granted, do not publish the real map to the server, or show it in screenshots or a public video. Without permission for the name, take it out of the subtitle, description, keywords and the app's own text.
+1. **Ask the organizer, in writing**, to allow the name "Winter Romp" in the app and its listing. The build holds no map: registered attendees [download it](map-pack.md) after sign-in. The map is never public, so keep it out of screenshots and videos. Without permission for the name, take it out of the subtitle, description, keywords and the app's own text.
 2. Accept the agreements in App Store Connect.
 3. Create the app record: platform iOS, bundle ID `me.nowhining.navigator`, primary language English (U.S.).
 4. [Deploy the production server](#production) and check that all three pages load.
@@ -27,7 +27,7 @@ What to enter in App Store Connect for the first review of No Whining, and what 
 | Terms              | `https://nowhining.me/terms` (link it in the description)                               |
 | Copyright          | The year and your legal name, entered there only                                        |
 
-Content rights: the app shows third-party content (the trail map, USDA and USGS data). Answer that you have the rights only once the organizer has granted permission.
+Content rights: the app shows third-party content (the trail map, USDA and USGS data). The organizers allow the map to be distributed to registered attendees; keep that in writing.
 
 ### Promotional text
 
@@ -142,7 +142,7 @@ Accept the rating App Store Connect calculates; these answers should give 4+.
 
 ## Screenshots
 
-PNG or JPEG without transparency, up to 10 for each size. **Use made-up names, trucks and group codes only**, and no real map until permission is granted (run `npm run map:publish -- test --sample`, which replaces the map on the test server with the made-up one; publish the real one again afterwards).
+PNG or JPEG without transparency, up to 10 for each size. **Use made-up names, trucks and group codes only**, and never the real map (run `npm run map:publish -- test --sample`, which replaces the map on the test server with the made-up one; publish the real one again afterwards).
 
 | Device           | Size (portrait) |
 | ---------------- | --------------- |
@@ -169,7 +169,7 @@ The app uses only standard encryption (HTTPS and the system's hashing and random
 
 ## Production
 
-From `apps/api`, following [Deploying](../README.md#deploying):
+From `apps/api`, following [Deploying](deploying.md):
 
 1. `npx wrangler d1 create winter-romp`, and put the id it prints in `database_id` in `wrangler.jsonc` (it is all zeros now).
 2. Turn on R2, `npx wrangler queues create winter-romp-push`.
