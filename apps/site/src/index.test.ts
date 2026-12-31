@@ -94,10 +94,10 @@ test('gives every page the icon, and has it where browsers look unasked', () => 
 test('has every file the landing page names', () => {
   const names = [
     ...(render('/', env) ?? '').matchAll(
-      /(?:src|href|poster)="\/([^"]+\.\w+)"/g,
+      /(?:(?:src|href|poster)=|url\()"\/([^"]+\.\w+)"/g,
     ),
   ].map(([, name]) => name);
-  assert.ok(names.length >= 7);
+  assert.ok(names.length >= 9);
   names.forEach((name = '') => {
     assert.ok(existsSync(join(import.meta.dirname, '../public', name)), name);
   });
