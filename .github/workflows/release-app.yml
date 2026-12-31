@@ -3,8 +3,9 @@ run-name: Release app ${{ github.ref_type == 'tag' && github.ref_name || '(pract
 
 # Merging the app's release pull request pushes a tag such as v1.1.0 and drafts its GitHub
 # release (see release-please.yml). This builds the iPhone and Android apps without any
-# keys, waits for approval, then signs them, sends the iPhone app to TestFlight and
-# publishes the APK with the release. See docs/releases.md for the keys it needs.
+# keys, waits for approval, then signs them and sends the iPhone app to TestFlight. Neither
+# app waits for the other. Once both worked, it publishes the APK with the release. See
+# docs/releases.md for the keys it needs.
 #
 # Running it by hand is practice: it builds both apps and stops there.
 
@@ -168,8 +169,7 @@ jobs:
 
   sign-android:
     name: Sign for Android
-    # Both, so that one approval covers the two apps.
-    needs: [build-android, build-iphone]
+    needs: build-android
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -239,7 +239,9 @@ jobs:
 
   sign-iphone:
     name: Sign for iPhone and send to TestFlight
-    needs: [version, build-android, build-iphone]
+    # Not the Android build: neither app holds up the other. Running a failed Android build again
+    # also leaves this alone, and TestFlight would refuse the same build twice.
+    needs: [version, build-iphone]
     if: github.ref_type == 'tag'
     runs-on: xcode-27
     timeout-minutes: 30

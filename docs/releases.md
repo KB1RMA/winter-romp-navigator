@@ -26,7 +26,7 @@ There are two versions, each with its own release pull request, changelog and ta
 
 Never push a release tag yourself, or edit a release pull request: release-please writes over it.
 
-An app release builds both apps without any keys, then waits. One approval signs both, sends the iPhone app to TestFlight and publishes the APK. Submitting to the App Store stays a step you take in App Store Connect.
+An app release builds both apps without any keys, then waits for approval to sign them. Neither app waits for the other, so GitHub may ask twice, once for each. Approving the iPhone app sends it to TestFlight. The APK is published once both apps worked. Submitting to the App Store stays a step you take in App Store Connect.
 
 **To practice,** run **Release app** by hand under **Actions**. It builds both apps from `main`, and signs and publishes nothing.
 
@@ -36,7 +36,7 @@ A change only in `packages/shared` counts for the services, not the app, and its
 
 ## When something goes wrong
 
-- **A release failed:** run its failed jobs again. It stays a draft until everything worked.
+- **A release failed:** run its failed jobs again. It stays a draft until everything worked. If only Android failed, the iPhone app is already on TestFlight and is not sent again.
 - **Apple refused the iPhone app after it was sent:** run all jobs again, which gives it a new build number.
 - **A fix can't wait for a release:** run **Deploy API**, **Deploy web map** or **Deploy website** by hand under **Actions**. It puts everything on `main` live for that part.
 - **Go back to an earlier version:** open that release's **Release services** run and run all its jobs again, within 30 days. The database is not rolled back.
