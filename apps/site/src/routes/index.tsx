@@ -49,7 +49,7 @@ const PHONE: Recording = {
   width: 600,
   height: 1392,
   label:
-    "A walkthrough of the app on a phone with a sample map: the trail map with simulated groups, the 3D view, a trail's details and the driving view.",
+    "A walkthrough of the app on a phone with a sample map on aerial photos: the trail map with simulated groups, a 3D fly-around of the clearing, a trail's details and the driving view.",
 };
 
 /** Sideways first: that is how a tablet usually sits on a windshield. */
@@ -61,7 +61,7 @@ const TABLETS: (Recording & { caption: string })[] = [
     height: 810,
     caption: 'Sideways',
     label:
-      'The app on a tablet held sideways, with a sample map: controls beside the map, the 3D view and the driving view.',
+      'The app on a tablet held sideways, with a sample map on aerial photos: controls beside the map, a 3D fly-around of the clearing and the driving view.',
   },
   {
     file: tabletPortrait,
@@ -70,7 +70,7 @@ const TABLETS: (Recording & { caption: string })[] = [
     height: 1050,
     caption: 'Upright',
     label:
-      'The app on a tablet held upright, with a sample map: the whole map, the 3D view and the driving view.',
+      'The app on a tablet held upright, with a sample map on aerial photos: the whole map, a 3D fly-around of the clearing and the driving view.',
   },
 ];
 

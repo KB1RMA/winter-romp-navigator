@@ -2,10 +2,9 @@ import { defaultLayers, type MapLayers } from '@/model/mapLayers';
 
 const KEY = 'romp.layers';
 
-/** A browser has the room for the hills and the photo, so it starts with both. */
+/** A browser has the room for the hills, so it starts in 3D. */
 const webDefaults: MapLayers = {
   ...defaultLayers,
-  ground: 'photo',
   threeD: true,
 };
 
