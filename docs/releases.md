@@ -36,7 +36,7 @@ A change only in `packages/shared` counts for the services, not the app, and its
 
 ## When something goes wrong
 
-- **A release failed:** run its failed jobs again. It stays a draft until everything worked. If only Android failed, the iPhone app is already on TestFlight and is not sent again.
+- **A release failed:** run its failed jobs again. It stays a draft until both apps worked. If only Android failed, the iPhone app is already on TestFlight and is not sent again.
 - **TestFlight has no notes:** run the failed job again, or type them in App Store Connect. The app itself is not sent again.
 - **Apple refused the iPhone app after it was sent:** run all jobs again, which gives it a new build number.
 - **A fix can't wait for a release:** run **Deploy API**, **Deploy web map** or **Deploy website** by hand under **Actions**. It puts everything on `main` live for that part, without asking.
@@ -49,7 +49,7 @@ Every build says its version and commit under **About**, and opens that commit o
 - **Phone apps:** in **Map settings** and on the **Group** tab. The number after the version is the store's build number.
 - **Web map:** at the end of the menu at the top left. The version is that of the services.
 
-The test web map is built from every merge, so it can be ahead of the version it shows. Go by the commit. A build made on someone's own computer says "with changes" if its files were not all committed.
+**Go by the commit.** The web map can be ahead of the version it shows: the test copy is updated by merges that change it, and the real one can be deployed by hand. A build made on someone's own computer says "with changes" if the app's files were not all committed, and one made by EAS says "maybe", because it cannot tell.
 
 ## Check a download
 

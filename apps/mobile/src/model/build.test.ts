@@ -17,6 +17,10 @@ test('names the commit, and says when the files were not the same', () => {
     commitLabel({ hash, changed: true }),
     'Commit 5867b42, with changes',
   );
+  assert.equal(
+    commitLabel({ hash, changed: null }),
+    'Commit 5867b42, maybe with changes',
+  );
   assert.equal(commitLabel(null), 'Commit unknown');
   assert.match(commitUrl({ hash, changed: false }), new RegExp(`${hash}$`));
 });
@@ -25,7 +29,7 @@ test('takes the commit from the build server, or else from git', () => {
   assert.deepEqual(readCommit({ GITHUB_SHA: hash }), { hash, changed: false });
   assert.deepEqual(readCommit({ EAS_BUILD_GIT_COMMIT_HASH: hash }), {
     hash,
-    changed: false,
+    changed: null,
   });
   assert.match(readCommit({})?.hash ?? '', /^[0-9a-f]{40,64}$/);
 });

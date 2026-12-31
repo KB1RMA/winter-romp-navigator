@@ -21,6 +21,9 @@ on:
       - apps/mobile/assets/**
       - packages/shared/**
       - scripts/copy-map-worker.mjs
+      # The version and commit in its menu.
+      - scripts/commit.cjs
+      - .release-please-manifest.json
       - package-lock.json
       - .github/workflows/deploy-web.yml
       - .github/workflows/deploy-web-worker.yml

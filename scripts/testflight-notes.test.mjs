@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 import { generateKeyPairSync, verify } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { createToken, notesFor, saveNotes } from './testflight-notes.mjs';
+import {
+  createClient,
+  createToken,
+  notesFor,
+  saveNotes,
+} from './testflight-notes.mjs';
 
 const CHANGELOG = `# Changelog
 
@@ -46,9 +51,33 @@ test('reads the real changelog', () => {
   );
 });
 
-test('keeps within what Apple takes', () => {
-  const long = `## 2.0.0 (2027-01-03)\n\n* ${'a'.repeat(5000)}\n`;
-  assert.equal(notesFor(long, '2.0.0').length, 4000);
+test('leaves out what release-please refers to', () => {
+  const link = '[#70](https://github.com/a/b/issues/70)';
+  assert.equal(
+    notesFor(
+      `## 2.0.0 (2027-01-03)\n\n* new (${link}) ([abc1234](https://x.y/z)), refs ${link} ${link}\n`,
+      '2.0.0',
+    ),
+    '• new',
+  );
+});
+
+test('leaves out what Apple refuses', () => {
+  assert.equal(
+    notesFor(
+      '## 2.0.0 (2027-01-03)\n\n### ⚠ BREAKING CHANGES\n\n* warn at &lt; 5 mph 🚙👍🏽 and `<T>`\n',
+      '2.0.0',
+    ),
+    'BREAKING CHANGES\n• warn at ‹ 5 mph  and ‹T›',
+  );
+});
+
+test('keeps within the bytes Apple takes', () => {
+  const long = `## 2.0.0 (2027-01-03)\n\n${'* é\n'.repeat(3000)}`;
+  const notes = notesFor(long, '2.0.0');
+  assert.ok(Buffer.byteLength(notes) <= 4000);
+  assert.ok(Buffer.byteLength(notes) > 3990);
+  assert.doesNotMatch(notes, /\uFFFD/);
 });
 
 test('signs a token Apple can check', () => {
@@ -85,7 +114,11 @@ const createApple = ({ listed = 1, saved = [] } = {}) => {
 
   const call = (path, { method = 'GET', data } = {}) => {
     calls.push({ path, method, data });
-    if (path.startsWith('/apps')) return Promise.resolve([{ id: 'app' }]);
+    if (path.startsWith('/apps'))
+      return Promise.resolve([
+        { id: 'other', attributes: { bundleId: 'com.example.app.beta' } },
+        { id: 'app', attributes: { bundleId: 'com.example.app' } },
+      ]);
     if (path.startsWith('/builds?'))
       return Promise.resolve(
         calls.filter((made) => made.path === path).length >= listed
@@ -111,6 +144,7 @@ test('waits for the build, then adds the notes to it', async () => {
   const { call, calls } = createApple({ listed: 3 });
   await saveNotes(call, RELEASE, { pause });
   const asked = new URLSearchParams(calls[1].path.split('?')[1]);
+  assert.equal(asked.get('filter[app]'), 'app');
   assert.equal(asked.get('filter[version]'), '3');
   assert.equal(asked.get('filter[preReleaseVersion.version]'), '1.2.0');
   const { method, data } = calls.at(-1);
@@ -133,5 +167,53 @@ test('gives up on a build that never shows', async () => {
   await assert.rejects(
     saveNotes(call, RELEASE, { tries: 3, pause }),
     /does not list the build/,
+  );
+});
+
+test('asks again after brief trouble, but not when Apple refuses', async () => {
+  const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const key = privateKey.export({ type: 'pkcs8', format: 'pem' });
+
+  /** A server that answers with these, one after the other. */
+  const createClientFor = (answers) => {
+    const left = answers.values();
+
+    return createClient({ key, keyId: 'KEY', issuerId: 'ISSUER' }, () => {
+      const answer = left.next().value;
+
+      return answer instanceof Error
+        ? Promise.reject(answer)
+        : Promise.resolve(answer);
+    });
+  };
+
+  const answer = (data) => Response.json({ data });
+  const app = () =>
+    answer([{ id: 'app', attributes: { bundleId: RELEASE.bundleId } }]);
+
+  assert.equal(
+    await saveNotes(
+      createClientFor([
+        new Error('dropped'),
+        new Response('', { status: 503 }),
+        app(),
+        new Response('', { status: 429 }),
+        app(),
+        answer([{ id: 'build' }]),
+        answer([]),
+        answer('saved'),
+      ]),
+      RELEASE,
+      { pause },
+    ),
+    'saved',
+  );
+  await assert.rejects(
+    saveNotes(
+      createClientFor([new Response('no', { status: 401 }), app()]),
+      RELEASE,
+      { pause },
+    ),
+    /401 no/,
   );
 });

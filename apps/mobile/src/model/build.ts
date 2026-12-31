@@ -1,7 +1,7 @@
 export type Commit = {
   hash: string;
-  /** Whether the files differed from the commit, as they can on someone's own computer. */
-  changed: boolean;
+  /** Whether the files differed from the commit, or null where nothing can tell. */
+  changed: boolean | null;
 };
 
 const REPOSITORY = 'https://github.com/KB1RMA/winter-romp-navigator';
@@ -10,9 +10,15 @@ const REPOSITORY = 'https://github.com/KB1RMA/winter-romp-navigator';
 export const versionLabel = (version: string | null, number?: string | null) =>
   `Version ${version ?? 'unknown'}${number ? ` (${number})` : ''}`;
 
+const changedLabel = (changed: Commit['changed']) => {
+  if (changed === null) return ', maybe with changes';
+
+  return changed ? ', with changes' : '';
+};
+
 export const commitLabel = (commit: Commit | null) =>
   commit
-    ? `Commit ${commit.hash.slice(0, 7)}${commit.changed ? ', with changes' : ''}`
+    ? `Commit ${commit.hash.slice(0, 7)}${changedLabel(commit.changed)}`
     : 'Commit unknown';
 
 /** Where to read the code a build came from. */

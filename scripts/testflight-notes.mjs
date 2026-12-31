@@ -7,11 +7,36 @@ import { setTimeout as wait } from 'node:timers/promises';
 
 const API = 'https://api.appstoreconnect.apple.com/v1';
 const LOCALE = 'en-US';
-/** The most Apple takes. */
+/** The most Apple takes, in bytes. */
 const LONGEST = 4000;
 const RETRY_MS = 30_000;
-// Apple lists a build some minutes after it is sent.
+// Apple lists a build some minutes after it is sent, and has brief trouble now and then.
 const TRIES = 60;
+const PATIENCE_MS = 30_000;
+
+/** Something that may be over soon, so it is worth asking again. */
+class NotYet extends Error {}
+
+const EMOJI =
+  /\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|\u200D|\uFE0F/gu;
+
+/** Without what Apple refuses in notes: emoji and `<`. */
+const allowed = (text) =>
+  text
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('<', '‹')
+    .replaceAll('>', '›')
+    .replace(EMOJI, '');
+
+const shorten = (text) =>
+  Buffer.byteLength(text) > LONGEST
+    ? // Three bytes for the ellipsis, and maybe a character cut in half.
+      `${Buffer.from(text)
+        .subarray(0, LONGEST - 3)
+        .toString()
+        .replace(/\uFFFD+$/, '')}…`
+    : text;
 
 /** A version's part of release-please's changelog, as plain text: TestFlight shows no Markdown. */
 export const notesFor = (changelog, version) => {
@@ -27,12 +52,12 @@ export const notesFor = (changelog, version) => {
     .split('\n')
     .slice(1)
     .map((line) =>
-      line
+      allowed(line)
         // The pull request and commit at the end mean nothing to testers.
-        .replace(/(,? (closes )?\(?\[[^\]]+\]\([^)]*\)\)?)+$/, '')
+        .replace(/(,? ((closes|refs) )?\(?\[[^\]]+\]\([^)]*\)\)?)+$/, '')
         .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
         .replace(/\*\*|`/g, '')
-        .replace(/^#+ /, '')
+        .replace(/^#+ +/, '')
         .replace(/^\* /, '• '),
     )
     .join('\n')
@@ -40,7 +65,7 @@ export const notesFor = (changelog, version) => {
     .replace(/\n\n•/g, '\n•')
     .trim();
 
-  return notes.length > LONGEST ? `${notes.slice(0, LONGEST - 1)}…` : notes;
+  return shorten(notes);
 };
 
 const encode = (value) =>
@@ -66,57 +91,47 @@ export const createToken = ({ key, keyId, issuerId }, now = Date.now()) => {
   return `${content}.${signature}`;
 };
 
-const createClient =
-  (credentials) =>
+export const createClient =
+  (credentials, ask = fetch) =>
   async (path, { method = 'GET', data } = {}) => {
-    const response = await fetch(`${API}${path}`, {
+    const request = `${method} ${path.split('?')[0]}`;
+    const response = await ask(`${API}${path}`, {
       method,
+      signal: AbortSignal.timeout(PATIENCE_MS),
       headers: {
         authorization: `Bearer ${createToken(credentials)}`,
         ...(data ? { 'content-type': 'application/json' } : {}),
       },
       ...(data ? { body: JSON.stringify({ data }) } : {}),
+    }).catch((error) => {
+      throw new NotYet(`${request}: ${error.message}`);
     });
+    if (response.status === 429 || response.status >= 500)
+      throw new NotYet(`${request}: ${response.status}`);
     if (!response.ok)
       throw new Error(
-        `${method} ${path.split('?')[0]}: ${response.status} ${await response.text()}`,
+        `${request}: ${response.status} ${await response.text()}`,
       );
 
     return (await response.json()).data;
   };
 
-const findBuild = async (call, query, tries, pause) => {
-  const [build] = await call(`/builds?${query}`);
-  if (build) return build;
-  if (tries <= 1) throw new Error('Apple does not list the build yet');
-  console.log('Apple does not list the build yet. Asking again soon.');
-  await pause(RETRY_MS);
-
-  return findBuild(call, query, tries - 1, pause);
-};
-
-/** Writes the notes, in place of any that are there. */
-export const saveNotes = async (
-  call,
-  { bundleId, version, number, notes },
-  { tries = TRIES, pause = wait } = {},
-) => {
-  const [app] = await call(
-    `/apps?${new URLSearchParams({ 'filter[bundleId]': bundleId })}`,
-  );
+/** Writes the notes, in place of any that are there. So it can start over after any trouble. */
+const tryToSave = async (call, { bundleId, version, number, notes }) => {
+  const app = (
+    await call(`/apps?${new URLSearchParams({ 'filter[bundleId]': bundleId })}`)
+  ).find(({ attributes }) => attributes.bundleId === bundleId);
   if (!app) throw new Error(`App Store Connect has no app ${bundleId}`);
 
-  const build = await findBuild(
-    call,
-    new URLSearchParams({
-      'filter[app]': app.id,
-      'filter[version]': number,
-      'filter[preReleaseVersion.version]': version,
-      'filter[preReleaseVersion.platform]': 'IOS',
-    }),
-    tries,
-    pause,
-  );
+  const query = new URLSearchParams({
+    'filter[app]': app.id,
+    'filter[version]': number,
+    'filter[preReleaseVersion.version]': version,
+    'filter[preReleaseVersion.platform]': 'IOS',
+  });
+  const [build] = await call(`/builds?${query}`);
+  if (!build) throw new NotYet('Apple does not list the build yet');
+
   const saved = (await call(`/builds/${build.id}/betaBuildLocalizations`)).find(
     ({ attributes }) => attributes.locale === LOCALE,
   );
@@ -140,6 +155,24 @@ export const saveNotes = async (
           },
         },
       });
+};
+
+/** Saves the notes once Apple lists the build, and asks again after brief trouble. */
+export const saveNotes = async (
+  call,
+  release,
+  { tries = TRIES, pause = wait } = {},
+) => {
+  try {
+    return await tryToSave(call, release);
+  } catch (error) {
+    if (!(error instanceof NotYet) || tries <= 1) throw error;
+    console.log(`${error.message}. Trying again soon.`);
+  }
+
+  await pause(RETRY_MS);
+
+  return saveNotes(call, release, { tries: tries - 1, pause });
 };
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
