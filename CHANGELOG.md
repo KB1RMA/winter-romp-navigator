@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.4.0](https://github.com/KB1RMA/winter-romp-navigator/compare/services-v1.3.0...services-v1.4.0) (2027-01-01)
+
+
+### Features
+
+* let people hide other groups from the map ([#91](https://github.com/KB1RMA/winter-romp-navigator/issues/91)) ([e0af9e6](https://github.com/KB1RMA/winter-romp-navigator/commit/e0af9e6a899ee13f74eabe4bfd4612d4e3f63e7c1bc68ad2c09512eff1517715))
+* show GPS and battery stats over the maps ([#93](https://github.com/KB1RMA/winter-romp-navigator/issues/93)) ([854371e](https://github.com/KB1RMA/winter-romp-navigator/commit/854371ec293d1b30ec1aefe6473a29cc4cc135b17cc804874ed3e9282d4f93fc))
+
+
+### Bug Fixes
+
+* **deps:** combine the open Dependabot updates ([#85](https://github.com/KB1RMA/winter-romp-navigator/issues/85)) ([1cdf623](https://github.com/KB1RMA/winter-romp-navigator/commit/1cdf623ed6ba8b978d89b076fe02e596f5f22ecbc14edb1c71719124465533d9))
+* show or hold back shared positions that are far off ([#92](https://github.com/KB1RMA/winter-romp-navigator/issues/92)) ([121292a](https://github.com/KB1RMA/winter-romp-navigator/commit/121292a1b78cbd5d3db7334f555c2a2f65d05aad0a255884b906f46707c64f50))
+
 ## [1.3.0](https://github.com/KB1RMA/winter-romp-navigator/compare/services-v1.2.0...services-v1.3.0) (2026-12-31)
 
 
