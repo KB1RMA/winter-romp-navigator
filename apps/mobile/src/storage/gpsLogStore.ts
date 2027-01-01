@@ -1,13 +1,15 @@
-import { emptyGpsLog, type GpsLog } from '@/model/gpsLog';
+import { emptyGpsLog, endRun, type GpsLog } from '@/model/gpsLog';
 
 /** Kept in memory only: where someone has been is not worth saving for a test tool. */
 type GpsLogState = {
   log: GpsLog;
   /** How many open screens follow this device. Counted even while the stats are off. */
   watching: number;
+  /** Changes when the log is cleared or a run of fixes ends, so that a fix still being read then is dropped. */
+  run: number;
 };
 
-let state: GpsLogState = { log: emptyGpsLog, watching: 0 };
+let state: GpsLogState = { log: emptyGpsLog, watching: 0, run: 0 };
 const listeners = new Set<() => void>();
 
 const set = (changes: Partial<GpsLogState>) => {
@@ -24,7 +26,11 @@ export const updateGpsLog = (update: (log: GpsLog) => GpsLog) => {
 };
 
 export const clearGpsLog = () => {
-  set({ log: emptyGpsLog });
+  set({ log: emptyGpsLog, run: state.run + 1 });
+};
+
+export const endGpsRun = () => {
+  set({ log: endRun(state.log), run: state.run + 1 });
 };
 
 export const changeWatching = (by: 1 | -1) => {

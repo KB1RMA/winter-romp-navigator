@@ -38,9 +38,9 @@ type BatteryReading = { at: number; level: number; charging: boolean };
 export type GpsLog = {
   latest: GpsFix | null;
   details: GpsDetails | null;
-  /** The newest fixes, oldest first. */
-  recent: Pick<GpsFix, 'at' | 'accuracy'>[];
-  /** Where the battery was when it was last plugged in or unplugged, or measuring began. */
+  /** The newest fixes since something began asking for them, oldest first. `readAt` is when each was logged. */
+  recent: (Pick<GpsFix, 'at' | 'accuracy'> & { readAt: number })[];
+  /** Where the battery was when it was last seen to be plugged in or unplugged, or measuring began. */
   batteryStart: BatteryReading | null;
   battery: BatteryReading | null;
   sent: number;
@@ -49,6 +49,8 @@ export type GpsLog = {
 };
 
 const RECENT = 60;
+/** A first fix this much older than the next one's arrival explains was kept by the system from before. */
+const KEPT_MS = 10_000;
 
 export const emptyGpsLog: GpsLog = {
   latest: null,
@@ -60,6 +62,22 @@ export const emptyGpsLog: GpsLog = {
   failed: 0,
   lastSentAt: null,
 };
+
+/** Whether the system handed over an old position first, while it looked for a new one. */
+const beganWithKept = (recent: GpsLog['recent'], at: number, now: number) => {
+  const [first, second] = recent;
+
+  return (
+    first !== undefined &&
+    second === undefined &&
+    at - first.at > now - first.readAt + KEPT_MS
+  );
+};
+
+/** Whether the battery is on the same charge, or still charging. One that gained while unplugged was charged between. */
+const sameStretch = (before: BatteryReading, after: BatteryReading) =>
+  before.charging === after.charging &&
+  (after.charging || after.level <= before.level);
 
 /** `now` is when it was read: a position may be older than the battery level that came with it. */
 export const addFix = (
@@ -74,21 +92,26 @@ export const addFix = (
     details?.battery == null
       ? log.battery
       : { at: now, level: details.battery, charging: details.charging };
+  const earlier = beganWithKept(log.recent, fix.at, now) ? [] : log.recent;
 
   return {
     ...log,
     latest: fix,
     details,
-    recent: [...log.recent, { at: fix.at, accuracy: fix.accuracy }].slice(
-      -RECENT,
-    ),
+    recent: [
+      ...earlier,
+      { at: fix.at, accuracy: fix.accuracy, readAt: now },
+    ].slice(-RECENT),
     battery,
     batteryStart:
-      log.batteryStart && log.batteryStart.charging === battery?.charging
+      log.battery && battery && sameStretch(log.battery, battery)
         ? log.batteryStart
         : battery,
   };
 };
+
+/** Once nothing asks for positions any more, the time until the next one is not a wait. */
+export const endRun = (log: GpsLog): GpsLog => ({ ...log, recent: [] });
 
 export const addSent = (log: GpsLog, arrived: boolean, now: number): GpsLog =>
   arrived
@@ -96,8 +119,11 @@ export const addSent = (log: GpsLog, arrived: boolean, now: number): GpsLog =>
     : { ...log, failed: log.failed + 1 };
 
 const MPH = 2.236936;
-/** Details within this of a fix are about that fix. */
-const SAME_FIX_MS = 1_000;
+/** Details within this of a fix are about that fix. They come about once a second. */
+const SAME_FIX_MS = 500;
+/** The time shown is up to a second behind. A fix further ahead than this means the clock was changed. */
+const AHEAD_MS = 2_000;
+const OLD_BATTERY_MS = 60_000;
 
 const duration = (ms: number) => {
   const seconds = Math.max(0, Math.round(ms / 1_000));
@@ -114,6 +140,10 @@ const length = (meters: number) =>
 
 const give = (value: number | null | undefined, unit: string) =>
   value == null ? '' : ` ±${Math.round(value)}${unit}`;
+
+/** With a decimal, since it is often below 1 and must not read as no error at all. */
+const giveSpeed = (value: number | null | undefined) =>
+  value == null ? '' : ` ±${(value * MPH).toFixed(1)}`;
 
 const describeRecent = (recent: GpsLog['recent']) => {
   const gaps = recent
@@ -133,19 +163,27 @@ const describeRecent = (recent: GpsLog['recent']) => {
   ];
 };
 
-const describeBattery = ({ battery, batteryStart, details }: GpsLog) => {
+const describeBattery = (
+  { battery, batteryStart, details }: GpsLog,
+  now: number,
+) => {
   if (!battery || !batteryStart) return [];
   const change = Math.round((battery.level - batteryStart.level) * 100);
   const state = battery.charging ? 'charging' : 'not charging';
+  // It is only read when a position arrives.
+  const old =
+    now - battery.at > OLD_BATTERY_MS
+      ? `, read ${duration(now - battery.at)} ago`
+      : '';
 
   return [
-    `Battery ${Math.round(battery.level * 100)}%, ${state}${details?.lowPower ? ', low power mode' : ''}`,
+    `Battery ${Math.round(battery.level * 100)}%, ${state}${details?.lowPower ? ', low power mode' : ''}${old}`,
     `Battery change: ${change > 0 ? '+' : ''}${change}% in ${duration(battery.at - batteryStart.at)}`,
   ];
 };
 
 const describeFix = (fix: GpsFix, details: GpsDetails | null, now: number) => [
-  `Fix ${duration(now - fix.at)} old, error ${fix.accuracy === null ? 'unknown' : `±${length(fix.accuracy)}`}`,
+  `Fix ${fix.at - now > AHEAD_MS ? 'of unknown age' : `${duration(now - fix.at)} old`}, error ${fix.accuracy === null ? 'unknown' : `±${length(fix.accuracy)}`}`,
   ...(fix.simulated ? ['SIMULATED, not a real position'] : []),
   ...(details?.accessory ? ['From a connected GPS receiver'] : []),
   `${fix.lat.toFixed(5)}, ${fix.lon.toFixed(5)}`,
@@ -157,7 +195,7 @@ const describeFix = (fix: GpsFix, details: GpsDetails | null, now: number) => [
   [
     fix.speed === null
       ? 'Speed unknown'
-      : `Speed ${Math.round(fix.speed * MPH)}${give(details?.speedAccuracy == null ? null : details.speedAccuracy * MPH, '')} mph`,
+      : `Speed ${Math.round(fix.speed * MPH)}${giveSpeed(details?.speedAccuracy)} mph`,
     fix.heading === null
       ? 'heading unknown'
       : `heading ${Math.round(fix.heading)}°${give(details?.courseAccuracy, '°')}`,
@@ -212,6 +250,6 @@ export const describeGps = (
           `Allowed ${log.details.always ? 'always' : 'while using'}, ${log.details.precise ? 'precise' : 'approximate only'}`,
         ]
       : []),
-    ...describeBattery(log),
+    ...describeBattery(log, now),
   ];
 };

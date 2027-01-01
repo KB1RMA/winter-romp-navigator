@@ -3,9 +3,6 @@ import ExpoModulesCore
 
 /// Readings only: nothing here changes the device or leaves it.
 public class DeviceLoadModule: Module {
-  /// Never told to start, so that watching the GPS does not itself cost battery.
-  private var location: CLLocationManager?
-
   public func definition() -> ModuleDefinition {
     Name("DeviceLoad")
 
@@ -52,11 +49,12 @@ public class DeviceLoadModule: Module {
       : nil
   }
 
-  /// What expo-location leaves out of a position, from the last one the system handed this app.
+  /// What expo-location leaves out of a position. The manager is never told to start, so that watching the GPS does not
+  /// itself cost battery. Apple does not say whether one that is kept follows what others receive, so each reading makes
+  /// a new one, as expo-location does for the last known position. `at` tells which position this is about.
   @MainActor
   private func gps() -> [String: Any?] {
-    let manager = location ?? CLLocationManager()
-    location = manager
+    let manager = CLLocationManager()
     let last = manager.location
     return [
       "at": last.map { $0.timestamp.timeIntervalSince1970 * 1000 },

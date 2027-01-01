@@ -174,7 +174,7 @@ export default function MapSettingsScreen() {
         <AboutSection />
         <Section
           title="Developer"
-          footer="Demo mode adds practice drives with a made-up truck and, for organizers on a test server, simulated groups. For trying the app away from the event. GPS stats show on the map and driving view: how exact and how frequent positions are, and the battery. iPhones and iPads do not tell apps how many satellites they use."
+          footer="Demo mode adds practice drives with a made-up truck and, for organizers on a test server, simulated groups. For trying the app away from the event. GPS stats show on the map and driving view: how exact and how frequent positions are and, on an iPhone or iPad, the battery. iPhones and iPads do not tell apps how many satellites they use."
         >
           <SwitchRow
             label="Demo mode"

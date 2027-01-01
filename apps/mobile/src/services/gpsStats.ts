@@ -1,7 +1,12 @@
 import { requireOptionalNativeModule } from 'expo';
 import { addFix, addSent, type GpsDetails, type GpsFix } from '@/model/gpsLog';
 import { getState } from '@/storage/appState';
-import { changeWatching, updateGpsLog } from '@/storage/gpsLogStore';
+import {
+  changeWatching,
+  endGpsRun,
+  getGpsLog,
+  updateGpsLog,
+} from '@/storage/gpsLogStore';
 
 // Missing on Android, and in a build from before it was added.
 const device = requireOptionalNativeModule<{
@@ -19,13 +24,19 @@ const readDetails = async () => {
 };
 
 /**
- * Logs a position the app got anyway, while the GPS stats are on. They never ask for one themselves: that would use
- * the battery they are there to measure.
+ * Logs positions the app got anyway, oldest first, while the GPS stats are on. They never ask for one themselves: that
+ * would use the battery they are there to measure.
  */
-export const noteFix = (fix: GpsFix) => {
+export const noteFixes = (fixes: GpsFix[]) => {
   if (!getState().gpsStats) return;
+  const { run } = getGpsLog();
   void readDetails().then((details) => {
-    updateGpsLog((log) => addFix(log, fix, details, Date.now()));
+    // Switched off, or started over, meanwhile.
+    if (getGpsLog().run !== run) return;
+    const now = Date.now();
+    updateGpsLog((log) =>
+      fixes.reduce((before, fix) => addFix(before, fix, details, now), log),
+    );
   });
 };
 
@@ -35,4 +46,21 @@ export const noteSent = (arrived: boolean) => {
   updateGpsLog((log) => addSent(log, arrived, Date.now()));
 };
 
-export { changeWatching as noteWatching };
+/** Call when something stops asking for positions. */
+export const noteStopped = () => {
+  const { sharingUntil, recordingId } = getState();
+  if (getGpsLog().watching === 0 && !sharingUntil && !recordingId) endGpsRun();
+};
+
+/** Counts an open screen that asks for positions. Returns a function that stops counting it, however often it is called. */
+export const noteWatching = () => {
+  let counted = true;
+  changeWatching(1);
+
+  return () => {
+    if (!counted) return;
+    counted = false;
+    changeWatching(-1);
+    noteStopped();
+  };
+};

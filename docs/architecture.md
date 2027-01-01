@@ -97,7 +97,8 @@ Once someone is [let in](accounts.md#who-is-let-in) and has been offered the map
 
 - It only logs positions the app gets anyway, and never asks for one, so it does not change what it measures. It keeps counting with the screen off while sharing or recording runs.
 - The log is in memory. It starts over when the switch is turned on or the app restarts.
-- Altitude above sea level, the speed and heading errors, and the battery come from `modules/device-load`, on iOS only. To compare battery use, unplug the device: the change counts from then.
+- How often positions come is measured from when something last began asking for them.
+- Altitude above sea level, the speed and heading errors, the location permission and the battery come from `modules/device-load`, on iOS only. To compare battery use, unplug the device: the change counts from then.
 - iOS does not tell apps how many satellites it uses, nor their signal strength. Only private calls do, which App Review rejects.
 
 A position has a `source` (`app`, `aprs` or `mesh`). Only `app` is used today. An APRS or Meshtastic gateway can later report positions through the same model.
