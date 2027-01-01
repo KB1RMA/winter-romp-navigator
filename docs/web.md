@@ -1,6 +1,6 @@
 # Website
 
-The map in a browser, what attendees share, and the organizer tools. It looks like the app: the map with round buttons for the layers, for showing all trails and for the [driving view](#driving-view), tabs for **Map**, **Trails**, **Group** and **News**, and on every view a menu at the top left and your account at the top right. The menu has trail conditions, the organizer tools a role permits, and links to the [public website](site.md) with its privacy, terms and support pages. The map starts in 3D over the aerial photo; the layer picker changes that, and the browser remembers. **Other groups** there hides published groups' pins from the map, not from the list. Once the browser has joined your group, the map shows its members instead, whatever the switch says. Until then it cannot tell which published group is yours, so that pin is hidden too.
+The map in a browser, what attendees share, and the organizer tools. It looks like the app: the map with round buttons for the layers, for showing all trails, for [your location](#your-location) and for the [driving view](#driving-view), tabs for **Map**, **Trails**, **Group** and **News**, and on every view a menu at the top left and your account at the top right. The menu has trail conditions, the organizer tools a role permits, and links to the [public website](site.md) with its privacy, terms and support pages. The map starts in 3D over the aerial photo; the layer picker changes that, and the browser remembers. **Other groups** there hides published groups' pins from the map, not from the list. Once the browser has joined your group, the map shows its members instead, whatever the switch says. Until then it cannot tell which published group is yours, so that pin is hidden too.
 
 The phone app still does everything that needs a phone on the trails: sharing or recording a location, practice drives, offline use and notifications. A browser can watch a group, but never shares a position. It shows in the group as watching, never leads it, and is left behind when signed out of the site or another account signs in. A group ends when only browsers are left.
 
@@ -27,6 +27,14 @@ It is served at `map.nowhining.me`, and the test copy at `map-test.nowhining.me`
 Views are built from the components in `src/components/ui`: buttons, cards, fields, panels, notices and text. Add to those rather than writing a plain `<button>` or `<input>` in a view. Every component's styles are in a [CSS Module](https://vite.dev/guide/features#css-modules) beside it, such as `Menu.module.css`, and `styles.css` holds only the page itself. The shared components' styles are in the `shared` [cascade layer](https://developer.mozilla.org/docs/Web/CSS/@layer), so a view's own module wins over them without a stronger selector. A misspelled `styles.name` is not an error, so check the page.
 
 Each view, the map engine, and React are separate chunks. Loading uses React Suspense: views get a skeleton and the map gets a bouncing truck.
+
+## Your location
+
+**Show my location** puts this device on the normal map. It is off until someone presses it, so that nobody is asked for permission just for looking, and pressing it again stops it. Reloading the page or opening the organizer tools also turns it off.
+
+- `components/MyLocation.tsx` uses the same rules as the driving view below: nothing is sent or saved, and the truck turns gray when its position is old or rough, with a message that says which and how old.
+- The map goes to the truck once, when it is found, and then stays where it is put. Trails still open when tapped.
+- While the driving view is open it takes over, so only one of them uses the position.
 
 ## Driving view
 

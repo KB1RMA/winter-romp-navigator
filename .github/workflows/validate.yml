@@ -70,7 +70,7 @@ jobs:
 
   # On several runners, not in parallel steps: drawing the map keeps all of a runner busy.
   e2e-web:
-    name: 'Browser tests: web map (${{ matrix.part }} of 3)'
+    name: 'Browser tests: web map (${{ matrix.part }} of 4)'
     # As above.
     if: >-
       !(startsWith(github.head_ref, 'release-please--')
@@ -80,17 +80,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3]
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - run: npx playwright install --only-shell chromium
-      - run: npm run test:e2e -w apps/web -- --shard=${{ matrix.part }}/3
+      - run: npm run test:e2e -w apps/web -- --shard=${{ matrix.part }}/4
         env:
-          # How many tests each part gets, of 43, so that all take about as long: most of them
+          # How many tests each part gets, of 50, so that all take about as long: most of them
           # draw the map, but few in the second part do. More tests are shared out in proportion, so
           # none is ever left out.
-          PWTEST_SHARD_WEIGHTS: '8:19:16'
+          PWTEST_SHARD_WEIGHTS: '8:19:13:10'
       # What the browser did, to open with `npx playwright show-trace`. Everyone in it is made up.
       - if: failure()
         uses: actions/upload-artifact@v7

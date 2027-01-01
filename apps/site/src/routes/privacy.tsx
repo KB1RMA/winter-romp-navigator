@@ -93,8 +93,9 @@ const Privacy = () => {
         The app uses your location to show where you are. It can keep using it
         in the background while you are sharing with your group or recording a
         track, so that this still works with the screen off. The map website
-        uses it only while its driving view is open, and neither sends nor saves
-        it. Your location is sent to our server only when:
+        uses it only while you have it show your location or its driving view is
+        open, and neither sends nor saves it. Your location is sent to our
+        server only when:
       </p>
       <ul>
         <li>

@@ -22,7 +22,7 @@ const MapView = lazy(async () => ({
 /** The buttons that stay on the map. */
 const Tools = () => {
   const onLayers = Boolean(useMatchRoute()({ to: '/layers' }));
-  const { showAll } = useViewState();
+  const { showAll, locating, toggleLocating } = useViewState();
   const navigate = useNavigate();
 
   return (
@@ -39,6 +39,14 @@ const Tools = () => {
       </Button>
       <Button look="round" aria-label="Show all trails" onClick={showAll}>
         <Icon name="area" />
+      </Button>
+      <Button
+        look="round"
+        aria-label="Show my location"
+        aria-pressed={locating !== 'off'}
+        onClick={toggleLocating}
+      >
+        <Icon name="locate" />
       </Button>
       <ButtonLink look="round" to="/drive" aria-label="Driving view">
         <Icon name="navigate" />
