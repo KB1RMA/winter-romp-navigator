@@ -20,6 +20,7 @@ import {
   type RememberedSpot,
   ReportButton,
 } from '@/components/DriveReport';
+import { GpsStats } from '@/components/GpsStats';
 import { Icon } from '@/components/Icon';
 import { KeepScreenOn } from '@/components/KeepScreenOn';
 import { LayerPicker } from '@/components/LayerPicker';
@@ -78,7 +79,10 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
   const now = useNow();
   const marks = useMapMarks({ now, practiceTrucks: practice?.trucks ?? null });
   // One choice of flat or 3D for the map and the driving view.
-  const { layers, speedStats, driveNoticeSeen, demoMode } = useAppState();
+  const { layers, speedStats, gpsStats, driveNoticeSeen, demoMode } =
+    useAppState();
+  /** How far down the banners and GPS stats reach, so the 3D stats start below them. */
+  const [bannersHeight, setBannersHeight] = useState(0);
   useDriveNotice(driveNoticeSeen);
   const threeD = Boolean(layers.threeD);
   /** How far the 3D camera leans over the land, for the compass. */
@@ -103,6 +107,9 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
   };
 
   const top = (landscape ? insets.top : 0) + 10;
+  const bannersTop = top + (simulating && !practice ? 48 : 0);
+  // A practice drive never asks for the real position.
+  const showGps = gpsStats && !practice;
 
   const switchView = () => {
     if (threeD) view.faceFlat();
@@ -192,6 +199,7 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
               marks={marks}
               northUp={view.up === 'north'}
               measuring={speedStats}
+              statsTop={showGps ? bannersTop + bannersHeight + 8 : null}
               covered={{
                 top: top + (practice || simulating ? 56 : 0),
                 right: (landscape ? insets.right : 0) + (tablet ? 80 : 64),
@@ -216,14 +224,21 @@ const Drive = ({ practiceTrailId }: { practiceTrailId: string | null }) => {
           style={[
             styles.top,
             {
-              top: top + (simulating && !practice ? 48 : 0),
+              top: bannersTop,
               right: (landscape ? insets.right : 0) + 12,
             },
           ]}
         >
-          <View pointerEvents="box-none" style={{ flex: 1, gap: 8 }}>
+          <View
+            pointerEvents="box-none"
+            style={{ flex: 1, gap: 8 }}
+            onLayout={({ nativeEvent }) => {
+              setBannersHeight(Math.round(nativeEvent.layout.height));
+            }}
+          >
             {practice ? <PracticeBar {...practice} /> : null}
             <OldMapBanner />
+            {showGps ? <GpsStats /> : null}
           </View>
           <View>
             <Compass

@@ -3,6 +3,7 @@ import * as Crypto from 'expo-crypto';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { ApiError, api } from './api';
+import { noteFixes, noteSent, noteStopped, noteWatching } from './gpsStats';
 import { crumbsFrom, type DrivenFix } from '@/model/driven';
 import { distanceMeters, type LngLat } from '@/model/geo';
 import type { TrackPoint } from '@/model/gpx';
@@ -38,6 +39,16 @@ const toPosition = ({
   at: Math.round(timestamp),
   source: 'app',
 });
+
+const note = (locations: Location.LocationObject[]) => {
+  noteFixes(
+    locations.map((location) => ({
+      ...toPosition(location),
+      altitudeAccuracy: orNull(location.coords.altitudeAccuracy),
+      simulated: location.mocked ?? false,
+    })),
+  );
+};
 
 const isDue = (position: Position, last: Position | null) => {
   if (!last) return true;
@@ -75,6 +86,15 @@ const share = async (location: Location.LocationObject) => {
 
   const sent = api.sendPosition(session, position);
   sending = sent.catch(() => undefined);
+  // On its own, so that it counts the request alone and can never get in the way of sharing.
+  void sent.then(
+    () => {
+      noteSent(true);
+    },
+    () => {
+      noteSent(false);
+    },
+  );
 
   try {
     await sent;
@@ -158,6 +178,7 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(
     }
 
     await ready;
+    note(data.locations);
     const latest = data.locations.at(-1);
     await Promise.all([
       record(data.locations),
@@ -174,6 +195,7 @@ const syncUpdates = async () => {
   if (!sharingUntil && !recordingId) {
     if (await Location.hasStartedLocationUpdatesAsync(TASK))
       await Location.stopLocationUpdatesAsync(TASK);
+    noteStopped();
 
     return;
   }
@@ -282,9 +304,11 @@ export const watchPosition = (
   onProblem: (error: Error) => void,
 ) => {
   let stopped = false;
+  const stopCounting = noteWatching();
 
   const onLocation = (location: Location.LocationObject) => {
     if (stopped) return;
+    note([location]);
     onPosition(toPosition(location));
     remember([location]).catch((error: unknown) => {
       console.warn('Could not save the drive history', error);
@@ -305,12 +329,14 @@ export const watchPosition = (
     ),
   );
   watching.catch((error: unknown) => {
+    stopCounting();
     if (!stopped)
       onProblem(error instanceof Error ? error : new Error('No location'));
   });
 
   return () => {
     stopped = true;
+    stopCounting();
     // A failure to start was already reported.
     void watching.then(
       (subscription) => {

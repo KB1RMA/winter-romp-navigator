@@ -31,6 +31,10 @@ type Props = {
   standing?: boolean;
   /** Shows frames per second, memory and heat. */
   measuring?: boolean;
+  /** Where the stats start, when something else is in the top left corner. */
+  statsTop?: number | null;
+  /** Starts the stats halfway across, beside something else. */
+  statsBeside?: boolean;
   /** Pixels covered by buttons and panels. */
   covered?: { top: number; right: number; bottom: number; left: number };
   /** Goes up each time the view should start over. */
@@ -74,6 +78,8 @@ export const ReliefMap = ({
   marks,
   standing = true,
   measuring = false,
+  statsTop = null,
+  statsBeside = false,
   covered = NOTHING_COVERED,
   restarts = 0,
   onTap,
@@ -201,28 +207,34 @@ export const ReliefMap = ({
         <View
           pointerEvents="none"
           style={[
-            styles.facts,
-            { top: covered.top + 10, left: covered.left + 10 },
+            styles.factsArea,
+            {
+              top: statsTop ?? covered.top + 10,
+              left: statsBeside ? '50%' : covered.left + 10,
+              right: covered.right + 10,
+            },
           ]}
         >
-          {unsurveyed ? (
-            <Text maxFontSizeMultiplier={1.3} style={styles.fact}>
-              Ground beyond the survey is drawn level
-            </Text>
-          ) : null}
-          {measuring
-            ? describePace(paceLog, load, Math.max(starts - 1, 0)).map(
-                (line) => (
-                  <Text
-                    key={line}
-                    maxFontSizeMultiplier={1.3}
-                    style={styles.fact}
-                  >
-                    {line}
-                  </Text>
-                ),
-              )
-            : null}
+          <View style={styles.facts}>
+            {unsurveyed ? (
+              <Text maxFontSizeMultiplier={1.3} style={styles.fact}>
+                Ground beyond the survey is drawn level
+              </Text>
+            ) : null}
+            {measuring
+              ? describePace(paceLog, load, Math.max(starts - 1, 0)).map(
+                  (line) => (
+                    <Text
+                      key={line}
+                      maxFontSizeMultiplier={1.3}
+                      style={styles.fact}
+                    >
+                      {line}
+                    </Text>
+                  ),
+                )
+              : null}
+          </View>
         </View>
       ) : null}
     </View>
@@ -257,8 +269,9 @@ const styles = StyleSheet.create({
     padding: 16,
     minWidth: 220,
   },
+  factsArea: { position: 'absolute' },
   facts: {
-    position: 'absolute',
+    alignSelf: 'flex-start',
     backgroundColor: 'rgba(16,22,15,0.72)',
     borderRadius: RADIUS.control,
     paddingHorizontal: 10,

@@ -38,6 +38,8 @@ export type AppState = {
   wrongWayAlert: WrongWayAlert;
   /** Whether the 3D view shows frames, memory and heat. For testing the app itself. */
   speedStats: boolean;
+  /** Whether maps show how good this device's positions are, and the battery. For testing the app itself. */
+  gpsStats: boolean;
   /** When they accepted the terms, before posting anything others can see. */
   termsAcceptedAt: number | null;
   /** They have read the warning about the driving view. */
@@ -64,6 +66,7 @@ const initial: AppState = {
   mapUp: 'heading',
   wrongWayAlert: 'sound',
   speedStats: false,
+  gpsStats: false,
   termsAcceptedAt: null,
   driveNoticeSeen: false,
   setupDone: false,
