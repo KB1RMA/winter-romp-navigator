@@ -59,7 +59,9 @@ The pack says which format it has, and is stored as `map-v1.json`. A change that
 
 ## Publishing a map
 
-On a computer that has the files from the [private map repository](https://github.com/KB1RMA/no-whining-map):
+The [private map repository](https://github.com/KB1RMA/no-whining-map) does it from GitHub, with the script below. Merging changed sources there publishes them to the test copy, and its **Publish map** workflow is run by hand for production. Its `updating.md` has the steps. It builds with this repository's `main`.
+
+It can also be done on a computer that has the files from that repository, which offering an older map or withdrawing one needs:
 
 ```bash
 npm run map:publish -- test
