@@ -204,6 +204,28 @@ test('the position stays on this device, and stops with the view', async ({
   expect(sent).toEqual([]);
 });
 
+test('a mouse wheel zooms while following on a slow device', async ({
+  page,
+}) => {
+  await page.setViewportSize(QUICK_TO_DRAW);
+  await open(page);
+  await drive(page, true);
+  await expectFollowed(page);
+  // Two frames a second.
+  await page.evaluate(() => {
+    window.requestAnimationFrame = (draw) =>
+      window.setTimeout(() => {
+        draw(performance.now());
+      }, 500);
+  });
+  const { width, height } = QUICK_TO_DRAW;
+  await page.mouse.move(width * 0.6, height * 0.5);
+  await page.mouse.wheel(0, 400);
+  await expect(
+    page.getByRole('button', { name: 'Back to my truck' }),
+  ).toBeVisible({ timeout: 10_000 });
+});
+
 test('the cards on a trail are accessible', async ({ page }) => {
   await open(page, 'cards');
   await drive(page, true);

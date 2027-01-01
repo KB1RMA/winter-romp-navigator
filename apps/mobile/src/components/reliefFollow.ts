@@ -128,12 +128,21 @@ export const useFollow = (
     let wheeling: ReturnType<typeof setTimeout> | undefined;
 
     const wheel = (event: MapWheelEvent) => {
-      hold();
-      clearTimeout(wheeling);
-      wheeling = setTimeout(() => {
+      const finish = () => {
+        // A slow device may not have drawn any of it yet.
+        if (map.isZooming()) {
+          wheeling = setTimeout(finish, WHEEL_MS);
+
+          return;
+        }
+
         heldRef.current = false;
         settled(event);
-      }, WHEEL_MS);
+      };
+
+      hold();
+      clearTimeout(wheeling);
+      wheeling = setTimeout(finish, WHEEL_MS);
     };
 
     // A pinch must not also turn the view.
