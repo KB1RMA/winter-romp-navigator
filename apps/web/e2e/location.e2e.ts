@@ -7,6 +7,7 @@ import {
   drive,
   fail,
   listening,
+  lose,
   middleOf,
   move,
   oneWay,
@@ -106,6 +107,7 @@ test('the map never shows an old position as current', async ({ page }) => {
   await move(page, [
     { spot: pointAlong(oneWay, alongAt(true, STEPS)), age: -60_000 },
   ]);
+  await lose(page);
   await shiftClock(page, -60_000);
   await expect(page.getByText('GPS lost')).toBeVisible();
   await expect(page.getByText(/^Last position \d+ sec ago$/)).toBeVisible();

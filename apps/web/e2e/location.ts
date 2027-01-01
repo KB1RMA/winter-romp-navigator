@@ -9,6 +9,8 @@ import { pack } from './api.ts';
 
 type Pretend = {
   move: (coords: object, age?: number) => void;
+  /** Stops reporting, as without a signal, so that the last position gets old. */
+  lose: () => void;
   fail: (code: number) => void;
   /** Moves the device's own clock, as when a phone corrects it. */
   shiftClock: (ms: number) => void;
@@ -24,17 +26,28 @@ export const pretendLocation = (page: Page) =>
       { hear: PositionCallback; fail: PositionErrorCallback }
     >();
     const counts = { asked: 0, shift: 0, watch: 0 };
+    const last: { coords: object | null } = { coords: null };
+
+    const report = (coords: object, age: number) => {
+      watches.forEach(({ hear }) => {
+        hear({ coords, timestamp: Date.now() - age } as GeolocationPosition);
+      });
+    };
+
+    // As a phone does, so that a slow computer never takes the truck for lost.
+    setInterval(() => {
+      if (last.coords) report(last.coords, 0);
+    }, 1_000);
     const realNow = Date.now.bind(Date);
     Date.now = () => realNow() + counts.shift;
     Object.assign(window, {
       pretend: {
         move: (coords: object, age = 0) => {
-          watches.forEach(({ hear }) => {
-            hear({
-              coords,
-              timestamp: Date.now() - age,
-            } as GeolocationPosition);
-          });
+          last.coords = coords;
+          report(coords, age);
+        },
+        lose: () => {
+          last.coords = null;
         },
         fail: (code: number) => {
           watches.forEach((watch) => {
@@ -96,6 +109,11 @@ export const fail = (page: Page, code: number) =>
   page.evaluate((given) => {
     (window as unknown as { pretend: Pretend }).pretend.fail(given);
   }, code);
+
+export const lose = (page: Page) =>
+  page.evaluate(() => {
+    (window as unknown as { pretend: Pretend }).pretend.lose();
+  });
 
 export const shiftClock = (page: Page, ms: number) =>
   page.evaluate((by) => {
