@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.5.0](https://github.com/KB1RMA/winter-romp-navigator/compare/services-v1.4.0...services-v1.5.0) (2027-01-01)
+
+
+### Features
+
+* **web:** show this device's location on the normal map ([#102](https://github.com/KB1RMA/winter-romp-navigator/issues/102)) ([56fcea7](https://github.com/KB1RMA/winter-romp-navigator/commit/56fcea76df68a4da5d1813228c93cabf420f6903dc050e48da06554784c7a60e))
+* **web:** show this device's position in a driving view ([#98](https://github.com/KB1RMA/winter-romp-navigator/issues/98)) ([66c79a4](https://github.com/KB1RMA/winter-romp-navigator/commit/66c79a49e3ae3953f8be27539510c5ab5e3eaa6f5d80fddd50433817bfe344a6))
+
+
+### Bug Fixes
+
+* keep removed trails from returning to the map ([d41bfda](https://github.com/KB1RMA/winter-romp-navigator/commit/d41bfda81178208ed1c8e8345ef08d8c22699919923145bc5952a6e5e4648568))
+* **mobile:** never show a wrongly dated position as current ([#100](https://github.com/KB1RMA/winter-romp-navigator/issues/100)) ([e22dc90](https://github.com/KB1RMA/winter-romp-navigator/commit/e22dc9008b2111bf23d3aa3e6a21a3e6a52162905c564384a06cae8eded6275f))
+* **web:** fit every way out on small phones with wide letters ([#101](https://github.com/KB1RMA/winter-romp-navigator/issues/101)) ([997240d](https://github.com/KB1RMA/winter-romp-navigator/commit/997240d8297a89d3a3ff32c7f8494d38d151f5b4836fb0c6c41fc7abc086487c))
+
+
+### Performance Improvements
+
+* load the 3D map's files without a slow text round trip ([#97](https://github.com/KB1RMA/winter-romp-navigator/issues/97)) ([4873cbd](https://github.com/KB1RMA/winter-romp-navigator/commit/4873cbd4e05d832fe36a64a6ee285af35cc835249c6bfe1a785ddd0f26ef1f4f))
+
 ## [1.4.0](https://github.com/KB1RMA/winter-romp-navigator/compare/services-v1.3.0...services-v1.4.0) (2027-01-01)
 
 
