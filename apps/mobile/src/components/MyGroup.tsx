@@ -8,13 +8,14 @@ import { useForm, useWatch } from 'react-hook-form';
 import { Alert, Share, StyleSheet, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { useNow } from '@/hooks/useNow';
-import { formatAge, formatTime } from '@/model/geo';
+import { formatTime } from '@/model/geo';
 import {
   CHANNEL_NOTE,
   describeRadio,
   draftRadio,
   EMERGENCY_RADIO,
 } from '@/model/radio';
+import { describePosition } from '@/model/sharing';
 import { RadioField } from './RadioFields';
 import { SharingSwitch } from './SharingSwitch';
 import { VisibilitySwitch } from './VisibilitySwitch';
@@ -269,7 +270,7 @@ export const MyGroup = ({
               .filter(Boolean)
               .join(' · ')}
             detail={truck}
-            value={position ? formatAge(position.at, now) : 'Not sharing'}
+            value={position ? describePosition(position, now) : 'Not sharing'}
           />
         ))}
       </Section>

@@ -16,6 +16,11 @@
   background: #6b6f66;
 }
 
+/* The label stays solid, so it can still be read over the photo. */
+.mark.rough {
+  border-style: dashed;
+}
+
 .mark.simulated {
   background: var(--simulatedFill);
 }

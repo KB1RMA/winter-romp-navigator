@@ -149,6 +149,14 @@ const unlessSimulated = (
   color,
 ];
 
+/** A truck that may be on another trail looks less solid. */
+const ROUGH: ExpressionSpecification = [
+  'case',
+  ['boolean', ['get', 'rough'], false],
+  0.5,
+  1,
+];
+
 /** Old reports fade. */
 const FADED: ExpressionSpecification = [
   'match',
@@ -508,6 +516,8 @@ export const markLayers = (look: MapLook): LayerSpecification[] => [
       // Old ones are gray like any other, so the ring still tells them apart.
       'circle-stroke-color': unlessSimulated('#FFFFFF', PALETTE.simulated.dark),
       'circle-stroke-width': look.truck.stroke,
+      'circle-opacity': ROUGH,
+      'circle-stroke-opacity': ROUGH,
     },
   },
   // Below the names, so these are placed after them and are the ones to give way.

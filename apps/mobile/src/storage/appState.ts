@@ -31,6 +31,8 @@ export type AppState = {
   /** Id of the track being recorded, if any. */
   recordingId: string | null;
   lastSent: Position | null;
+  /** When this phone last had a position good enough to share, while sharing. */
+  usableFixAt: number | null;
   layers: MapLayers;
   /** Which way is up on the driving map. */
   mapUp: MapUp;
@@ -60,6 +62,7 @@ const initial: AppState = {
   positionToClear: null,
   recordingId: null,
   lastSent: null,
+  usableFixAt: null,
   layers: defaultLayers,
   mapUp: 'heading',
   wrongWayAlert: 'sound',

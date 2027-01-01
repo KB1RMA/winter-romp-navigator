@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import {
   type Account,
   type GroupState,
+  isRough,
   type Member,
   type Membership,
   type PublishedGroup,
@@ -11,6 +12,7 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { formatAge } from '@/model/geo';
 import { describeRadio } from '@/model/radio';
+import { describePosition } from '@/model/sharing';
 import { ApiError, call } from '../api';
 import { useAccount } from '../useAccount';
 import { type Joined, joinedGroup, saveJoinedGroup } from '../stored';
@@ -88,8 +90,9 @@ const Mine = ({ joined, onLeft }: { joined: Joined; onLeft: () => void }) => {
                   id,
                   lat: position.lat,
                   lon: position.lon,
-                  label: `${simulated ? 'Simulated: ' : ''}${[name, truck, formatAge(position.at, now)].filter(Boolean).join(' · ')}`,
+                  label: `${simulated ? 'Simulated: ' : ''}${[name, truck, describePosition(position, now)].filter(Boolean).join(' · ')}`,
                   tone: toneOf(position.at, now, simulated),
+                  rough: isRough(position),
                 },
               ]
             : [],
@@ -125,7 +128,7 @@ const Mine = ({ joined, onLeft }: { joined: Joined; onLeft: () => void }) => {
             <b>{[member.name, member.truck].filter(Boolean).join(' · ')}</b>
             <Muted as="span">
               {member.position
-                ? `Position ${formatAge(member.position.at, now)}`
+                ? `Position ${describePosition(member.position, now)}`
                 : member.watching
                   ? 'Watching in a browser'
                   : 'Not sharing'}

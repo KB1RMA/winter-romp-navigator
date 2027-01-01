@@ -51,7 +51,8 @@ import { useNow } from '@/hooks/useNow';
 import { useReports } from '@/hooks/useReports';
 import { useTopEdge } from '@/hooks/useTopEdge';
 import { useTracks } from '@/hooks/useTracks';
-import { boundsAround, formatAge } from '@/model/geo';
+import { boundsAround } from '@/model/geo';
+import { describePosition, sharingProblem } from '@/model/sharing';
 import { type ReliefCamera } from '@/model/reliefScene';
 import type { TrailProperties } from '@/model/trailMap';
 
@@ -69,6 +70,8 @@ export default function MapScreen() {
     mapUp,
     speedStats,
     demoMode,
+    lastSent,
+    usableFixAt,
   } = useAppState();
   const { group, connected, simulating } = useLive();
   const threeD = Boolean(layers.threeD);
@@ -286,6 +289,11 @@ export default function MapScreen() {
       />
     ) : null;
 
+  const weakGps =
+    session &&
+    sharingUntil &&
+    sharingProblem({ lastSent, usableFixAt }, now) !== null;
+
   const status = group ? (
     <>
       <View
@@ -297,6 +305,7 @@ export default function MapScreen() {
       <Text style={styles.statusText}>
         {group.name} ·{' '}
         {connected ? `${sharingForReal} sharing` : 'reconnecting'}
+        {weakGps ? ' · your GPS is weak' : ''}
       </Text>
     </>
   ) : null;
@@ -609,7 +618,7 @@ export default function MapScreen() {
                   {sharing.map(({ id, name, position }) => (
                     <Button
                       key={id}
-                      label={`${name} · ${formatAge(position.at, now)}`}
+                      label={`${name} · ${describePosition(position, now)}`}
                       kind="secondary"
                       onPress={() => {
                         flyTo([position.lon, position.lat]);

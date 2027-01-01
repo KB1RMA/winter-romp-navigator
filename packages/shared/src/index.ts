@@ -4,5 +4,6 @@ export * from './forms.ts';
 export * from './jpeg.ts';
 export * from './language.ts';
 export * from './map.ts';
+export * from './position.ts';
 export * from './reports.ts';
 export * from './theme.ts';

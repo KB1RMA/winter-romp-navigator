@@ -1,4 +1,4 @@
-import { NearbyFix, PALETTE, type Position } from '@romp/shared';
+import { isShareable, NearbyFix, PALETTE, type Position } from '@romp/shared';
 import * as Crypto from 'expo-crypto';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
@@ -6,6 +6,7 @@ import { ApiError, api } from './api';
 import { crumbsFrom, type DrivenFix } from '@/model/driven';
 import { distanceMeters, type LngLat } from '@/model/geo';
 import type { TrackPoint } from '@/model/gpx';
+import { isDue } from '@/model/sharing';
 import { getState, ready, setState } from '@/storage/appState';
 import { saveCrumbs } from '@/storage/drivenStore';
 import { getMapData } from '@/storage/mapStore';
@@ -14,17 +15,16 @@ import { appendPoints, saveTrack } from '@/storage/trackStore';
 const TASK = 'romp-location';
 const SHARING_LIMIT_MS = 10 * 3_600_000;
 
-// Moving trucks report often. Parked ones check in once a minute so they still count as present.
-const MOVING_INTERVAL_MS = 8_000;
-const PARKED_INTERVAL_MS = 60_000;
-const MOVED_METERS = 10;
-
 const MIN_POINT_SPACING_METERS = 3;
 const MAX_POINT_ERROR_METERS = 30;
 const MAX_NEARBY_AGE_MS = 60_000;
 
 const orNull = (value: number | null | undefined) =>
   value === null || value === undefined || value < 0 ? null : value;
+
+/** Whether a fix is good enough to keep. An unknown error, which iOS gives as a negative one, is not. */
+const isPrecise = ({ coords }: Location.LocationObject) =>
+  (orNull(coords.accuracy) ?? Infinity) <= MAX_POINT_ERROR_METERS;
 
 const toPosition = ({
   coords,
@@ -39,18 +39,6 @@ const toPosition = ({
   source: 'app',
 });
 
-const isDue = (position: Position, last: Position | null) => {
-  if (!last) return true;
-  const elapsed = position.at - last.at;
-  const moved =
-    distanceMeters([last.lon, last.lat], [position.lon, position.lat]) >
-    MOVED_METERS;
-
-  return (
-    elapsed >= PARKED_INTERVAL_MS || (moved && elapsed >= MOVING_INTERVAL_MS)
-  );
-};
-
 /**
  * The position on its way to the group, if any. Only one at a time, so that none can arrive after
  * a newer one, or after a removal.
@@ -60,15 +48,28 @@ let sending: Promise<void> | null = null;
 /** How many removals are on their way. A position sent meanwhile could be removed with the old one. */
 let removals = 0;
 
-/** Anything vaguer, as with precise location switched off, would show the truck in the wrong place. */
-const MAX_SHARED_ERROR_METERS = 1_000;
+/** Saved no more often than this, since fixes come every few seconds. */
+const USABLE_FIX_SAVED_MS = 15_000;
 
-const share = async (location: Location.LocationObject) => {
-  const { session, sharingUntil, lastSent } = getState();
+/** Remembers that this phone still has a position worth sharing, so that the screen can say when it does not. */
+const noteUsableFix = async () => {
+  const now = Date.now();
+  if (Math.abs(now - (getState().usableFixAt ?? 0)) >= USABLE_FIX_SAVED_MS)
+    await setState({ usableFixAt: now });
+};
+
+const share = async (locations: Location.LocationObject[]) => {
+  const { session, sharingUntil } = getState();
   if (!session || !sharingUntil) return;
   if (Date.now() > sharingUntil) return endSharing();
-  const position = toPosition(location);
-  if ((position.accuracy ?? 0) > MAX_SHARED_ERROR_METERS) return;
+  const position = locations.map(toPosition).findLast(isShareable);
+  // The group keeps the last one, which shows its age.
+  if (!position) return;
+  await noteUsableFix();
+  const { lastSent } = getState();
+  // They may have stopped, or changed groups, while that was saved.
+  if (getState().session?.token !== session.token || !getState().sharingUntil)
+    return;
   if (sending || removals > 0 || !isDue(position, lastSent)) return;
   // They may stop, or change groups, while this is on its way.
   const stillIn = () => getState().session?.token === session.token;
@@ -108,7 +109,7 @@ const onTheGrounds = ({ lat, lon }: { lat: number; lon: number }) => {
 /** Remembers, on this phone only, the ground driven at the event. */
 const remember = async (locations: Location.LocationObject[]) => {
   const fixes = locations
-    .filter(({ coords }) => (coords.accuracy ?? 0) <= MAX_POINT_ERROR_METERS)
+    .filter(isPrecise)
     .map(({ coords, timestamp }) => ({
       lon: coords.longitude,
       lat: coords.latitude,
@@ -128,7 +129,7 @@ const record = async (locations: Location.LocationObject[]) => {
   const { recordingId } = getState();
   if (!recordingId) return;
   const points = locations
-    .filter(({ coords }) => (coords.accuracy ?? 0) <= MAX_POINT_ERROR_METERS)
+    .filter(isPrecise)
     .map(({ coords, timestamp }) => ({
       lon: coords.longitude,
       lat: coords.latitude,
@@ -158,11 +159,10 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(
     }
 
     await ready;
-    const latest = data.locations.at(-1);
     await Promise.all([
       record(data.locations),
       remember(data.locations),
-      latest && share(latest),
+      share(data.locations),
     ]);
   },
 );
@@ -193,7 +193,7 @@ const syncUpdates = async () => {
         : 'Sharing your location',
       notificationBody: recordingId
         ? 'Open the app to stop recording.'
-        : 'Your group can see your truck. Open the app to stop.',
+        : 'Sharing with your group. Open the app to stop.',
       notificationColor: PALETTE.forest.light,
     },
   });
@@ -335,7 +335,11 @@ export const findNearbyFix = async (): Promise<NearbyFix> => {
     }),
   );
   const fix = NearbyFix.safeParse(toPosition(location));
-  if (!fix.success || Date.now() - location.timestamp > MAX_NEARBY_AGE_MS)
+  if (
+    !fix.success ||
+    fix.data.accuracy === null ||
+    Date.now() - location.timestamp > MAX_NEARBY_AGE_MS
+  )
     throw new Error(
       "Your phone isn't sure where it is yet. Wait a moment under open sky, then try again.",
     );
@@ -360,6 +364,8 @@ export const startSharing = async () => {
   await setState({
     sharingUntil: Date.now() + SHARING_LIMIT_MS,
     lastSent: null,
+    // Counts the wait from now.
+    usableFixAt: Date.now(),
   });
 
   try {

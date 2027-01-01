@@ -35,6 +35,8 @@ export type TruckFix = {
   lon: number;
   at: number;
   onTrails: boolean;
+  /** Too far off to say where the group is. Missing from reports saved before this was known. */
+  rough?: boolean;
 };
 export type GroupReport = {
   id: string;
@@ -72,16 +74,22 @@ const publish = (
     trucks: Omit<TruckFix, 'onTrails'>[];
   },
   simulated: boolean,
-): PublishedGroup => ({
-  id,
-  name,
-  tag,
-  trucks: trucks.length,
-  lat: average(trucks.map(({ lat }) => lat)),
-  lon: average(trucks.map(({ lon }) => lon)),
-  at: Math.max(...trucks.map(({ at }) => at)),
-  simulated,
-});
+): PublishedGroup => {
+  const good = trucks.filter(({ rough }) => !rough);
+  // Rough positions place the group only when there is nothing better. The age is that of the ones used.
+  const placed = good.length ? good : trucks;
+
+  return {
+    id,
+    name,
+    tag,
+    trucks: trucks.length,
+    lat: average(placed.map(({ lat }) => lat)),
+    lon: average(placed.map(({ lon }) => lon)),
+    at: Math.max(...placed.map(({ at }) => at)),
+    simulated,
+  };
+};
 
 /** One instance for the whole event. Knows about groups, never about people. */
 export class EventHub extends DurableObject<Env> {
