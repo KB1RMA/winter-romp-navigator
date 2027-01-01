@@ -28,28 +28,14 @@ const urls: Record<Exclude<ReliefFile, 'map'>, string> = {
   'glyphs/8192-8447': glyphsPunctuation,
 };
 
-const toBase64 = (blob: Blob) =>
-  new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-
-    reader.onload = () => {
-      const url = typeof reader.result === 'string' ? reader.result : '';
-      resolve(url.slice(url.indexOf(',') + 1));
-    };
-
-    reader.onerror = () => {
-      reject(new Error('A map file could not be read'));
-    };
-
-    reader.readAsDataURL(blob);
-  });
-
-/** The 3D engine takes files as base64 text, as the phone app's web view does. */
-export const readFile = async (name: ReliefFile) => {
+/** A file for the 3D engine, as it is: turning a photo into text and back, as the phone app must, is slow. */
+export const readFile = async (
+  name: ReliefFile,
+): Promise<Uint8Array<ArrayBuffer>> => {
   if (name === 'map')
-    return toBase64(new Blob([JSON.stringify((await loadMap()).pack)]));
+    return new TextEncoder().encode(JSON.stringify((await loadMap()).pack));
   // The engine asks for every letter range a label needs, and only two are bundled.
-  if (!Object.hasOwn(urls, name)) return '';
+  if (!Object.hasOwn(urls, name)) return new Uint8Array();
   const response = await fetch(urls[name]);
   if (!response.ok)
     throw new Error(
@@ -58,5 +44,5 @@ export const readFile = async (name: ReliefFile) => {
         : 'A map file could not be loaded',
     );
 
-  return toBase64(await response.blob());
+  return new Uint8Array(await response.arrayBuffer());
 };

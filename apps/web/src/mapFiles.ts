@@ -6,7 +6,7 @@ import { readFile } from './files';
  * One promise per file, so React can suspend on it and the map engine reuses what has arrived.
  * A failure is kept too. React asks again after one, and a new promise would load forever and never show it.
  */
-const loaded = new Map<ReliefFile, Promise<string>>();
+const loaded = new Map<ReliefFile, ReturnType<typeof readFile>>();
 
 export const loadFile = (name: ReliefFile) => {
   const known = loaded.get(name);
