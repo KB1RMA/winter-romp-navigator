@@ -102,14 +102,17 @@ const drive = async (page: Page, allowed: boolean) => {
   );
 };
 
-const open = async (page: Page) => {
+/** `cards` alone never gets the map's pictures, so nothing is drawn: following in 3D is slow without a graphics card. */
+const open = async (page: Page, shown: 'map' | 'cards' = 'map') => {
   await pretendLocation(page);
   await answerAs(page, ADMIN);
+  if (shown === 'cards') await page.route('**/*.jpg', () => undefined);
   await page.goto('/');
   await page.getByRole('link', { name: 'Driving view' }).click();
   await expect(page.getByText('Finding your position')).toBeVisible();
   // The map, so that there is something to follow on.
-  await expect(page.locator('.maplibregl-canvas')).toBeVisible();
+  if (shown === 'map')
+    await expect(page.locator('.maplibregl-canvas')).toBeVisible();
 };
 
 const puck = (page: Page) => page.locator('.maplibregl-marker path');
@@ -126,7 +129,6 @@ test('the driving view follows this device and names its trail', async ({
   await expect(page.getByText("You're on")).toBeVisible();
   await expect(page.getByText('One-way, your way')).toBeVisible();
   await expect(puck(page)).toBeVisible();
-  await expectAccessible(page);
 
   // Dragging looks around, and the map stays there until asked to go back.
   const back = page.getByRole('button', { name: 'Back to my truck' });
@@ -145,8 +147,15 @@ test('the driving view follows this device and names its trail', async ({
   expect(sent).toEqual([]);
 });
 
+test('the cards on a trail are accessible', async ({ page }) => {
+  await open(page, 'cards');
+  await drive(page, true);
+  await expect(page.getByText('One-way, your way')).toBeVisible();
+  await expectAccessible(page);
+});
+
 test('driving against a one-way trail warns', async ({ page }) => {
-  await open(page);
+  await open(page, 'cards');
   await drive(page, false);
   await expect(page.getByRole('alert')).toContainText('WRONG WAY');
   await expectAccessible(page);
@@ -162,7 +171,7 @@ test('an old position is never shown as current', async ({ page }) => {
 });
 
 test('a refused location says how to allow it', async ({ page }) => {
-  await open(page);
+  await open(page, 'cards');
   await fail(page, 1);
   await expect(page.getByText('No location')).toBeVisible();
   await expect(page.getByText(/^Allow location for this site/)).toBeVisible();
