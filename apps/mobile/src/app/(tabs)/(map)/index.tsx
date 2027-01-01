@@ -48,11 +48,12 @@ import { useAppState } from '@/hooks/useAppState';
 import { useLayout } from '@/hooks/useLayout';
 import { useMapCompass } from '@/hooks/useMapCompass';
 import { useNow } from '@/hooks/useNow';
+import { useSharingProblem } from '@/hooks/useSharingProblem';
 import { useReports } from '@/hooks/useReports';
 import { useTopEdge } from '@/hooks/useTopEdge';
 import { useTracks } from '@/hooks/useTracks';
 import { boundsAround } from '@/model/geo';
-import { describePosition, sharingProblem } from '@/model/sharing';
+import { describePosition } from '@/model/sharing';
 import { type ReliefCamera } from '@/model/reliefScene';
 import type { TrailProperties } from '@/model/trailMap';
 
@@ -70,8 +71,6 @@ export default function MapScreen() {
     mapUp,
     speedStats,
     demoMode,
-    lastSent,
-    usableFixAt,
   } = useAppState();
   const { group, connected, simulating } = useLive();
   const threeD = Boolean(layers.threeD);
@@ -289,10 +288,7 @@ export default function MapScreen() {
       />
     ) : null;
 
-  const weakGps =
-    session &&
-    sharingUntil &&
-    sharingProblem({ lastSent, usableFixAt }, now) !== null;
+  const problem = useSharingProblem(now);
 
   const status = group ? (
     <>
@@ -302,10 +298,15 @@ export default function MapScreen() {
           { backgroundColor: connected ? '#2B8A3E' : '#E67700' },
         ]}
       />
+      {/* A long name gives way, never what follows it. */}
+      <Text style={[styles.statusText, styles.statusName]} numberOfLines={1}>
+        {group.name}
+      </Text>
       <Text style={styles.statusText}>
-        {group.name} ·{' '}
-        {connected ? `${sharingForReal} sharing` : 'reconnecting'}
-        {weakGps ? ' · your GPS is weak' : ''}
+        ·{' '}
+        {connected
+          ? (problem?.short ?? `${sharingForReal} sharing`)
+          : 'reconnecting'}
       </Text>
     </>
   ) : null;
@@ -648,6 +649,8 @@ const styles = StyleSheet.create({
   oldMap: { position: 'absolute', left: 72, right: 72 },
   status: {
     position: 'absolute',
+    // Clear of the compass in the corner.
+    maxWidth: '60%',
     alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',
@@ -666,5 +669,6 @@ const styles = StyleSheet.create({
   trailActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   trailAction: { flexGrow: 1 },
   statusText: { fontSize: 15, fontWeight: '600', color: colors.text },
+  statusName: { flexShrink: 1 },
   dot: { width: 10, height: 10, borderRadius: 5 },
 });

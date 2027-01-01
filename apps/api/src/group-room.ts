@@ -1,5 +1,4 @@
 import {
-  isRough,
   isShareable,
   type GroupDetails,
   type GroupState,
@@ -413,7 +412,6 @@ export class GroupRoom extends DurableObject<Env> {
               lat: position.lat,
               lon: position.lon,
               at: position.at,
-              rough: isRough(position),
               onTrails:
                 position.lon >= west &&
                 position.lon <= east &&

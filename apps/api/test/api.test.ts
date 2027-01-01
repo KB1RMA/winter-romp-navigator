@@ -157,24 +157,19 @@ describe('groups', () => {
     });
   });
 
-  it('places a published group by its good positions when it has any', async () => {
+  it('never places a published group on its one good position', async () => {
     const leader = await createGroup('Rough and good');
     const friend = await join(leader.group.code);
     await call('PATCH', `/groups/${leader.group.code}`, {
       token: leader.token,
       body: { published: true },
     });
-    const shown = async () =>
-      (await published()).find(({ id }) => id === leader.group.id);
-    const at = Date.now();
-    await report(friend, OFF_TRAILS, at, 200);
-    expect(await shown()).toMatchObject({ ...OFF_TRAILS, trucks: 1 });
-    await report(leader, ON_TRAILS, at - 60_000);
-    expect(await shown()).toMatchObject({
-      ...ON_TRAILS,
-      trucks: 2,
-      at: at - 60_000,
-    });
+    await report(friend, OFF_TRAILS, Date.now(), 200);
+    await report(leader, ON_TRAILS);
+    const shown = (await published()).find(({ id }) => id === leader.group.id)!;
+    expect(shown.trucks).toBe(2);
+    expect(shown.lat).toBeCloseTo((ON_TRAILS.lat + OFF_TRAILS.lat) / 2);
+    expect(shown.lon).toBeCloseTo((ON_TRAILS.lon + OFF_TRAILS.lon) / 2);
   });
 
   it('removes a position as soon as someone stops sharing', async () => {

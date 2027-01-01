@@ -9,7 +9,7 @@ export type Mark = {
   lon: number;
   label: string;
   tone: 'live' | 'old' | 'simulated';
-  /** Drawn faded: it may be on another trail. Its label says how far off it can be. */
+  /** Drawn with a dashed edge: it may be on another trail. Its label says how far off it can be. */
   rough?: boolean;
 };
 

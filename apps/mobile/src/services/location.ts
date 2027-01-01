@@ -1,4 +1,10 @@
-import { isShareable, NearbyFix, PALETTE, type Position } from '@romp/shared';
+import {
+  isRough,
+  isShareable,
+  NearbyFix,
+  PALETTE,
+  type Position,
+} from '@romp/shared';
 import * as Crypto from 'expo-crypto';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
@@ -6,14 +12,13 @@ import { ApiError, api } from './api';
 import { crumbsFrom, type DrivenFix } from '@/model/driven';
 import { distanceMeters, type LngLat } from '@/model/geo';
 import type { TrackPoint } from '@/model/gpx';
-import { isDue } from '@/model/sharing';
+import { isDue, SHARING_LIMIT_MS } from '@/model/sharing';
 import { getState, ready, setState } from '@/storage/appState';
 import { saveCrumbs } from '@/storage/drivenStore';
 import { getMapData } from '@/storage/mapStore';
 import { appendPoints, saveTrack } from '@/storage/trackStore';
 
 const TASK = 'romp-location';
-const SHARING_LIMIT_MS = 10 * 3_600_000;
 
 const MIN_POINT_SPACING_METERS = 3;
 const MAX_POINT_ERROR_METERS = 30;
@@ -55,14 +60,22 @@ const USABLE_FIX_SAVED_MS = 15_000;
 const noteUsableFix = async () => {
   const now = Date.now();
   if (Math.abs(now - (getState().usableFixAt ?? 0)) >= USABLE_FIX_SAVED_MS)
-    await setState({ usableFixAt: now });
+    await setState({ usableFixAt: now }).catch((error: unknown) => {
+      // Sharing must not stop because of it.
+      console.warn('Could not save when GPS last worked', error);
+    });
 };
+
+/** When this phone last had a good position, sent or not. */
+let goodAt: number | null = null;
 
 const share = async (locations: Location.LocationObject[]) => {
   const { session, sharingUntil } = getState();
   if (!session || !sharingUntil) return;
   if (Date.now() > sharingUntil) return endSharing();
-  const position = locations.map(toPosition).findLast(isShareable);
+  const positions = locations.map(toPosition);
+  goodAt = positions.findLast((fix) => !isRough(fix))?.at ?? goodAt;
+  const position = positions.findLast(isShareable);
   // The group keeps the last one, which shows its age.
   if (!position) return;
   await noteUsableFix();
@@ -70,7 +83,7 @@ const share = async (locations: Location.LocationObject[]) => {
   // They may have stopped, or changed groups, while that was saved.
   if (getState().session?.token !== session.token || !getState().sharingUntil)
     return;
-  if (sending || removals > 0 || !isDue(position, lastSent)) return;
+  if (sending || removals > 0 || !isDue(position, lastSent, goodAt)) return;
   // They may stop, or change groups, while this is on its way.
   const stillIn = () => getState().session?.token === session.token;
 

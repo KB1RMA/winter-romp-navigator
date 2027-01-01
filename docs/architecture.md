@@ -95,16 +95,16 @@ Once someone is [let in](accounts.md#who-is-let-in) and has been offered the map
 
 How far off a position may be is the phone's own estimate, its `accuracy` in meters. `packages/shared/src/position.ts` holds the limits, which the app, the web map and the API share:
 
-| Error                   | What the group sees                                                    |
-| ----------------------- | ---------------------------------------------------------------------- |
-| Up to 40 m              | A normal truck                                                         |
-| 40 to 250 m             | A faded truck labeled with its error, such as "±150 m"                 |
-| Over 250 m, or unknown  | Nothing new. The last position stays and its age grows                 |
+| Error                  | What the group sees                                    |
+| ---------------------- | ------------------------------------------------------ |
+| Up to 40 m             | A normal truck                                         |
+| 40 to 250 m            | A faded truck labeled with its error, such as "±150 m" |
+| Over 250 m, or unknown | Nothing new. The last position stays and its age grows |
 
 - The web map's trucks are labels, so a rough one gets a dashed edge instead of fading.
-- `model/sharing.ts` decides when to send. A rough position replaces a good one only once that is a minute old, and a good one replaces a rough one right away.
-- The API drops positions over the limit too, since older apps still send them. A published group is placed by its good positions if it has any.
-- After a minute without a position good enough to share, the person sharing is told so.
+- `model/sharing.ts` decides when to send. A rough position replaces a good one only once the phone has had no good one for a minute, and a good one replaces a rough one right away.
+- The API drops positions over the limit too, since older apps still send them. A published group's center still averages every truck: placing it by the good ones could show exactly where one truck is. So nobody outside the group is told when a center is rough.
+- The person sharing is told after a minute without a position good enough to share, and when positions stop getting through.
 - Recorded tracks and drive history take only errors up to 30 m, and none that are unknown.
 - The 250 m is a judgment, not yet checked at the event. A phone that is wrong but reports a small error is not caught.
 

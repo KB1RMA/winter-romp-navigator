@@ -123,3 +123,19 @@ test('the menu closes when someone follows a link', async ({ page }) => {
   await expect(page).toHaveURL('/reports');
   await expect(menu).toBeHidden();
 });
+
+test('a truck whose position is rough looks different on the map', async ({
+  page,
+}) => {
+  await answerAs(page, ADMIN);
+  await page.goto('/groups');
+  await page.evaluate((joined) => {
+    localStorage.setItem('romp.group', joined);
+  }, JSON.stringify(JOINED));
+  await page.reload();
+  const mark = (name: string) =>
+    page.locator('.maplibregl-marker', { hasText: name });
+  await expect(mark('Sam')).toContainText('±150 m');
+  await expect(mark('Sam')).toHaveCSS('border-style', 'dashed');
+  await expect(mark('Max')).toHaveCSS('border-style', 'solid');
+});
