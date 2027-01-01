@@ -227,6 +227,7 @@ const ANSWERS = {
   '/event/groups': [
     published('group-1', {}),
     published('group-2', { name: 'Practice', simulated: true }),
+    published('group-3', { name: 'Beginners', approximate: true }),
   ],
   [`/groups/${JOINED.code}`]: GROUP,
   [`/groups/${JOINED.code}/simulated-members`]: [

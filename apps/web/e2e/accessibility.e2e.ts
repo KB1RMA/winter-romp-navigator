@@ -139,3 +139,15 @@ test('a truck whose position is rough looks different on the map', async ({
   await expect(mark('Sam')).toHaveCSS('border-style', 'dashed');
   await expect(mark('Max')).toHaveCSS('border-style', 'solid');
 });
+
+test('a group whose center is approximate says so on the map', async ({
+  page,
+}) => {
+  await answerAs(page, ADMIN);
+  await page.goto('/groups');
+  const mark = (name: string) =>
+    page.locator('.maplibregl-marker', { hasText: name });
+  await expect(mark('Beginners')).toContainText('approximate');
+  await expect(mark('Beginners')).toHaveCSS('border-style', 'dashed');
+  await expect(mark('Series trucks')).not.toContainText('approximate');
+});

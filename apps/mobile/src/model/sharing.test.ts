@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Position } from '@romp/shared';
-import { isDue, SHARING_LIMIT_MS, sharingProblem } from './sharing.ts';
+import {
+  describeGroupPosition,
+  isDue,
+  SHARING_LIMIT_MS,
+  sharingProblem,
+} from './sharing.ts';
 
 const NOW = 1_800_000_000_000;
 
@@ -95,4 +100,18 @@ test('positions that do not get through are not blamed on GPS', () => {
     { ...working, lastSent: position(3_600, 5) },
   ].map((state) => sharingProblem(state, at(200))?.short);
   assert.deepEqual(problems, Array(4).fill('not sending'));
+});
+
+test('a group says when its center is only approximate', () => {
+  const group = { at: NOW };
+  assert.equal(
+    describeGroupPosition({ ...group, approximate: true }, NOW),
+    'now · approximate',
+  );
+  assert.equal(
+    describeGroupPosition({ ...group, approximate: false }, NOW),
+    'now',
+  );
+  // From a server that does not say.
+  assert.equal(describeGroupPosition(group, NOW), 'now');
 });

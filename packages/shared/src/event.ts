@@ -172,6 +172,11 @@ export type PublishedGroup = {
   lat: number;
   lon: number;
   at: number;
+  /**
+   * The center may be too far off to tell which trail the group is on. Never says how far, or
+   * because of whom. Missing from servers that don't say.
+   */
+  approximate?: boolean | undefined;
   /** Made up by a simulation. Always mark these wherever they appear. */
   simulated: boolean;
 };

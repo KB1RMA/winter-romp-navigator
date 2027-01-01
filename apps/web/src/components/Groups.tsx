@@ -10,9 +10,8 @@ import {
 } from '@romp/shared';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { formatAge } from '@/model/geo';
 import { describeRadio } from '@/model/radio';
-import { describePosition } from '@/model/sharing';
+import { describeGroupPosition, describePosition } from '@/model/sharing';
 import { ApiError, call } from '../api';
 import { useAccount } from '../useAccount';
 import { type Joined, joinedGroup, saveJoinedGroup } from '../stored';
@@ -223,13 +222,16 @@ const Published = ({ showOnMap }: { showOnMap: boolean }) => {
 
   useMarks(
     showOnMap
-      ? (data ?? []).map(({ id, lat, lon, name, at, simulated }) => ({
-          id,
-          lat,
-          lon,
-          label: `${simulated ? 'Simulated: ' : ''}${name} · ${formatAge(at, now)}`,
-          tone: toneOf(at, now, simulated),
-        }))
+      ? (data ?? []).map(
+          ({ id, lat, lon, name, at, approximate, simulated }) => ({
+            id,
+            lat,
+            lon,
+            label: `${simulated ? 'Simulated: ' : ''}${name} · ${describeGroupPosition({ at, approximate }, now)}`,
+            tone: toneOf(at, now, simulated),
+            rough: approximate === true,
+          }),
+        )
       : [],
   );
 
@@ -248,7 +250,7 @@ const Published = ({ showOnMap }: { showOnMap: boolean }) => {
           <Card key={group.id}>
             {group.simulated ? <SimulatedMark /> : null}
             <b>{[group.name, group.tag].filter(Boolean).join(' · ')}</b>
-            <Muted as="span">{`${String(group.trucks)} ${group.trucks === 1 ? 'truck' : 'trucks'} · ${formatAge(group.at, now)}`}</Muted>
+            <Muted as="span">{`${String(group.trucks)} ${group.trucks === 1 ? 'truck' : 'trucks'} · ${describeGroupPosition(group, now)}`}</Muted>
             {group.simulated ? null : (
               <ConfirmButton
                 label="Flag name"

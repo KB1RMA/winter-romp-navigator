@@ -1,5 +1,5 @@
 /** Which positions go to the group, and what the person sharing is told about them. */
-import { isRough, type Position } from '@romp/shared';
+import { isRough, type Position, type PublishedGroup } from '@romp/shared';
 import { distanceMeters, formatAge } from './geo.ts';
 
 // Moving trucks report often. Parked ones check in once a minute so they still count as present.
@@ -58,6 +58,15 @@ export const describePosition = (
   now: number,
 ) =>
   [formatAge(position.at, now), formatError(position)]
+    .filter(Boolean)
+    .join(' · ');
+
+/** A published group's age, and whether its center is only approximate. */
+export const describeGroupPosition = (
+  { at, approximate }: Pick<PublishedGroup, 'at' | 'approximate'>,
+  now: number,
+) =>
+  [formatAge(at, now), approximate ? 'approximate' : '']
     .filter(Boolean)
     .join(' · ');
 

@@ -103,7 +103,7 @@ How far off a position may be is the phone's own estimate, its `accuracy` in met
 
 - The web map's trucks are labels, so a rough one gets a dashed edge instead of fading.
 - `model/sharing.ts` decides when to send. A rough position replaces a good one only once the phone has had no good one for a minute, and a good one replaces a rough one right away.
-- The API drops positions over the limit too, since older apps still send them. A published group's center still averages every truck: placing it by the good ones could show exactly where one truck is. So nobody outside the group is told when a center is rough.
+- The API drops positions over the limit too, since older apps still send them. A published group's center still averages every truck: placing it by the good ones could show exactly where one truck is. Where the trucks' errors average over 40 m, or one is unknown, people outside the group see "approximate", but never how far off or because of whom.
 - The person sharing is told after a minute without a position good enough to share, and when positions stop getting through.
 - Recorded tracks and drive history take only errors up to 30 m, and none that are unknown.
 - The 250 m is a judgment, not yet checked at the event. A phone that is wrong but reports a small error is not caught.

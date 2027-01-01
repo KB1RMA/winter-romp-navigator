@@ -6,7 +6,6 @@ import { conditionStyles, OLD_COLOR } from '@/components/conditionStyles';
 import { useLive } from '@/hooks/liveContext';
 import { useAppState } from '@/hooks/useAppState';
 import { useReports } from '@/hooks/useReports';
-import { formatAge } from '@/model/geo';
 import type { MapMarks } from '@/model/mapStyle';
 import { type Obstacle, obstacleName } from '@/model/obstacles';
 import {
@@ -15,6 +14,7 @@ import {
   truckFeatures,
 } from '@/model/reliefScene';
 import { describeReport, freshness, minutesOld } from '@/model/reports';
+import { describeGroupPosition } from '@/model/sharing';
 import type { SavedTrack } from '@/model/scoutTrack';
 import type { Network } from '@/model/network';
 
@@ -25,15 +25,21 @@ const collection = (features: Feature[]): FeatureCollection => ({
 
 const groupFeatures = (groups: PublishedGroup[], now: number) =>
   collection(
-    groups.map(({ id, name, tag, trucks, lat, lon, at, simulated }) => ({
+    groups.map((group) => ({
       type: 'Feature' as const,
-      id,
+      id: group.id,
       properties: {
-        simulated,
-        trucks: String(trucks),
-        label: [name, tag, formatAge(at, now)].filter(Boolean).join('\n'),
+        simulated: group.simulated,
+        rough: group.approximate === true,
+        trucks: String(group.trucks),
+        label: [group.name, group.tag, describeGroupPosition(group, now)]
+          .filter(Boolean)
+          .join('\n'),
       },
-      geometry: { type: 'Point' as const, coordinates: [lon, lat] },
+      geometry: {
+        type: 'Point' as const,
+        coordinates: [group.lon, group.lat],
+      },
     })),
   );
 

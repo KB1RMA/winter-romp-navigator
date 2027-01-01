@@ -82,7 +82,7 @@ const Visibility = ({
   <Section
     footer={[
       group.published
-        ? "Everyone at the event can see this group's name, tag, number of trucks and center point. Names stay private."
+        ? "Everyone at the event can see this group's name, tag, number of trucks and center point, and whether that point is approximate. Names stay private."
         : 'Hidden: only this group can see where it is. The Romp works best when everyone can see where the groups are.',
       leader ? '' : 'The group leader controls this.',
       'Organizers see how many trucks are out in each group, but not who is driving.',

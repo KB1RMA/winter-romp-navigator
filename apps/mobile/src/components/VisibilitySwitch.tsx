@@ -7,7 +7,7 @@ const confirmHiding = () =>
   new Promise<boolean>((resolve) => {
     Alert.alert(
       'Hide your group?',
-      "The Romp works best when everyone can see where the groups are. It's easier to meet up and to help each other out.\n\nPeople outside your group never see anyone's name, only the group's name, tag, number of trucks and center point.",
+      "The Romp works best when everyone can see where the groups are. It's easier to meet up and to help each other out.\n\nPeople outside your group never see anyone's name, only the group's name, tag, number of trucks and center point, and whether that point is approximate.",
       [
         {
           text: 'Keep it visible',

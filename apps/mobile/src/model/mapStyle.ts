@@ -149,7 +149,7 @@ const unlessSimulated = (
   color,
 ];
 
-/** A truck that may be on another trail looks less solid. */
+/** A truck or group that may be on another trail looks less solid. */
 const ROUGH: ExpressionSpecification = [
   'case',
   ['boolean', ['get', 'rough'], false],
@@ -428,7 +428,9 @@ export const markLayers = (look: MapLook): LayerSpecification[] => [
     paint: {
       'circle-radius': 16,
       'circle-color': unlessSimulated(PALETTE.junction.light),
+      'circle-opacity': ROUGH,
       'circle-stroke-color': '#FFFFFF',
+      'circle-stroke-opacity': ROUGH,
       'circle-stroke-width': 2.5,
     },
   },

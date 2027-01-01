@@ -170,6 +170,23 @@ describe('groups', () => {
     expect(shown.trucks).toBe(2);
     expect(shown.lat).toBeCloseTo((ON_TRAILS.lat + OFF_TRAILS.lat) / 2);
     expect(shown.lon).toBeCloseTo((ON_TRAILS.lon + OFF_TRAILS.lon) / 2);
+    expect(shown.approximate).toBe(true);
+    // Yes or no: nothing says how far off, or because of whom.
+    expect(Object.keys(shown).sort()).toEqual([
+      'approximate',
+      'at',
+      'id',
+      'lat',
+      'lon',
+      'name',
+      'simulated',
+      'tag',
+      'trucks',
+    ]);
+    await report(friend, OFF_TRAILS, Date.now() + 1, 10);
+    expect(
+      (await published()).find(({ id }) => id === leader.group.id)?.approximate,
+    ).toBe(false);
   });
 
   it('removes a position as soon as someone stops sharing', async () => {

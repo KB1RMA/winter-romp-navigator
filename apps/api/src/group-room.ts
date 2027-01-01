@@ -412,6 +412,7 @@ export class GroupRoom extends DurableObject<Env> {
               lat: position.lat,
               lon: position.lon,
               at: position.at,
+              accuracy: position.accuracy,
               onTrails:
                 position.lon >= west &&
                 position.lon <= east &&

@@ -172,9 +172,9 @@ const Privacy = () => {
         </li>
         <li>
           If your group is published, everyone at the event can see its name,
-          tag, number of trucks and center point, but not who is in it. While a
-          member lets people nearby join, people close by can see its name and
-          tag.
+          tag, number of trucks and center point, and whether that point is
+          approximate, but not who is in it. While a member lets people nearby
+          join, people close by can see its name and tag.
         </li>
         <li>
           Event organizers and the moderators they choose can see how many
