@@ -26,6 +26,8 @@ export type MapLayers = {
   trails: boolean;
   contours: boolean;
   water: boolean;
+  /** Where other groups are. Missing until someone changes it. Read it through `showsGroups`. */
+  groups?: boolean;
   /** The drone picture of the clearing. Missing until someone changes it. Read it through `showsCloseUp`. */
   closeUp?: boolean;
   /** The land as a surface instead of flat. Missing in settings saved before the two shared a screen. */
@@ -38,6 +40,10 @@ export type MapLayers = {
 
 export const photoYearOf = ({ photoYear }: MapLayers): PhotoYear =>
   photoYear ?? SHARP_YEAR;
+
+/** Never hides your own group. */
+export const showsGroups = ({ groups }: Pick<MapLayers, 'groups'>) =>
+  groups !== false;
 
 /** It belongs to the photo, so shaded relief never shows it. */
 export const showsCloseUp = ({

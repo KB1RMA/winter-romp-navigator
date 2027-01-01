@@ -123,3 +123,29 @@ test('the menu closes when someone follows a link', async ({ page }) => {
   await expect(page).toHaveURL('/reports');
   await expect(menu).toBeHidden();
 });
+
+test('turning off other groups takes them off the map', async ({ page }) => {
+  await answerAs(page, ADMIN);
+  await page.goto('/groups');
+  const pins = page.locator('.maplibregl-marker');
+  await expect(pins).toHaveCount(2);
+
+  await page.goto('/layers');
+  await page.getByRole('button', { name: 'Other groups' }).click();
+  await page.goto('/groups');
+  await expect(
+    page.getByText('Other groups are hidden on the map.'),
+  ).toBeVisible();
+  await expect(pins).toHaveCount(0);
+
+  // A joined group's members show anyway, and the switch has nothing to offer.
+  await page.evaluate((joined) => {
+    localStorage.setItem('romp.group', joined);
+  }, JSON.stringify(JOINED));
+  await page.reload();
+  await expect(page.getByText('Watching in a browser')).toBeVisible();
+  await expect(pins).not.toHaveCount(0);
+  await expect(
+    page.getByText('Other groups are hidden on the map.'),
+  ).toBeHidden();
+});

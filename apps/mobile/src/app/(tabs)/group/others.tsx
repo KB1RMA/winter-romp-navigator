@@ -7,17 +7,28 @@ import {
   Section,
 } from '@/components/form';
 import { askToReportGroup } from '@/components/reportGroup';
+import { useAppState } from '@/hooks/useAppState';
 import { useLive } from '@/hooks/liveContext';
 import { useNow } from '@/hooks/useNow';
 import { formatAge } from '@/model/geo';
+import { showsGroups } from '@/model/mapLayers';
 
 const OtherGroups = () => {
   const { group, publishedGroups } = useLive();
+  const { layers } = useAppState();
   const now = useNow();
   const others = publishedGroups.filter(({ id }) => id !== group?.id);
 
   return (
     <Form>
+      {showsGroups(layers) ? null : (
+        <Section>
+          <Paragraph muted>
+            Other groups are hidden on your map. Turn on “Other groups” in the
+            map’s layers to see them there.
+          </Paragraph>
+        </Section>
+      )}
       {others.length === 0 ? (
         <Section title="No other groups">
           <Paragraph muted>
