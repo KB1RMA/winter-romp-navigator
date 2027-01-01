@@ -6,7 +6,9 @@
     left: 50%;
     translate: -50%;
     width: max-content;
-    max-width: 80%;
+    /* Clear of the map's own buttons at the right, on both sides so that it stays centered. */
+    box-sizing: border-box;
+    max-width: calc(100% - 144px);
     padding: 10px 16px;
     border-radius: 20px;
     background: rgb(16 22 15 / 80%);
@@ -22,8 +24,8 @@
   /* What would otherwise be under the panel moves beside it. */
   @media (orientation: landscape), (min-width: 600px) {
     :global([data-stage]:has([data-panel])) .notice {
-      left: calc(50% + min(360px, 60%) / 2);
-      max-width: calc(100% - min(360px, 60%) - 40px);
+      left: calc(50% + min(360px, 60%) / 2 - 26px);
+      max-width: calc(100% - min(360px, 60%) - 92px);
     }
   }
 
@@ -34,9 +36,8 @@
         62px + max(10px, env(safe-area-inset-left)) + min(360px, 60%)
       );
 
-      box-sizing: border-box;
-      left: calc(50% + var(--taken) / 2);
-      max-width: calc(100% - var(--taken) - 40px);
+      left: calc(50% + var(--taken) / 2 - 26px);
+      max-width: calc(100% - var(--taken) - 92px);
     }
   }
 }

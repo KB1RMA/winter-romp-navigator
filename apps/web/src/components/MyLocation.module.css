@@ -1,0 +1,6 @@
+/* An open panel on an upright phone leaves room for the title alone. */
+@media (orientation: portrait) and (max-width: 599px) {
+  :global([data-stage]:has([data-panel])) .detail {
+    display: none;
+  }
+}

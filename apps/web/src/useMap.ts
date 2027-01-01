@@ -3,6 +3,7 @@ import {
   type Map,
   Marker,
   NavigationControl,
+  type PaddingOptions,
 } from 'maplibre-gl';
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import { addPicture, addShapes, allowCloser } from '@/components/closeUpEngine';
@@ -15,8 +16,10 @@ import {
   useSize,
 } from '@/components/reliefFollow';
 import { startView } from '@/model/driveView';
+import type { LngLat } from '@/model/geo';
 import { type MapLayers, showsCloseUp } from '@/model/mapLayers';
 import { casingColor } from '@/model/mapStyle';
+import type { ReliefTruck } from '@/model/reliefScene';
 import {
   groundUrl,
   switchedLayers,
@@ -34,6 +37,9 @@ const TOUCH = 16;
 const TILT = 55;
 /** Room around the trails when all of them are shown, in pixels. */
 const FIT_PADDING = 40;
+
+/** Close enough to tell one trail from the next. */
+const FOUND_ZOOM = 16;
 
 /** Room the trails keep even when a panel takes most of the map. */
 const LEAST_SHOWN = 120;
@@ -91,6 +97,14 @@ const paddingAround = (map: Map) => {
   };
 };
 
+/** What a panel or cards cover, without the room around the trails. */
+const coveredOf = ({ top, right, bottom, left }: Required<PaddingOptions>) => ({
+  top: top - FIT_PADDING,
+  right: right - FIT_PADDING,
+  bottom: bottom - FIT_PADDING,
+  left: left - FIT_PADDING,
+});
+
 export type View = {
   layers: MapLayers;
   threeD: boolean;
@@ -101,6 +115,10 @@ export type View = {
   marks: Mark[];
   /** What the driving view shows, or null while it is closed. */
   drive: DriveOnMap | null;
+  /** This device outside the driving view, or null while it is not shown. */
+  me: ReliefTruck | null;
+  /** Where to go when it is found. */
+  foundAt: LngLat | null;
 };
 
 const NOTHING_COVERED = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -117,6 +135,7 @@ const useDriveOnMap = (
   map: Map | null,
   drive: DriveOnMap | null,
   threeD: boolean,
+  me: ReliefTruck | null,
 ) => {
   const truck = drive?.truck ?? null;
   const camera = drive?.camera;
@@ -140,7 +159,7 @@ const useDriveOnMap = (
     size,
     true,
   );
-  useOwnPuck(map, following ? null : truck);
+  useOwnPuck(map, following ? null : drive ? truck : me);
   useDragToLook(map, following ? (drive?.onLook ?? null) : null);
 
   const driving = drive !== null;
@@ -220,9 +239,9 @@ export const useMap = (
 ) => {
   const { trailBounds } = useMapData();
   const map = useStarted(containerRef, view, onProblem);
-  const { layers, threeD, hillScale, fits, marks, drive } = view;
+  const { layers, threeD, hillScale, fits, marks, drive, me, foundAt } = view;
   const trailId = drive ? drive.trailId : view.trailId;
-  const { driving, following } = useDriveOnMap(map, drive, threeD);
+  const { driving, following } = useDriveOnMap(map, drive, threeD, me);
   const tappedRef = useRef(onTrail);
 
   useEffect(() => {
@@ -349,15 +368,21 @@ export const useMap = (
       zoom: fitted?.zoom ?? map.getMinZoom(),
       pitch: threeD ? TILT : 0,
       bearing: 0,
-      padding: {
-        top: padding.top - FIT_PADDING,
-        right: padding.right - FIT_PADDING,
-        bottom: padding.bottom - FIT_PADDING,
-        left: padding.left - FIT_PADDING,
-      },
+      padding: coveredOf(padding),
       duration: 600,
     });
   }, [map, following, fits, threeD, trailBounds]);
+
+  useEffect(() => {
+    if (!map || !foundAt) return;
+    map.easeTo({
+      center: foundAt,
+      // Never farther out than someone already is.
+      zoom: Math.max(map.getZoom(), FOUND_ZOOM),
+      padding: coveredOf(paddingAround(map)),
+      duration: 600,
+    });
+  }, [map, foundAt]);
 
   useEffect(() => {
     map?.setPaintProperty('trail-casing', 'line-color', casingColor(trailId));

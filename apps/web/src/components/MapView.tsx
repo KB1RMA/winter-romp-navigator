@@ -7,6 +7,7 @@ import { useMap } from '../useMap';
 import { useViewState } from '../viewState';
 import { MapFailed } from './Failed';
 import styles from './MapView.module.css';
+import { MyLocation } from './MyLocation';
 import { MapSkeleton } from './Skeletons';
 import { Notice } from './ui';
 
@@ -22,7 +23,8 @@ const Arrived = ({ file }: { file: ReliefFile }) => {
  * Its own chunk, so the buttons appear before the map engine and trail data arrive.
  */
 export const MapView = () => {
-  const { layers, hillScale, marks, drive, fits } = useViewState();
+  const { layers, hillScale, marks, drive, fits, locating, me, foundAt } =
+    useViewState();
   // Suspends until the files are here, so the map starts only once.
   use(loadMapFiles(layers));
   const containerRef = useRef<HTMLDivElement>(null);
@@ -40,6 +42,8 @@ export const MapView = () => {
       trailId: trailId ?? null,
       marks,
       drive,
+      me,
+      foundAt,
     },
     {
       onTrail: (id) => {
@@ -75,6 +79,8 @@ export const MapView = () => {
       ) : (
         <MapSkeleton />
       )}
+      {/* The driving view looks for itself. */}
+      {ready && locating !== 'off' && !drive ? <MyLocation /> : null}
     </>
   );
 };

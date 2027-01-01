@@ -1,134 +1,28 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { expectAccessible } from '@romp/ui/accessibility';
-import type { Network } from '../../mobile/src/model/network.ts';
 import {
   bearingBetween,
   pointAlong,
 } from '../../mobile/src/model/trailMatch.ts';
 import { TRUCK_Y } from '../../mobile/src/model/driveView.ts';
 import { ADMIN, answerAs, pack } from './api.ts';
-
-type Pretend = {
-  move: (coords: object, age?: number) => void;
-  fail: (code: number) => void;
-  /** Moves the device's own clock, as when a phone corrects it. */
-  shiftClock: (ms: number) => void;
-  /** How many are listening, and how often the position was asked for again. */
-  state: () => { watching: number; asked: number };
-};
-
-/** In place of the browser's own, which cannot be given a heading or refuse. */
-const pretendLocation = (page: Page) =>
-  page.addInitScript(() => {
-    const heard: PositionCallback[] = [];
-    const failed: PositionErrorCallback[] = [];
-    const counts = { asked: 0, shift: 0 };
-    const realNow = Date.now.bind(Date);
-    Date.now = () => realNow() + counts.shift;
-    Object.assign(window, {
-      pretend: {
-        move: (coords: object, age = 0) => {
-          heard.forEach((hear) => {
-            hear({
-              coords,
-              timestamp: Date.now() - age,
-            } as GeolocationPosition);
-          });
-        },
-        fail: (code: number) => {
-          failed.forEach((fail) => {
-            fail({ code } as GeolocationPositionError);
-          });
-        },
-        shiftClock: (ms: number) => {
-          counts.shift += ms;
-        },
-        state: () => ({ watching: heard.length, asked: counts.asked }),
-      },
-    });
-    Object.defineProperty(navigator, 'geolocation', {
-      value: {
-        watchPosition: (hear: PositionCallback, fail: PositionErrorCallback) =>
-          heard.push(hear) + failed.push(fail),
-        // Stays quiet, so that a position can get old.
-        getCurrentPosition: () => {
-          counts.asked += 1;
-        },
-        clearWatch: () => {
-          heard.length = 0;
-          failed.length = 0;
-        },
-      },
-    });
-  });
-
-type Report = { spot: readonly number[]; heading?: number; age?: number };
-
-/** In one go: each trip to the page waits for the map to draw, which is slow without a graphics card. */
-const move = (page: Page, reports: Report[]) =>
-  page.evaluate(
-    (all) => {
-      const { pretend } = window as unknown as { pretend: Pretend };
-      all.forEach(({ coords, age }) => {
-        pretend.move(coords, age);
-      });
-    },
-    reports.map(({ spot: [longitude, latitude], heading = null, age = 0 }) => ({
-      coords: {
-        longitude,
-        latitude,
-        accuracy: 4,
-        heading,
-        speed: heading === null ? null : 4,
-      },
-      age,
-    })),
-  );
-
-const fail = (page: Page, code: number) =>
-  page.evaluate((given) => {
-    (window as unknown as { pretend: Pretend }).pretend.fail(given);
-  }, code);
-
-const shiftClock = (page: Page, ms: number) =>
-  page.evaluate((by) => {
-    (window as unknown as { pretend: Pretend }).pretend.shiftClock(by);
-  }, ms);
-
-const listening = (page: Page) =>
-  page.evaluate(() =>
-    (window as unknown as { pretend: Pretend }).pretend.state(),
-  );
-
-const { trails } = pack.network as unknown as Network;
-const [oneWay] = trails
-  .filter((trail) => trail.oneWay !== null)
-  .sort((a, b) => b.length - a.length);
-
-/** Meters apart, and how many positions: far enough to be sure of the trail and the way. */
-const STEP_M = 5;
-const STEPS = 30;
-
-const signOf = (allowed: boolean) =>
-  (oneWay?.oneWay === 'forward') === allowed ? 1 : -1;
-const alongAt = (allowed: boolean, step: number) =>
-  (oneWay?.length ?? 0) / 2 + signOf(allowed) * step * STEP_M;
-
-/** Drives along the middle of the longest one-way trail, the right way or against it. */
-const drive = async (page: Page, allowed: boolean, from = 0) => {
-  const spotAt = (step: number) =>
-    pointAlong(oneWay, alongAt(allowed, from + step));
-
-  await move(
-    page,
-    Array.from({ length: STEPS }, (_, step) => ({
-      spot: spotAt(step),
-      heading: bearingBetween(spotAt(step), spotAt(step + 1)),
-      // A second apart, ending now.
-      age: (STEPS - 1 - step) * 1_000,
-    })),
-  );
-};
+import {
+  alongAt,
+  drive,
+  fail,
+  listening,
+  middleOf,
+  move,
+  oneWay,
+  pretendLocation,
+  puck,
+  QUICK_TO_DRAW,
+  shiftClock,
+  signOf,
+  STEPS,
+  trails,
+  watchSent,
+} from './location.ts';
 
 /** `cards` alone never gets the map's pictures, so nothing is drawn: following in 3D is slow without a graphics card. */
 const open = async (
@@ -153,7 +47,6 @@ const NO_ENTRY = 'Old Quarry Road Extension North';
 
 /** The same map, with a junction just ahead that has as many ways out as any on the real one, and long names. */
 const crowded = (allowed: boolean) => {
-  if (!oneWay) throw new Error('The map has no one-way trail');
   const at = alongAt(allowed, STEPS + 8);
   const forward = signOf(allowed) > 0;
   const bearing = bearingBetween(
@@ -205,8 +98,6 @@ const crowded = (allowed: boolean) => {
   };
 };
 
-/** Fewer pixels, for the tests that follow on the map. */
-const QUICK_TO_DRAW = { width: 800, height: 450 };
 const SMALL_PHONE = { width: 360, height: 560 };
 const SHORTEST = { ...SMALL_PHONE, height: 440 };
 
@@ -237,13 +128,6 @@ const expectUncovered = async (words: Locator) => {
   ).toBe(true);
 };
 
-const middleOf = async (shape: Locator) => {
-  const box = await shape.boundingBox();
-  if (!box) throw new Error('Not drawn');
-
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-};
-
 /** Following keeps the truck at one place on the screen while the land moves under it. */
 const expectFollowed = async (page: Page) => {
   await expect(async () => {
@@ -256,8 +140,6 @@ const expectFollowed = async (page: Page) => {
     ).toBeLessThan(30);
   }).toPass();
 };
-
-const puck = (page: Page) => page.locator('.maplibregl-marker path');
 
 test('the driving view follows this device and names its trail', async ({
   page,
@@ -306,19 +188,8 @@ test('looking around and zooming last until asked to go back', async ({
 test('the position stays on this device, and stops with the view', async ({
   page,
 }) => {
-  const sent: string[] = [];
   await open(page, 'cards');
-  const places = Array.from({ length: STEPS }, (_, step) =>
-    pointAlong(oneWay, alongAt(true, step)),
-  ).flatMap((spot) => spot.map((value) => value.toFixed(4)));
-  page.on('request', (request) => {
-    const said = `${request.url()} ${request.postData() ?? ''}`;
-    if (
-      request.method() !== 'GET' ||
-      places.some((place) => said.includes(place))
-    )
-      sent.push(said);
-  });
+  const sent = watchSent(page);
   await drive(page, true);
   await expect(page.getByText("You're on")).toBeVisible();
   expect((await listening(page)).watching).toBe(1);
@@ -458,9 +329,7 @@ test('the truck and all the trails stay in sight on a small phone', async ({
 
   // All along the trail, not only where the truck was. A jump leaves it without a direction, drawn as a dot.
   for (const share of [0, 0.25, 0.5, 0.75, 1]) {
-    await move(page, [
-      { spot: pointAlong(oneWay, (oneWay?.length ?? 0) * share) },
-    ]);
+    await move(page, [{ spot: pointAlong(oneWay, oneWay.length * share) }]);
     await expect(async () => {
       const { x, y } = await middleOf(page.locator('.maplibregl-marker svg'));
       expect(x).toBeGreaterThan(0);
