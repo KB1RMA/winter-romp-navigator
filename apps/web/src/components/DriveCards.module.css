@@ -161,15 +161,33 @@
   }
 }
 
-/* In a split screen, or with a browser's bars open, the arrow alone says which way. Warnings stay. The list
-   does not scroll: a driver would not see that there is more, and Chrome can blank the map behind it. */
-@media (orientation: portrait) and (max-height: 520px) {
-  .turn .note:only-child {
-    display: none;
+/* With this many, the arrow alone says which way, and the words are left to screen readers. Warnings stay. The
+   list does not scroll: a driver would not see that there is more, and Chrome can blank the map behind it. */
+@media (orientation: portrait) and (max-height: 720px) {
+  .turns:has(> :nth-child(4)) {
+    gap: 0;
   }
 
-  .name {
+  .turns:has(> :nth-child(4)) .note:only-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .turns:has(> :nth-child(4)) .name {
     font-size: 16px;
+  }
+}
+
+/* A split screen. The last of many ways out with long names can still be cut off here. */
+@media (orientation: portrait) and (max-height: 520px) {
+  .name,
+  .turns:has(> :nth-child(4)) .name {
+    display: block;
+    font-size: 15px;
+    line-height: 1.05;
   }
 }
 
