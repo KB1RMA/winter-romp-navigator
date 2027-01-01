@@ -292,6 +292,8 @@ test('warnings stay in sight on a small phone at a large junction', async ({
 test('the truck and all the trails stay in sight on a small phone', async ({
   page,
 }) => {
+  // It follows, zooms out and moves the truck five times: over a minute without a graphics card.
+  test.slow();
   await openCrowded(page, true, 'map');
   await expectFollowed(page);
   await expect(puck(page)).toBeInViewport();
