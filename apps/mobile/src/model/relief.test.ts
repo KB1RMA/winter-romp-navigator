@@ -106,7 +106,7 @@ test('other trucks carry their age, and made-up ones say so', () => {
     position: {
       lat: 44.6,
       lon: -69.45,
-      accuracy: null,
+      accuracy: 5,
       heading: null,
       speed: null,
       at: now - 12 * 60_000,
@@ -129,6 +129,35 @@ test('other trucks carry their age, and made-up ones say so', () => {
       ({ simulated, label }) => simulated && label.startsWith('Practice'),
     ),
   );
+});
+
+test('a truck whose position is far off or unknown says so', () => {
+  const now = 1_800_000_000_000;
+  const shown = (accuracy: number | null) =>
+    otherTrucks(
+      [
+        {
+          id: 'a',
+          name: 'Alex',
+          truck: '',
+          leader: false,
+          simulated: false,
+          position: {
+            lat: 44.6,
+            lon: -69.45,
+            accuracy,
+            heading: null,
+            speed: null,
+            at: now,
+            source: 'app',
+          },
+        },
+      ],
+      now,
+    ).map(({ label, rough }) => [label, rough]);
+  assert.deepEqual(shown(40), [['Alex\nnow', false]]);
+  assert.deepEqual(shown(143), [['Alex\nnow · ±150 m', true]]);
+  assert.deepEqual(shown(null), [['Alex\nnow · accuracy unknown', true]]);
 });
 
 test('the view turns the short way and never slides across a jump', () => {

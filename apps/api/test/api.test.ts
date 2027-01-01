@@ -58,10 +58,11 @@ const report = (
   { group, token }: Membership,
   where: { lat: number; lon: number },
   at = Date.now(),
+  accuracy: number | null = 5,
 ) =>
   call('PUT', `/groups/${group.code}/position`, {
     token,
-    body: { ...where, at },
+    body: { ...where, at, accuracy },
   });
 
 const state = async ({ group, token }: Membership) =>
@@ -133,6 +134,59 @@ describe('groups', () => {
     expect((await state(other)).members[0]!.position!.at).toBeLessThanOrEqual(
       Date.now(),
     );
+  });
+
+  it('keeps the last position over one too far off, or of unknown error', async () => {
+    const group = await createGroup();
+    const now = Date.now();
+    await report(group, ON_TRAILS, now - 3_000);
+    expect((await report(group, OFF_TRAILS, now - 2_000, 251)).status).toBe(
+      204,
+    );
+    expect((await report(group, OFF_TRAILS, now - 1_000, null)).status).toBe(
+      204,
+    );
+    expect((await state(group)).members[0]!.position).toMatchObject({
+      ...ON_TRAILS,
+      at: now - 3_000,
+    });
+    await report(group, OFF_TRAILS, now, 150);
+    expect((await state(group)).members[0]!.position).toMatchObject({
+      ...OFF_TRAILS,
+      accuracy: 150,
+    });
+  });
+
+  it('never places a published group on its one good position', async () => {
+    const leader = await createGroup('Rough and good');
+    const friend = await join(leader.group.code);
+    await call('PATCH', `/groups/${leader.group.code}`, {
+      token: leader.token,
+      body: { published: true },
+    });
+    await report(friend, OFF_TRAILS, Date.now(), 200);
+    await report(leader, ON_TRAILS);
+    const shown = (await published()).find(({ id }) => id === leader.group.id)!;
+    expect(shown.trucks).toBe(2);
+    expect(shown.lat).toBeCloseTo((ON_TRAILS.lat + OFF_TRAILS.lat) / 2);
+    expect(shown.lon).toBeCloseTo((ON_TRAILS.lon + OFF_TRAILS.lon) / 2);
+    expect(shown.approximate).toBe(true);
+    // Yes or no: nothing says how far off, or because of whom.
+    expect(Object.keys(shown).sort()).toEqual([
+      'approximate',
+      'at',
+      'id',
+      'lat',
+      'lon',
+      'name',
+      'simulated',
+      'tag',
+      'trucks',
+    ]);
+    await report(friend, OFF_TRAILS, Date.now() + 1, 10);
+    expect(
+      (await published()).find(({ id }) => id === leader.group.id)?.approximate,
+    ).toBe(false);
   });
 
   it('removes a position as soon as someone stops sharing', async () => {

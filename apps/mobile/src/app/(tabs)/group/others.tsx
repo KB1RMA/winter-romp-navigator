@@ -10,8 +10,8 @@ import { askToReportGroup } from '@/components/reportGroup';
 import { useAppState } from '@/hooks/useAppState';
 import { useLive } from '@/hooks/liveContext';
 import { useNow } from '@/hooks/useNow';
-import { formatAge } from '@/model/geo';
 import { showsGroups } from '@/model/mapLayers';
+import { describeGroupPosition } from '@/model/sharing';
 
 const OtherGroups = () => {
   const { group, publishedGroups } = useLive();
@@ -36,7 +36,7 @@ const OtherGroups = () => {
           </Paragraph>
         </Section>
       ) : (
-        others.map(({ id, name, tag, trucks, at, simulated }) => (
+        others.map(({ id, name, tag, trucks, at, approximate, simulated }) => (
           <Section key={id}>
             <InfoRow
               title={name}
@@ -46,7 +46,7 @@ const OtherGroups = () => {
               ]
                 .filter(Boolean)
                 .join(' · ')}
-              value={formatAge(at, now)}
+              value={describeGroupPosition({ at, approximate }, now)}
             />
             {simulated ? null : (
               <ActionRow

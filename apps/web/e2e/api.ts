@@ -73,9 +73,9 @@ const member = (id: string, changes: Partial<Member>): Member => ({
   ...changes,
 });
 
-const positioned = (minutes: number): Member['position'] => ({
+const positioned = (minutes: number, accuracy = 5): Member['position'] => ({
   ...center,
-  accuracy: 5,
+  accuracy,
   heading: null,
   speed: null,
   at: now - minutes * MINUTE,
@@ -96,6 +96,7 @@ const GROUP: GroupState = {
     member('2', { name: 'Max', position: positioned(40) }),
     member('3', { name: 'Kim', truck: '', watching: true }),
     member('4', { name: 'Robin' }),
+    member('5', { name: 'Sam', position: positioned(2, 143) }),
   ],
 };
 
@@ -226,6 +227,7 @@ const ANSWERS = {
   '/event/groups': [
     published('group-1', {}),
     published('group-2', { name: 'Practice', simulated: true }),
+    published('group-3', { name: 'Beginners', approximate: true }),
   ],
   [`/groups/${JOINED.code}`]: GROUP,
   [`/groups/${JOINED.code}/simulated-members`]: [

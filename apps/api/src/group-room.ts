@@ -1,18 +1,19 @@
-import type {
-  GroupDetails,
-  GroupState,
-  GroupUpdate,
-  JoinGroup,
-  JoinRequest,
-  JoinStatus,
-  JoinTicket,
-  LiveMessage,
-  Member,
-  MemberDetails,
-  Membership,
-  NearbyFix,
-  Position,
-  Radio,
+import {
+  isShareable,
+  type GroupDetails,
+  type GroupState,
+  type GroupUpdate,
+  type JoinGroup,
+  type JoinRequest,
+  type JoinStatus,
+  type JoinTicket,
+  type LiveMessage,
+  type Member,
+  type MemberDetails,
+  type Membership,
+  type NearbyFix,
+  type Position,
+  type Radio,
 } from '@romp/shared';
 import { DurableObject } from 'cloudflare:workers';
 import {
@@ -240,7 +241,9 @@ export class GroupRoom extends DurableObject<Env> {
     this.broadcast();
   }
 
+  /** Drops what older apps still send: a phone's position too far off to show anyone. The last good one keeps aging. */
   async updatePosition(memberId: string, position: Position) {
+    if (position.source === 'app' && !isShareable(position)) return;
     // A phone with a wrong clock must not be able to pin a position in the future.
     const at = Math.min(position.at, Date.now());
     const current = this.members().find(({ id }) => id === memberId);
@@ -409,6 +412,7 @@ export class GroupRoom extends DurableObject<Env> {
               lat: position.lat,
               lon: position.lon,
               at: position.at,
+              accuracy: position.accuracy,
               onTrails:
                 position.lon >= west &&
                 position.lon <= east &&

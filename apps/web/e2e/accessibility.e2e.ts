@@ -124,11 +124,39 @@ test('the menu closes when someone follows a link', async ({ page }) => {
   await expect(menu).toBeHidden();
 });
 
+test('a truck whose position is rough looks different on the map', async ({
+  page,
+}) => {
+  await answerAs(page, ADMIN);
+  await page.goto('/groups');
+  await page.evaluate((joined) => {
+    localStorage.setItem('romp.group', joined);
+  }, JSON.stringify(JOINED));
+  await page.reload();
+  const mark = (name: string) =>
+    page.locator('.maplibregl-marker', { hasText: name });
+  await expect(mark('Sam')).toContainText('±150 m');
+  await expect(mark('Sam')).toHaveCSS('border-style', 'dashed');
+  await expect(mark('Max')).toHaveCSS('border-style', 'solid');
+});
+
+test('a group whose center is approximate says so on the map', async ({
+  page,
+}) => {
+  await answerAs(page, ADMIN);
+  await page.goto('/groups');
+  const mark = (name: string) =>
+    page.locator('.maplibregl-marker', { hasText: name });
+  await expect(mark('Beginners')).toContainText('approximate');
+  await expect(mark('Beginners')).toHaveCSS('border-style', 'dashed');
+  await expect(mark('Series trucks')).not.toContainText('approximate');
+});
+
 test('turning off other groups takes them off the map', async ({ page }) => {
   await answerAs(page, ADMIN);
   await page.goto('/groups');
   const pins = page.locator('.maplibregl-marker');
-  await expect(pins).toHaveCount(2);
+  await expect(pins).toHaveCount(3);
 
   await page.goto('/layers');
   await page.getByRole('button', { name: 'Other groups' }).click();

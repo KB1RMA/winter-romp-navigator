@@ -5,6 +5,8 @@ import {
   stopSharing,
 } from '@/actions/locationActions';
 import { useAppState } from '@/hooks/useAppState';
+import { useNow } from '@/hooks/useNow';
+import { useSharingProblem } from '@/hooks/useSharingProblem';
 import { formatTime } from '@/model/geo';
 import { Section, SwitchRow } from './form';
 
@@ -17,6 +19,7 @@ const WHILE_SHARING =
 
 /** Starts and stops sharing with the group this phone is in. */
 export const SharingSwitch = () => {
+  const now = useNow();
   const { session, sharingUntil, positionToClear } = useAppState();
   const removing =
     positionToClear !== null && positionToClear.token === session?.token;
@@ -34,8 +37,11 @@ export const SharingSwitch = () => {
     }
   };
 
+  const problem = useSharingProblem(now);
   const footer = sharingUntil
-    ? `Your group can see your truck until ${formatTime(sharingUntil)}, even while you use another app or the screen is off.`
+    ? problem
+      ? `${problem.full} Sharing stays on until ${formatTime(sharingUntil)}.`
+      : `Your group can see your truck until ${formatTime(sharingUntil)}, even while you use another app or the screen is off.`
     : `${removing ? OLD_POSITION : "Your group can't see your truck."} ${WHILE_SHARING}`;
 
   return (

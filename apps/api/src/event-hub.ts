@@ -1,12 +1,13 @@
-import type {
-  AdminGroup,
-  FlaggedGroup,
-  Member,
-  NearbyFix,
-  NearbyGroup,
-  OrganizerStats,
-  PublishedGroup,
-  SimulationStatus,
+import {
+  type AdminGroup,
+  type FlaggedGroup,
+  isRough,
+  type Member,
+  type NearbyFix,
+  type NearbyGroup,
+  type OrganizerStats,
+  type PublishedGroup,
+  type SimulationStatus,
 } from '@romp/shared';
 import { DurableObject } from 'cloudflare:workers';
 import { isOpenTo, type NearbyWindow } from './nearby';
@@ -35,6 +36,8 @@ export type TruckFix = {
   lon: number;
   at: number;
   onTrails: boolean;
+  /** Never leaves the Worker. Missing from reports saved before it was kept, which is the same as unknown. */
+  accuracy?: number | null;
 };
 export type GroupReport = {
   id: string;
@@ -80,6 +83,10 @@ const publish = (
   lat: average(trucks.map(({ lat }) => lat)),
   lon: average(trucks.map(({ lon }) => lon)),
   at: Math.max(...trucks.map(({ at }) => at)),
+  // An average of positions is at most as far off as the average of their errors.
+  approximate: isRough({
+    accuracy: average(trucks.map(({ accuracy }) => accuracy ?? Infinity)),
+  }),
   simulated,
 });
 

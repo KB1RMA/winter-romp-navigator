@@ -93,6 +93,21 @@ One background task feeds both sharing and recording, so either works while onX 
 
 Once someone is [let in](accounts.md#who-is-let-in) and has been offered the map, the app explains location, notifications and the camera, one screen each, before the system asks (`PermissionSetup`). It skips what the system has already been asked, and each screen only leads to the prompt, as Apple requires.
 
+How far off a position may be is the phone's own estimate, its `accuracy` in meters. `packages/shared/src/position.ts` holds the limits, which the app, the web map and the API share:
+
+| Error                  | What the group sees                                    |
+| ---------------------- | ------------------------------------------------------ |
+| Up to 40 m             | A normal truck                                         |
+| 40 to 250 m            | A faded truck labeled with its error, such as "±150 m" |
+| Over 250 m, or unknown | Nothing new. The last position stays and its age grows |
+
+- The web map's trucks are labels, so a rough one gets a dashed edge instead of fading.
+- `model/sharing.ts` decides when to send. A rough position replaces a good one only once the phone has had no good one for a minute, and a good one replaces a rough one right away.
+- The API drops positions over the limit too, since older apps still send them. A published group's center still averages every truck: placing it by the good ones could show exactly where one truck is. Where the trucks' errors average over 40 m, or one is unknown, people outside the group see "approximate", but never how far off or because of whom.
+- The person sharing is told after a minute without a position good enough to share, and when positions stop getting through.
+- Recorded tracks and drive history take only errors up to 30 m, and none that are unknown.
+- The 250 m is a judgment, not yet checked at the event. A phone that is wrong but reports a small error is not caught.
+
 **GPS stats** in Map settings shows over the map and the driving view how old, exact and frequent this device's positions are, what asks for them, how many reached the group, and the battery. It is there to compare ways of sharing by what they cost.
 
 - It only logs positions the app gets anyway, and never asks for one, so it does not change what it measures. It keeps counting with the screen off while sharing or recording runs.

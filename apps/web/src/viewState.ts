@@ -9,6 +9,8 @@ export type Mark = {
   lon: number;
   label: string;
   tone: 'live' | 'old' | 'simulated';
+  /** Drawn with a dashed edge: it may be on another trail. Its label says how far off it can be. */
+  rough?: boolean;
 };
 
 /** How the map is drawn, and what the views put on it. Not part of the address. */

@@ -52,7 +52,7 @@ const StartGroup = () => {
       </Section>
       <ProfileSection />
       <SharingChoice value={share} onChange={setShare} />
-      <Section footer="Everyone at the event can see the group's name, tag, number of trucks and center point. Names stay private.">
+      <Section footer="Everyone at the event can see the group's name, tag, number of trucks and center point, and whether that point is approximate. Names stay private.">
         <VisibilitySwitch published={published} onChange={setPublished} />
       </Section>
       <Section footer="For the first 10 minutes, people close by can ask to join without the group code. You choose who gets in.">

@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import {
   type Account,
   type GroupState,
+  isRough,
   type Member,
   type Membership,
   type PublishedGroup,
@@ -9,9 +10,9 @@ import {
 } from '@romp/shared';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { formatAge } from '@/model/geo';
 import { showsGroups } from '@/model/mapLayers';
 import { describeRadio } from '@/model/radio';
+import { describeGroupPosition, describePosition } from '@/model/sharing';
 import { ApiError, call } from '../api';
 import { useAccount } from '../useAccount';
 import { type Joined, joinedGroup, saveJoinedGroup } from '../stored';
@@ -89,8 +90,9 @@ const Mine = ({ joined, onLeft }: { joined: Joined; onLeft: () => void }) => {
                   id,
                   lat: position.lat,
                   lon: position.lon,
-                  label: `${simulated ? 'Simulated: ' : ''}${[name, truck, formatAge(position.at, now)].filter(Boolean).join(' · ')}`,
+                  label: `${simulated ? 'Simulated: ' : ''}${[name, truck, describePosition(position, now)].filter(Boolean).join(' · ')}`,
                   tone: toneOf(position.at, now, simulated),
+                  rough: isRough(position),
                 },
               ]
             : [],
@@ -126,7 +128,7 @@ const Mine = ({ joined, onLeft }: { joined: Joined; onLeft: () => void }) => {
             <b>{[member.name, member.truck].filter(Boolean).join(' · ')}</b>
             <Muted as="span">
               {member.position
-                ? `Position ${formatAge(member.position.at, now)}`
+                ? `Position ${describePosition(member.position, now)}`
                 : member.watching
                   ? 'Watching in a browser'
                   : 'Not sharing'}
@@ -223,13 +225,16 @@ const Published = ({ showOnMap }: { showOnMap: boolean }) => {
 
   useMarks(
     showOnMap && !hidden
-      ? (data ?? []).map(({ id, lat, lon, name, at, simulated }) => ({
-          id,
-          lat,
-          lon,
-          label: `${simulated ? 'Simulated: ' : ''}${name} · ${formatAge(at, now)}`,
-          tone: toneOf(at, now, simulated),
-        }))
+      ? (data ?? []).map(
+          ({ id, lat, lon, name, at, approximate, simulated }) => ({
+            id,
+            lat,
+            lon,
+            label: `${simulated ? 'Simulated: ' : ''}${name} · ${describeGroupPosition({ at, approximate }, now)}`,
+            tone: toneOf(at, now, simulated),
+            rough: approximate === true,
+          }),
+        )
       : [],
   );
 
@@ -255,7 +260,7 @@ const Published = ({ showOnMap }: { showOnMap: boolean }) => {
           <Card key={group.id}>
             {group.simulated ? <SimulatedMark /> : null}
             <b>{[group.name, group.tag].filter(Boolean).join(' · ')}</b>
-            <Muted as="span">{`${String(group.trucks)} ${group.trucks === 1 ? 'truck' : 'trucks'} · ${formatAge(group.at, now)}`}</Muted>
+            <Muted as="span">{`${String(group.trucks)} ${group.trucks === 1 ? 'truck' : 'trucks'} · ${describeGroupPosition(group, now)}`}</Muted>
             {group.simulated ? null : (
               <ConfirmButton
                 label="Flag name"

@@ -265,9 +265,11 @@ export const useMap = (
 
   useEffect(() => {
     if (!map) return;
-    const placed = marks.map(({ lat, lon, label, tone }) => {
+    const placed = marks.map(({ lat, lon, label, tone, rough }) => {
       const element = document.createElement('div');
-      element.className = [styles.mark, styles[tone]].filter(Boolean).join(' ');
+      element.className = [styles.mark, styles[tone], rough && styles.rough]
+        .filter(Boolean)
+        .join(' ');
       element.textContent = label;
 
       return new Marker({ element, anchor: 'bottom' })

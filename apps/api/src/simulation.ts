@@ -175,7 +175,7 @@ export const simulatedReports = (simulation: Simulation, now: number) =>
       name: `Simulated ${name}`,
       tag,
       trucks: drive(simulation, { behavior, trucks, seat }, now).map(
-        ({ lat, lon, at }) => ({ lat, lon, at }),
+        ({ lat, lon, at }) => ({ lat, lon, at, accuracy: 5 }),
       ),
     }),
   );

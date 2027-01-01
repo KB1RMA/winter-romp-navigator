@@ -1,8 +1,9 @@
 import type { PhotoYear } from '@/model/mapLayers';
 import type { Feature, FeatureCollection, LineString, Point } from 'geojson';
-import type { Member } from '@romp/shared';
+import { isRough, type Member } from '@romp/shared';
 import { formatAge, type LngLat } from './geo.ts';
 import type { NetworkTrail } from './network';
+import { describePosition } from './sharing.ts';
 import type { TrailProperties } from './trailMap';
 
 /** What the 3D view looks at. */
@@ -48,6 +49,8 @@ export type OtherTruck = {
   lat: number;
   simulated: boolean;
   stale: boolean;
+  /** Too far off to tell which trail it is on. Drawn faded, and its label says how far. */
+  rough: boolean;
 };
 
 /** Bundled files the 3D view asks for by name. */
@@ -145,19 +148,20 @@ export const boundsOf = (
 
 const STALE_MS = 5 * 60_000;
 
-/** Everyone who shares a position, each with its age. */
+/** Everyone who shares a position, each with its age, and its error unless that is small. */
 export const otherTrucks = (members: Member[], now: number): OtherTruck[] =>
   members.flatMap(({ id, name, truck, simulated, position }) =>
     position
       ? [
           {
             id,
-            label: `${name}\n${formatAge(position.at, now)}`,
+            label: `${name}\n${describePosition(position, now)}`,
             vehicle: truck,
             lon: position.lon,
             lat: position.lat,
             simulated,
             stale: now - position.at > STALE_MS,
+            rough: isRough(position),
           },
         ]
       : [],
@@ -175,6 +179,7 @@ export const practiceOthers = (
     lat,
     simulated: true,
     stale: false,
+    rough: false,
   }));
 
 export const truckFeatures = (trucks: OtherTruck[]): FeatureCollection => ({
