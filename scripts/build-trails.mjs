@@ -2,6 +2,7 @@
 // web map download. It is ignored by git, like the files it comes from. See docs/map-pack.md.
 //   data/romp.gpx           the current map; decides where trails run
 //   data/romp-directions.json  which way each of its trails runs. See directions.mjs
+//   data/romp-removed.json  trails taken off it, which must not come back from 2021. See removed.mjs
 //   data/romp-traced.geojson  roads traced from the aerial photo, to correct that map's lines
 //   data/romp-2021.geojson  older map with directions, difficulty and warnings
 //   data/romp-2022.geojson, romp-2023.geojson  maps in between, for the trail history
@@ -18,6 +19,7 @@ import { readElevation } from './elevation.mjs';
 import { lastSeen, mapRecord, trailHistory } from './history.mjs';
 import { mergeMaps } from './merge.mjs';
 import { buildNetwork } from './network.mjs';
+import { withoutRemoved } from './removed.mjs';
 import { gpxToMap } from './trails.mjs';
 
 /** The Romp that data/romp.gpx was last used for. */
@@ -29,11 +31,13 @@ const official = path('../data/romp.gpx');
 const useOfficial = !process.env.ROMP_SAMPLE_MAP && existsSync(official);
 /**
  * What the published map is made from. Leaving one out still builds a map, but a wrong one: without
- * the drives a disputed trail gets a firm arrow, and without the traced roads lines sit up to 20 m off.
+ * the drives a disputed trail gets a firm arrow, without the traced roads lines sit up to 20 m off, and
+ * without the removed trails those come back.
  */
 const SOURCES = [
   'romp.gpx',
   'romp-directions.json',
+  'romp-removed.json',
   'romp-traced.geojson',
   'romp-2021.geojson',
   'romp-2022.geojson',
@@ -87,13 +91,18 @@ if (useOfficial && !existsSync(listed))
   );
 const older = optional('romp-2021.geojson');
 // The history below compares the maps as drawn, so it keeps the untidied lines.
-const { unplacedArrows, ...map } = mergeMaps(
+const { unplacedArrows, ...merged } = mergeMaps(
   {
     ...current,
     trails: tidyTrails(settled, optional('romp-traced.geojson')),
   },
   older,
   optional('romp-drives.geojson'),
+);
+const removed = path('../data/romp-removed.json');
+const map = withoutRemoved(
+  merged,
+  useOfficial && existsSync(removed) ? JSON.parse(read(removed)) : [],
 );
 const maps = [
   { year: 2021, trails: older.features },
