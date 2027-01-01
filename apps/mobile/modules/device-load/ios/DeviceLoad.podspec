@@ -1,7 +1,7 @@
 Pod::Spec.new do |s|
   s.name           = 'DeviceLoad'
   s.version        = '1.0.0'
-  s.summary        = 'Memory and heat readings, for judging the 3D view on a real device'
+  s.summary        = 'Memory, heat, GPS and battery readings, for judging the app on a real device'
   s.author         = 'No Whining'
   s.homepage       = 'https://docs.expo.dev/modules/'
   s.platforms      = { :ios => '16.4' }

@@ -7,6 +7,7 @@ import {
   changeSpeedStats,
   changeTrailStyle,
 } from '@/actions/mapActions';
+import { changeGpsStats } from '@/actions/locationActions';
 import { changeWrongWayAlert } from '@/actions/warningActions';
 import { AboutSection } from '@/components/AboutSection';
 import { MapDownload } from '@/components/MapDownload';
@@ -53,7 +54,8 @@ const photoNote = `Photo years, in feet of ground per dot (smaller is sharper): 
 
 /** Everything about the maps that is set once. What changes while looking at a map is in the layer picker. */
 export default function MapSettingsScreen() {
-  const { layers, wrongWayAlert, speedStats, demoMode } = useAppState();
+  const { layers, wrongWayAlert, speedStats, gpsStats, demoMode } =
+    useAppState();
   const { tablet, landscape } = useLayout();
   const { left } = useSafeAreaInsets();
   const style = resolveTrailStyle(layers.trailStyle);
@@ -172,7 +174,7 @@ export default function MapSettingsScreen() {
         <AboutSection />
         <Section
           title="Developer"
-          footer="Demo mode adds practice drives with a made-up truck and, for organizers on a test server, simulated groups. For trying the app away from the event."
+          footer="Demo mode adds practice drives with a made-up truck and, for organizers on a test server, simulated groups. For trying the app away from the event. GPS stats show on the map and driving view: how exact and how frequent positions are and, on an iPhone or iPad, the battery. iPhones and iPads do not tell apps how many satellites they use."
         >
           <SwitchRow
             label="Demo mode"
@@ -183,6 +185,11 @@ export default function MapSettingsScreen() {
             label="3D speed stats"
             value={speedStats}
             onChange={changeSpeedStats}
+          />
+          <SwitchRow
+            label="GPS stats"
+            value={gpsStats}
+            onChange={changeGpsStats}
           />
         </Section>
       </Form>

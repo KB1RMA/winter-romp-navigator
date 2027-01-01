@@ -6,6 +6,7 @@ import { conditionStyles, OLD_COLOR } from '@/components/conditionStyles';
 import { useLive } from '@/hooks/liveContext';
 import { useAppState } from '@/hooks/useAppState';
 import { useReports } from '@/hooks/useReports';
+import { showsGroups } from '@/model/mapLayers';
 import type { MapMarks } from '@/model/mapStyle';
 import { type Obstacle, obstacleName } from '@/model/obstacles';
 import {
@@ -108,7 +109,8 @@ export const useMapMarks = ({
   /** Made-up trucks in a practice drive, shown in place of the real group and others. */
   practiceTrucks?: { number: number; lon: number; lat: number }[] | null;
 }): MapMarks => {
-  const { session } = useAppState();
+  const { session, layers } = useAppState();
+  const othersShown = showsGroups(layers);
   const { group, publishedGroups } = useLive();
   const { obstacles } = useReports();
   const { network } = useMapData();
@@ -131,12 +133,12 @@ export const useMapMarks = ({
   const groups = useMemo(
     () =>
       groupFeatures(
-        practiceTrucks
+        practiceTrucks || !othersShown
           ? []
           : publishedGroups.filter(({ id }) => id !== group?.id),
         now,
       ),
-    [practiceTrucks, publishedGroups, group, now],
+    [practiceTrucks, othersShown, publishedGroups, group, now],
   );
   const reported = useMemo(
     () => obstacleFeatures(network, obstacles, now),

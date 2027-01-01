@@ -25,6 +25,7 @@ const icons = {
   cube: symbol('cube.fill', 'deployed_code'),
   easy: symbol('leaf.fill', 'eco'),
   flag: symbol('flag.fill', 'flag'),
+  group: symbol('person.3.fill', 'groups'),
   hills: symbol('chart.line.uptrend.xyaxis', 'trending_up'),
   layers: symbol('square.3.layers.3d', 'layers'),
   link: symbol('link', 'link'),

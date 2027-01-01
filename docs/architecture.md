@@ -108,6 +108,14 @@ How far off a position may be is the phone's own estimate, its `accuracy` in met
 - Recorded tracks and drive history take only errors up to 30 m, and none that are unknown.
 - The 250 m is a judgment, not yet checked at the event. A phone that is wrong but reports a small error is not caught.
 
+**GPS stats** in Map settings shows over the map and the driving view how old, exact and frequent this device's positions are, what asks for them, how many reached the group, and the battery. It is there to compare ways of sharing by what they cost.
+
+- It only logs positions the app gets anyway, and never asks for one, so it does not change what it measures. It keeps counting with the screen off while sharing or recording runs.
+- The log is in memory. It starts over when the switch is turned on or the app restarts.
+- How often positions come is measured from when something last began asking for them.
+- Altitude above sea level, the speed and heading errors, the location permission and the battery come from `modules/device-load`, on iOS only. To compare battery use, unplug the device: the change counts from then.
+- iOS does not tell apps how many satellites it uses, nor their signal strength. Only private calls do, which App Review rejects.
+
 A position has a `source` (`app`, `aprs` or `mesh`). Only `app` is used today. An APRS or Meshtastic gateway can later report positions through the same model.
 
 ## Map data
@@ -133,7 +141,7 @@ Each organizer tool is a screen of its own under `app/organizer/`. `/account` is
 
 ## Map settings
 
-The layer picker holds what people change while looking at a map: flat or 3D, the ground and photo year, and which layers show. What is set once is on `/map-settings`, which opens from the picker and from the menu: trail style, hill height, the wrong-way warning and speed stats. Which trail map is shown, and which are on the device, is on `/maps`, which opens from there. Put a new setting there unless its effect has to be seen on the map while choosing.
+The layer picker holds what people change while looking at a map: flat or 3D, the ground and photo year, and which layers show. What is set once is on `/map-settings`, which opens from the picker and from the menu: trail style, hill height, the wrong-way warning, and the speed and GPS stats. Which trail map is shown, and which are on the device, is on `/maps`, which opens from there. Put a new setting there unless its effect has to be seen on the map while choosing.
 
 ## Trail style
 
