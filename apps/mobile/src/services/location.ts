@@ -14,6 +14,8 @@ import { crumbsFrom, type DrivenFix } from '@/model/driven';
 import { distanceMeters, type LngLat } from '@/model/geo';
 import type { TrackPoint } from '@/model/gpx';
 import { isDue, SHARING_LIMIT_MS } from '@/model/sharing';
+import { clock } from '@/model/steadyClock';
+import type { Fix } from '@/model/trailMatch';
 import { getState, ready, setState } from '@/storage/appState';
 import { saveCrumbs } from '@/storage/drivenStore';
 import { getMapData } from '@/storage/mapStore';
@@ -310,10 +312,11 @@ export const findMe = async (): Promise<LngLat> => {
 /**
  * Reports this device's position about once a second while the app is open. Returns a function that stops it.
  *
- * Nothing is sent. Ground driven at the event is remembered on this phone.
+ * Nothing is sent. Ground driven at the event is remembered on this phone. Positions are dated by `clock`, so compare
+ * them with `clock.now()`, and do not save or send them.
  */
 export const watchPosition = (
-  onPosition: (position: Position) => void,
+  onPosition: (fix: Fix) => void,
   onProblem: (error: Error) => void,
 ) => {
   let stopped = false;
@@ -322,7 +325,10 @@ export const watchPosition = (
   const onLocation = (location: Location.LocationObject) => {
     if (stopped) return;
     note([location]);
-    onPosition(toPosition(location));
+    onPosition({
+      ...toPosition(location),
+      at: clock.dated(location.timestamp),
+    });
     remember([location]).catch((error: unknown) => {
       console.warn('Could not save the drive history', error);
     });

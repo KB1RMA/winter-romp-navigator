@@ -3,6 +3,9 @@
  * driving would otherwise make an old position look new.
  *
  * `elapsed` may stop while the device sleeps and `wall` may be set back, so whichever moved on more counts.
+ * In the app `performance.now()` does stop then, on iOS and Android alike.
+ *
+ * Its times are only for ages on this device. Times that are saved or sent must come from the device's own clock.
  */
 export const createClock = (wall: () => number, elapsed: () => number) => {
   const state = { now: wall(), wall: wall(), elapsed: elapsed() };

@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useState } from 'react';
 import { lookAhead } from '@/model/lookAhead';
 import { isAway } from '@/model/practice';
+import { clock } from '@/model/steadyClock';
 import {
   type Fix,
   isCurrent,
@@ -11,7 +12,6 @@ import {
 } from '@/model/trailMatch';
 import { watchPosition } from './location';
 import { useMapData } from './mapData';
-import { clock } from './steadyClock';
 import { useNow } from './useResource';
 
 /** Follows this device along the trails while the view is open, by the same rules as the phone app. */
