@@ -239,7 +239,8 @@ const Published = ({ showOnMap }: { showOnMap: boolean }) => {
   return (
     <>
       <h3>Published groups</h3>
-      {hidden ? (
+      {/* Once in a group, the map never pins these, so the switch would change nothing. */}
+      {showOnMap && hidden ? (
         <Muted>
           Other groups are hidden on the map. Turn on “Other groups” in the map
           layers to see them there.
