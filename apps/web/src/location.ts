@@ -1,4 +1,5 @@
 import type { Fix } from '@/model/trailMatch';
+import { clock } from './steadyClock.ts';
 
 /** A browser may stay quiet while nothing moves. Past this, ask it again, so a parked truck never looks lost. */
 const QUIET_MS = 4_000;
@@ -14,18 +15,16 @@ const DENIED = 1;
 const known = (value: number | null) =>
   value !== null && Number.isFinite(value) ? value : null;
 
-export const toFix = ({
-  coords,
-  timestamp,
-}: Pick<GeolocationPosition, 'timestamp'> & {
-  coords: Omit<GeolocationCoordinates, 'toJSON'>;
-}): Fix => ({
+export const toFix = (
+  coords: Omit<GeolocationCoordinates, 'toJSON'>,
+  at: number,
+): Fix => ({
   lon: coords.longitude,
   lat: coords.latitude,
   accuracy: known(coords.accuracy),
   heading: known(coords.heading),
   speed: known(coords.speed),
-  at: timestamp,
+  at,
 });
 
 export const describeProblem = ({
@@ -46,10 +45,10 @@ export const watchPosition = (
   const { geolocation } = navigator;
   const state = { heardAt: 0, asking: false, over: false };
 
-  const hear = (position: GeolocationPosition) => {
+  const hear = ({ coords, timestamp }: GeolocationPosition) => {
     if (state.over) return;
-    state.heardAt = Date.now();
-    onPosition(toFix(position));
+    state.heardAt = clock.now();
+    onPosition(toFix(coords, clock.dated(timestamp)));
   };
 
   const watch = geolocation.watchPosition(
@@ -62,7 +61,7 @@ export const watchPosition = (
   const timer = setInterval(() => {
     // Not before the first one, while the browser may still be asking for permission.
     if (!state.heardAt || state.asking) return;
-    if (Date.now() - state.heardAt < QUIET_MS) return;
+    if (clock.now() - state.heardAt < QUIET_MS) return;
     state.asking = true;
     geolocation.getCurrentPosition(
       (position) => {

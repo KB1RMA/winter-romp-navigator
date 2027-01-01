@@ -133,6 +133,46 @@
   font-weight: 600;
 }
 
+/* Every way out has to fit above the truck. Nothing in the list is pressed, so rows need no touch size. */
+@media (orientation: portrait) and (max-height: 720px) {
+  .sign {
+    padding-block: 2px;
+  }
+
+  .distance {
+    font-size: 24px;
+  }
+
+  .turns {
+    padding-block: 2px;
+  }
+
+  .turn {
+    min-height: 0;
+    padding-block: 0;
+  }
+
+  .name {
+    font-size: 18px;
+  }
+
+  .turn .note {
+    font-size: 15px;
+  }
+}
+
+/* In a split screen, or with a browser's bars open, the arrow alone says which way. Warnings stay. The list
+   does not scroll: a driver would not see that there is more, and Chrome can blank the map behind it. */
+@media (orientation: portrait) and (max-height: 520px) {
+  .turn .note:only-child {
+    display: none;
+  }
+
+  .name {
+    font-size: 16px;
+  }
+}
+
 /* A tablet on the windshield is farther from the eyes. */
 @media (min-width: 700px) and (min-height: 600px) {
   .title {

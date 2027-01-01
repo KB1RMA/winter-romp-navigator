@@ -1,6 +1,11 @@
 /** Follows a truck on the 3D map. Shared by the app's 3D view and the web map. */
 import { PALETTE } from '@romp/shared';
-import { type Map, type MapTouchEvent, Marker } from 'maplibre-gl';
+import {
+  type Map,
+  type MapTouchEvent,
+  type MapWheelEvent,
+  Marker,
+} from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
 import { TRUCK_Y } from '@/model/driveView';
 import { glide, type Pose } from '@/model/glide';
@@ -12,6 +17,8 @@ const GLIDE_MS = 1_000;
 const GLIDE_FRAME_MS = 1_000 / 30 - 4;
 /** How far the camera leans over the land while it follows. */
 export const FOLLOW_TILT = 68;
+/** A mouse wheel has no end of its own. This long without a turn counts as one. */
+const WHEEL_MS = 300;
 const FOLLOW_ZOOM = { phone: 18, tablet: 18.4 };
 
 type FollowOptions = {
@@ -117,12 +124,25 @@ export const useFollow = (
       onAdjust(movedRef.current.zoomBy, movedRef.current.pitchBy);
     };
 
+    // Zooming with a wheel does not say who did it, so the camera waits for it as for fingers.
+    let wheeling: ReturnType<typeof setTimeout> | undefined;
+
+    const wheel = (event: MapWheelEvent) => {
+      hold();
+      clearTimeout(wheeling);
+      wheeling = setTimeout(() => {
+        heldRef.current = false;
+        settled(event);
+      }, WHEEL_MS);
+    };
+
     // A pinch must not also turn the view.
     map.touchZoomRotate.disableRotation();
     map.on('zoom', moved);
     map.on('pitch', moved);
     map.on('zoomend', settled);
     map.on('pitchend', settled);
+    map.on('wheel', wheel);
     map.on('touchstart', hold);
     map.on('touchend', release);
     map.on('touchcancel', release);
@@ -133,6 +153,8 @@ export const useFollow = (
       map.off('pitch', moved);
       map.off('zoomend', settled);
       map.off('pitchend', settled);
+      clearTimeout(wheeling);
+      map.off('wheel', wheel);
       map.off('touchstart', hold);
       map.off('touchend', release);
       map.off('touchcancel', release);

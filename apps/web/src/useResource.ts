@@ -86,18 +86,18 @@ export const useAction = () => {
 };
 
 /** Now, kept current, so that ages on screen never stand still. */
-export const useNow = (everyMs = 15_000) => {
-  const [now, setNow] = useState(Date.now);
+export const useNow = (everyMs = 15_000, read = Date.now) => {
+  const [now, setNow] = useState(read);
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setNow(Date.now());
+      setNow(read());
     }, everyMs);
 
     return () => {
       clearInterval(timer);
     };
-  }, [everyMs]);
+  }, [everyMs, read]);
 
   return now;
 };

@@ -11,6 +11,7 @@ import {
 } from '@/model/trailMatch';
 import { watchPosition } from './location';
 import { useMapData } from './mapData';
+import { clock } from './steadyClock';
 import { useNow } from './useResource';
 
 /** Follows this device along the trails while the view is open, by the same rules as the phone app. */
@@ -23,7 +24,7 @@ export const useDrive = () => {
   );
   const [problem, setProblem] = useState<string | null>(null);
   // Ticks on its own, so a lost signal shows even though no position arrives.
-  const now = useNow(1_000);
+  const now = useNow(1_000, clock.now);
 
   useEffect(
     () =>

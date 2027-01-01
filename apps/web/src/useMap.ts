@@ -60,14 +60,16 @@ const paddingAround = (map: Map) => {
     const above = cards.filter(({ top }) => top < middle);
     const below = cards.filter(({ top }) => top >= middle);
 
+    const top = Math.max(0, ...above.map(({ bottom }) => bottom - frame.top));
+    const bottom = Math.max(0, ...below.map(({ top }) => frame.bottom - top));
+    // On a small phone they can take most of it, so each gives up its share.
+    const most = Math.max(0, frame.height - LEAST_SHOWN - 2 * FIT_PADDING);
+    const share = Math.min(1, most / Math.max(1, top + bottom));
+
     return {
       ...even,
-      top:
-        Math.max(0, ...above.map(({ bottom }) => bottom - frame.top)) +
-        FIT_PADDING,
-      bottom:
-        Math.max(0, ...below.map(({ top }) => frame.bottom - top)) +
-        FIT_PADDING,
+      top: top * share + FIT_PADDING,
+      bottom: bottom * share + FIT_PADDING,
     };
   }
 
@@ -151,7 +153,7 @@ const useDriveOnMap = (
     };
   }, [map, driving]);
 
-  return driving;
+  return { driving, following };
 };
 
 const useStarted = (
@@ -220,7 +222,7 @@ export const useMap = (
   const map = useStarted(containerRef, view, onProblem);
   const { layers, threeD, hillScale, fits, marks, drive } = view;
   const trailId = drive ? drive.trailId : view.trailId;
-  const driving = useDriveOnMap(map, drive, threeD);
+  const { driving, following } = useDriveOnMap(map, drive, threeD);
   const tappedRef = useRef(onTrail);
 
   useEffect(() => {
@@ -331,15 +333,20 @@ export const useMap = (
   const fittedRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!map || fits === fittedRef.current) return;
+    // Following moves the camera too, and would stop this on its way.
+    if (!map || following || fits === fittedRef.current) return;
     fittedRef.current = fits;
     const padding = paddingAround(map);
     const [west, south, east, north] = trailBounds;
-    const fitted = map.cameraForBounds(trailBounds, { padding });
+    // In place of the padding it has from following a truck or an earlier fit, not added to it.
+    const fitted = map.cameraForBounds(trailBounds, {
+      padding,
+      absolutePadding: true,
+    });
     // The padding stays on the camera, so that hills too are centered in what the panel leaves open.
     map.easeTo({
       center: [(west + east) / 2, (south + north) / 2],
-      ...(fitted?.zoom === undefined ? {} : { zoom: fitted.zoom }),
+      zoom: fitted?.zoom ?? map.getMinZoom(),
       pitch: threeD ? TILT : 0,
       bearing: 0,
       padding: {
@@ -350,7 +357,7 @@ export const useMap = (
       },
       duration: 600,
     });
-  }, [map, fits, threeD, trailBounds]);
+  }, [map, following, fits, threeD, trailBounds]);
 
   useEffect(() => {
     map?.setPaintProperty('trail-casing', 'line-color', casingColor(trailId));

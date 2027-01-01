@@ -47,6 +47,26 @@ section.drive {
   max-height: 100%;
 }
 
+/* A short screen has no room for a column of buttons between the cards. Two on each side, clear of the truck. */
+@media (orientation: portrait) and (max-height: 720px) {
+  section.drive {
+    grid-template:
+      'next' auto
+      'middle' minmax(0, 1fr)
+      'tools' auto
+      'now' auto / minmax(0, 1fr);
+  }
+
+  .tools {
+    flex-direction: row;
+    justify-content: flex-start;
+  }
+
+  .tools > :nth-child(3) {
+    margin-left: auto;
+  }
+}
+
 /* Read and pressed at arm's length. */
 .back {
   gap: 10px;
@@ -62,10 +82,9 @@ section.drive {
 /* Sideways the cards have a column of their own beside the map: see --drive-column. */
 @media (orientation: landscape) {
   section.drive {
-    grid-template: 'cards middle tools' minmax(0, 1fr) / var(--drive-column) minmax(
-        0,
-        1fr
-      ) auto;
+    grid-template:
+      'cards middle tools' minmax(0, 1fr) / var(--drive-column) minmax(0, 1fr)
+      auto;
   }
 
   .cards {

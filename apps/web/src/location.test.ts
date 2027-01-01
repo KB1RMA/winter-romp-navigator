@@ -12,8 +12,8 @@ const coords = {
   speed: 2,
 };
 
-test('a position keeps the time the device gave it', () => {
-  assert.deepEqual(toFix({ coords, timestamp: 1_000 }), {
+test('a position keeps its time', () => {
+  assert.deepEqual(toFix(coords, 1_000), {
     lon: -70.1,
     lat: 44.2,
     accuracy: 6,
@@ -24,10 +24,7 @@ test('a position keeps the time the device gave it', () => {
 });
 
 test('a heading or speed the browser does not know is null', () => {
-  const fix = toFix({
-    coords: { ...coords, heading: NaN, speed: null },
-    timestamp: 1_000,
-  });
+  const fix = toFix({ ...coords, heading: NaN, speed: null }, 1_000);
   assert.equal(fix.heading, null);
   assert.equal(fix.speed, null);
 });
