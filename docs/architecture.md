@@ -166,15 +166,17 @@ The Trails tab lists the points of interest and every trail. `/poi/<id>` shows a
 
 Pure functions in `apps/mobile/src/model`, tested with made-up drives in `navigation.test.ts`:
 
-| File            | Answers                                                         |
-| --------------- | --------------------------------------------------------------- |
-| `trailMatch.ts` | Which trail is this truck on, and which way is it going?        |
-| `lookAhead.ts`  | What is the next junction and grade?                            |
-| `hills.ts`      | How steep is the ground, and where are the hills?               |
-| `network.ts`    | Is this way allowed, against a one-way direction, or not known? |
-| `practice.ts`   | Where would a made-up truck be now?                             |
+| File             | Answers                                                         |
+| ---------------- | --------------------------------------------------------------- |
+| `trailMatch.ts`  | Which trail is this truck on, and which way is it going?        |
+| `lookAhead.ts`   | What is the next junction and grade?                            |
+| `hills.ts`       | How steep is the ground, and where are the hills?               |
+| `network.ts`     | Is this way allowed, against a one-way direction, or not known? |
+| `practice.ts`    | Where would a made-up truck be now?                             |
+| `steadyClock.ts` | How old is this position, whatever the phone's clock says?      |
 
 - `matchFix` takes one position at a time and keeps a belief for every trail. Evidence counts by distance driven, so a parked truck learns nothing from GPS drift.
+- Positions for these views are dated by `steadyClock.ts`, which never runs back. A position dated in the future, or a phone clock set back, cannot make an old position look current. Positions that are shared or saved keep the time the phone gave them.
 - A trail is named only when it clearly beats the others. Otherwise the answer is `off`, `unsure` or `old`, and there is nothing ahead to show.
 - Many names share the same ground. The longest is the current trail, and the rest are `alsoNamed`.
 - Only a settled direction can be `allowed` or `against`. If any name on the same ground is disputed, the answer is `unconfirmed`.

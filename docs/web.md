@@ -34,7 +34,7 @@ Each view, the map engine, and React are separate chunks. Loading uses React Sus
 
 - It uses the app's rules and words (`model/trailMatch.ts`, `lookAhead.ts` and `driveText.ts`) and follows the truck with the same code (`components/reliefFollow.ts`): see [architecture.md](architecture.md#driving-view-logic).
 - The browser asks for permission when it opens, and it only works over HTTPS. Location stops when it closes. Nothing is sent or saved.
-- The truck turns gray, and the card says how old the position is, after 10 seconds without one. A browser may say nothing while a truck is parked, so `location.ts` then asks again. Ages come from a clock that never runs back (`steadyClock.ts`), so a phone whose time is wrong or gets corrected cannot make an old position look current.
+- The truck turns gray, and the card says how old the position is, after 10 seconds without one. A browser may say nothing while a truck is parked, so `location.ts` then asks again. Ages come from a clock that never runs back (`steadyClock.ts`, shared with the app), so a phone whose time is wrong or gets corrected cannot make an old position look current.
 - It needs the phone's precise location: **Precise** when Chrome on Android asks, and **Precise Location** for Safari in an iPhone's settings. Without it the card says **Weak GPS**.
 - It keeps the screen on where the browser allows. With the screen off or another app in front, a browser gets no positions.
 - Driving against a one-way trail turns the card red. There is no sound, unlike in the app.

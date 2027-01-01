@@ -13,6 +13,7 @@ import {
   startPractice,
   turnAround,
 } from '@/model/practice';
+import { clock } from '@/model/steadyClock';
 import {
   type Fix,
   isCurrent,
@@ -87,13 +88,13 @@ export const useDrive = (practiceTrailId: string | null) => {
   const { match, practice } = state;
   const [problem, setProblem] = useState<string | null>(null);
   // Ticks on its own, so a lost signal shows even though no position arrives.
-  const now = useNow(TICK_MS);
+  const now = useNow(TICK_MS, clock.now);
   const practicing = practiceTrailId !== null;
 
   useEffect(() => {
     if (practicing) {
       const timer = setInterval(() => {
-        dispatch({ type: 'practice-tick', at: Date.now() });
+        dispatch({ type: 'practice-tick', at: clock.now() });
       }, TICK_MS);
 
       return () => {

@@ -1,5 +1,5 @@
+import { clock } from '../../mobile/src/model/steadyClock.ts';
 import type { Fix } from '@/model/trailMatch';
-import { clock } from './steadyClock.ts';
 
 /** A browser may stay quiet while nothing moves. Past this, ask it again, so a parked truck never looks lost. */
 const QUIET_MS = 4_000;

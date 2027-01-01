@@ -3,6 +3,7 @@ import { useCallback, useReducer } from 'react';
 import { useMapData } from '@/hooks/useMapData';
 import { useNow } from '@/hooks/useNow';
 import type { Network } from '@/model/network';
+import { clock } from '@/model/steadyClock';
 import {
   type Fix,
   matchFix,
@@ -36,7 +37,7 @@ export const useHeading = (enabled: boolean) => {
   const [state, dispatch] = useReducer(reduce, network, starting);
   if (state.network !== network) dispatch({ network });
   const { match } = state;
-  const now = useNow(1_000);
+  const now = useNow(1_000, clock.now);
 
   // Screens stay open underneath others, and GPS costs battery.
   useFocusEffect(
