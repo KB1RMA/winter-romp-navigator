@@ -22,7 +22,7 @@ const Arrived = ({ file }: { file: ReliefFile }) => {
  * Its own chunk, so the buttons appear before the map engine and trail data arrive.
  */
 export const MapView = () => {
-  const { layers, hillScale, marks, fits } = useViewState();
+  const { layers, hillScale, marks, drive, fits } = useViewState();
   // Suspends until the files are here, so the map starts only once.
   use(loadMapFiles(layers));
   const containerRef = useRef<HTMLDivElement>(null);
@@ -39,9 +39,12 @@ export const MapView = () => {
       fits,
       trailId: trailId ?? null,
       marks,
+      drive,
     },
     {
       onTrail: (id) => {
+        // A stray glove must not close the driving view.
+        if (drive) return;
         void navigate(
           id
             ? { to: '/trails/$trailId', params: { trailId: id } }

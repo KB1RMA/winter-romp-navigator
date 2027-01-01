@@ -3,6 +3,8 @@ import styles from './Icon.module.css';
 /** The app's symbols, drawn here because a browser has neither SF Symbols nor Material Symbols. */
 const paths = {
   area: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 9h6v6H9z',
+  arrowUp: 'M12 20V4M5 11l7-7 7 7',
+  close: 'M6 6l12 12M18 6L6 18',
   contours:
     'M3 7c4-3 6 3 9 1s5-3 9 0M3 13c4-3 6 3 9 1s5-3 9 0M3 19c4-3 6 3 9 1s5-3 9 0',
   cube: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
@@ -13,6 +15,9 @@ const paths = {
   layers: 'M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5',
   map: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14',
   menu: 'M4 6h16M4 12h16M4 18h16',
+  navigate: 'M12 3l7 17-7-4-7 4z',
+  noEntry: 'M12 21a9 9 0 100-18 9 9 0 000 18zM7.500 12h9',
+  north: 'M12 2l4 7H8zM8.500 21v-8l7 8v-8',
   news: 'M3 10v4h3l9 5V5l-9 5zM18 9c1.500 1.500 1.500 4.500 0 6M7 15v5h3v-4',
   person: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 20.500c0-4 3.500-6 8-6s8 2 8 6',
   photo: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.500 9h.01',

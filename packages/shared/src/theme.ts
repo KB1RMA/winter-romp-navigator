@@ -33,6 +33,8 @@ export const PALETTE = {
   climbSteep: { light: '#C92A2A', dark: '#FF6B6B' },
   descentSteep: { light: '#1C3FAA', dark: '#748FFC' },
   junction: { light: '#1864AB', dark: '#4DABF7' },
+  /** Under white text, like a road sign. */
+  junctionFill: { light: '#1864AB', dark: '#1864AB' },
   clear: { light: '#0B7285', dark: '#66D9E8' },
   /** For anything made up: text and edges, then what sits under white text. */
   simulated: { light: '#5F3DC4', dark: '#B197FC' },

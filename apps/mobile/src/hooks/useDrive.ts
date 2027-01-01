@@ -15,6 +15,7 @@ import {
 } from '@/model/practice';
 import {
   type Fix,
+  isCurrent,
   matchFix,
   type MatchState,
   startMatching,
@@ -121,10 +122,7 @@ export const useDrive = (practiceTrailId: string | null) => {
     where,
     ahead,
     /** Whether the position is fresh and accurate enough to show as where the truck is. */
-    current:
-      where.status !== 'waiting' &&
-      where.status !== 'old' &&
-      !(where.status === 'unsure' && where.reason === 'accuracy'),
+    current: isCurrent(where),
     problem,
     /** Nowhere near the trails, or no location at all: a good time to offer a practice drive. */
     away:

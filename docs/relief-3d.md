@@ -31,6 +31,7 @@ The web view won because it needs no new graphics library, and the same style ru
 | ----------------------------- | ----------------------------------------------------------------------------------- |
 | `components/ReliefScene.tsx`  | The page in the web view (`'use dom'`): camera, truck, gestures                     |
 | `components/reliefEngine.ts`  | Starts MapLibre GL JS and answers all its requests from bundled files               |
+| `components/reliefFollow.ts`  | Follows a truck, here and in the web map's [driving view](web.md#driving-view)      |
 | `model/mapStyle.ts`           | What the flat and 3D maps draw, and in which colors                                 |
 | `model/reliefStyle.ts`        | The 3D style: ground, hills and sky under those layers                              |
 | `components/closeUpEngine.ts` | Draws the [extra 3D details](map-pack.md#extra-3d-details), here and on the web map |

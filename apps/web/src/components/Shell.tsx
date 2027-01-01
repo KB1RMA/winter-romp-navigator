@@ -13,7 +13,7 @@ import { AccountButton, Menu } from './Menu';
 import styles from './Shell.module.css';
 import { MapSkeleton } from './Skeletons';
 import { Tabs } from './Tabs';
-import { Button, Unseen } from './ui';
+import { Button, ButtonLink, Unseen } from './ui';
 
 const MapView = lazy(async () => ({
   default: (await import('./MapView')).MapView,
@@ -40,6 +40,9 @@ const Tools = () => {
       <Button look="round" aria-label="Show all trails" onClick={showAll}>
         <Icon name="area" />
       </Button>
+      <ButtonLink look="round" to="/drive" aria-label="Driving view">
+        <Icon name="navigate" />
+      </ButtonLink>
     </div>
   );
 };
@@ -51,26 +54,33 @@ export const Shell = () => {
   // The organizer tools are pages of their own, with no map to draw.
   if (matches({ to: '/organizer', fuzzy: true })) return <Outlet />;
 
+  // The driving view has the whole screen, and a button that closes it.
+  const driving = Boolean(matches({ to: '/drive' }));
+
   return (
     <ViewStateProvider>
       <main className={styles.shell}>
         <Unseen as="h1">Trail map</Unseen>
-        <div data-stage className={styles.stage}>
+        <div data-stage={driving ? 'drive' : ''} className={styles.stage}>
           <CatchBoundary getResetKey={() => 'map'} errorComponent={MapFailed}>
             <Suspense fallback={<MapSkeleton />}>
               <MapView />
             </Suspense>
           </CatchBoundary>
           <div className={styles.overlay}>
-            <div className={styles.corners}>
-              <Menu />
-              <AccountButton />
-            </div>
-            <Tools />
+            {driving ? null : (
+              <>
+                <div className={styles.corners}>
+                  <Menu />
+                  <AccountButton />
+                </div>
+                <Tools />
+              </>
+            )}
             <Outlet />
           </div>
         </div>
-        <Tabs />
+        {driving ? null : <Tabs />}
       </main>
     </ViewStateProvider>
   );

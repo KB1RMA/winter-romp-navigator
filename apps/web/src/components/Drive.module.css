@@ -1,0 +1,80 @@
+/* Upright: what comes next at the top, the trail at the bottom, and the map between them. */
+section.drive {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template:
+    'next next' auto
+    'middle tools' minmax(0, 1fr)
+    'now now' auto / minmax(0, 1fr) auto;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.cards {
+  display: contents;
+}
+
+.cards > *,
+.middle > *,
+.tools > * {
+  pointer-events: auto;
+}
+
+.middle {
+  grid-area: middle;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  min-height: 0;
+}
+
+.tools {
+  grid-area: tools;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* The layer panel, kept between the cards and beside the buttons. */
+.middle > section {
+  position: static;
+  box-sizing: border-box;
+  align-self: flex-end;
+  width: min(360px, 100%);
+  max-height: 100%;
+}
+
+/* Read and pressed at arm's length. */
+.back {
+  gap: 10px;
+  min-height: 64px;
+  padding: 0 20px;
+  border: 3px solid var(--onFill);
+  border-radius: 32px;
+  background: var(--forest);
+  color: var(--onFill);
+  font-size: 19px;
+}
+
+/* Sideways the cards have a column of their own beside the map: see --drive-column. */
+@media (orientation: landscape) {
+  section.drive {
+    grid-template: 'cards middle tools' minmax(0, 1fr) / var(--drive-column) minmax(
+        0,
+        1fr
+      ) auto;
+  }
+
+  .cards {
+    grid-area: cards;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+    overflow-y: auto;
+    pointer-events: auto;
+  }
+}

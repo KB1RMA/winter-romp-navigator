@@ -11,7 +11,7 @@ const Privacy = () => {
   return (
     <Article title="Privacy policy">
       <p>
-        Updated December 31, 2026. No Whining is a companion app for the Winter
+        Updated January 1, 2027. No Whining is a companion app for the Winter
         Romp off-road event, with its trail map. It has no ads or tracking, we
         add no analytics of our own, and we do not sell your data. The app is
         only for registered Winter Romp attendees, so it asks you to sign in and
@@ -92,8 +92,9 @@ const Privacy = () => {
       <p>
         The app uses your location to show where you are. It can keep using it
         in the background while you are sharing with your group or recording a
-        track, so that this still works with the screen off. Your location is
-        sent to our server only when:
+        track, so that this still works with the screen off. The map website
+        uses it only while its driving view is open, and neither sends nor saves
+        it. Your location is sent to our server only when:
       </p>
       <ul>
         <li>

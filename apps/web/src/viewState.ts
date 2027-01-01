@@ -1,6 +1,6 @@
 import { createContext, use } from 'react';
 import type { MapLayers } from '@/model/mapLayers';
-import type { HillScale } from '@/model/reliefScene';
+import type { HillScale, ReliefTruck } from '@/model/reliefScene';
 
 /** Where a truck or group is. It always says how old that is. */
 export type Mark = {
@@ -13,10 +13,34 @@ export type Mark = {
   rough?: boolean;
 };
 
+/** What the map shows in the driving view, and how fingers changed it. */
+export type DriveCamera = {
+  mode: 'following' | 'looking' | 'area';
+  /** North at the top, instead of the way the truck points. */
+  northUp: boolean;
+  /** How far someone has pinched and tilted away from the start. */
+  zoomBy: number;
+  pitchBy: number;
+};
+
+/** What the driving view puts on the map. */
+export type DriveOnMap = {
+  /** Null until the first position. */
+  truck: ReliefTruck | null;
+  /** The trail it is on, outlined. */
+  trailId: string | null;
+  camera: DriveCamera;
+  onLook: () => void;
+  onAdjust: (zoomBy: number, pitchBy: number) => void;
+};
+
 /** How the map is drawn, and what the views put on it. Not part of the address. */
 export type ViewState = {
   marks: Mark[];
   showMarks: (marks: Mark[]) => void;
+  /** Null unless the driving view is open. */
+  drive: DriveOnMap | null;
+  showDrive: (drive: DriveOnMap | null) => void;
   layers: MapLayers;
   hillScale: HillScale;
   changeLayers: (changes: Partial<MapLayers>) => void;
