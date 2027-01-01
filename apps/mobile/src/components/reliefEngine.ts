@@ -19,8 +19,16 @@ import type { ReliefFile } from '@/model/reliefScene';
 import { LOCAL, reliefStyle } from '@/model/reliefStyle';
 import { aerialCorners, photoBounds } from '@/model/trailMap';
 
-/** Hands over a bundled file as base64 text, the only form that crosses from the app to a web view. */
-export type ReadFile = (file: ReliefFile) => Promise<string>;
+/**
+ * Hands over a bundled file. From the app it is base64 text, the only form that crosses to a web view. The web map
+ * hands over the bytes themselves.
+ */
+export type ReadFile = (
+  file: ReliefFile,
+) => Promise<string | Uint8Array<ArrayBuffer>>;
+
+const bytesOf = (file: string | Uint8Array<ArrayBuffer>) =>
+  typeof file === 'string' ? toBytes(file) : file;
 
 const TILE_SIZE = 512;
 /** Steeper than this and the ground right ahead hides everything behind it. */
@@ -57,12 +65,12 @@ const serve =
     const name = rest.at(-1) ?? '';
     const file = (kind === 'glyphs' ? `glyphs/${name}` : name) as ReliefFile;
 
-    return toBytes(await readFile(file)).buffer;
+    return bytesOf(await readFile(file)).buffer;
   };
 
 /** The downloaded map, read here rather than handed over as a prop, which would copy it at every change. */
 const readMapData = async (readFile: ReadFile) => {
-  const text = new TextDecoder().decode(toBytes(await readFile('map')));
+  const text = new TextDecoder().decode(bytesOf(await readFile('map')));
 
   return toMapData(text ? (JSON.parse(text) as MapPack) : null, photoBounds);
 };
@@ -78,8 +86,8 @@ export const startRelief = async (
   }: { layers: MapLayers; hillScale: number; tablet?: boolean },
 ) => {
   const [worker, packed, mapData] = await Promise.all([
-    readFile('worker').then(toBytes),
-    readFile('heights').then(toBytes),
+    readFile('worker').then(bytesOf),
+    readFile('heights').then(bytesOf),
     readMapData(readFile),
   ]);
   setWorkerUrl(
