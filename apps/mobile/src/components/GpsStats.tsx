@@ -9,11 +9,10 @@ export const GpsStats = () => {
 
   return (
     <View pointerEvents="none" style={styles.box}>
-      {lines.map((line) => (
-        <Text key={line} maxFontSizeMultiplier={1.3} style={styles.line}>
-          {line}
-        </Text>
-      ))}
+      {/* One text, so that a line that changes each second does not get a new view each time. */}
+      <Text maxFontSizeMultiplier={1.3} style={styles.text}>
+        {lines.join('\n')}
+      </Text>
     </View>
   );
 };
@@ -26,7 +25,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
-  line: {
+  text: {
     fontSize: 14,
     fontWeight: '600',
     fontVariant: ['tabular-nums'],

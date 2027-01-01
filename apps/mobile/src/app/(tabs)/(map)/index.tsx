@@ -100,8 +100,8 @@ export default function MapScreen() {
   const [showGroup, setShowGroup] = useState(false);
   /** Measured, since an upright phone's panel is as tall as what is in it. */
   const [overlayHeight, setOverlayHeight] = useState(0);
-  /** The old map banner and GPS stats together, so the 3D stats start below them. */
-  const [bannersHeight, setBannersHeight] = useState(0);
+  /** Where the GPS stats are below the top of the banners, so the 3D stats clear them. */
+  const [gpsPlace, setGpsPlace] = useState({ y: 0, height: 0 });
   const {
     following,
     showUser,
@@ -322,6 +322,9 @@ export default function MapScreen() {
   const bannersTop =
     topEdge + (group ? (docked ? 64 : 52) : 8) + (simulating ? 48 : 0);
 
+  /** A phone on its side is too low for both stats below each other. */
+  const statsBeside = gpsStats && sideways && !panelOpen;
+
   /** What the buttons and panels cover, so the 3D land is centered in what is left. */
   const covered = {
     top: topEdge + (group || simulating ? 56 : 0),
@@ -389,7 +392,14 @@ export default function MapScreen() {
                   marks={marks}
                   selectedTrailId={trail?.id ?? null}
                   measuring={speedStats}
-                  statsTop={gpsStats ? bannersTop + bannersHeight + 8 : null}
+                  statsTop={
+                    gpsStats
+                      ? bannersTop +
+                        gpsPlace.y +
+                        (statsBeside ? 0 : gpsPlace.height + 8)
+                      : null
+                  }
+                  statsBeside={statsBeside}
                   covered={covered}
                   restarts={restarts}
                   northings={northings}
@@ -455,18 +465,25 @@ export default function MapScreen() {
             <View
               pointerEvents="none"
               style={[styles.banners, { top: bannersTop }]}
-              onLayout={({ nativeEvent }) => {
-                setBannersHeight(Math.round(nativeEvent.layout.height));
-              }}
             >
               <View style={styles.oldMap}>
                 <OldMapBanner />
               </View>
               {gpsStats && focused ? (
                 <View
-                  style={{
-                    paddingLeft: covered.left + 10,
-                    paddingRight: insets.right + 72,
+                  style={[
+                    { paddingLeft: covered.left + 10 },
+                    statsBeside
+                      ? { width: '50%', paddingRight: 8 }
+                      : // Clear of the compass and the round buttons.
+                        { paddingRight: insets.right + (tablet ? 90 : 72) },
+                  ]}
+                  onLayout={({ nativeEvent }) => {
+                    const { y, height } = nativeEvent.layout;
+                    setGpsPlace({
+                      y: Math.round(y),
+                      height: Math.round(height),
+                    });
                   }}
                 >
                   <GpsStats />
