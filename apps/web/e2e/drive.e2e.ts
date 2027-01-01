@@ -11,6 +11,7 @@ import {
   drive,
   fail,
   listening,
+  lose,
   middleOf,
   move,
   oneWay,
@@ -244,6 +245,7 @@ test('an old position is never shown as current', async ({ page }) => {
   await open(page);
   await drive(page, true);
   await expect(puck(page)).toHaveAttribute('fill', '#C2410C');
+  await lose(page);
   await expect(page.getByText('GPS lost')).toBeVisible();
   await expect(page.getByText(/^Last position \d+ sec ago$/)).toBeVisible();
   await expect(puck(page)).toHaveAttribute('fill', '#868E96');
@@ -268,6 +270,7 @@ test('a position dated in the future hides no later one, and gets old', async ({
   await move(page, [
     { spot: pointAlong(oneWay, alongAt(false, STEPS + 1)), age: -60_000 },
   ]);
+  await lose(page);
   await expect(page.getByText('GPS lost')).toBeVisible();
   await expect(page.getByRole('alert')).toBeHidden();
 });
@@ -278,6 +281,7 @@ test('a clock set back while driving makes no old position current', async ({
   await open(page, 'cards');
   await drive(page, true);
   await expect(page.getByText("You're on")).toBeVisible();
+  await lose(page);
   await shiftClock(page, -60_000);
   await expect(page.getByText('GPS lost')).toBeVisible();
   // And later ones still count.
