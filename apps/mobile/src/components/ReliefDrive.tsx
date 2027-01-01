@@ -18,6 +18,7 @@ type Props = {
   /** Goes up to fit the whole area again. */
   restarts?: number;
   measuring?: boolean;
+  statsTop?: number | null;
   covered?: { top: number; right: number; bottom: number; left: number };
   onTap?: () => void;
   onTurn?: (bearing: number, pitch: number) => void;

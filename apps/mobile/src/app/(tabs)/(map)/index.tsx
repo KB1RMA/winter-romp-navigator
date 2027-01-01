@@ -19,6 +19,7 @@ import {
 } from '@/actions/locationActions';
 import { showAllTrails, useMapPadding } from '@/components/BaseMap';
 import { CornerCompass, MapCompass } from '@/components/Compass';
+import { GpsStats } from '@/components/GpsStats';
 import { Icon } from '@/components/Icon';
 import { KeepScreenOn } from '@/components/KeepScreenOn';
 import { LayerPicker } from '@/components/LayerPicker';
@@ -68,6 +69,7 @@ export default function MapScreen() {
     layers,
     mapUp,
     speedStats,
+    gpsStats,
     demoMode,
   } = useAppState();
   const { group, connected, simulating } = useLive();
@@ -98,6 +100,8 @@ export default function MapScreen() {
   const [showGroup, setShowGroup] = useState(false);
   /** Measured, since an upright phone's panel is as tall as what is in it. */
   const [overlayHeight, setOverlayHeight] = useState(0);
+  /** The old map banner and GPS stats together, so the 3D stats start below them. */
+  const [bannersHeight, setBannersHeight] = useState(0);
   const {
     following,
     showUser,
@@ -315,6 +319,9 @@ export default function MapScreen() {
     },
   };
 
+  const bannersTop =
+    topEdge + (group ? (docked ? 64 : 52) : 8) + (simulating ? 48 : 0);
+
   /** What the buttons and panels cover, so the 3D land is centered in what is left. */
   const covered = {
     top: topEdge + (group || simulating ? 56 : 0),
@@ -382,6 +389,7 @@ export default function MapScreen() {
                   marks={marks}
                   selectedTrailId={trail?.id ?? null}
                   measuring={speedStats}
+                  statsTop={gpsStats ? bannersTop + bannersHeight + 8 : null}
                   covered={covered}
                   restarts={restarts}
                   northings={northings}
@@ -446,17 +454,24 @@ export default function MapScreen() {
             />
             <View
               pointerEvents="none"
-              style={[
-                styles.oldMap,
-                {
-                  top:
-                    topEdge +
-                    (group ? (docked ? 64 : 52) : 8) +
-                    (simulating ? 48 : 0),
-                },
-              ]}
+              style={[styles.banners, { top: bannersTop }]}
+              onLayout={({ nativeEvent }) => {
+                setBannersHeight(Math.round(nativeEvent.layout.height));
+              }}
             >
-              <OldMapBanner />
+              <View style={styles.oldMap}>
+                <OldMapBanner />
+              </View>
+              {gpsStats && focused ? (
+                <View
+                  style={{
+                    paddingLeft: covered.left + 10,
+                    paddingRight: insets.right + 72,
+                  }}
+                >
+                  <GpsStats />
+                </View>
+              ) : null}
             </View>
             {sideways ? null : <CornerCompass {...compassProps} />}
           </>
@@ -636,7 +651,8 @@ export default function MapScreen() {
 
 const styles = StyleSheet.create({
   // Clear of the compass in the corner.
-  oldMap: { position: 'absolute', left: 72, right: 72 },
+  oldMap: { paddingHorizontal: 72 },
+  banners: { position: 'absolute', left: 0, right: 0, gap: 8 },
   status: {
     position: 'absolute',
     alignSelf: 'center',

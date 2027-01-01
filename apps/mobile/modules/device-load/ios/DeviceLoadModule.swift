@@ -1,7 +1,11 @@
+import CoreLocation
 import ExpoModulesCore
 
 /// Readings only: nothing here changes the device or leaves it.
 public class DeviceLoadModule: Module {
+  /// Never told to start, so that watching the GPS does not itself cost battery.
+  private var location: CLLocationManager?
+
   public func definition() -> ModuleDefinition {
     Name("DeviceLoad")
 
@@ -12,6 +16,12 @@ public class DeviceLoadModule: Module {
         "heat": heat()
       ]
     }
+
+    // Both need the main thread.
+    AsyncFunction("readGps") { () -> [String: Any?] in
+      MainActor.assumeIsolated { gps().merging(battery()) { first, _ in first } }
+    }
+    .runOnQueue(.main)
   }
 
   /// What iOS counts against this app. The web view runs in a process of its own, which is not included.
@@ -40,6 +50,35 @@ public class DeviceLoadModule: Module {
     return result == KERN_SUCCESS
       ? Double(UInt64(info.free_count) + UInt64(info.inactive_count)) * Double(vm_kernel_page_size)
       : nil
+  }
+
+  /// What expo-location leaves out of a position, from the last one the system handed this app.
+  @MainActor
+  private func gps() -> [String: Any?] {
+    let manager = location ?? CLLocationManager()
+    location = manager
+    let last = manager.location
+    return [
+      "at": last.map { $0.timestamp.timeIntervalSince1970 * 1000 },
+      "altitude": last.flatMap { $0.verticalAccuracy > 0 ? $0.altitude : nil },
+      "speedAccuracy": last.flatMap { $0.speedAccuracy >= 0 ? $0.speedAccuracy : nil },
+      "courseAccuracy": last.flatMap { $0.courseAccuracy >= 0 ? $0.courseAccuracy : nil },
+      "accessory": last?.sourceInformation?.isProducedByAccessory ?? false,
+      "always": manager.authorizationStatus == .authorizedAlways,
+      "precise": manager.accuracyAuthorization == .fullAccuracy
+    ]
+  }
+
+  @MainActor
+  private func battery() -> [String: Any?] {
+    let device = UIDevice.current
+    // iOS gives no level until asked to keep track of it.
+    device.isBatteryMonitoringEnabled = true
+    return [
+      "battery": device.batteryLevel >= 0 ? Double(device.batteryLevel) : nil,
+      "charging": device.batteryState == .charging || device.batteryState == .full,
+      "lowPower": ProcessInfo.processInfo.isLowPowerModeEnabled
+    ]
   }
 
   private func heat() -> String {

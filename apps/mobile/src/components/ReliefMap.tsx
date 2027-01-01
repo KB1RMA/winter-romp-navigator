@@ -31,6 +31,8 @@ type Props = {
   standing?: boolean;
   /** Shows frames per second, memory and heat. */
   measuring?: boolean;
+  /** Where the stats start, when something else is in the top left corner. */
+  statsTop?: number | null;
   /** Pixels covered by buttons and panels. */
   covered?: { top: number; right: number; bottom: number; left: number };
   /** Goes up each time the view should start over. */
@@ -74,6 +76,7 @@ export const ReliefMap = ({
   marks,
   standing = true,
   measuring = false,
+  statsTop = null,
   covered = NOTHING_COVERED,
   restarts = 0,
   onTap,
@@ -202,7 +205,7 @@ export const ReliefMap = ({
           pointerEvents="none"
           style={[
             styles.facts,
-            { top: covered.top + 10, left: covered.left + 10 },
+            { top: statsTop ?? covered.top + 10, left: covered.left + 10 },
           ]}
         >
           {unsurveyed ? (

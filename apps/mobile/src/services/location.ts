@@ -3,6 +3,7 @@ import * as Crypto from 'expo-crypto';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { ApiError, api } from './api';
+import { noteFix, noteSent, noteWatching } from './gpsStats';
 import { crumbsFrom, type DrivenFix } from '@/model/driven';
 import { distanceMeters, type LngLat } from '@/model/geo';
 import type { TrackPoint } from '@/model/gpx';
@@ -38,6 +39,14 @@ const toPosition = ({
   at: Math.round(timestamp),
   source: 'app',
 });
+
+const note = (location: Location.LocationObject) => {
+  noteFix({
+    ...toPosition(location),
+    altitudeAccuracy: orNull(location.coords.altitudeAccuracy),
+    simulated: location.mocked ?? false,
+  });
+};
 
 const isDue = (position: Position, last: Position | null) => {
   if (!last) return true;
@@ -78,9 +87,11 @@ const share = async (location: Location.LocationObject) => {
 
   try {
     await sent;
+    noteSent(true);
     if (stillIn() && getState().sharingUntil)
       await setState({ lastSent: position });
   } catch (error) {
+    noteSent(false);
     // Lost signal: the next fix tries again. A 401 means the group has ended.
     if (error instanceof ApiError && error.status === 401 && stillIn())
       await forgetGroup({ removed: true });
@@ -158,6 +169,7 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(
     }
 
     await ready;
+    data.locations.forEach(note);
     const latest = data.locations.at(-1);
     await Promise.all([
       record(data.locations),
@@ -282,9 +294,11 @@ export const watchPosition = (
   onProblem: (error: Error) => void,
 ) => {
   let stopped = false;
+  noteWatching(1);
 
   const onLocation = (location: Location.LocationObject) => {
     if (stopped) return;
+    note(location);
     onPosition(toPosition(location));
     remember([location]).catch((error: unknown) => {
       console.warn('Could not save the drive history', error);
@@ -310,6 +324,7 @@ export const watchPosition = (
   });
 
   return () => {
+    if (!stopped) noteWatching(-1);
     stopped = true;
     // A failure to start was already reported.
     void watching.then(
