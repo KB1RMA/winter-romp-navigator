@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DriveRouteImport } from './routes/drive'
 import { Route as GroupsRouteImport } from './routes/groups'
 import { Route as LayersRouteImport } from './routes/layers'
 import { Route as MeRouteImport } from './routes/me'
@@ -32,6 +33,11 @@ import { Route as TrailsTrailIdRouteImport } from './routes/trails.$trailId'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DriveRoute = DriveRouteImport.update({
+  id: '/drive',
+  path: '/drive',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GroupsRoute = GroupsRouteImport.update({
@@ -127,6 +133,7 @@ const TrailsTrailIdRoute = TrailsTrailIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/drive': typeof DriveRoute
   '/groups': typeof GroupsRoute
   '/layers': typeof LayersRoute
   '/me': typeof MeRoute
@@ -148,6 +155,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/drive': typeof DriveRoute
   '/groups': typeof GroupsRoute
   '/layers': typeof LayersRoute
   '/me': typeof MeRoute
@@ -169,6 +177,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/drive': typeof DriveRoute
   '/groups': typeof GroupsRoute
   '/layers': typeof LayersRoute
   '/me': typeof MeRoute
@@ -192,6 +201,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/drive'
     | '/groups'
     | '/layers'
     | '/me'
@@ -213,6 +223,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/drive'
     | '/groups'
     | '/layers'
     | '/me'
@@ -233,6 +244,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/drive'
     | '/groups'
     | '/layers'
     | '/me'
@@ -255,6 +267,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DriveRoute: typeof DriveRoute
   GroupsRoute: typeof GroupsRoute
   LayersRoute: typeof LayersRoute
   MeRoute: typeof MeRoute
@@ -274,6 +287,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/drive': {
+      id: '/drive'
+      path: '/drive'
+      fullPath: '/drive'
+      preLoaderRoute: typeof DriveRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/groups': {
@@ -433,6 +453,7 @@ const OrganizerRouteWithChildren = OrganizerRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DriveRoute: DriveRoute,
   GroupsRoute: GroupsRoute,
   LayersRoute: LayersRoute,
   MeRoute: MeRoute,

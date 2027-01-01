@@ -26,6 +26,8 @@ const VIEWS: View[] = [
     act: (page) => page.getByRole('button', { name: /^Menu/ }).click(),
   },
   { name: 'map layers', path: '/layers', shows: 'Contours' },
+  // The test browser refuses to give its location.
+  { name: 'the driving view', path: '/drive', shows: 'No location' },
   { name: 'trails', path: '/trails', shows: 'Points of interest' },
   {
     name: 'one trail',

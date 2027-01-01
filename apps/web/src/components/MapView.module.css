@@ -16,6 +16,19 @@
   right: env(safe-area-inset-right);
 }
 
+/* The driving view has buttons of its own. */
+:global([data-stage='drive']) .frame :global(.maplibregl-ctrl-top-right) {
+  display: none;
+}
+
+@media (orientation: landscape) {
+  :global([data-stage='drive']) .frame {
+    margin-left: calc(
+      max(10px, env(safe-area-inset-left)) + var(--drive-column) + 10px
+    );
+  }
+}
+
 /* Fingers pinch to zoom, so only a mouse needs the buttons. The compass stays. */
 @media (pointer: coarse) {
   .frame :global(.maplibregl-ctrl-zoom-in),

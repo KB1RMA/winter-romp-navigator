@@ -488,3 +488,9 @@ export const whereabouts = (state: MatchState, now: number): Whereabouts => {
     ],
   };
 };
+
+/** Whether the position is fresh and accurate enough to show as where the truck is. */
+export const isCurrent = (where: Whereabouts) =>
+  where.status !== 'waiting' &&
+  where.status !== 'old' &&
+  !(where.status === 'unsure' && where.reason === 'accuracy');

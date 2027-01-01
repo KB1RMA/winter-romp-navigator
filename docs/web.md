@@ -1,8 +1,8 @@
 # Website
 
-The map in a browser, what attendees share, and the organizer tools. It looks like the app: the map with round buttons for the layers and for showing all trails, tabs for **Map**, **Trails**, **Group** and **News**, and on every view a menu at the top left and your account at the top right. The menu has trail conditions, the organizer tools a role permits, and links to the [public website](site.md) with its privacy, terms and support pages. The map starts in 3D over the aerial photo; the layer picker changes that, and the browser remembers. **Other groups** there hides published groups' pins from the map, not from the list. Once the browser has joined your group, the map shows its members instead, whatever the switch says. Until then it cannot tell which published group is yours, so that pin is hidden too.
+The map in a browser, what attendees share, and the organizer tools. It looks like the app: the map with round buttons for the layers, for showing all trails and for the [driving view](#driving-view), tabs for **Map**, **Trails**, **Group** and **News**, and on every view a menu at the top left and your account at the top right. The menu has trail conditions, the organizer tools a role permits, and links to the [public website](site.md) with its privacy, terms and support pages. The map starts in 3D over the aerial photo; the layer picker changes that, and the browser remembers. **Other groups** there hides published groups' pins from the map, not from the list. Once the browser has joined your group, the map shows its members instead, whatever the switch says. Until then it cannot tell which published group is yours, so that pin is hidden too.
 
-The phone app still does everything that needs a phone on the trails: the driving view, sharing or recording a location, offline use and notifications. A browser can watch a group, but never shares a position. It shows in the group as watching, never leads it, and is left behind when signed out of the site or another account signs in. A group ends when only browsers are left.
+The phone app still does everything that needs a phone on the trails: sharing or recording a location, practice drives, offline use and notifications. A browser can watch a group, but never shares a position. It shows in the group as watching, never leads it, and is left behind when signed out of the site or another account signs in. A group ends when only browsers are left.
 
 It is served at `map.nowhining.me`, and the test copy at `map-test.nowhining.me`. It is `apps/web`, built with Vite and `maplibre-gl`. It imports the phone app's models, map style, 3D engine and bundled files, and downloads the same [trail map](map-pack.md) from the API each time the page opens.
 
@@ -13,6 +13,7 @@ It is served at `map.nowhining.me`, and the test copy at `map-test.nowhining.me`
 | Address            | Shows                               |
 | ------------------ | ----------------------------------- |
 | `/`                | The map                             |
+| `/drive`           | [Driving view](#driving-view)       |
 | `/layers`          | What the map draws                  |
 | `/trails/:trailId` | One trail                           |
 | `/trails`          | Every trail                         |
@@ -26,6 +27,19 @@ It is served at `map.nowhining.me`, and the test copy at `map-test.nowhining.me`
 Views are built from the components in `src/components/ui`: buttons, cards, fields, panels, notices and text. Add to those rather than writing a plain `<button>` or `<input>` in a view. Every component's styles are in a [CSS Module](https://vite.dev/guide/features#css-modules) beside it, such as `Menu.module.css`, and `styles.css` holds only the page itself. The shared components' styles are in the `shared` [cascade layer](https://developer.mozilla.org/docs/Web/CSS/@layer), so a view's own module wins over them without a stronger selector. A misspelled `styles.name` is not an error, so check the page.
 
 Each view, the map engine, and React are separate chunks. Loading uses React Suspense: views get a skeleton and the map gets a bouncing truck.
+
+## Driving view
+
+`/drive` shows where this device is on the map, which trail that is and what comes next, as the app's driving view does. It is for someone without the app, such as an organizer checking the trails. The arrow button on the map opens it.
+
+- It uses the app's rules and words (`model/trailMatch.ts`, `lookAhead.ts` and `driveText.ts`) and follows the truck with the same code (`components/reliefFollow.ts`): see [architecture.md](architecture.md#driving-view-logic).
+- The browser asks for permission when it opens, and it only works over HTTPS. Location stops when it closes. Nothing is sent or saved.
+- The truck turns gray, and the card says how old the position is, after 10 seconds without one. A browser may say nothing while a truck is parked, so `location.ts` then asks again. Ages come from a clock that never runs back (`steadyClock.ts`), so a phone whose time is wrong or gets corrected cannot make an old position look current.
+- It needs the phone's precise location: **Precise** when Chrome on Android asks, and **Precise Location** for Safari in an iPhone's settings. Without it the card says **Weak GPS**.
+- It keeps the screen on where the browser allows. With the screen off or another app in front, a browser gets no positions.
+- Driving against a one-way trail turns the card red. There is no sound, unlike in the app.
+- More than about 3 km from every trail, the map stays on the trails and the card says **Not at the event**.
+- The page has to be opened with a signal. It keeps working without one until it is reloaded or the browser drops it.
 
 ## The API
 

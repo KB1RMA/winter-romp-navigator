@@ -38,7 +38,7 @@ Only registered Winter Romp attendees are approved for access. [Register for the
 
 It runs on phones and tablets, upright and sideways. On a tablet the controls sit beside or below the map, and the screen stays on. To try the driving view from home, turn on demo mode in Map settings (in the menu at the top left), which adds practice drives.
 
-The [web map](docs/web.md) has the map in 2D and 3D, trails, news, reports and groups. The driving view, sharing or recording a location, offline use and notifications need the app.
+The [web map](docs/web.md) has the map in 2D and 3D, trails, a driving view, news, reports and groups. Sharing or recording a location, offline use and notifications need the app.
 
 ## Ground rules
 

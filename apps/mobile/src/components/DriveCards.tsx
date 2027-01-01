@@ -331,7 +331,7 @@ const styles = StyleSheet.create({
     columnGap: 10,
     paddingHorizontal: 16,
     paddingVertical: 8,
-    backgroundColor: PALETTE.junction.light,
+    backgroundColor: PALETTE.junctionFill.light,
   },
   signText: { fontWeight: '800', color: colors.onFill },
   turns: { padding: 6, gap: 2 },

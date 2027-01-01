@@ -13,6 +13,18 @@
   overflow: hidden;
 }
 
+/* Sideways, the driving view's cards have this much beside the map. */
+.stage[data-stage='drive'] {
+  --drive-column: min(380px, 44vw);
+
+  background: var(--driveFrame);
+}
+
+/* There are no tabs under it. */
+.stage[data-stage='drive'] .overlay {
+  bottom: max(10px, env(safe-area-inset-bottom));
+}
+
 /* Buttons and panel sit at the bottom of the map and never pass its top. */
 .overlay {
   position: absolute;

@@ -1,0 +1,197 @@
+/* Read at a glance from arm's length, so the words are larger than in the other views. */
+.card {
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--card);
+  box-shadow: 0 2px 16px rgb(0 0 0 / 30%);
+}
+
+.now {
+  grid-area: now;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 16px;
+}
+
+.label {
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.title {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.detail {
+  color: var(--detail);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.notes {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+}
+
+.note {
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.good {
+  color: var(--good);
+}
+
+.caution {
+  color: var(--caution);
+}
+
+.danger {
+  color: var(--dangerText);
+}
+
+.unknown {
+  background: var(--unknown);
+}
+
+/* Muted is too faint on this yellow. */
+.unknown .label {
+  color: var(--detail);
+}
+
+.wrong {
+  background: var(--danger);
+}
+
+.wrong :is(.label, .title, .detail, .note) {
+  color: var(--onFill);
+}
+
+.next {
+  grid-area: next;
+}
+
+/* Blue like a road sign, so what is coming never looks like where the truck is. */
+.sign {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
+  padding: 6px 16px;
+  background: var(--junctionFill);
+  color: var(--onFill);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.distance {
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+}
+
+.turns {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+}
+
+.turn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--touch);
+  padding: 2px 10px;
+  border-radius: var(--radius-control);
+}
+
+.stays {
+  background: var(--stays);
+}
+
+.arrow {
+  display: flex;
+}
+
+.name {
+  font-size: 20px;
+  line-height: 1.15;
+}
+
+.after {
+  padding: 0 16px 10px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* Every way out has to fit above the truck. Nothing in the list is pressed, so rows need no touch size. */
+@media (orientation: portrait) and (max-height: 720px) {
+  .sign {
+    padding-block: 2px;
+  }
+
+  .distance {
+    font-size: 24px;
+  }
+
+  .turns {
+    padding-block: 2px;
+  }
+
+  .turn {
+    min-height: 0;
+    padding-block: 0;
+  }
+
+  .name {
+    font-size: 18px;
+  }
+
+  .turn .note {
+    font-size: 15px;
+  }
+}
+
+/* In a split screen, or with a browser's bars open, the arrow alone says which way. Warnings stay. The list
+   does not scroll: a driver would not see that there is more, and Chrome can blank the map behind it. */
+@media (orientation: portrait) and (max-height: 520px) {
+  .turn .note:only-child {
+    display: none;
+  }
+
+  .name {
+    font-size: 16px;
+  }
+}
+
+/* A tablet on the windshield is farther from the eyes. */
+@media (min-width: 700px) and (min-height: 600px) {
+  .title {
+    font-size: 36px;
+  }
+
+  .sign,
+  .name {
+    font-size: 26px;
+  }
+
+  .distance {
+    font-size: 40px;
+  }
+
+  .label,
+  .detail,
+  .note,
+  .after {
+    font-size: 20px;
+  }
+}

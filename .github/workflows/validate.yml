@@ -87,9 +87,10 @@ jobs:
       - run: npx playwright install --only-shell chromium
       - run: npm run test:e2e -w apps/web -- --shard=${{ matrix.part }}/3
         env:
-          # How many tests each part gets, of 27, so that all take about as long: the first ones
-          # draw the map. More tests are shared out in proportion, so none is ever left out.
-          PWTEST_SHARD_WEIGHTS: '6:5:16'
+          # How many tests each part gets, of 43, so that all take about as long: most of them
+          # draw the map, but few in the second part do. More tests are shared out in proportion, so
+          # none is ever left out.
+          PWTEST_SHARD_WEIGHTS: '8:19:16'
       # What the browser did, to open with `npx playwright show-trace`. Everyone in it is made up.
       - if: failure()
         uses: actions/upload-artifact@v7
