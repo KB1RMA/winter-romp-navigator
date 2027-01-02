@@ -21,6 +21,7 @@ import {
   type ReliefHit,
   type ReliefTruck,
   type ReliefView,
+  type SpherePlace,
 } from '@/model/reliefScene';
 import type { Trails } from '@/model/trailMap';
 
@@ -56,6 +57,9 @@ type Props = {
   onTurn?: (bearing: number, pitch: number) => void;
   /** Goes up each time north should be put back at the top. */
   northings?: number;
+  /** Where the sphere that turns the view goes. Without it, there is none. */
+  sphere?: SpherePlace | null;
+  onSpherePress?: () => void;
 };
 
 const NOTHING_COVERED = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -95,6 +99,8 @@ export const ReliefMap = ({
   seamless = false,
   onTurn,
   northings = 0,
+  sphere = null,
+  onSpherePress,
 }: Props) => {
   const { layers } = useAppState();
   const { builtAt, trails } = useMapData();
@@ -180,6 +186,10 @@ export const ReliefMap = ({
             onTurn?.(bearing, pitch);
           }}
           northings={northings}
+          sphere={sphere}
+          onSpherePress={() => {
+            onSpherePress?.();
+          }}
           dom={{
             style: { flex: 1, opacity: seamless && starts === 0 ? 0 : 1 },
             scrollEnabled: false,

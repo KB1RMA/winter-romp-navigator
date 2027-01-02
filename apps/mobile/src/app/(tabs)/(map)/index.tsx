@@ -11,7 +11,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { changeLayers } from '@/actions/mapActions';
+import { changeLayers, changeMapUp } from '@/actions/mapActions';
 import {
   startSharing,
   stopRecording,
@@ -320,6 +320,11 @@ export default function MapScreen() {
 
   /** A phone on its side has no height for a compass between the header and the buttons. */
   const sideways = controls === 'beside' && !tablet;
+  /** As small as the compass, until a finger is on it. */
+  const sphereSize = tablet ? 68 : 52;
+  const grownSphereSize = tablet ? 96 : 76;
+  /** Keeps the banners clear of whichever is in the corner, even while the sphere is grown. */
+  const cornerWidth = threeD ? grownSphereSize + 20 : 72;
   const compassProps = {
     ...compass,
     onChange: async () => {
@@ -413,6 +418,23 @@ export default function MapScreen() {
                   covered={covered}
                   restarts={restarts}
                   northings={northings}
+                  sphere={{
+                    top: topEdge + 10,
+                    right: insets.right + 12,
+                    size: sphereSize,
+                    grownSize: grownSphereSize,
+                    course: compass.current ? compass.course : null,
+                    pressHint:
+                      mapUp === 'north'
+                        ? 'Press to turn the map with the truck.'
+                        : 'Press to keep north at the top.',
+                  }}
+                  onSpherePress={() => {
+                    changeMapUp(mapUp === 'north' ? 'heading' : 'north').catch(
+                      showError,
+                    );
+                    compassProps.onChange().catch(showError);
+                  }}
                   start={start}
                   target={target}
                   onStopFollowing={stopFollowing}
@@ -476,7 +498,7 @@ export default function MapScreen() {
               pointerEvents="none"
               style={[styles.banners, { top: bannersTop }]}
             >
-              <View style={styles.oldMap}>
+              <View style={{ paddingHorizontal: cornerWidth }}>
                 <OldMapBanner />
               </View>
               {gpsStats && focused ? (
@@ -486,7 +508,11 @@ export default function MapScreen() {
                     statsBeside
                       ? { width: '50%', paddingRight: 8 }
                       : // Clear of the compass and the round buttons.
-                        { paddingRight: insets.right + (tablet ? 90 : 72) },
+                        {
+                          paddingRight:
+                            insets.right +
+                            Math.max(cornerWidth, tablet ? 90 : 72),
+                        },
                   ]}
                   onLayout={({ nativeEvent }) => {
                     const { y, height } = nativeEvent.layout;
@@ -500,12 +526,13 @@ export default function MapScreen() {
                 </View>
               ) : null}
             </View>
-            {sideways ? null : <CornerCompass {...compassProps} />}
+            {/* The 3D map draws a sphere there instead. */}
+            {sideways || threeD ? null : <CornerCompass {...compassProps} />}
           </>
         }
         tools={
           <>
-            {sideways ? <MapCompass {...compassProps} /> : null}
+            {sideways && !threeD ? <MapCompass {...compassProps} /> : null}
             <RoundButton
               icon="car"
               label="Driving view"
@@ -677,8 +704,6 @@ export default function MapScreen() {
 }
 
 const styles = StyleSheet.create({
-  // Clear of the compass in the corner.
-  oldMap: { paddingHorizontal: 72 },
   banners: { position: 'absolute', left: 0, right: 0, gap: 8 },
   status: {
     position: 'absolute',

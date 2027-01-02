@@ -193,10 +193,6 @@ const useStarted = (
     starting.then(
       ({ map: started }) => {
         if (stay.over) return;
-        started.addControl(
-          new NavigationControl({ visualizePitch: true }),
-          'top-right',
-        );
         setMap(started);
       },
       (error: unknown) => {
@@ -266,6 +262,17 @@ export const useMap = (
       tap.unsubscribe();
     };
   }, [map]);
+
+  // In 3D the sphere in MapView takes the place of the compass.
+  useEffect(() => {
+    if (!map) return;
+    const control = new NavigationControl({ showCompass: !threeD });
+    map.addControl(control, 'top-right');
+
+    return () => {
+      map.removeControl(control);
+    };
+  }, [map, threeD]);
 
   useEffect(() => {
     if (!map) return;
@@ -407,5 +414,5 @@ export const useMap = (
     };
   }, [map, marks]);
 
-  return map !== null;
+  return map;
 };

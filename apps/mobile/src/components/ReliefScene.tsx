@@ -1,6 +1,6 @@
 'use dom';
 
-import type { CloseUpPack } from '@romp/shared';
+import { type CloseUpPack, THEME_CSS } from '@romp/shared';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { DOMProps } from 'expo/dom';
 import {
@@ -17,6 +17,7 @@ import {
   openShapes,
   type Shapes,
 } from '@/components/closeUpEngine';
+import { OrientationSphere } from '@/components/OrientationSphere';
 import { startRelief } from '@/components/reliefEngine';
 import {
   useDragToLook,
@@ -38,6 +39,7 @@ import {
   type ReliefHit,
   type ReliefTruck,
   type ReliefView,
+  type SpherePlace,
 } from '@/model/reliefScene';
 import {
   applyTrailStyle,
@@ -93,6 +95,10 @@ type Props = {
   onTurn: (bearing: number, pitch: number) => void;
   /** Goes up each time north should be put back at the top. */
   northings: number;
+  /** Where the sphere that turns the view goes, and what it says. Null for none. */
+  sphere: SpherePlace | null;
+  /** A tap on it while the view follows a truck or north is already at the top. */
+  onSpherePress: () => void;
   dom?: DOMProps;
 };
 
@@ -497,10 +503,37 @@ export default function ReliefScene(props: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, subject, restarts, size]);
 
+  const { sphere, onSpherePress } = props;
+
   return (
-    <div
-      ref={containerRef}
-      style={{ position: 'fixed', inset: 0, background: HAZE }}
-    />
+    <>
+      <div
+        ref={containerRef}
+        style={{ position: 'fixed', inset: 0, background: HAZE }}
+      />
+      {map && sphere ? (
+        <div
+          style={{ position: 'fixed', top: sphere.top, right: sphere.right }}
+        >
+          <style>{THEME_CSS}</style>
+          <OrientationSphere
+            map={map}
+            size={sphere.size}
+            grownSize={sphere.grownSize}
+            course={sphere.course}
+            pressHint={sphere.pressHint}
+            onTake={() => {
+              if (following) stops?.();
+            }}
+            onPress={() => {
+              // After looking around, a tap first puts north back.
+              if (!following && Math.abs(map.getBearing()) >= 1)
+                map.easeTo({ bearing: 0, duration: 400 });
+              else onSpherePress();
+            }}
+          />
+        </div>
+      ) : null}
+    </>
   );
 }

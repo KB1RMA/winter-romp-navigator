@@ -29,10 +29,36 @@
   }
 }
 
-/* Fingers pinch to zoom, so only a mouse needs the buttons. The compass stays. */
+.sphere {
+  position: absolute;
+  /* Below the account button. */
+  top: calc(max(10px, env(safe-area-inset-top)) + 62px);
+  right: calc(env(safe-area-inset-right) + 10px);
+}
+
+/* And the zoom buttons below the sphere, which grows to 88px while it is used. */
+.frame[data-three-d] :global(.maplibregl-ctrl-top-right) {
+  top: calc(max(10px, env(safe-area-inset-top)) + 150px);
+}
+
+/* A short window, or a narrow one with a panel open, has no height for both, so they go side by side. */
+@media (orientation: landscape) and (max-height: 480px),
+  (orientation: portrait) and (max-width: 599px) {
+  .frame[data-three-d] :global(.maplibregl-ctrl-top-right) {
+    top: calc(max(10px, env(safe-area-inset-top)) + 52px);
+    right: calc(env(safe-area-inset-right) + 98px);
+  }
+}
+
+/* Fingers pinch to zoom, so only a mouse needs the buttons. The flat map's compass stays. */
 @media (pointer: coarse) {
   .frame :global(.maplibregl-ctrl-zoom-in),
   .frame :global(.maplibregl-ctrl-zoom-out) {
+    display: none;
+  }
+
+  /* Nothing is left in it. */
+  .frame[data-three-d] :global(.maplibregl-ctrl-group) {
     display: none;
   }
 }

@@ -1,6 +1,7 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { CatchBoundary, useNavigate, useParams } from '@tanstack/react-router';
 import { Suspense, use, useRef, useState } from 'react';
+import { OrientationSphere } from '@/components/OrientationSphere';
 import type { ReliefFile } from '@/model/reliefScene';
 import { groundFile, loadFile, loadMapFiles } from '../mapFiles';
 import { useMap } from '../useMap';
@@ -10,6 +11,9 @@ import styles from './MapView.module.css';
 import { MyLocation } from './MyLocation';
 import { MapSkeleton } from './Skeletons';
 import { Notice } from './ui';
+
+/** Across, in pixels. MapView.module.css keeps the zoom buttons clear of it when grown. */
+const SPHERE = { size: 52, grownSize: 88 };
 
 /** Shows its fallback until a newly chosen ground picture has arrived. */
 const Arrived = ({ file }: { file: ReliefFile }) => {
@@ -32,11 +36,12 @@ export const MapView = () => {
   const { trailId } = useParams({ strict: false });
   const navigate = useNavigate();
 
-  const ready = useMap(
+  const threeD = Boolean(layers.threeD);
+  const map = useMap(
     containerRef,
     {
       layers,
-      threeD: Boolean(layers.threeD),
+      threeD,
       hillScale,
       fits,
       trailId: trailId ?? null,
@@ -61,10 +66,27 @@ export const MapView = () => {
 
   return (
     <>
-      <div ref={containerRef} className={styles.frame} />
+      <div
+        ref={containerRef}
+        className={styles.frame}
+        data-three-d={threeD || undefined}
+      />
+      {/* The driving view has buttons of its own. */}
+      {map && threeD && !drive ? (
+        <div className={styles.sphere}>
+          <OrientationSphere
+            map={map}
+            {...SPHERE}
+            pressHint="Press to put north at the top."
+            onPress={() => {
+              map.easeTo({ bearing: 0, duration: 400 });
+            }}
+          />
+        </div>
+      ) : null}
       {problem ? (
         <Notice role="alert">{`The map could not start. ${problem}`}</Notice>
-      ) : ready ? (
+      ) : map ? (
         // Its own boundary, so the map stays up when only the new picture is missing.
         <CatchBoundary
           getResetKey={() => groundFile(layers)}
@@ -80,7 +102,7 @@ export const MapView = () => {
         <MapSkeleton />
       )}
       {/* The driving view looks for itself. */}
-      {ready && locating !== 'off' && !drive ? <MyLocation /> : null}
+      {map && locating !== 'off' && !drive ? <MyLocation /> : null}
     </>
   );
 };
