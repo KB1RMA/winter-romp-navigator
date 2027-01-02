@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.0](https://github.com/KB1RMA/winter-romp-navigator/compare/services-v1.5.0...services-v1.6.0) (2027-01-02)
+
+
+### Features
+
+* turn and tilt the 3D map with a draggable sphere ([#104](https://github.com/KB1RMA/winter-romp-navigator/issues/104)) ([1868da0](https://github.com/KB1RMA/winter-romp-navigator/commit/1868da01d79a6a80795659ca06e0f03b2302bc474757e8373dc930186b65a86f))
+
 ## [1.5.0](https://github.com/KB1RMA/winter-romp-navigator/compare/services-v1.4.0...services-v1.5.0) (2027-01-01)
 
 
