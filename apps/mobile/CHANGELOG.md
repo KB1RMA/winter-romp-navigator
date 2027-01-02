@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.3.0](https://github.com/KB1RMA/winter-romp-navigator/compare/v1.2.0...v1.3.0) (2027-01-02)
+
+
+### Features
+
+* turn and tilt the 3D map with a draggable sphere ([#104](https://github.com/KB1RMA/winter-romp-navigator/issues/104)) ([1868da0](https://github.com/KB1RMA/winter-romp-navigator/commit/1868da01d79a6a80795659ca06e0f03b2302bc474757e8373dc930186b65a86f))
+* **web:** show this device's location on the normal map ([#102](https://github.com/KB1RMA/winter-romp-navigator/issues/102)) ([56fcea7](https://github.com/KB1RMA/winter-romp-navigator/commit/56fcea76df68a4da5d1813228c93cabf420f6903dc050e48da06554784c7a60e))
+* **web:** show this device's position in a driving view ([#98](https://github.com/KB1RMA/winter-romp-navigator/issues/98)) ([66c79a4](https://github.com/KB1RMA/winter-romp-navigator/commit/66c79a49e3ae3953f8be27539510c5ab5e3eaa6f5d80fddd50433817bfe344a6))
+
+
+### Bug Fixes
+
+* **mobile:** never show a wrongly dated position as current ([#100](https://github.com/KB1RMA/winter-romp-navigator/issues/100)) ([e22dc90](https://github.com/KB1RMA/winter-romp-navigator/commit/e22dc9008b2111bf23d3aa3e6a21a3e6a52162905c564384a06cae8eded6275f))
+
+
+### Performance Improvements
+
+* load the 3D map's files without a slow text round trip ([#97](https://github.com/KB1RMA/winter-romp-navigator/issues/97)) ([4873cbd](https://github.com/KB1RMA/winter-romp-navigator/commit/4873cbd4e05d832fe36a64a6ee285af35cc835249c6bfe1a785ddd0f26ef1f4f))
+
 ## [1.2.0](https://github.com/KB1RMA/winter-romp-navigator/compare/v1.1.1...v1.2.0) (2027-01-01)
 
 
