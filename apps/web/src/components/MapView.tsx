@@ -77,10 +77,7 @@ export const MapView = () => {
           <OrientationSphere
             map={map}
             {...SPHERE}
-            pressHint="Press to put north at the top."
-            onPress={() => {
-              map.easeTo({ bearing: 0, duration: 400 });
-            }}
+            course={me?.current ? me.course : null}
           />
         </div>
       ) : null}

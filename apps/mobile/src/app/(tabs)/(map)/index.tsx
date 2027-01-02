@@ -53,6 +53,7 @@ import { useSharingProblem } from '@/hooks/useSharingProblem';
 import { useReports } from '@/hooks/useReports';
 import { useTopEdge } from '@/hooks/useTopEdge';
 import { useTracks } from '@/hooks/useTracks';
+import { headingLetters } from '@/model/driveView';
 import { boundsAround } from '@/model/geo';
 import { describePosition } from '@/model/sharing';
 import { type ReliefCamera } from '@/model/reliefScene';
@@ -325,6 +326,7 @@ export default function MapScreen() {
   const grownSphereSize = tablet ? 96 : 76;
   /** Keeps the banners clear of whichever is in the corner, even while the sphere is grown. */
   const cornerWidth = threeD ? grownSphereSize + 20 : 72;
+  const headed = headingLetters(compass.course, compass.current);
   const compassProps = {
     ...compass,
     onChange: async () => {
@@ -424,6 +426,11 @@ export default function MapScreen() {
                     size: sphereSize,
                     grownSize: grownSphereSize,
                     course: compass.current ? compass.course : null,
+                    status: `${headed ? `Heading ${headed}` : 'Heading unknown'}. ${
+                      mapUp === 'north'
+                        ? 'Set to north up'
+                        : 'Set to heading up'
+                    }.`,
                     pressHint:
                       mapUp === 'north'
                         ? 'Press to turn the map with the truck.'
@@ -498,7 +505,11 @@ export default function MapScreen() {
               pointerEvents="none"
               style={[styles.banners, { top: bannersTop }]}
             >
-              <View style={{ paddingHorizontal: cornerWidth }}>
+              <View
+                style={{
+                  paddingHorizontal: cornerWidth + (threeD ? insets.right : 0),
+                }}
+              >
                 <OldMapBanner />
               </View>
               {gpsStats && focused ? (

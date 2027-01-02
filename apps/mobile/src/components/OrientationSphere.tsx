@@ -189,12 +189,16 @@ type Props = {
   grownSize: number;
   /** Where the truck is heading, or null when that is not known now. */
   course?: number | null;
-  /** A drag or an arrow key is about to move the camera. */
+  /** What else there is to know about the truck, for screen readers. */
+  status?: string;
+  /** Whether the camera follows a truck, so that the way it faces is not from looking around. */
+  following?: boolean;
+  /** What a tap does while following or with north at the top. Otherwise, or without this, it puts north there. */
+  press?: { hint: string; act: () => void };
+  /** A drag or an arrow key is about to move the camera. Called for every move. */
   onTake?: () => void;
-  /** A tap, which is not a drag. */
-  onPress: () => void;
-  /** What a tap does, for screen readers. */
-  pressHint: string;
+  /** That is over. */
+  onRelease?: () => void;
 };
 
 /**
@@ -207,9 +211,11 @@ export const OrientationSphere = ({
   size,
   grownSize,
   course = null,
+  status,
+  following = false,
+  press,
   onTake,
-  onPress,
-  pressHint,
+  onRelease,
 }: Props) => {
   const facing = useFacing(map);
   /** Under a mouse or finger. A drag that leaves the sphere still counts until it ends. */
@@ -237,6 +243,16 @@ export const OrientationSphere = ({
     event.preventDefault();
     onTake?.();
     turn(facing, by);
+    onRelease?.();
+  };
+
+  // After looking around, a tap first puts north back.
+  const own =
+    press && (following || Math.abs(facing.bearing) < 1) ? press : null;
+
+  const tapped = () => {
+    if (own) own.act();
+    else map.easeTo({ bearing: 0, duration: 400 });
   };
 
   const letters = headingLetters(facing.bearing, true) ?? '';
@@ -258,7 +274,7 @@ export const OrientationSphere = ({
       {/* Over the drawing, not around it: its letters are not the button's name. */}
       <button
         type="button"
-        aria-label={`Map facing ${letters}, tilted ${Math.round(facing.pitch)} degrees. Drag or use the arrow keys to turn it. ${pressHint}`}
+        aria-label={`${status ? `${status} ` : ''}Map facing ${letters}, tilted ${Math.round(facing.pitch)} degrees. Drag or use the arrow keys to turn it. ${own?.hint ?? 'Press to put north at the top.'}`}
         title="Drag to turn and tilt the map"
         style={{
           position: 'absolute',
@@ -287,7 +303,9 @@ export const OrientationSphere = ({
         onPointerEnter={() => {
           setPointed(true);
         }}
-        onPointerLeave={() => {
+        onPointerLeave={({ pointerId }) => {
+          // A second finger that lifts must not shrink it under the first.
+          if (dragRef.current && dragRef.current.pointer !== pointerId) return;
           setPointed(false);
         }}
         onPointerDown={({
@@ -318,17 +336,20 @@ export const OrientationSphere = ({
             if (Math.hypot(by.x, by.y) < STEADY) return;
             dragRef.current = { ...drag, moved: true };
             draggedRef.current = true;
-            onTake?.();
           }
 
+          onTake?.();
           turn(drag.from, by);
         }}
         onLostPointerCapture={({ pointerId }) => {
-          if (dragRef.current?.pointer === pointerId) dragRef.current = null;
+          const drag = dragRef.current;
+          if (drag?.pointer !== pointerId) return;
+          dragRef.current = null;
+          if (drag.moved) onRelease?.();
         }}
         onClick={({ detail }) => {
           // A key press has no detail, and always counts.
-          if (detail === 0 || !draggedRef.current) onPress();
+          if (detail === 0 || !draggedRef.current) tapped();
         }}
       />
     </div>

@@ -4,11 +4,12 @@
     position: absolute;
     top: 72px;
     left: 50%;
-    translate: -50%;
+    /* A view can say how much more is taken at the right. */
+    translate: calc(-50% - var(--beside, 0px) / 2);
     width: max-content;
     /* Clear of the map's own buttons at the right, on both sides so that it stays centered. */
     box-sizing: border-box;
-    max-width: calc(100% - 144px);
+    max-width: calc(100% - 144px - var(--beside, 0px));
     padding: 10px 16px;
     border-radius: 20px;
     background: rgb(16 22 15 / 80%);
@@ -25,7 +26,7 @@
   @media (orientation: landscape), (min-width: 600px) {
     :global([data-stage]:has([data-panel])) .notice {
       left: calc(50% + min(360px, 60%) / 2 - 26px);
-      max-width: calc(100% - min(360px, 60%) - 92px);
+      max-width: calc(100% - min(360px, 60%) - 92px - var(--beside, 0px));
     }
   }
 
@@ -37,7 +38,7 @@
       );
 
       left: calc(50% + var(--taken) / 2 - 26px);
-      max-width: calc(100% - var(--taken) - 92px);
+      max-width: calc(100% - var(--taken) - 92px - var(--beside, 0px));
     }
   }
 }

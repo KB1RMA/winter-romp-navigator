@@ -38,6 +38,9 @@ export type SpherePlace = {
   grownSize: number;
   /** The way the truck points, or null when that is not known now. */
   course: number | null;
+  /** The heading and which way is up, in words. */
+  status: string;
+  /** What a tap does while following or with north at the top. */
   pressHint: string;
 };
 

@@ -42,11 +42,19 @@
 }
 
 /* A short window, or a narrow one with a panel open, has no height for both, so they go side by side. */
-@media (orientation: landscape) and (max-height: 480px),
+@media (orientation: landscape) and (max-height: 580px),
   (orientation: portrait) and (max-width: 599px) {
   .frame[data-three-d] :global(.maplibregl-ctrl-top-right) {
     top: calc(max(10px, env(safe-area-inset-top)) + 52px);
     right: calc(env(safe-area-inset-right) + 98px);
+  }
+}
+
+/* Notices leave room for the zoom buttons there, where a mouse has them. */
+@media (pointer: fine) and (orientation: landscape) and (max-height: 580px),
+  (pointer: fine) and (orientation: portrait) and (max-width: 599px) {
+  .frame[data-three-d] ~ * {
+    --beside: 94px;
   }
 }
 

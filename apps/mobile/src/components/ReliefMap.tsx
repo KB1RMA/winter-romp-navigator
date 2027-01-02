@@ -221,7 +221,11 @@ export const ReliefMap = ({
             {
               top: statsTop ?? covered.top + 10,
               left: statsBeside ? '50%' : covered.left + 10,
-              right: covered.right + 10,
+              // Clear of the sphere too, even while it is grown.
+              right: Math.max(
+                covered.right + 10,
+                sphere ? sphere.right + sphere.grownSize + 8 : 0,
+              ),
             },
           ]}
         >

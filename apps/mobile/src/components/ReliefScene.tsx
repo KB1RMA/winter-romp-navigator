@@ -24,6 +24,7 @@ import {
   useFollow,
   useOwnPuck,
   useSize,
+  useSteering,
 } from '@/components/reliefFollow';
 import { toBytes } from '@/model/base64';
 import type { MapData } from '@/model/mapData';
@@ -317,6 +318,7 @@ export default function ReliefScene(props: Props) {
   useCloseUp(map, props);
   usePace(map, props.measuring, props.onPace);
   const size = useSize(map);
+  const { steeredRef, take, release } = useSteering(following, stops);
   useFollow(
     map,
     view,
@@ -326,6 +328,7 @@ export default function ReliefScene(props: Props) {
       zoomBy: props.zoomBy,
       pitchBy: props.pitchBy,
       onAdjust: props.onAdjust,
+      steeredRef,
     },
     size,
     Boolean(props.onStopFollowing),
@@ -521,16 +524,11 @@ export default function ReliefScene(props: Props) {
             size={sphere.size}
             grownSize={sphere.grownSize}
             course={sphere.course}
-            pressHint={sphere.pressHint}
-            onTake={() => {
-              if (following) stops?.();
-            }}
-            onPress={() => {
-              // After looking around, a tap first puts north back.
-              if (!following && Math.abs(map.getBearing()) >= 1)
-                map.easeTo({ bearing: 0, duration: 400 });
-              else onSpherePress();
-            }}
+            status={sphere.status}
+            following={following}
+            press={{ hint: sphere.pressHint, act: onSpherePress }}
+            onTake={take}
+            onRelease={release}
           />
         </div>
       ) : null}
