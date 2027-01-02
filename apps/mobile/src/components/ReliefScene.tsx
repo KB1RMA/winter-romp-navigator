@@ -1,6 +1,6 @@
 'use dom';
 
-import type { CloseUpPack } from '@romp/shared';
+import { type CloseUpPack, THEME_CSS } from '@romp/shared';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { DOMProps } from 'expo/dom';
 import {
@@ -17,12 +17,14 @@ import {
   openShapes,
   type Shapes,
 } from '@/components/closeUpEngine';
+import { OrientationSphere } from '@/components/OrientationSphere';
 import { startRelief } from '@/components/reliefEngine';
 import {
   useDragToLook,
   useFollow,
   useOwnPuck,
   useSize,
+  useSteering,
 } from '@/components/reliefFollow';
 import { toBytes } from '@/model/base64';
 import type { MapData } from '@/model/mapData';
@@ -38,6 +40,7 @@ import {
   type ReliefHit,
   type ReliefTruck,
   type ReliefView,
+  type SpherePlace,
 } from '@/model/reliefScene';
 import {
   applyTrailStyle,
@@ -93,6 +96,10 @@ type Props = {
   onTurn: (bearing: number, pitch: number) => void;
   /** Goes up each time north should be put back at the top. */
   northings: number;
+  /** Where the sphere that turns the view goes, and what it says. Null for none. */
+  sphere: SpherePlace | null;
+  /** A tap on it while the view follows a truck or north is already at the top. */
+  onSpherePress: () => void;
   dom?: DOMProps;
 };
 
@@ -311,6 +318,7 @@ export default function ReliefScene(props: Props) {
   useCloseUp(map, props);
   usePace(map, props.measuring, props.onPace);
   const size = useSize(map);
+  const { steeredRef, take, release } = useSteering(following, stops);
   useFollow(
     map,
     view,
@@ -320,6 +328,7 @@ export default function ReliefScene(props: Props) {
       zoomBy: props.zoomBy,
       pitchBy: props.pitchBy,
       onAdjust: props.onAdjust,
+      steeredRef,
     },
     size,
     Boolean(props.onStopFollowing),
@@ -497,10 +506,32 @@ export default function ReliefScene(props: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, subject, restarts, size]);
 
+  const { sphere, onSpherePress } = props;
+
   return (
-    <div
-      ref={containerRef}
-      style={{ position: 'fixed', inset: 0, background: HAZE }}
-    />
+    <>
+      <div
+        ref={containerRef}
+        style={{ position: 'fixed', inset: 0, background: HAZE }}
+      />
+      {map && sphere ? (
+        <div
+          style={{ position: 'fixed', top: sphere.top, right: sphere.right }}
+        >
+          <style>{THEME_CSS}</style>
+          <OrientationSphere
+            map={map}
+            size={sphere.size}
+            grownSize={sphere.grownSize}
+            course={sphere.course}
+            status={sphere.status}
+            following={following}
+            press={{ hint: sphere.pressHint, act: onSpherePress }}
+            onTake={take}
+            onRelease={release}
+          />
+        </div>
+      ) : null}
+    </>
   );
 }

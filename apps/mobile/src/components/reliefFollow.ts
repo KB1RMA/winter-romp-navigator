@@ -6,7 +6,7 @@ import {
   type MapWheelEvent,
   Marker,
 } from 'maplibre-gl';
-import { useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import { TRUCK_Y } from '@/model/driveView';
 import { glide, type Pose } from '@/model/glide';
 import type { ReliefTruck, ReliefView } from '@/model/reliefScene';
@@ -31,6 +31,8 @@ type FollowOptions = {
   zoomBy: number;
   pitchBy: number;
   onAdjust: (zoomBy: number, pitchBy: number) => void;
+  /** Whether something else has the camera, from `useSteering`. */
+  steeredRef?: RefObject<boolean>;
 };
 
 const puckShape = ({ course, current }: ReliefTruck) => {
@@ -76,6 +78,7 @@ export const useFollow = (
     zoomBy,
     pitchBy,
     onAdjust,
+    steeredRef,
   }: FollowOptions,
   size: string,
   /** Whether fingers may move the map while it follows. */
@@ -232,7 +235,7 @@ export const useFollow = (
         shownRef.current = pose;
         drawnAt = now;
         puck.setLngLat(center).setRotation(pose.bearing).addTo(map);
-        if (!heldRef.current)
+        if (!heldRef.current && !steeredRef?.current)
           map.jumpTo({
             ...camera,
             zoom: home + movedRef.current.zoomBy,
@@ -263,7 +266,36 @@ export const useFollow = (
     pitch,
     zoomBy,
     pitchBy,
+    steeredRef,
   ]);
+};
+
+/**
+ * Lets something outside the map, which hears no touches there, take the camera from `useFollow`. Following stops only
+ * once the app says so, a moment later, so the camera stays taken until then even if the drag is already over.
+ */
+export const useSteering = (following: boolean, stops: (() => void) | null) => {
+  const steeredRef = useRef(false);
+  const draggingRef = useRef(false);
+
+  useEffect(() => {
+    if (!following && !draggingRef.current) steeredRef.current = false;
+  }, [following]);
+
+  return {
+    steeredRef,
+    /** Call for every move, since following can also start in the middle of a drag. */
+    take: () => {
+      draggingRef.current = true;
+      steeredRef.current = true;
+      if (following) stops?.();
+    },
+    release: () => {
+      draggingRef.current = false;
+      if (following) stops?.();
+      else steeredRef.current = false;
+    },
+  };
 };
 
 /** Draws this truck while the view is not following it. */

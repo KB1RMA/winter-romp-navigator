@@ -29,6 +29,21 @@ export type ReliefCamera = {
   bearing: number;
 };
 
+/** The sphere that turns the 3D view: where it goes, in points, and what it says. */
+export type SpherePlace = {
+  top: number;
+  right: number;
+  size: number;
+  /** Across while it is touched. */
+  grownSize: number;
+  /** The way the truck points, or null when that is not known now. */
+  course: number | null;
+  /** The heading and which way is up, in words. */
+  status: string;
+  /** What a tap does while following or with north at the top. */
+  pressHint: string;
+};
+
 /** The truck this device is in. */
 export type ReliefTruck = {
   lon: number;
